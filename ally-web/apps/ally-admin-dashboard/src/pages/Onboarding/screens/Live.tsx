@@ -9,7 +9,6 @@ import {
   Question,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
-import { Button } from "@components/v2";
 
 import { COPY, fill } from "../copy";
 
@@ -125,9 +124,9 @@ export const LiveScreen: React.FC<{
         <p className="ally-body" style={{ margin: 0 }}>
           {COPY.share.nextBody}
         </p>
-        <Button style={{ alignSelf: "flex-start" }} onClick={onConnectWhatsApp}>
-          {COPY.share.nextButton}
-        </Button>
+        <div>
+          <DsButton onClick={onConnectWhatsApp}>{COPY.share.nextButton}</DsButton>
+        </div>
       </div>
     </>
   );

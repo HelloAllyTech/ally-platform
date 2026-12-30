@@ -7,15 +7,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Repository } from 'typeorm';
+import { In, MoreThan, Repository } from 'typeorm';
 import { TokenUser } from 'src/auth/type/auth.types';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { LlmCompletionService } from 'src/llm-agent/service/llm-completion.service';
-import { COURSE_CHAT_ANSWER, renderPrompt } from 'src/prompt/contracts';
+import {
+  COURSE_CHAT_ACTIVITY,
+  COURSE_CHAT_ANSWER,
+  renderPrompt,
+} from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { Track } from 'src/track/entity/track.entity';
 import { TrackEnrollmentService } from 'src/track/service/track-enrollment.service';
+import { TrackItemType } from 'src/track/type/track.type';
 import {
+  CourseChatKind,
   CourseChatMessage,
   CourseChatRole,
 } from '../entity/course-chat-message.entity';
@@ -30,6 +36,14 @@ import { learnerSafeItemText } from '../util/course-chat-text.util';
 export const COURSE_CHAT_DAILY_MESSAGES = 60;
 /** The longest message a learner can send. */
 export const COURSE_CHAT_MESSAGE_MAX = 1_000;
+/** Questions Ally asks first (before or after a reading) a day, per learner. */
+export const COURSE_CHAT_DAILY_ALLY_QUESTIONS = 40;
+/** A reading shorter than this gets no question before it: there is too little to think about. */
+export const COURSE_CHAT_THINK_FIRST_MIN_TEXT = 600;
+/** Characters of the passage on screen sent with "simpler" or "example". */
+const PASSAGE_MAX = 3_000;
+/** The activities where Ally speaks first: no learner message is saved. */
+const ALLY_FIRST: CourseChatKind[] = ['think_first', 'check_in'];
 /** Earlier messages on the same item sent along with a question. */
 const HISTORY_MESSAGES = 8;
 
@@ -60,6 +74,7 @@ export interface CourseChatMessageView {
   role: CourseChatRole;
   text: string;
   step: number;
+  kind: CourseChatKind | null;
   createdAt: string;
 }
 
@@ -77,6 +92,7 @@ const viewOf = (message: CourseChatMessage): CourseChatMessageView => ({
   role: message.role,
   text: message.text,
   step: message.step,
+  kind: message.kind ?? null,
   createdAt: message.createdAt.toISOString(),
 });
 
@@ -127,16 +143,27 @@ export class CourseChatService {
     return { place };
   }
 
-  /** Answer what the learner typed, from the text of the item they are on. */
+  /**
+   * Answer what the learner typed, from the text of the item they are on. With
+   * a `kind`, run one of Ally's activities around a reading instead.
+   */
   async ask(
     trackId: string,
-    input: { itemId: string; text: string; step: number },
+    input: {
+      itemId: string;
+      text?: string;
+      step: number;
+      kind?: CourseChatKind;
+      about?: string;
+    },
     user: Learner,
   ): Promise<{
-    question: CourseChatMessageView;
-    answer: CourseChatMessageView;
+    question: CourseChatMessageView | null;
+    answer: CourseChatMessageView | null;
   }> {
-    const text = input.text.trim();
+    if (input.kind)
+      return this.activity(trackId, { ...input, kind: input.kind }, user);
+    const text = (input.text ?? '').trim();
     if (!text) throw new BadRequestException('Type a message first.');
     if (text.length > COURSE_CHAT_MESSAGE_MAX) {
       throw new BadRequestException(
@@ -228,6 +255,165 @@ export class CourseChatService {
     return { question: viewOf(question), answer: viewOf(answer) };
   }
 
+  /**
+   * One of Ally's activities around a reading. Readings only: every other
+   * kind of part is assessed, and its text never reaches the model. Nothing
+   * here completes or scores anything. `answer` is null when Ally has nothing
+   * to ask (a reading too short for a question before it).
+   */
+  private async activity(
+    trackId: string,
+    input: {
+      itemId: string;
+      text?: string;
+      step: number;
+      kind: CourseChatKind;
+      about?: string;
+    },
+    user: Learner,
+  ): Promise<{
+    question: CourseChatMessageView | null;
+    answer: CourseChatMessageView | null;
+  }> {
+    const { kind } = input;
+    const allyFirst = ALLY_FIRST.includes(kind);
+    const text = (input.text ?? '').trim();
+    if (!allyFirst && !text) {
+      throw new BadRequestException('Type a message first.');
+    }
+    if (text.length > COURSE_CHAT_MESSAGE_MAX) {
+      throw new BadRequestException(
+        `Keep a message under ${COURSE_CHAT_MESSAGE_MAX} characters.`,
+      );
+    }
+    const thread = await this.openThread(trackId, user);
+
+    const { item, languageCode } =
+      await this.trackEnrollment.getPermittedItemProgress(input.itemId);
+    if (item.trackId !== trackId) {
+      throw new BadRequestException('That part is not in this course.');
+    }
+    if (item.type !== TrackItemType.ARTICLE) {
+      throw new BadRequestException('Ally can only do this on a reading.');
+    }
+    const itemText = learnerSafeItemText(item);
+
+    // Ally asks each of her own questions once per learner and reading.
+    if (allyFirst) {
+      const asked = await this.messages.findOne({
+        where: {
+          threadId: thread.id,
+          trackItemId: item.id,
+          role: 'ally',
+          kind,
+        },
+        order: { createdAt: 'DESC' },
+      });
+      if (asked) return { question: null, answer: viewOf(asked) };
+      if (
+        kind === 'think_first' &&
+        itemText.length < COURSE_CHAT_THINK_FIRST_MIN_TEXT
+      ) {
+        return { question: null, answer: null };
+      }
+      await this.assertUnderDailyAllyQuestions(user);
+    } else {
+      await this.assertUnderDailyLimit(user);
+    }
+
+    let earlierQuestion = '';
+    if (kind === 'check_answer') {
+      const checkIn = await this.messages.findOne({
+        where: {
+          threadId: thread.id,
+          trackItemId: item.id,
+          role: 'ally',
+          kind: 'check_in',
+        },
+        order: { createdAt: 'DESC' },
+      });
+      if (!checkIn) {
+        throw new BadRequestException(
+          'Ally has not asked a question here yet.',
+        );
+      }
+      earlierQuestion = checkIn.text;
+    }
+
+    const track = await this.tracks.findOne({
+      where: { id: trackId },
+      select: { id: true, title: true },
+    });
+    const template =
+      (await this.prompts.getPromptByCode(COURSE_CHAT_ACTIVITY.code)) ?? '';
+    if (!template) {
+      throw new HttpException(
+        'Ally cannot answer right now. Carry on with the course and try again later.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+    const code = languageCode ?? 'en';
+    const passage = (input.about ?? '').trim().slice(0, PASSAGE_MAX);
+    const result = await this.llmCompletion.complete({
+      taskId: 'course-chat-activity',
+      task: LlmTask.COURSE_CHAT_ACTIVITY,
+      promptCode: COURSE_CHAT_ACTIVITY.code,
+      system: renderPrompt(COURSE_CHAT_ACTIVITY, template, {
+        course_title: track?.title ?? 'This course',
+        item_title: item.title ?? 'This reading',
+        item_text: itemText || '(No text for this reading.)',
+        passage: kind === 'simpler' || kind === 'example' ? passage : '',
+        question: earlierQuestion,
+        mode: kind,
+        language: LANGUAGE_NAMES[code] ?? code,
+      }),
+      // Only the learner's own words go in as their message; a chip's label says nothing new.
+      prompt: kind === 'check_answer' ? text : `(${kind})`,
+      maxTokens: 400,
+      usageMetadata: {
+        courseChatThreadId: thread.id,
+        trackId,
+        trackItemId: item.id,
+        courseChatKind: kind,
+      },
+    });
+    const reply = result.text.trim();
+    if (!reply) {
+      throw new HttpException(
+        'Ally could not answer that. Try again.',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    const step = Math.max(0, Math.floor(input.step));
+    const question = allyFirst
+      ? null
+      : await this.messages.save(
+          this.messages.create({
+            threadId: thread.id,
+            trackItemId: item.id,
+            role: 'learner',
+            text,
+            step,
+            kind,
+          }),
+        );
+    const answer = await this.messages.save(
+      this.messages.create({
+        threadId: thread.id,
+        trackItemId: item.id,
+        role: 'ally',
+        text: reply,
+        step,
+        kind,
+      }),
+    );
+    return {
+      question: question ? viewOf(question) : null,
+      answer: viewOf(answer),
+    };
+  }
+
   /** The thread, after checking the chat is on here and the course is the learner's. */
   private async openThread(
     trackId: string,
@@ -254,6 +440,27 @@ export class CourseChatService {
     const created = await this.threads.findOne({ where });
     if (!created) throw new NotFoundException('Course not found');
     return created;
+  }
+
+  /** Ally's own questions have their own daily cap, so they never use up the learner's messages. */
+  private async assertUnderDailyAllyQuestions(user: Learner): Promise<void> {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const asked = await this.messages
+      .createQueryBuilder('m')
+      .innerJoin(CourseChatThread, 't', 't.id = m."threadId"')
+      .where('t."userId" = :userId AND t."tenantId" = :tenantId', {
+        userId: user.id,
+        tenantId: user.tenantId,
+      })
+      .andWhere('m.role = :role', { role: 'ally' })
+      .andWhere({ kind: In(ALLY_FIRST), createdAt: MoreThan(since) })
+      .getCount();
+    if (asked >= COURSE_CHAT_DAILY_ALLY_QUESTIONS) {
+      throw new HttpException(
+        'Ally has asked enough questions for today. The course itself still works.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   private async assertUnderDailyLimit(user: Learner): Promise<void> {

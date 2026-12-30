@@ -1,5 +1,6 @@
 import { TrackItemType } from 'src/track/type/track.type';
 import {
+  COURSE_CHAT_DAILY_ALLY_QUESTIONS,
   COURSE_CHAT_DAILY_MESSAGES,
   COURSE_CHAT_MESSAGE_MAX,
   CourseChatService,
@@ -16,6 +17,10 @@ const build = (
     sent?: number;
     reply?: string;
     itemTrack?: string;
+    itemType?: TrackItemType;
+    html?: string;
+    /** A message Ally already saved, as `messages.findOne` would return it. */
+    asked?: Record<string, unknown> | null;
   } = {},
 ) => {
   const saved: any[] = [];
@@ -26,11 +31,11 @@ const build = (
       item: {
         id: ITEM,
         trackId: over.itemTrack ?? TRACK,
-        type: TrackItemType.ARTICLE,
+        type: over.itemType ?? TrackItemType.ARTICLE,
         title: 'Welcome',
         description: null,
         content: {
-          html: '<p>Reflect first.</p>',
+          html: over.html ?? '<p>Reflect first.</p>',
           questions: [{ prompt: 'HIDDEN' }],
         },
       },
@@ -38,9 +43,10 @@ const build = (
     })),
   };
   const prompts = {
-    getPromptByCode: jest.fn(
-      async () =>
-        'Course {{course_title}} / {{item_title}} / {{item_type}} / {{language}}\n{{item_text}}\n{{conversation}}',
+    getPromptByCode: jest.fn(async (code: string) =>
+      code === 'course_chat_activity'
+        ? 'Task {{mode}} / {{course_title}} / {{item_title}} / {{language}}\n{{item_text}}\nPASSAGE[{{passage}}]\nASKED[{{question}}]'
+        : 'Course {{course_title}} / {{item_title}} / {{item_type}} / {{language}}\n{{item_text}}\n{{conversation}}',
     ),
   };
   const llm = {
@@ -66,6 +72,7 @@ const build = (
   };
   const messages = {
     find: jest.fn(async () => []),
+    findOne: jest.fn(async () => over.asked ?? null),
     create: jest.fn((row) => row),
     save: jest.fn(async (row) => {
       const stored = {
@@ -140,7 +147,7 @@ describe('CourseChatService', () => {
       ['learner', 'Why reflect first?', 2],
       ['ally', 'An answer.', 2],
     ]);
-    expect(result.answer.itemId).toBe(ITEM);
+    expect(result.answer?.itemId).toBe(ITEM);
   });
 
   it('saves nothing when there is no answer', async () => {
@@ -168,5 +175,115 @@ describe('CourseChatService', () => {
     const { service, llm } = build({ itemTrack: 'another-track' });
     await expect(ask(service)).rejects.toMatchObject({ status: 400 });
     expect(llm.complete).not.toHaveBeenCalled();
+  });
+
+  describe("Ally's activities around a reading", () => {
+    const LONG = `<p>${'Listen before you answer. '.repeat(40)}</p>`;
+    const act = (
+      service: CourseChatService,
+      input: { kind: any; text?: string; about?: string },
+    ) => service.ask(TRACK, { itemId: ITEM, step: 2, ...input }, USER as never);
+
+    it('explains the passage on screen and saves the chip and the reply with their kind', async () => {
+      const { service, llm, saved } = build();
+      await act(service, {
+        kind: 'simpler',
+        text: 'Explain it simpler',
+        about: 'Reflect first.',
+      });
+      const call = (llm.complete.mock.calls as any[][])[0][0];
+      expect(call.taskId).toBe('course-chat-activity');
+      expect(call.system).toContain('Task simpler');
+      expect(call.system).toContain('PASSAGE[Reflect first.]');
+      expect(call.system).not.toContain('HIDDEN');
+      // The chip's label is shown to the learner but tells the model nothing.
+      expect(call.prompt).toBe('(simpler)');
+      expect(saved.map((m) => [m.role, m.text, m.kind])).toEqual([
+        ['learner', 'Explain it simpler', 'simpler'],
+        ['ally', 'An answer.', 'simpler'],
+      ]);
+    });
+
+    it('asks before a reading once: no learner message, and the saved question is reused', async () => {
+      const first = build({ html: LONG, reply: 'What would you do?' });
+      const made = await act(first.service, { kind: 'think_first' });
+      expect(made.question).toBeNull();
+      expect(made.answer?.text).toBe('What would you do?');
+      expect(first.saved.map((m) => [m.role, m.kind])).toEqual([
+        ['ally', 'think_first'],
+      ]);
+
+      const again = build({
+        html: LONG,
+        asked: {
+          id: 'm9',
+          trackItemId: ITEM,
+          role: 'ally',
+          text: 'What would you do?',
+          step: 0,
+          kind: 'think_first',
+          createdAt: new Date(0),
+        },
+      });
+      const reused = await act(again.service, { kind: 'think_first' });
+      expect(reused.answer?.id).toBe('m9');
+      expect(again.llm.complete).not.toHaveBeenCalled();
+    });
+
+    it('asks nothing before a short reading', async () => {
+      const { service, llm, saved } = build();
+      await expect(act(service, { kind: 'think_first' })).resolves.toEqual({
+        question: null,
+        answer: null,
+      });
+      expect(llm.complete).not.toHaveBeenCalled();
+      expect(saved).toEqual([]);
+    });
+
+    it("stops Ally's own questions past their daily cap, apart from the learner's messages", async () => {
+      const { service, llm } = build({
+        html: LONG,
+        sent: COURSE_CHAT_DAILY_ALLY_QUESTIONS,
+      });
+      await expect(act(service, { kind: 'check_in' })).rejects.toMatchObject({
+        status: 429,
+      });
+      expect(llm.complete).not.toHaveBeenCalled();
+    });
+
+    it('answers a check-in with the question Ally asked and the learner own words', async () => {
+      const { service, llm, saved } = build({
+        asked: { id: 'm1', text: 'Why listen first?', kind: 'check_in' },
+      });
+      await act(service, { kind: 'check_answer', text: 'So they feel heard.' });
+      const call = (llm.complete.mock.calls as any[][])[0][0];
+      expect(call.system).toContain('ASKED[Why listen first?]');
+      expect(call.prompt).toBe('So they feel heard.');
+      expect(saved.map((m) => [m.role, m.kind])).toEqual([
+        ['learner', 'check_answer'],
+        ['ally', 'check_answer'],
+      ]);
+    });
+
+    it('refuses a check-in answer when Ally asked nothing, and any activity off a reading', async () => {
+      const none = build();
+      await expect(
+        act(none.service, { kind: 'check_answer', text: 'An answer' }),
+      ).rejects.toMatchObject({ status: 400 });
+      const quiz = build({ itemType: TrackItemType.QUIZ });
+      await expect(
+        act(quiz.service, { kind: 'example', text: 'Give me an example' }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(none.llm.complete).not.toHaveBeenCalled();
+      expect(quiz.llm.complete).not.toHaveBeenCalled();
+    });
+
+    it('needs words for the activities the learner starts', async () => {
+      const { service, llm } = build();
+      await expect(act(service, { kind: 'example' })).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(llm.complete).not.toHaveBeenCalled();
+    });
   });
 });

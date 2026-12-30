@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Input, PrimaryAction } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, InlineMessage, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useAddPublicBenchmarkMutation,
   useDecideWisdomProposalMutation,
@@ -9,7 +9,6 @@ import {
   useRunWisdomMutation,
 } from "@api";
 import type { PublicBenchmarkInput, WisdomProposal, WisdomScoreRow } from "@api";
-import { Notice } from "@components/v2";
 
 import { WISDOM_COPY as T } from "../wisdomCopy";
 
@@ -52,7 +51,8 @@ export const WisdomPanel: React.FC = () => {
     }
   };
 
-  if (error || !data) return error ? <Notice kind="warning" title={T.failed} /> : null;
+  if (error || !data)
+    return error ? <InlineMessage tone="warning">{T.failed}</InlineMessage> : null;
 
   const scores = data.scores.filter(s =>
     detail ? true : s.privacyLevel === ALL && s.language === ALL,
@@ -73,7 +73,12 @@ export const WisdomPanel: React.FC = () => {
         {T.rule(data.rule.minReplies, data.rule.minAccounts, data.windowDays)}
       </p>
       {message && (
-        <Notice kind={message.kind} title={message.text} onClose={() => setMessage(null)} />
+        <InlineMessage
+          tone={message.kind === "error" ? "danger" : "info"}
+          onClose={() => setMessage(null)}
+        >
+          {message.text}
+        </InlineMessage>
       )}
       <PrimaryAction
         disabled={running.isLoading}

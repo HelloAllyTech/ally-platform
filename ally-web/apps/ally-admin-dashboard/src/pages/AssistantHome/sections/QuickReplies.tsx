@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
 import type { HomeQuickReply } from "@types";
 
 import { HOME, fill } from "../copy";

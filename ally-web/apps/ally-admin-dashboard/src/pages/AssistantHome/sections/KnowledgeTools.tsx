@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAddKnowledgeFromPoolMutation,
   useApproveKnowledgeMutation,
@@ -12,7 +13,7 @@ import {
   useGetKnowledgeReviewQuery,
   useReadSourceAgainMutation,
 } from "@api";
-import { Button, Select } from "@components/v2";
+import { Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";

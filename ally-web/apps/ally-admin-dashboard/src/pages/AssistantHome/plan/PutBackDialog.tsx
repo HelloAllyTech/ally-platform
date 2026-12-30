@@ -1,12 +1,13 @@
 import React, { useContext, useState } from "react";
 
+import { Button, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetPutBackOptionsQuery, usePutBackMutation } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
 import { fillIn } from "@components/assistant-workspace/te1/rich";
-import { Button, Skeleton, Switch } from "@components/v2";
 
 import { HOME } from "../copy";
 import { Sheet } from "../ui/Sheet";
+import { SwitchRow } from "../ui/SwitchRow";
 import { HomeSavesContext } from "../useHomeField";
 
 const T = TE1_COPY.putBack;
@@ -68,7 +69,7 @@ export const PutBackDialog: React.FC<{
                 className="ally-plan__choice"
                 data-testid={`put-back-${item.block}`}
               >
-                <Switch
+                <SwitchRow
                   label={item.name}
                   checked={on}
                   onChange={next => toggle(item.block, next)}
@@ -87,7 +88,7 @@ export const PutBackDialog: React.FC<{
             );
           })}
           <li className="ally-plan__choice">
-            <Switch
+            <SwitchRow
               label={T.answers}
               hint={T.answersNever}
               checked={false}

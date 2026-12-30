@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetWaAnalyticsLanguagesQuery,
   useGetWaAnalyticsOverviewQuery,
   useGetWaAnalyticsTimeseriesQuery,
   useGetWaCorpusCoverageQuery,
 } from "@api";
-import { Button, Segmented } from "@components/v2";
+import { Segmented } from "@components/v2";
 import type { WaAnalyticsBucket } from "@types";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";

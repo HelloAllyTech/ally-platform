@@ -3998,6 +3998,27 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'course_chat_answer',
   },
   {
+    id: 'course-chat-activity',
+    task: LlmTask.COURSE_CHAT_ACTIVITY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner on a reading in a chat course taps "Explain it simpler", "Give me an example" or ' +
+      '"Check my understanding", answers the check-in, or opens a longer reading for the first time ' +
+      "(Ally's question before the reading)",
+    detail:
+      'One call per activity, readings only: the learner-safe text of the reading (body and ' +
+      'takeaways, never its inline questions), the passage on screen, and for a check-in answer the ' +
+      "question asked and the learner's words. Plain text out, nothing is scored or completed. " +
+      'Questions Ally asks first are made once per learner and reading and capped per day; the ' +
+      "rest count against the learner's daily message cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_chat_activity',
+  },
+  {
     id: 'ai-lab-run',
     task: LlmTask.AI_LAB_RUN,
     runtime: LlmRuntime.ALLY_BE,

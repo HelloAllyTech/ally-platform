@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useApplyTemplateUpgradeMutation, useGetTemplateUpgradeQuery } from "@api";
-import { Button, ChoiceRows } from "@components/v2";
+import { ChoiceRows } from "@components/v2";
 import type { TemplateUpgradeChange, TemplateUpgradeChoices, TemplateUpgradeResult } from "@types";
 
 import { fill } from "../copy";

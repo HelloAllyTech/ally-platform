@@ -233,7 +233,8 @@
     background: var(--ally-surface, #fff);
     border-top: 1px solid var(--ally-line);
   }
-  .cp1-mobile-preview .ally-btn {
+  .cp1-mobile-preview .ally-btn,
+  .cp1-mobile-preview button[data-variant] {
     width: 100%;
   }
   .cp1-sheet {

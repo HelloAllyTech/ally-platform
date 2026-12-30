@@ -23,6 +23,8 @@ const titles = (): [string | undefined, string][] => {
     [ROUTES.EVALUATE_RECORDS, p?.evaluatorRecords],
     [ROUTES.EVALUATE_RECORD?.(":assignmentId"), p?.evaluatorRecord],
     [ROUTES.SIMULATION_PREVIEW?.(":id"), p?.roleplayPreview],
+    // Inside the shell, but not in its page table (`routeMeta`).
+    [ROUTES.BUG_HUNTER_V2_REPORT?.(":id"), p?.bugReport],
   ];
 };
 

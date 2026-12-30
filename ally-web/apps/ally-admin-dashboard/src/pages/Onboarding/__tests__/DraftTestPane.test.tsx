@@ -348,7 +348,7 @@ describe("DraftTestPane version switch and before (book plan P8, story F2)", () 
       reply("Yours.", { preview: { pendingDocuments: 0, version: "working" } }),
     );
     render(<DraftTestPane draftId="d1" view={view()} versions />);
-    expect(screen.getByRole("radio", { name: V.working })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("tab", { name: V.working })).toHaveAttribute("aria-selected", "true");
     await ask("Fees?");
     expect(h.run.mock.calls[0][0]).toMatchObject({ version: "working" });
     expect(await screen.findByText("Yours.")).toBeTruthy();
@@ -356,7 +356,7 @@ describe("DraftTestPane version switch and before (book plan P8, story F2)", () 
     h.run.mockResolvedValueOnce(
       reply("Theirs.", { preview: { pendingDocuments: 0, version: "live" } }),
     );
-    fireEvent.click(screen.getByRole("radio", { name: V.live }));
+    fireEvent.click(screen.getByRole("tab", { name: V.live }));
     await ask("Fees?");
     expect(h.run.mock.calls[1][0]).toMatchObject({ version: "live" });
     await screen.findByText("Theirs.");
