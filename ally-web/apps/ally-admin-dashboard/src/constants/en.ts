@@ -156,6 +156,7 @@ export const en = {
       // Browser-tab names for pages that set their own title (useDocumentTitle in the page).
       designSystem: "Design system",
       landingPageEditor: "Landing page editor",
+      bugReport: "Bug report",
       connectClaudeCode: "Connect Claude Code",
     },
     palette: {

@@ -3566,6 +3566,51 @@
     }
   },
   "courseChat": {
+    "hello": "Hi {{name}}, welcome to {{title}}",
+    "typing": "Ally is typing",
+    "aboutCourse": "About this course",
+    "hideAbout": "Hide",
+    "welcomeBack": {
+      "title": "Welcome back, {{name}}",
+      "titleNoName": "Welcome back",
+      "lastDone": "Last time you finished “{{title}}”.",
+      "nextUp": "Next up: “{{title}}”.",
+      "sectionLeft_one": "{{count}} part left in this section.",
+      "sectionLeft_other": "{{count}} parts left in this section."
+    },
+    "chips": {
+      "gotIt": "Got it",
+      "next": "Makes sense, next",
+      "goOn": "Go on",
+      "okay": "Okay, what's next?"
+    },
+    "react": {
+      "articleDone1": "Nice, that's this reading done.",
+      "articleDone2": "Good. That one is behind you.",
+      "articleDone3": "That's the reading finished. Well done.",
+      "activityDone1": "Done. Nicely handled.",
+      "activityDone2": "That's this one complete.",
+      "activityDone3": "Good work. That part is done.",
+      "journal1": "Thank you for writing that down. It's saved.",
+      "journal2": "Saved. Putting it in your own words is how it sticks.",
+      "journal3": "Thank you. Your reflection is saved.",
+      "quizPassed1": "You passed with {{score}}%. Well done.",
+      "quizPassed2": "{{score}}%. That's a pass. Nicely done.",
+      "quizPassed3": "A pass, with {{score}}%. Good work.",
+      "quizRetry": "Not there yet: {{score}}%, and you need {{pass}}%. Have another look at the ones you missed, then try again."
+    },
+    "section": {
+      "progress": "Section {{section}} of {{sections}} · {{done}} of {{total}} parts done",
+      "partOf": "Part {{current}} of {{total}}",
+      "done": "Section {{number}} done",
+      "doneBody_one": "“{{title}}” is complete: {{count}} part behind you.",
+      "doneBody_other": "“{{title}}” is complete: {{count}} parts behind you.",
+      "next": "Next: “{{title}}”.",
+      "parts_one": "{{count}} part",
+      "parts_other": "{{count}} parts",
+      "show": "Show parts",
+      "hide": "Hide parts"
+    },
     "sendFailed": "That could not be sent. Check your connection and try again.",
     "discussion": "This item has a discussion. Open it in the step-by-step view",
     "empty": "This course has no parts yet. Check back later.",
