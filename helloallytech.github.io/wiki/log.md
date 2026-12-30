@@ -8,6 +8,8 @@ summary: A chronological log tracking all wiki updates and modifications.
 
 This is an append-only log of modifications, updates, and indexing runs performed on the wiki. All logs use the parseable prefix format: `## [YYYY-MM-DD] action | description`.
 
+## [2026-12-30] update | Code cleanup routine: new card in `platform/concepts.md`, `code-cleanup/` in `repos/ally-be.md`, and `contributing/dead-code.md` points at it as the way unused features are found and removed.
+
 ## [2026-12-30] update | Handbook retired: the backend module, the admin screen and the public `/book/:slug` reader are gone. Both cards removed from `platform/concepts.md`, three entries from `repos/ally-be.md`. Migration `DropHandbook` deletes its tables.
 
 ## [2026-12-29] update | Design system, phase 6 prep: `repos/ally-web.md` and `platform/concepts.md` (Design system card) say the admin guard has no baseline file (only the helpline's remains) and that the unused IBM Plex fonts are gone; the old Good Bots design-system viewer was removed (`docs/good-bots-design/design-system.md`, `docs/design-system/MIGRATION-PLAN.md`).

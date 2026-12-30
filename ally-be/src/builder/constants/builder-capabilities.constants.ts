@@ -1643,4 +1643,6 @@ export const BUILDER_CAPABILITY_EXEMPT_MODULES: ReadonlySet<string> = new Set([
   // in the catalogue, so Builder plans for other people never reference or build on it.
   // Give it a capability entry at the Hub's cut-over (chunk 10), then drop it from here.
   'product-hub',
+  // Asks through the Hub, so it is as owner-only as the Hub (docs/code-cleanup/README.md).
+  'code-cleanup',
 ]);
