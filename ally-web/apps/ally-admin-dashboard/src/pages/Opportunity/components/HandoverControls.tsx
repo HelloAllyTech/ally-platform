@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Field, InlineMessage, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
@@ -14,28 +14,6 @@ import {
 } from "../../../api/roadmapV2Flow";
 import { errorMessage } from "../utils/apiErrors";
 import { shortDate } from "../utils/copy";
-
-/**
- * The PRs closed without merging, while nothing open or merged replaces them (US-35): the idea
- * would otherwise drop back with no word.
- */
-export const closedOnlyPrs = (item: Pick<RoadmapItemDetail, "prs">): number[] => {
-  const prs = Array.isArray(item.prs) ? item.prs : [];
-  if (prs.some(pr => pr.state !== "closed")) return [];
-  return prs.filter(pr => pr.state === "closed").map(pr => pr.number);
-};
-
-/** US-35: a linked pull request was closed without merging. */
-export const ClosedPrNotice: React.FC<{ item: RoadmapItemDetail }> = ({ item }) => {
-  const copy = en.roadmapHandover;
-  const closed = closedOnlyPrs(item);
-  if (!closed.length) return null;
-  return (
-    <InlineMessage tone="warning" title={copy.prClosedTitle}>
-      {copy.prClosed(closed.map(n => `#${n}`).join(", "))}
-    </InlineMessage>
-  );
-};
 
 /**
  * Link a PR (US-35): the builder or an Owner attaches a pull request whose title doesn't carry

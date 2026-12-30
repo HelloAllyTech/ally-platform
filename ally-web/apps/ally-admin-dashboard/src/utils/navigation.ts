@@ -10,7 +10,7 @@ import {
   OrgToggle,
 } from "@constants";
 
-import { oldRoadmapClosed } from "./hubTakeover";
+import { holdsProductHub } from "./hubTakeover";
 import { hasFeature } from "./permissions";
 
 /** The sidebar's sections, in display order. Item membership is `NavigationItem.section`. */
@@ -577,7 +577,7 @@ export const deriveNavigationItems = ({
             // place below.
             return (
               roadmapV2 &&
-              (!oldRoadmapClosed.on || hasFeature(features, FeatureToggleKey.PRODUCT_HUB)) &&
+              holdsProductHub(features) &&
               permissions!.includes(Permissions.VIEW_PRODUCT_ROADMAP) &&
               hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP)
             );

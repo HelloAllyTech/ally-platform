@@ -55,9 +55,6 @@ vi.mock("@api", async importOriginal => ({
 vi.mock("../../../hooks/useStrategyAgentSocket", () => ({
   useStrategyAgentSocket: (on: boolean) => s.socket.push(on),
 }));
-vi.mock("@pages/Roadmap/strategy/components/QuestionsView", () => ({
-  QuestionsView: () => <div data-testid="view-questions" />,
-}));
 vi.mock("@pages/ProductStrategy/components/StrategyView", () => ({
   StrategyView: ({ isOwner }: { isOwner: boolean }) => (
     <div data-testid="view-strategy">{isOwner ? "owner" : "reader"}</div>

@@ -76,7 +76,7 @@ polling while a run is in flight, a callback when it ends).
 | `pages/ProductHub/updates/copy.ts` | The Hub-only words; the rest are the old page's `en.productUpdates` |
 | `pages/ProductHub/HubPanel.tsx`, `hubRoutes.ts`, `ProductHub.tsx`, `HubHeader.tsx`, `copy.ts` | The nav item, the addresses and routes, the phone title |
 | `pages/ProductUpdates/*` | The shared pieces above |
-| `pages/Builder/roadmap/components/RoadmapTopNav.tsx`, `pages/Roadmap/RoadmapProductUpdatesPage.tsx`, `routes/RouteLayout.tsx` | The holder-only hiding and the redirect |
+| `pages/Builder/roadmap/components/RoadmapTopNav.tsx`, `pages/Roadmap/RoadmapProductUpdatesPage.tsx`, `routes/RouteLayout.tsx` | The holder-only hiding and the redirect | <!-- docs-path-lint: ignore -->
 
 (All under `ally-web/apps/ally-admin-dashboard/src/`.)
 
@@ -86,9 +86,9 @@ polling while a run is in flight, a callback when it ends).
 gates, the list, chips and full titles, views and counts, search, filters with badge and Clear,
 Load more, the phone list, the status strip and its error, Run now, Daily email, the edit form and
 its payload, Cancel, limits, a failed save, Linked, a missing update);
-`pages/Roadmap/__tests__/productUpdatesRoute.test.tsx` (toggle off: the page alone without a Roadmap
+`pages/Roadmap/__tests__/productUpdatesRoute.test.tsx` (toggle off: the page alone without a Roadmap <!-- docs-path-lint: ignore -->
 role and in the frame with one; toggle on: redirect either way);
-`pages/Roadmap/__tests__/RoadmapNavTabs.test.tsx` (the tab: unchanged for blog editors with the
+`pages/Roadmap/__tests__/RoadmapNavTabs.test.tsx` (the tab: unchanged for blog editors with the <!-- docs-path-lint: ignore -->
 toggle, needs both, gone for a Hub holder). The old page's suites (`pages/ProductUpdates/__tests__`)
 pass unchanged.
 

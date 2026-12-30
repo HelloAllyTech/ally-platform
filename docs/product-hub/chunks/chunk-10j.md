@@ -73,8 +73,8 @@ Only for `PRODUCT_HUB` holders (everyone else sees no change, with tests):
 `pages/ProductHub/__tests__/manual.test.tsx` (panel item, order and gates; the tree, filters,
 Recent changes and Map; a page with status line, links in the Hub, On this page and backlinks;
 History; search to a page; the ask composer; settings for managers only);
-`pages/Roadmap/manual/__tests__/ManualHubRedirect.test.tsx` (toggle off: unchanged; on: redirect,
-same page); `pages/Builder/roadmap/manual/__tests__/ManualNav.test.tsx` (the tab and More sheet entry leave
-only with the toggle).
+`pages/Roadmap/manual/__tests__/ManualHubRedirect.test.tsx` (toggle off: unchanged; on: redirect, <!-- docs-path-lint: ignore -->
+same page); `ManualNav.test.tsx` (the tab and More sheet entry leave only with the toggle; both suites went with
+the old Roadmap on 2026-12-30).
 
 Manual: none — Dark, owner-only (`PRODUCT_HUB`); the old Manual is unchanged for everyone else.

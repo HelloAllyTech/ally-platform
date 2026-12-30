@@ -10040,7 +10040,6 @@ export const en = {
     unlinkPrLabel: (number: number) => `Unlink #${number}: not this idea's work`,
     prUnlinked: "Unlinked. It won't be linked again by its code.",
     unlinkPrFailed: "Couldn't unlink that pull request.",
-    prClosedTitle: "A pull request was closed",
     prClosed: (numbers: string) =>
       `${numbers} closed without merging. Link the PR that replaces it, or choose how it's built.`,
     outcomeTitle: "Record the outcome",
@@ -10058,7 +10057,27 @@ export const en = {
     title: "The Roadmap has moved to the Product Hub",
     body: "Ideas, decisions and what we are building are all there now. Nothing was deleted.",
     next: "Your account doesn't have the Product Hub yet. Ask an admin to turn it on for you.",
-    draft: "The old Roadmap is closed, so this draft can be read but not changed.",
+    /** The read-only page of an old idea that has no Opportunity in the Hub. */
+    oldIdea: {
+      from: (code: string, author: string | null, date: string) =>
+        [code, author, date].filter(Boolean).join(" · "),
+      readOnly: "From the old Roadmap, which is closed. You can read it here but not change it.",
+      problem: "The idea",
+      who: "Who it is for",
+      outcome: "What should change",
+      declined: "Why it was not taken up",
+      image: (n: number) => `Picture ${n}`,
+      plan: "Plan",
+      conversation: "Conversation",
+      comments: (n: number) => `Comments (${n})`,
+      agent: "Agent",
+      person: "Someone",
+      planFailed: "The plan couldn't be loaded. Refresh the page to try again.",
+      missing: (code: string) =>
+        `${code} can't be opened here. It may be a private draft that was never submitted, or the number may be wrong.`,
+      failed: "This idea couldn't be loaded.",
+      retry: "Try again",
+    },
   },
   roadmapV2Tools: {
     tabs: {
@@ -10072,11 +10091,6 @@ export const en = {
     },
     help: {
       shortcuts: "Keyboard shortcuts",
-    },
-    concepts: {
-      button: "Core concepts",
-      tooltip:
-        "Core concepts: what each part of Ally is, its code, and whether it's live. Opens the Developer Wiki in a new tab.",
     },
     agent: {
       title: "Builder agent",
@@ -10371,21 +10385,7 @@ export const en = {
       declined: "Not pursuing",
       archived: "Archived",
     } as Record<string, string>,
-    viewsHelp: {
-      all: "Every idea that isn't archived, in every stage.",
-      "my-todo":
-        "Ideas you lead that are still in play: Drafted, To build and Building. Each also stays in its own stage tab. Released, Not pursuing and Archived ideas are not here.",
-      archived: "Ideas put away from their card. Pick another stage on a card to bring it back.",
-      todo: "Drafted, Planning and Planned: ideas waiting for review, being planned, or planned with no work started yet.",
-      building:
-        "Ideas with real work under way: a Builder agent run, a pull request, or a build outside the Builder agent.",
-      released: "Ideas their builder or an Owner has marked released.",
-      declined: "Ideas nobody is pursuing.",
-    } as Record<string, string>,
     viewsLabel: "Views",
-    /** The row of Filter, Sort and Search under the tabs. */
-    listBarLabel: "Filter, sort and search",
-    moreViews: "More",
     /** What every card says about itself besides its stage: its ranking score and when it began. */
     card: {
       score: (n: number) => `Score ${n}`,
@@ -10418,18 +10418,6 @@ export const en = {
       inboxTitle: (n: number) => `${n} request${n === 1 ? "" : "s"} waiting for you`,
       inboxHandover: (by: string, title: string) => `${by} wants to hand you “${title}”.`,
     },
-    /** Who leads an idea, on every card: the builder once assigned, else whoever holds the planning. */
-    leadChip: {
-      builder: (name: string) => `Led by ${name}`,
-      planning: (name: string) => `Led by ${name} · planning`,
-      none: "No lead yet",
-      builderHelp: "The builder assigned to this idea leads it.",
-      planningHelp: "No builder yet: this person holds the planning and leads it for now.",
-      noneHelp: "Nobody leads this idea yet: it needs a planner or a builder.",
-      /** A finished idea with no builder: nobody needs to lead it, but it can still be handed to someone. */
-      noLeadNeeded: "No lead",
-      controlLabel: "Lead of this card",
-    },
     /** The stage menu on each Queue card (Idea role and up). */
     stageMenu: {
       label: (title: string) => `Stage of ${title}`,
@@ -10451,16 +10439,6 @@ export const en = {
      * drafts. The finer detail lives in the status line.
      */
     stages: IDEA_STAGE_WORDS,
-    trackerLabel: "Where this idea is",
-    /** The card's stage strip: the hand-set stages (the stage menu's choices) with Draft in front. */
-    stageStrip: {
-      draft: "Draft",
-      moveTo: (stage: string) => `Move to ${stage}`,
-    },
-    trackerStep: (index: number, total: number, label: string) =>
-      `Stage ${index} of ${total}: ${label}`,
-    trackerStepDone: "done",
-    trackerStepCurrent: "current",
     status: {
       checks: (met: number, total: number) => `${met} of ${total} checks met`,
       waitingForReview: (since: string) => `Waiting for review since ${since}`,
@@ -10567,16 +10545,6 @@ export const en = {
         idea: "Idea",
       } as Record<string, string>,
     },
-    quietLine: {
-      leadDecides: (name: string) =>
-        `${name} builds this idea and marks it released when it ships.`,
-      ownerReviews: "An Owner expands every submitted idea into a plan, or declines it.",
-      ownerPicksLead: "An Owner plans this idea, says Plan is ready, then assigns a builder.",
-      ownerPlanning:
-        "An Owner is planning this idea. A builder is assigned once the plan is ready.",
-      ownerAssigns: "The plan is ready. An Owner assigns a builder next.",
-      nothingToDo: "Nothing here needs you.",
-    },
     unread: "Unread",
     row: {
       open: (code: string, title: string) => `Open ${displayCode(code)}: ${title}`,
@@ -10653,36 +10621,6 @@ export const en = {
         stageNewest: "Newest in stage",
       } as Record<string, string>,
     },
-    savedViews: {
-      save: "Save view",
-      update: (name: string) => `Update "${name}"`,
-      saveTitle: "Save this view",
-      nameLabel: "Name",
-      namePlaceholder: "Hindi work",
-      saveConfirm: "Save",
-      cancel: "Cancel",
-      saved: (name: string) => `Saved "${name}".`,
-      updated: (name: string) => `Updated "${name}".`,
-      saveFailed: "Couldn't save this view.",
-      pin: "Pin for everyone",
-      unpin: "Unpin for everyone",
-      pinned: "Pinned for everyone",
-      pinFailed: "Couldn't change pinning.",
-      pinHelp: "Pinned views show for everyone with Roadmap access.",
-      // Your own views: only you see them, on every device.
-      menu: (name: string) => `Options for "${name}"`,
-      rename: "Rename",
-      renameTitle: "Rename this view",
-      renameConfirm: "Rename",
-      renamed: (name: string) => `Renamed to "${name}".`,
-      delete: "Delete view",
-      deleteTitle: (name: string) => `Delete "${name}"?`,
-      deleteBody: "Only this saved view goes. The ideas in it stay where they are.",
-      deleteConfirm: "Delete",
-      deleted: (name: string) => `Deleted "${name}".`,
-      deleteFailed: "Couldn't delete this view.",
-      sortSaveFailed: "Couldn't save the sort.",
-    },
     empty: {
       needsYou: "Nothing needs you right now.",
       needsYouView: "Nothing needs you right now. New hand-offs show up here first.",
@@ -10698,34 +10636,10 @@ export const en = {
       all: "No ideas yet.",
       allHint: "Tap the lightbulb to add the first one.",
     },
-    /** US-40: agent work in Needs you that is not an idea yet, and who acts on it. */
-    needsYouAgents: {
-      label: "Agent work waiting on you",
-      suggestedDrafts: (n: number) =>
-        `${n} suggested ${n === 1 ? "draft" : "drafts"} from the PM Agent to review`,
-      pmCardStuck: (n: number) =>
-        `${n} PM Agent ${n === 1 ? "card" : "cards"} could not be filed. Decide what happens`,
-      lessonsProposed: (n: number) =>
-        `The PM Agent proposed ${n} ${n === 1 ? "lesson" : "lessons"} to confirm`,
-      debriefHandoff: (n: number) =>
-        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} waiting for a builder or Owner to approve`,
-      debriefHandoffFailed: (n: number) =>
-        `${n} Debrief ${n === 1 ? "hand-off" : "hand-offs"} could not be filed. Try again`,
-      open: "Open",
-    },
     loadError: "Couldn't load the queue.",
-    itemLoadError: "Couldn't load this idea.",
-    itemNotFound: "This idea doesn't exist, or you can't see it.",
     retry: "Retry",
     refresh: "Refresh",
-    pullToRefresh: "Pull to refresh",
-    releaseToRefresh: "Release to refresh",
     loadMore: "Show more",
-    updatedPill: "Updated · refresh order",
-    readingPaneEmpty: "Pick an idea to read it here.",
-    closePane: "Close",
-    openFullPage: "Open the full page",
-    backToQueue: "Opportunities",
     // ── P3: New idea, drafts, review; P3b: answers and comments (§4.2, §4.4, §4.5a, §4.6) ──
     newIdea: {
       button: "New idea",
@@ -11505,16 +11419,6 @@ export const en = {
       back: "Back to the queue",
       comment: "Comment",
     },
-    quickOpen: {
-      open: "Search ideas",
-      label: "Jump to an idea or a view",
-      placeholder: "Search ideas by code, title or author",
-      recent: "Your recent ideas",
-      results: "Ideas",
-      views: "Views",
-      none: "No ideas match.",
-      close: "Close search",
-    },
     shortcuts: {
       title: "Keyboard shortcuts",
       intro: "Keys do nothing while you're typing in a box.",
@@ -11542,74 +11446,6 @@ export const en = {
       label: "Reduce motion",
       help: "Replaces movement with quick fades. Your device's reduced-motion setting does this too.",
     },
-  },
-  roadmapTriage: {
-    shortcutsTitle: "Keyboard shortcuts",
-    shortcutsIntro:
-      "Work down the list without the mouse. Keys do nothing while you are typing in a field or while a panel is open over the list.",
-    shortcutsClose: "Close",
-    shortcutsHint: "Press ? for keyboard shortcuts",
-    shortcutsGroupMove: "Move",
-    shortcutsGroupAct: "Decide",
-    shortcutsMoveDown: "Next opportunity",
-    shortcutsMoveUp: "Previous opportunity",
-    shortcutsOpen: "Open the peek panel",
-    shortcutsOpenFull: "Open the full drawer (from the peek panel)",
-    shortcutsSearch: "Search",
-    shortcutsEscape: "Close the panel",
-    shortcutsHelp: "Show this card",
-    shortcutsAccept: "Accept — move to Prioritised",
-    shortcutsReject: "Reject — archive, with an optional reason",
-    shortcutsAssignToMe: "Assign to me",
-    shortcutsUndo: "Undo the last change",
-    accepted: (code: string) => `Accepted ${displayCode(code)}.`,
-    rejected: (code: string) => `Archived ${displayCode(code)}.`,
-    restored: (code: string) => `Restored ${displayCode(code)}.`,
-    assigned: (code: string) => `${displayCode(code)} is now yours.`,
-    fieldChanged: (code: string, field: string) => `Changed ${field} on ${displayCode(code)}.`,
-    undo: "Undo",
-    undone: "Undone.",
-    saveFailed: "Could not save that change.",
-    undoFailed: "Could not undo that change.",
-    nothingToUndo: "Nothing to undo.",
-    rejectTitle: "Why are you rejecting this?",
-    rejectHint: "Optional. Saved as a comment so the next person sees why.",
-    rejectSkip: "No reason",
-    rejectCancel: "Cancel",
-    rejectReasons: {
-      duplicate: "Duplicate",
-      outOfScope: "Out of scope",
-      notNow: "Not now",
-      needsInfo: "Needs info",
-    },
-    rejectComment: (reason: string) => `Archived: ${reason}`,
-    sizeNudge: "Size?",
-    sizeNudgeTip: "Not sized yet. Unsized ideas rank as if they were a 50. Click to pick a size.",
-    ownerNudge: "Owner?",
-    ownerNudgeTip: "Nobody owns this yet. Click to choose an owner.",
-    effortTip: "Effort. Click to change it.",
-    goalTip: "Product goal. Click to change it.",
-    ownerTip: "Owner. Click to change it.",
-    unowned: "Unassigned",
-    peekTitle: "Opportunity details",
-    peekClose: "Close the peek panel",
-    peekOpenFull: "Open full",
-    peekAccept: "Accept",
-    peekReject: "Reject",
-    peekRestore: "Restore",
-    peekFacts: "Details",
-    peekDuplicates: "Possible duplicates",
-    peekDuplicatesNone: "No close matches found.",
-    peekDuplicatesError: "Could not check for duplicates.",
-    peekDuplicatesTip:
-      "Other opportunities with a similar description. Open one to compare, then merge from the full drawer if they are the same thing.",
-    peekNoRows: "Select an opportunity to see its details here.",
-    rankWhy: "Why this rank?",
-    rankWhyTip: "How the rank score was made: each factor's value, weight and share of the score.",
-    rankUnsizedNote: "Not sized: counted as 50.",
-    rankNoVotes: "No votes yet — this ranks on effort and goal coverage alone.",
-    rankWeightsLink: "Change the weights in Roadmap settings.",
-    rankWeightsUnavailable: "Weights are not available to you.",
   },
   /** Roadmap v2 P8: the Owner's Measures (`/roadmap/measures`). One block; nothing else here. */
   /** Roadmap idea-to-plan audit, recs 8–10: notices, the stage tags on To do rows and the waits. */
@@ -11682,67 +11518,28 @@ export const en = {
       authorLookedNote: "Plans made ready in this range, not counting ones the author planned.",
     },
   },
-  /** One card from the daily email's pairs, opened full screen (the pick page). */
-  roadmapPick: {
-    documentTitle: (code: string) => `Your pick · ${code}`,
-    brand: "Ally · Roadmap",
-    recording: "Recording your pick…",
-    label: (slot: number, of: number, date: string) =>
-      [`Your pick · ${slot} of ${of}`, date].filter(Boolean).join(" · "),
-    sizes: {
-      s: "Small",
-      m: "Medium",
-      l: "Large",
-      xl: "Extra large",
-      xxl: "Huge",
-    } as Record<string, string>,
-    pickedOver: (code: string, title: string) => `Picked over ${code} · ${title}`,
-    changed: (code: string) => `Pick changed: this one over ${code}`,
-    expired: (date: string) =>
-      `This pair is from ${date}. Picks close after 14 days, so this one wasn't counted.`,
-    switchTo: (code: string) => `Switch to ${code}`,
-    openInRoadmap: "Open in Roadmap",
-    notYours: "This pair was sent to someone else, so it can't count as your pick.",
-    notFound: "This pair can't be found. It may come from an old email.",
-    notInPair: "That idea isn't one of the two in this pair.",
-    failed: "Your pick couldn't be recorded just now.",
-    retry: "Try again",
-    toRoadmap: "Go to Roadmap",
-  },
   /**
    * Roadmap → Voting: the daily email's pairs, one at a time. A forced choice between two ideas;
    * Skip is the way out when neither wins, so nobody has to guess [FP-0445].
    */
   roadmapVoting: {
     tab: "Prioritize",
-    /** Filter and Sort stay on the row but greyed here: the pairs are picked for you. */
-    barHint: "The pairs are picked for you, so there is nothing to filter or sort here.",
-    sortPicked: "Sort: Picked for you",
-    tabHelp:
-      "Prioritize the Roadmap: for each pair, which would you build first? A pick doesn't drop the other idea; your picks help rank the Roadmap.",
     title: "Which would you build first?",
     /** The question is a what-if: the idea you leave is still important and still gets worked on. */
     intro:
       "Imagine you could build only one idea of a pair first. Which would it be? Not picking one doesn't mean it won't be built: every idea here is worth doing, and your picks only help us decide what comes first.",
-    answeredToday: (count: number) => `${count} answered today`,
     /** `pair` is given on a board of several pairs, so a screen reader can tell the rows apart. */
     cardLabel: (position: number, pair?: number) =>
       pair ? `Pair ${pair}, idea ${position} of 2` : `Idea ${position} of 2`,
-    pairLabel: (number: number) => `Pair ${number}`,
     choose: (code: string) => `Choose ${code}`,
     openIdea: "Open idea",
-    openIdeaLabel: (code: string) => `Open ${code} in a new tab`,
-    openIdeaPanelLabel: (code: string) => `Open ${code} in a side panel`,
-    closeIdea: "Close idea",
     skip: "Skip",
     skipLabel: (number: number) => `Skip pair ${number}`,
-    skipHelp: "Can't choose? Nothing is recorded about either idea, and this pair moves on.",
     saving: "Saving…",
     loading: "Finding your next pair…",
     empty:
       "There's no pair to compare right now. Prioritize needs at least two ideas that are still waiting to be built.",
     loadFailed: "The next pair didn't load.",
-    pickFailed: "Your choice couldn't be saved.",
     skipFailed: "This pair couldn't be skipped.",
     retry: "Try again",
   },
@@ -11751,14 +11548,12 @@ export const en = {
     title: "Measures",
     intro:
       "How ideas move from capture to released, from the Roadmap's own records. Only Owners see this.",
-    rangeLabel: "Range",
     ranges: {
       "7": "Last 7 days",
       "30": "Last 30 days",
       "90": "Last 90 days",
       "365": "Last 12 months",
     } as Record<string, string>,
-    rangeShown: (from: string, to: string) => `${from} to ${to}`,
     loadFailed: "The measures didn't load.",
     retry: "Try again",
     empty: "No ideas in this range",
