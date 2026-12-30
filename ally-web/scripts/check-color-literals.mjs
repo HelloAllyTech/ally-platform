@@ -43,7 +43,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = () => join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const baselinePath = () => join(root(), "scripts", "color-literal-baseline.json");
 
-const SCOPES = ["apps/ally-helpline-dashboard/src", "libs/ui-shared/src"];
+const SCOPES = ["apps/ally-helpline-dashboard/src"];
 const SKIP_DIRS = new Set(["assets", "node_modules", "dist", "coverage"]);
 const EXTS = [".ts", ".tsx"];
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;

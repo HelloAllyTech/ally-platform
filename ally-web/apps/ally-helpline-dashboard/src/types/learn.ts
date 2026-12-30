@@ -578,10 +578,3 @@ export interface SubmitDebriefFeedbackResponse {
   createdAt: string;
   updatedAt: string;
 }
-
-export interface triggerWarning {
-  id: string;
-  name: string;
-  createdAt?: string;
-  updatedAt?: string;
-}

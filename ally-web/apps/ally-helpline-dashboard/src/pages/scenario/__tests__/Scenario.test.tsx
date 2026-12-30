@@ -154,7 +154,6 @@ vi.mock("@hooks", () => ({
   useAnalytics: () => ({ track: mockTrack }),
 }));
 
-// Mock @ally-ui-mono/ui-shared
 // Mock components
 vi.mock("@components", () => ({
   AppTooltip: ({ children }: any) => children,

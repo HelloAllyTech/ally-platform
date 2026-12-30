@@ -4,12 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@components", () => ({ cellTypes: {} }));
 vi.mock("react-markdown", () => ({ default: () => null }));
 vi.mock("remark-gfm", () => ({ default: () => undefined }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: () => null,
-  Tag: () => null,
-  Tile: () => null,
-}));
-
 // eslint-disable-next-line import/first
 import { toolLabel } from "../BuildActivityFeed";
 

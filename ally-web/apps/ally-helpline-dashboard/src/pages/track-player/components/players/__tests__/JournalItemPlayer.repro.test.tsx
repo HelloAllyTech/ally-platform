@@ -37,11 +37,6 @@ vi.mock("@assets", async importOriginal => {
   };
 });
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ labelText, hideLabel, ...props }: any) => (
-    <textarea aria-label={hideLabel ? labelText : undefined} {...props} />
-  ),
-}));
 vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
 }));

@@ -7,10 +7,6 @@ import { COLOR_MODE_STORAGE_KEY, initColorMode } from "@hooks/useColorMode";
 
 import { ColorModeToggle } from "../ColorModeToggle";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 const html = document.documentElement;
 
 describe("ColorModeToggle", () => {

@@ -412,17 +412,6 @@
  "ally-web|export|ally-web/apps/ally-helpline-dashboard/src/utils/common.ts|isNonEmptyObject",
  "ally-web|export|ally-web/apps/ally-helpline-dashboard/src/utils/permission.ts|hasEvaluatorPermission",
  "ally-web|export|ally-web/apps/ally-helpline-dashboard/src/utils/permission.ts|hasSessionLogsPermission",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/chip-group/ChipGroup.tsx|default",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/generic-table/GenericTable.tsx|GenericTable",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/generic-table/HeaderTooltip.tsx|HeaderTooltip",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/progress-video/ProgressVideoPlayer.tsx|default",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/SessionGoalTimer.tsx|SessionGoalTimer",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/utils.ts|MAX_SESSION_MINUTES",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/utils.ts|WARNING_THRESHOLD",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/waveformConstants.ts|audioLevelConfig",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/waveformConstants.ts|circleList",
- "ally-web|export|ally-web/libs/ui-shared/src/lib/simulation/waveformConstants.ts|circleStyles",
- "ally-web|export|ally-web/libs/ui-shared/src/primitives/SidePanel.tsx|default",
  "ally-web|file|ally-web/apps/ally-admin-dashboard/src/components/command-palette/index.ts|(whole file)",
  "ally-web|file|ally-web/apps/ally-admin-dashboard/src/components/text-field/types.ts|(whole file)",
  "ally-web|file|ally-web/apps/ally-admin-dashboard/src/components/textarea-with-dropdown/index.ts|(whole file)",
@@ -541,7 +530,5 @@
  "ally-web|type|ally-web/apps/ally-helpline-dashboard/src/types/message.ts|IceServer",
  "ally-web|type|ally-web/apps/ally-helpline-dashboard/src/types/message.ts|SocketMessage",
  "ally-web|type|ally-web/apps/ally-helpline-dashboard/src/types/reviews.ts|ReviewComment",
- "ally-web|type|ally-web/apps/ally-helpline-dashboard/src/types/reviews.ts|TextSegment",
- "ally-web|type|ally-web/libs/ui-shared/src/lib/generic-table/types.ts|Pagination",
- "ally-web|type|ally-web/libs/ui-shared/src/lib/simulation/types.ts|RenderControlsParams"
+ "ally-web|type|ally-web/apps/ally-helpline-dashboard/src/types/reviews.ts|TextSegment"
 ]

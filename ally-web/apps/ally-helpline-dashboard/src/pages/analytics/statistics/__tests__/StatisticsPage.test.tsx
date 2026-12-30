@@ -13,8 +13,6 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({ SkeletonText: () => null, logger: { info: vi.fn() } }));
-
 /** A tab of the page by its name; the tabs are the library's, which carry no test id. */
 const tab = (id: string, required: boolean) => {
   const name = `statisticsLibrary.tabs.${id}`;

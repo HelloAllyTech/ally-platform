@@ -95,7 +95,7 @@ export const BUILDER_REPOS: BuilderRepoDefinition[] = [
       'Nx monorepo of the three frontends: admin dashboard, helpline and web. Shared libs under libs/.',
     // vitest from the repo root, not `nx run-many`. vitest.workspace.ts covers
     // the same three projects nx does (both admin and helpline dashboards, plus
-    // ui-shared, all `vitest run`), and running it from the root tags every
+    // the libraries, all `vitest run`), and running it from the root tags every
     // failure `|project| file > case`. The gate's affected run below prints
     // that same shape, and the baseline only excuses a failure whose name
     // matches exactly.

@@ -7,10 +7,6 @@ import "@constants";
 
 const h = vi.hoisted(() => ({ list: vi.fn(), unread: vi.fn(), read: vi.fn(), readAll: vi.fn() }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () => (await import("../../ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetNotificationsQuery: () => h.list(),

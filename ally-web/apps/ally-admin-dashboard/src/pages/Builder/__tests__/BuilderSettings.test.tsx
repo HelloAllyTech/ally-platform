@@ -26,62 +26,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  CarbonToggle: ({ id, labelText, toggled, onToggle, disabled }: any) => (
-    <label>
-      {labelText}
-      <input
-        type="checkbox"
-        aria-label={labelText}
-        checked={toggled}
-        disabled={disabled}
-        onChange={event => onToggle(event.target.checked)}
-      />
-    </label>
-  ),
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  NumberInput: ({ id, label, value, onChange }: any) => (
-    <input
-      aria-label={label || id}
-      value={value}
-      onChange={event => onChange(undefined, { value: event.target.value })}
-    />
-  ),
-  Select: ({ id, labelText, value, onChange, children }: any) => (
-    <select aria-label={labelText || id} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  SkeletonText: () => <div>Loading…</div>,
-  TextInput: ({ id, labelText, value, onChange }: any) => (
-    <input aria-label={labelText || id} value={value} onChange={onChange} />
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  // The group hands its onChange down so each radio can report its value.
-  RadioButtonGroup: ({ children, onChange, valueSelected }: any) => (
-    <div role="radiogroup">
-      {React.Children.map(children, (child: any) =>
-        React.cloneElement(child, {
-          checked: child.props.value === valueSelected,
-          onSelect: () => onChange(child.props.value),
-        }),
-      )}
-    </div>
-  ),
-  RadioButton: ({ labelText, value, checked, onSelect, disabled }: any) => (
-    <label>
-      <input type="radio" value={value} checked={checked} disabled={disabled} onChange={onSelect} />
-      {labelText}
-    </label>
-  ),
-}));
-
 vi.mock("@components/action-confirmation-popup", () => ({
   ActionConfirmationPopup: ({ isOpen, title, primaryButton, secondaryButton }: any) =>
     isOpen ? (

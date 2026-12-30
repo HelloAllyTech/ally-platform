@@ -17,37 +17,6 @@ vi.mock("@components", () => ({
     ) : null,
   EntityField: ({ children }: any) => <div>{children}</div>,
 }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextInput: ({ id, labelText, value, onChange, maxCount }: any) => (
-    <input id={id} aria-label={labelText} value={value} onChange={onChange} maxLength={maxCount} />
-  ),
-  TextArea: ({ id, labelText, value, onChange, maxCount }: any) => (
-    <textarea
-      id={id}
-      aria-label={labelText}
-      value={value}
-      onChange={onChange}
-      maxLength={maxCount}
-    />
-  ),
-  Select: ({ id, labelText, value, onChange, children }: any) => (
-    <select id={id} aria-label={labelText} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  CarbonToggle: ({ id, labelText, toggled, onToggle }: any) => (
-    <input
-      id={id}
-      type="checkbox"
-      role="switch"
-      aria-label={labelText}
-      checked={toggled}
-      onChange={e => onToggle(e.target.checked)}
-    />
-  ),
-}));
-
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
 vi.mock("sonner", () => ({

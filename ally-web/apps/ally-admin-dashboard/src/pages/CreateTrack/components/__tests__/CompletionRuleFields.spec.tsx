@@ -23,13 +23,6 @@ const serializeTrackItemForTest = (completionCriteria: CompletionCriteria) =>
     1,
   ).completionCriteria;
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TextInput: ({ labelText: _label, hideLabel: _hide, ...props }: Record<string, unknown>) => (
-    <input {...props} />
-  ),
-}));
-
 const compatState: { data?: { comparable: boolean; onlyInPre: string[]; onlyInPost: string[] } } =
   {};
 const compatSpy = vi.fn();

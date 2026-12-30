@@ -46,11 +46,6 @@ vi.mock("@assets", async importOriginal => {
   };
 });
 
-// Mock ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: (props: any) => <textarea {...props} />,
-}));
-
 const prompt = (id: string, overrides: Partial<JournalPrompt> = {}): JournalPrompt => ({
   id,
   prompt: `Prompt ${id}`,

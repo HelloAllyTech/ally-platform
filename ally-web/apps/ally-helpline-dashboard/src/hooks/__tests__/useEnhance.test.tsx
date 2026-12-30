@@ -23,12 +23,6 @@ vi.mock("@ally-ui-mono/shared", () => ({
     error: (...args: any[]) => mockLogger.error(...args),
   },
 }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  // The hook builds a loading skeleton with SkeletonText; stub it so the hook
-  // body can create the element without pulling in the real Carbon component.
-  SkeletonText: (props: any) => <div data-testid="skeleton-text" {...props} />,
-}));
-
 const mockEnhanceMutation = vi.fn();
 
 vi.mock("@api", () => ({

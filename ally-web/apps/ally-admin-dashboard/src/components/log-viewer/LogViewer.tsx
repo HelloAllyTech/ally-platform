@@ -18,7 +18,7 @@ import {
   This component is used debug the logs in the application.
   For debugging purpose do below steps:
   1. Set the VITE_SHOW_LOG_TERMINAL environment variable to true in the .env file.
-  2. Change logger import from @ally-ui-mono/ui-shared to @utils/loggerWithRedux in the file where you want to log the logs.
+  2. Change logger import from @ally-ui-mono/shared to @utils/loggerWithRedux in the file where you want to log the logs.
   2. Refresh the application.
   3. The log viewer will be displayed in the bottom right corner of the screen.
 */

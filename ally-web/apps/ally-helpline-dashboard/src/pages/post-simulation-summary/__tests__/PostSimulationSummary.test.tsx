@@ -154,17 +154,6 @@ vi.mock("../learn/constants", () => ({
   },
 }));
 
-// Mock feature flags so snapshot is deterministic (no env variance between local vs CI)
-vi.mock("@ally-ui-mono/ui-shared/index", async importOriginal => {
-  const actual = await importOriginal<typeof import("@ally-ui-mono/ui-shared/index")>();
-  return {
-    ...actual,
-    FEATURE_FLAGS_MAP: {
-      ...actual.FEATURE_FLAGS_MAP,
-    },
-  };
-});
-
 // Mock API so summary query returns stable data (deterministic snapshots and consistency test)
 vi.mock("@api", async importOriginal => {
   const actual = await importOriginal<typeof import("@api")>();

@@ -12,12 +12,6 @@ vi.mock("react-markdown", () => ({
 }));
 vi.mock("remark-gfm", () => ({ default: () => undefined }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tile: ({ children, className }: any) => <div className={className}>{children}</div>,
-}));
-
 // eslint-disable-next-line import/first
 import { BuildActivityFeed } from "../BuildActivityFeed";
 

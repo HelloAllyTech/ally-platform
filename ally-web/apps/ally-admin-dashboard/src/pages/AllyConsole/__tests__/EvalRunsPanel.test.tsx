@@ -13,11 +13,6 @@ const h = vi.hoisted(() => ({
   access: { current: { canReadTranscripts: true } as Record<string, boolean> },
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@hooks", () => ({ useAllyGuideAccess: () => h.access.current }));
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),

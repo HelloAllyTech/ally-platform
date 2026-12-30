@@ -17,12 +17,6 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  ComposedModal: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
-    open ? <div role="dialog">{children}</div> : null,
-  ModalBody: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 const choice = {
   requiresOrgSelection: true as const,
   selectionToken: "ticket",

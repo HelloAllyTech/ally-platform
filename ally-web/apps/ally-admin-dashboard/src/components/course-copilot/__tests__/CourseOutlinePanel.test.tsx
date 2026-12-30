@@ -12,15 +12,6 @@ import type {
 // tests), so the barrel is stubbed rather than loaded for real.
 vi.mock("@components", () => ({ cellTypes: {} }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button type="button" onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 // eslint-disable-next-line import/first
 import { CourseOutlinePanel, CourseOutlinePanelProps } from "../CourseOutlinePanel";
 // eslint-disable-next-line import/first
