@@ -160,7 +160,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
           {locked ? (
             <h2 className="sr-only">{INBOX.nav}</h2>
           ) : (
-            <h1 className="ds-type-h2">{INBOX.nav}</h1>
+            <h1 className="ds-type-h3">{INBOX.nav}</h1>
           )}
           {!readOnly && (
             <div className="ally-inbox__btn-row">
@@ -299,14 +299,14 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                     <ChannelIcon chat={item} />
                     <strong>{item.visitor}</strong>
                   </span>
-                  <span className="ds-type-caption">{ago(item.lastMessageAt)}</span>
+                  <span className="ally-inbox__small">{ago(item.lastMessageAt)}</span>
                 </span>
-                <span className="ds-type-caption ally-inbox__preview">{item.preview}</span>
+                <span className="ally-inbox__small ally-inbox__preview">{item.preview}</span>
                 <span className="ally-inbox__tags">
                   {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
                       who is replying. How many chats goes in the grey line. */}
                   <ItemTag item={item} />
-                  <span className="ds-type-caption">
+                  <span className="ally-inbox__small">
                     {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
                     {(item.chats ?? 1) > 1 && (
                       <span data-testid="inbox-chats">

@@ -547,3 +547,10 @@
 .ally-inbox__buttons input {
   width: 10rem;
 }
+
+/* The small, quiet line the screen's secondary text uses (times, previews, hints, sources). */
+.ally-inbox__small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ds-muted);
+}
