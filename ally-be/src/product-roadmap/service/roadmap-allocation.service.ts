@@ -8,13 +8,13 @@ import {
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 
-import { RoadmapAllocation } from '../entity/roadmap-allocation.entity';
-import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
-import { RoadmapOpportunityType } from '../enum/roadmap-opportunity.enum';
-import { RoadmapAllocationRepository } from '../repository/roadmap-allocation.repository';
+import { RoadmapAllocation } from 'src/product-opportunities/entity/roadmap-allocation.entity';
+import { RoadmapOpportunity } from 'src/product-opportunities/entity/roadmap-opportunity.entity';
+import { RoadmapOpportunityType } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { RoadmapAllocationRepository } from 'src/product-opportunities/repository/roadmap-allocation.repository';
 import { RoadmapVoteGrantRepository } from '../repository/roadmap-vote-grant.repository';
-import { ROADMAP_VOTE_BALANCE_EXCEEDED_MARKER } from '../constants/product-roadmap.constants';
-import { currentPeriodKey } from '../util/roadmap-period.util';
+import { ROADMAP_VOTE_BALANCE_EXCEEDED_MARKER } from 'src/product-opportunities/constants/product-roadmap.constants';
+import { currentPeriodKey } from 'src/product-opportunities/util/roadmap-period.util';
 import { roundPoints } from '../util/roadmap-multiplier.util';
 import {
   VOTE_LOCK_WORDS,
@@ -25,7 +25,7 @@ import {
 import {
   VoteBudgetDto,
   SetAllocationResponseDto,
-} from '../dto/roadmap-response.dto';
+} from 'src/product-opportunities/dto/roadmap-response.dto';
 import { RoadmapMultiplierService } from './roadmap-multiplier.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 

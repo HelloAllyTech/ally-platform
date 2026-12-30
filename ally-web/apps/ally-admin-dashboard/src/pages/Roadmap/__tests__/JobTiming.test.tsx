@@ -54,8 +54,8 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), custom: vi.fn(), dismiss: vi.fn() },
 }));
 
-import { jobClock } from "../hooks/useRoadmapJobTimer";
-import { RoadmapRoleProvider } from "../RoadmapGate";
+import { jobClock } from "../../Opportunity/hooks/useRoadmapJobTimer";
+import { RoadmapRoleProvider } from "../../Opportunity/access/RoadmapGate";
 import { TriageView } from "../triage/TriageView";
 
 const row = (code: string, overrides: Partial<RoadmapItemRow> = {}): RoadmapItemRow => ({

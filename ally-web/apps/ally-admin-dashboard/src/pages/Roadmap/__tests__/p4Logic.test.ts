@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROUTES, en } from "@constants";
 import type { RoadmapBuildBrief, RoadmapItemDetail } from "@types";
 
-import { buildMenuActions } from "../components/BuildMenu";
-import { closedOnlyPrs } from "../components/HandoverControls";
+import { buildMenuActions } from "../../Opportunity/components/BuildMenu";
+import { closedOnlyPrs } from "../../Opportunity/components/HandoverControls";
 import { releasableServices } from "../components/ReleaseDialog";
 import { builderSessionIdOf } from "../RoadmapLegacyRedirect";
 import {
@@ -18,7 +18,7 @@ import {
   promptFor,
   readClaudeCodeFolder,
   writeClaudeCodeFolder,
-} from "../utils/claudeCode";
+} from "../../Opportunity/utils/claudeCode";
 import { isAuthorOf, outcomeLine, shippedFacts } from "../utils/delight";
 import {
   SHORTCUTS_INTRO_AFTER_VISITS,
@@ -26,22 +26,22 @@ import {
   markCelebrated,
   recordVisit,
   shouldIntroduceShortcuts,
-} from "../utils/localStore";
-import { primaryActionFor } from "../utils/primaryAction";
+} from "../../Opportunity/utils/localStore";
+import { primaryActionFor } from "../../Opportunity/utils/primaryAction";
 import {
   builderTarget,
   canSeeAgent,
   canSeeSettings,
   movedStateOf,
   productRoadmapTarget,
-} from "../utils/redirects";
+} from "../../Builder/roadmap/utils/redirects";
 import {
   formFromSettings,
   parseHeldPaths,
   patchFromForm,
   readWindow,
   writeWindow,
-} from "../utils/settingsForm";
+} from "../../Builder/roadmap/utils/settingsForm";
 
 const brief = (overrides: Partial<RoadmapBuildBrief> = {}): RoadmapBuildBrief => ({
   code: "OPP-0388",

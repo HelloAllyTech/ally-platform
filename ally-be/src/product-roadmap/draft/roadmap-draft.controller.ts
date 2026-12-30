@@ -10,13 +10,9 @@ import {
   Post,
   Put,
   Query,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
-  ApiConsumes,
   ApiOperation,
   ApiSecurity,
   ApiTags,
@@ -30,32 +26,26 @@ import {
   CreateRoadmapDraftDto,
   PatchRoadmapDraftDto,
   RaiseIdeaCapDto,
-  RoadmapDictationDto,
   RoadmapDraftTurnDto,
   SubmitRoadmapDraftDto,
 } from './roadmap-draft.dto';
 import { RoadmapDraftService } from './roadmap-draft.service';
-import { RoadmapDictationService } from './roadmap-dictation.service';
-import { DICTATION_MAX_BYTES } from 'src/speech-to-text/clip-limits';
-import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
+import { OldRoadmapClosed } from 'src/product-opportunities/closed/old-roadmap-closed.guard';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
- * Roadmap v2 P3: New idea, My drafts, the draft page and dictation
+ * Roadmap v2 P3: New idea, My drafts and the draft page
  * (plans/roadmap-builder-merge §4.2, §4.4, §4.13, D3, D9). Roles are checked inside the
  * services. Since 12-30 drafts are read-only: only reading, archiving, restoring and deleting your
- * own, and dictation (the Hub uses it), still work; the rest answer 410 (`@OldRoadmapClosed`). Contract: plans/roadmap-v2-build/P2-contract.md, "P3 routes".
+ * own still work; the rest answer 410 (`@OldRoadmapClosed`). Contract: plans/roadmap-v2-build/P2-contract.md, "P3 routes".
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
 @ApiSecurity('access-token')
 @Controller({ path: 'roadmap', version: '1' })
 export class RoadmapDraftController {
-  constructor(
-    private readonly drafts: RoadmapDraftService,
-    private readonly dictation: RoadmapDictationService,
-  ) {}
+  constructor(private readonly drafts: RoadmapDraftService) {}
 
   @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
@@ -237,29 +227,5 @@ export class RoadmapDraftController {
     @CurrentUser() user: TokenUser,
   ) {
     return this.drafts.submit(user.id, code, dto);
-  }
-
-  /** D9. Memory storage: the clip is a buffer for this request only, never stored. */
-  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
-  @Post('dictation')
-  @HttpCode(HttpStatus.OK)
-  @UseInterceptors(
-    FileInterceptor('audio', { limits: { fileSize: DICTATION_MAX_BYTES } }),
-  )
-  @ApiConsumes('multipart/form-data')
-  @ApiOperation({
-    summary:
-      'Dictation: one clip (max 2 minutes) to editable text. Audio is never stored.',
-  })
-  async dictate(
-    @CurrentUser() user: TokenUser,
-    @UploadedFile() audio: Express.Multer.File,
-    @Body() dto: RoadmapDictationDto,
-  ) {
-    return this.dictation.dictate(user.id, {
-      audio,
-      durationMs: dto.durationMs,
-      code: dto.code,
-    });
   }
 }

@@ -1,4 +1,4 @@
-import { displayCode } from "./ideaCode";
+import { displayCode } from "../../Opportunity/access/ideaCode";
 
 import type { RoadmapDraftRow } from "../../../types/roadmapV2Flow";
 

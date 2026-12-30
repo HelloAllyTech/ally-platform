@@ -3,9 +3,9 @@ import React from "react";
 import { en } from "@constants";
 
 import { displayCode } from "../../../constants/ideaCode";
+import { shortDate } from "../../Opportunity/utils/copy";
 import { BANNER_TONE } from "../components/OpportunityHeader";
 import { Tracker } from "../components/Tracker";
-import { shortDate } from "../utils/copy";
 
 /** The title a draft shows: its first line, or a placeholder until there are words. */
 export const draftTitleOf = (text: string): string => {

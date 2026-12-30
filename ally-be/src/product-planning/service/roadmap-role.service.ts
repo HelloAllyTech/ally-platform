@@ -23,7 +23,7 @@ export interface RoadmapRolePreviewEntry {
  * and permissions that gate the same surfaces today, so nobody's access moves
  * until the cutover applies the mapping.
  *
- * Lives in ProductPlanningModule rather than ProductRoadmapModule because
+ * Lives in ProductPlanningModule rather than ProductOpportunitiesModule because
  * Builder needs it too (the notification fan-out and the ceiling check run
  * inside Builder), and Builder must not import the roadmap module.
  *

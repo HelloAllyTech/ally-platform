@@ -9,7 +9,7 @@ import { PublicRoadmapService } from './service/public-roadmap.service';
 /**
  * The public product roadmap at app.helloally.ai/blog/roadmap — hand-written
  * cards, edited from the admin console's Settings → Roadmap tab. Separate from
- * `ProductRoadmapModule`, which is the internal, voted opportunity backlog.
+ * `ProductOpportunitiesModule`, which is the internal, voted opportunity backlog.
  */
 @Module({
   imports: [TypeOrmModule.forFeature([PublicRoadmapItem])],

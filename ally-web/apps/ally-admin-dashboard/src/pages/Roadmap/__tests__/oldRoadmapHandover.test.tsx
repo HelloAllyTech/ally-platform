@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const s = vi.hoisted(() => ({ features: [] as string[] }));
-vi.mock("../hooks/useRoadmapAccess", () => ({
+vi.mock("../../Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: [], features: s.features }),
 }));
 vi.mock("../hooks/useCanFileIdeas", () => ({ useCanFileIdeas: () => true }));

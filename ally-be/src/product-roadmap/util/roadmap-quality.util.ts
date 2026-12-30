@@ -4,7 +4,7 @@ import {
   ROADMAP_QUALITY_SCALE_MAX,
   ROADMAP_SINGLE_IDEA_EFFORTS,
   ROADMAP_SLICES,
-} from '../constants/product-roadmap.constants';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
 
 /** One graded dimension, as stored on a draft and shown to the author. */
 export interface RoadmapQualityDimension {

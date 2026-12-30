@@ -8,7 +8,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { NotesService } from 'src/product-hub/notes/notes.service';
 import { NOTES_STORE, NotesStore } from 'src/product-hub/notes/notes.store';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import { ManualAgentAdminController } from './controller/manual-agent-admin.controller';
 import { ManualChatController } from './controller/manual-chat.controller';
 import { ManualConversation } from './entity/manual-conversation.entity';
@@ -40,7 +40,7 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
     TypeOrmModule.forFeature([ManualConversation, ManualRun]),
     ProductManualModule,
     // RoadmapItemReadService (search_roadmap).
-    ProductRoadmapModule,
+    ProductOpportunitiesModule,
     // RoadmapRoleService (roleOf).
     ProductPlanningModule,
     LlmModule,

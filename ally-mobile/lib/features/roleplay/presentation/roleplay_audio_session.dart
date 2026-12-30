@@ -1,5 +1,5 @@
 // LiveKit marks its audio-session option types experimental; they are the
-// only way to pick RN's Android media preset.
+// only way to state the Android audio mode.
 // ignore_for_file: experimental_member_use
 
 import 'dart:io' show Platform;
@@ -7,16 +7,20 @@ import 'dart:io' show Platform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart';
 
-/// Port of RN `SimulationAssistantScreen.configureAudioSession`, run right
-/// before `room.connect`:
+/// The audio session of a role-play call. The learner hears the character on
+/// the loudspeaker while their microphone is open, so this must be the
+/// communication preset: on Android the phone's echo canceller only works in
+/// that mode, and LiveKit turns WebRTC's own one off in its favour.
 ///
-/// ```ts
-/// AudioSession.configureAudio({
-///   android: {preferredOutputList: ['bluetooth', 'headset', 'speaker', 'earpiece'],
-///             audioTypeOptions: AndroidAudioTypePresets.media},
-///   ios: {defaultOutput: 'speaker'},
-/// });
-/// ```
+/// RN used the `media` preset. Ported here, it sent the character's voice back
+/// through the microphone: the character was cut off by itself and answered
+/// itself, and the learner could not get a word in (session d78d4047).
+const roleplayAudioSessionOptions = AudioSessionOptions.communication();
+
+/// Port of RN `SimulationAssistantScreen.configureAudioSession`, run right
+/// before `room.connect`: loudspeaker by default, a connected Bluetooth device
+/// or headset first. Differs from RN in the Android preset, see
+/// [roleplayAudioSessionOptions].
 ///
 /// Without it the call can come out of the earpiece. A seam so widget tests
 /// (no LiveKit/WebRTC plugin registered) can skip the native calls.
@@ -36,11 +40,8 @@ class LiveKitRoleplayAudioSession implements RoleplayAudioSession {
   Future<void> configure() async {
     if (Platform.isAndroid && !_webRtcInitialized) {
       _webRtcInitialized = true;
-      // RN `audioTypeOptions: AndroidAudioTypePresets.media`.
       await LiveKitClient.initialize(
-        initialAudioSessionOptions: const AudioSessionOptions.communication(
-          android: AndroidAudioSessionConfiguration.media,
-        ),
+        initialAudioSessionOptions: roleplayAudioSessionOptions,
       );
     }
     // iOS `defaultOutput: 'speaker'` / Android `preferredOutputList`

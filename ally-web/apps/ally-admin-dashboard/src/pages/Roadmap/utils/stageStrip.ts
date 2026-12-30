@@ -1,8 +1,8 @@
 import { en } from "@constants";
 import type { RoadmapIdeaStage } from "@types";
 
-import { ideaStageOf } from "./copy";
-import { STAGE_BUCKETS, StageBucket, bucketOf } from "../components/StageMenu";
+import { STAGE_BUCKETS, StageBucket, bucketOf } from "../../Opportunity/components/StageMenu";
+import { ideaStageOf } from "../../Opportunity/utils/copy";
 
 /**
  * The stages a card's header shows: the same ones the hand-set stage menu offers (To build,

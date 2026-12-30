@@ -68,7 +68,12 @@ const serverSource = (() => {
       }
     }
   };
-  for (const dir of ['product-roadmap', 'product-planning', 'builder']) {
+  for (const dir of [
+    'product-opportunities',
+    'product-roadmap',
+    'product-planning',
+    'builder',
+  ]) {
     walk(path.join(SRC, dir));
   }
   return out.join('\n');

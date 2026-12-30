@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { NotificationModule } from 'src/notification/notification.module';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import { ManualAdminController } from './controller/manual-admin.controller';
 import { ManualController } from './controller/manual.controller';
 import { ManualConversation } from './entity/manual-conversation.entity';
@@ -60,8 +60,8 @@ import { ManualStateService } from './service/manual-state.service';
       ManualSyncState,
       ManualSyncDraft,
     ]),
-    // RoadmapDraftService + RoadmapItemReadService, for the chat half.
-    ProductRoadmapModule,
+    // RoadmapItemReadService, for the chat half.
+    ProductOpportunitiesModule,
     // RoadmapRoleService (roleOf).
     ProductPlanningModule,
     // llm_usage, the source of the budget's spend figure (read by raw SQL; the module is here so

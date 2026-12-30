@@ -1,6 +1,6 @@
 import { en } from "@constants";
 
-import type { RoadmapDraftCheck, RoadmapFlowError } from "../../../types/roadmapV2Flow";
+import type { RoadmapDraftCheck } from "../../../types/roadmapV2Flow";
 
 /** "just now", "12s ago", "3 min ago", "2 h ago", "yesterday". */
 export const agoText = (at: number | null | undefined, now: number = Date.now()): string => {
@@ -23,31 +23,6 @@ export const newlyMet = (
 ): RoadmapDraftCheck[] => {
   const was = new Set((before ?? []).filter(c => c.met).map(c => c.id));
   return (after ?? []).filter(c => c.met && !was.has(c.id));
-};
-
-export const errorCode = (error: unknown): string | undefined =>
-  (error as RoadmapFlowError)?.data?.code;
-
-/**
- * The server's own sentence for a refusal (4xx only: its 403/409/422 messages are written to be
- * read), or undefined so the caller shows its generic line. A 5xx message is never shown, unless
- * the action names that status in `alsoStatuses` (Link PR's 503 "GitHub isn't configured").
- */
-export const errorMessage = (
-  error: unknown,
-  /** 5xx statuses whose message is written to be read (an action opts in; the default is none). */
-  alsoStatuses: readonly number[] = [],
-): string | undefined => {
-  const status = errorStatus(error);
-  if (status === undefined || status < 400) return undefined;
-  if (status >= 500 && !alsoStatuses.includes(status)) return undefined;
-  const message = (error as { data?: { message?: unknown } })?.data?.message;
-  return typeof message === "string" && message.trim() ? message : undefined;
-};
-
-export const errorStatus = (error: unknown): number | undefined => {
-  const status = (error as RoadmapFlowError)?.status;
-  return typeof status === "number" ? status : undefined;
 };
 
 /** First-submit note handoff: the draft page sets it, the idea page shows it once (§4.14). */

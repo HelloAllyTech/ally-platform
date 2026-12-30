@@ -4,7 +4,7 @@ import { RoadmapNotificationKind } from 'src/product-planning/enum/product-plann
 import {
   RoadmapOpportunitySource,
   RoadmapReviewState,
-} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 /**
  * Every non-draft door lands an idea in review (US-11): `reviewState = 'pending'` (shown as

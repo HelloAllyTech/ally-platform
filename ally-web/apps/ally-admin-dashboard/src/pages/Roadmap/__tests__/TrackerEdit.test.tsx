@@ -21,7 +21,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { useTrackerEdit } from "../components/OpportunityHeader";
 import { Tracker, type TrackerEdit } from "../components/Tracker";
-import { RoadmapRoleContext } from "../roadmapRoleContext";
+import { RoadmapRoleContext } from "../../Opportunity/access/roadmapRoleContext";
 
 const copy = en.roadmapV2;
 const EDIT: TrackerEdit = { code: "OPP-1", autoStage: "planned" };

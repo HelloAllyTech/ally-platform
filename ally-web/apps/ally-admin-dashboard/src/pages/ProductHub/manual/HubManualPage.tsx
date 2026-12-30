@@ -8,6 +8,7 @@ import { Button, Menu, Skeleton, Spinner, Textarea } from "@ally-ui-mono/design-
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
+import { RoadmapGate } from "@pages/Opportunity/access/RoadmapGate";
 import { ChangeLogPanel } from "@pages/ProductManual/components/ChangeLogPanel";
 import { ChatPanel } from "@pages/ProductManual/components/ChatPanel";
 import { ManualHome } from "@pages/ProductManual/components/ManualHome";
@@ -25,7 +26,6 @@ import { useSelectionMenu } from "@pages/ProductManual/hooks/useSelectionMenu";
 import type { ManualSelection } from "@pages/ProductManual/hooks/useSelectionMenu";
 import type { ManualChatServerEvent } from "@pages/ProductManual/utils/chatState";
 import { extractHeadings } from "@pages/ProductManual/utils/wikilinks";
-import { RoadmapGate } from "@pages/Roadmap/RoadmapGate";
 import type { ManualPageDetail, ManualState } from "@types";
 
 import "../../../components/v2/core/tokens.css";

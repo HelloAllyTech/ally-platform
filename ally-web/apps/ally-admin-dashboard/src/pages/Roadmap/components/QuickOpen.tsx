@@ -10,12 +10,12 @@ import { useSearchRoadmapQuery } from "@api";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
-import { RoadmapIconButton } from "./RoadmapIconButton";
 import { displayCode } from "../../../constants/ideaCode";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { RoadmapIconButton } from "../../Opportunity/components/RoadmapIconButton";
+import { ideaStageWord } from "../../Opportunity/utils/copy";
 import { useDebouncedValue } from "../../ProductManual/hooks/useDebouncedValue";
 import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
-import { ideaStageWord } from "../utils/copy";
 
 type Entry =
   | { kind: "newIdea"; label: string }

@@ -6,8 +6,8 @@ import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { BugHunterApprovalsModule } from 'src/bug-hunter-approvals/bug-hunter-approvals.module';
 import { PmAgentSignal } from 'src/pm-agent/entity/pm-agent-signal.entity';
-import { RoadmapProductGoal } from 'src/product-roadmap/entity/roadmap-product-goal.entity';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapProductGoal } from 'src/product-opportunities/entity/roadmap-product-goal.entity';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 
 import { UxSignalsController } from './controller/ux-signals.controller';
 import { UxSignalScan } from './entity/ux-signal-scan.entity';

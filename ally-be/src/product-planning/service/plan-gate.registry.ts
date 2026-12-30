@@ -1,8 +1,8 @@
 import type { PlanCloseReadiness } from '../util/plan-close-readiness.util';
 
 /**
- * What the plan flow (product-roadmap) offers Builder's interview and session
- * code, which cannot import it: ProductRoadmapModule imports BuilderModule,
+ * What the plan flow (product-opportunities) offers Builder's interview and session
+ * code, which cannot import it: ProductOpportunitiesModule imports BuilderModule,
  * so the reverse import would be a cycle. The roadmap registers its handlers
  * at module init (PlanCloseReadinessService); Builder calls through here.
  * With nothing registered (a unit fixture, the eval sandbox) every call is a

@@ -6,8 +6,8 @@ import { ROUTES } from "@constants";
 import { useUser } from "@hooks";
 import { hubTakesOverOldRoadmap } from "@utils";
 
-import { RoadmapFrame } from "./RoadmapFrame";
-import { RoadmapGate } from "./RoadmapGate";
+import { RoadmapFrame } from "../Builder/roadmap/RoadmapFrame";
+import { RoadmapGate } from "../Opportunity/access/RoadmapGate";
 import { ProductUpdates } from "../ProductUpdates/ProductUpdates";
 
 /**

@@ -14,9 +14,9 @@ vi.mock("@api", async importOriginal => ({
   useGetRoadmapMetricsQuery: (...args: unknown[]) => mockMetrics(...args),
 }));
 
-import { RoadmapRoleProvider } from "../RoadmapGate";
+import { RoadmapRoleProvider } from "../../Opportunity/access/RoadmapGate";
 import { RoadmapMeasuresPage } from "../RoadmapMeasuresPage";
-import { roleTabsFor } from "../components/RoadmapAreaNav";
+import { roleTabsFor } from "../../Builder/roadmap/components/RoadmapAreaNav";
 import {
   amberLineMs,
   formatDuration,

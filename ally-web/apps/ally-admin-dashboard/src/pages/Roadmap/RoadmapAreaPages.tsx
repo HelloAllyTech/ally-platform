@@ -8,11 +8,11 @@ import { hubTakesOverOldRoadmap } from "@utils";
 
 import { BugsTab } from "./areas/BugsTab";
 import { InterviewsTab } from "./areas/InterviewsTab";
-import { RoadmapAreaHeader } from "./components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
-import { RoadmapFrame } from "./RoadmapFrame";
-import { canManageRoadmap } from "./utils/access";
+import { RoadmapAreaHeader } from "../Builder/roadmap/components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../Builder/roadmap/components/RoadmapBottomBar";
+import { RoadmapFrame } from "../Builder/roadmap/RoadmapFrame";
+import { canManageRoadmap } from "../Opportunity/access/access";
+import { useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
 
 /** Roadmap → Bugs (§4.1): Bug Hunter's table, read-only and unchanged. */
 export const RoadmapBugsPage: React.FC = () => {

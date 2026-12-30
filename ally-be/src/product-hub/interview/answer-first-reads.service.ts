@@ -1,12 +1,12 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
-import { RoadmapStrategyContextService } from 'src/product-roadmap/service/roadmap-strategy-context.service';
+import { RoadmapStrategyContextService } from 'src/product-opportunities/service/roadmap-strategy-context.service';
 import {
   RoadmapGoalImpactRepository,
   RoadmapStrategyGoalRepository,
-} from 'src/product-roadmap/repository/roadmap-strategy.repository';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+} from 'src/product-opportunities/repository/roadmap-strategy.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 import { StrategyTargetOrgType } from 'src/strategy-agent/enum/strategy-agent.enum';
 import type { OptionCatalog } from './answer-first.rules';
 import type { StrategyStatement } from './interview.rules';

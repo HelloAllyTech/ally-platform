@@ -41,7 +41,7 @@ vi.mock("@constants", () => ({
     ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
   },
 }));
-vi.mock("../../../pages/Roadmap/utils/access", () => ({
+vi.mock("../../../pages/Opportunity/access/access", () => ({
   canFileIdeas: (permissions: string[] = [], features: string[] = []) =>
     permissions.includes("vote:admin:product-roadmap") && features.includes("product_roadmap"),
 }));

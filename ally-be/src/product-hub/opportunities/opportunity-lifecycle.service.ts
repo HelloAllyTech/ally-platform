@@ -6,7 +6,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { LoggerService } from 'src/logger/logger.service';
-import { RoadmapOpportunityEffort } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityEffort } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 import {
   OUTCOME_LIMITS,
   STOP_REASONS,

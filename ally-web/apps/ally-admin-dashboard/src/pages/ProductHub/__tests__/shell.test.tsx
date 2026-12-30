@@ -57,7 +57,7 @@ vi.mock("@api/productHubIdeas", () => ({
 vi.mock("@api/productHubNeedsYou", () => ({
   useGetHubNeedsYouCountQuery: () => ({ data: { count: api.count.current } }),
 }));
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => api.access.current,
 }));
 vi.mock("@constants", async importOriginal => ({

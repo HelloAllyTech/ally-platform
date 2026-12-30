@@ -1,7 +1,7 @@
 import React from "react";
 
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 import { hasFeature, hasPermissions, oldRoadmapClosed } from "@utils";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";

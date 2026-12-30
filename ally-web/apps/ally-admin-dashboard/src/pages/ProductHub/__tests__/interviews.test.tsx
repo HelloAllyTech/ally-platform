@@ -49,7 +49,7 @@ vi.mock("@api/roadmapTransfers", () => ({
     },
   }),
 }));
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("../useHubSignedIn", () => ({

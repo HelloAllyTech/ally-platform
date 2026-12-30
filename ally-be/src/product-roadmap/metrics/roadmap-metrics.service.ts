@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { PlanEventKind } from 'src/product-planning/enum/product-planning.enum';
-import { IDLE_RELEASE_NOTE_PREFIX } from '../plan/plan-lead.service';
-import { titleOf } from '../item/roadmap-item-query.util';
+import { IDLE_RELEASE_NOTE_PREFIX } from 'src/product-opportunities/plan/plan-lead.service';
+import { titleOf } from 'src/product-opportunities/item/roadmap-item-query.util';
 import {
   IdeaSpend,
   IdeaTimeline,

@@ -57,6 +57,10 @@ A worker is only useful while it holds its long-lived WebSocket to LiveKit and s
 - The simulation graph runs event detection, behavior detection, and knowledge retrieval in parallel from start, converges at a sync point, resolves branching instructions, then generates the client response and sends UI feedback in parallel. Client text → TTS → audio.
 - `resolve_branching_instruction` and `retrieve_knowledge` run as subgraphs so their internal LLM calls are not streamed to the user (workaround for LiveKit agents issue #2836).
 
+**Echo guard** (`app/core/livekit/echo_guard.py`, `docs/06-stt-providers.md`)
+
+If a learner's device does not cancel echo, the client's voice comes back through the microphone and is transcribed as the learner: the client cuts itself off and answers itself. The worker's echo guard (switch `ECHO_GUARD_ENABLED`, on by default) removes the client's own words from the transcript before interruption and turn detection. It acts only on speech that overlaps the client's and repeats it verbatim, so a learner mirroring the client afterwards is untouched. It is a safety net: clients must still run the call with echo cancellation on.
+
 **Text-chat roleplays** (`app/core/livekit/text_chat.py`, `docs/text-chat.md`)
 
 A roleplay can also run typed both ways, for training staff on text-based helplines. It is the **same session with the audio pipeline taken out**, not a second engine: dispatch, room metadata, the graph above, events, guardrails, scoring, the SQS transcript and the `end-of-session` score are all shared, and nothing new holds state outside the worker job.

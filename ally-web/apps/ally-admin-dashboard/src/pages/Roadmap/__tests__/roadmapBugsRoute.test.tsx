@@ -27,15 +27,21 @@ vi.mock("@hooks", async importOriginal => ({
   ...(await importOriginal<object>()),
   useUser: () => ({ user: { id: 7 }, permissions: [], features: s.features }),
 }));
-vi.mock("../RoadmapFrame", () => ({
+vi.mock("../../Builder/roadmap/RoadmapFrame", () => ({
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="old-frame">{children}</div>
   ),
 }));
 vi.mock("../areas/BugsTab", () => ({ BugsTab: () => <p>old bugs</p> }));
-vi.mock("../components/RoadmapAreaHeader", () => ({ RoadmapAreaHeader: () => null }));
-vi.mock("../components/RoadmapBottomBar", () => ({ RoadmapBottomBar: () => null }));
-vi.mock("../hooks/useRoadmapBreakpoint", () => ({ useRoadmapBreakpoint: () => "desktop" }));
+vi.mock("../../Builder/roadmap/components/RoadmapAreaHeader", () => ({
+  RoadmapAreaHeader: () => null,
+}));
+vi.mock("../../Builder/roadmap/components/RoadmapBottomBar", () => ({
+  RoadmapBottomBar: () => null,
+}));
+vi.mock("../../Opportunity/hooks/useRoadmapBreakpoint", () => ({
+  useRoadmapBreakpoint: () => "desktop",
+}));
 
 const { RoadmapBugsRoute } = await import("../RoadmapAreaPages");
 
