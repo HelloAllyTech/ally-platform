@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ally_mobile_flutter/core/permissions/permissions_repository.dart';
 import 'package:ally_mobile_flutter/core/permissions/user_permissions.dart';
 import 'package:ally_mobile_flutter/core/settings/settings_repository.dart';
+import 'package:ally_mobile_flutter/core/widgets/toast/toast_controller.dart';
 import 'package:ally_mobile_flutter/features/calllog/data/call_log_repository.dart';
 import 'package:ally_mobile_flutter/features/calllog/presentation/voice_note_section.dart';
 
@@ -225,5 +227,102 @@ void main() {
 
     expect(find.byKey(const Key('voice-note-recording')), findsNothing);
     expect(find.byKey(const Key('voice-note-record-cta')), findsOneWidget);
+  });
+
+  group('Generate fails', () {
+    late int savedCalls;
+
+    /// Records, stops and taps Generate, which fails with [body].
+    Future<void> generateFailing(WidgetTester tester, Map<String, dynamic> body, {bool saveFails = false}) async {
+      savedCalls = 0;
+      // Raw keys are far longer than the real labels; give them room.
+      tester.view.physicalSize = const Size(1600, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      when(() => platform.hasPermission(any(), request: any(named: 'request'))).thenAnswer((_) async => true);
+      when(() => platform.start(any(), any(), path: any(named: 'path'))).thenAnswer((_) async {});
+      when(() => platform.stop(any())).thenAnswer((_) async => null);
+      final request = RequestOptions(path: '/chats/note/generate-from-audio');
+      when(
+        () => repository.generateNoteFromAudio(audioFilePath: any(named: 'audioFilePath'), fields: any(named: 'fields')),
+      ).thenAnswer(
+        (_) async => throw DioException(
+          requestOptions: request,
+          response: Response<dynamic>(requestOptions: request, statusCode: body['statusCode'] as int, data: body),
+        ),
+      );
+      when(
+        () => repository.saveNoteTranscript(
+          chatId: any(named: 'chatId'),
+          transcript: any(named: 'transcript'),
+          durationSeconds: any(named: 'durationSeconds'),
+        ),
+      ).thenAnswer((_) async {
+        if (saveFails) throw DioException(requestOptions: request);
+      });
+      await pumpBare(
+        tester,
+        VoiceNoteSection(
+          chatId: 42,
+          existingTranscript: 'Earlier dictation.',
+          onValuesApplied: (_) async {},
+          onTranscriptSaved: () => savedCalls++,
+        ),
+        _overrides(repository),
+      );
+      await tester.pump();
+      await tester.pump();
+      for (final key in ['voice-note-record-cta', 'voice-note-stop', 'voice-note-generate']) {
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pump();
+        await tester.pump();
+      }
+      // `reset()` deletes the recording with real file I/O.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+
+    // No ToastHost here: stand in for it, so toasts are recorded. Text shows
+    // as its raw key, translations being unloaded (see `pumpBare`).
+    setUp(toastController.attachHost);
+    tearDown(toastController.detachHost);
+    String? toastText() => toastController.current?.message;
+
+    const extractionFailed = {
+      'statusCode': 500,
+      'message': 'x',
+      'errorCode': 'VOICE_NOTE_EXTRACTION_FAILED',
+      'transcript': ' Client discussed anxiety. ',
+    };
+
+    testWidgets('filling the fields: the dictated words are kept on the note', (tester) async {
+      await generateFailing(tester, extractionFailed);
+
+      verify(
+        () => repository.saveNoteTranscript(
+          chatId: 42,
+          transcript: 'Earlier dictation.\nClient discussed anxiety.',
+          durationSeconds: any(named: 'durationSeconds'),
+        ),
+      ).called(1);
+      expect(savedCalls, 1);
+      expect(toastText(), 'calls.createNote.voice.extractionFailed');
+      expect(find.byKey(const Key('voice-note-record-cta')), findsOneWidget);
+    });
+
+    testWidgets('filling the fields and saving the words: the recording stays, to retry', (tester) async {
+      await generateFailing(tester, extractionFailed, saveFails: true);
+
+      expect(savedCalls, 0);
+      expect(toastText(), 'calls.createNote.voice.generateError');
+      expect(find.byKey(const Key('voice-note-generate')), findsOneWidget);
+    });
+
+    testWidgets('voice notes switched off: says so instead of "try again"', (tester) async {
+      await generateFailing(tester, {'statusCode': 403, 'message': 'x', 'errorCode': 'FEATURE_NOT_ENABLED'});
+
+      expect(toastText(), 'calls.createNote.voice.notEnabled');
+      expect(find.byKey(const Key('voice-note-generate')), findsOneWidget);
+    });
   });
 }
