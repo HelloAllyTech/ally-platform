@@ -36,6 +36,10 @@ pull requests that remove what they agree to.
 
 Endpoint counts hold no user, id, query or body. They need 90 days before they can support a removal.
 
+The Product Hub agent also reads the weekly dead-code report (its `unused_code` source) and may raise a
+large module as an idea. Leave that source on in one place only: with this routine running, switch it
+off in Product Hub → Settings → Agent.
+
 ## Guard rails
 
 - Protected areas (safety, sign-in, privacy, money, migrations, workflows) are a list in

@@ -78,6 +78,10 @@ Collect leads from all the sources above. The best ones agree with each other: a
 its routes never called, its tables not written. Prefer a whole feature or module to loose functions,
 because that is what makes the code simpler. Group loose dead exports into one proposal per app.
 
+Two kinds are easy to miss and worth looking for: **one-off work that has finished** (a migration,
+backfill or rollout whose own status says done, still loaded at every start), and **a feature missing
+its last piece** (a backend and a report, but no screen that ever collects anything).
+
 Skip anything that is protected, already proposed, or first committed in the last 90 days (the whole
 repository was imported on 2026-10-23, so that date means "that old or older", not new), and
 anything a current chunk brief (`docs/*/CONTEXT.md`) is still building.
