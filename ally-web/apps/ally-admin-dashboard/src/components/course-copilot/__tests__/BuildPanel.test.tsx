@@ -35,7 +35,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     </div>
   ),
   Tooltip: ({ children }: any) => <>{children}</>,
-  RichTextRenderer: ({ content }: any) => <div>{content}</div>,
   ComposedModal: ({ open, children }: any) => (open ? <div role="dialog">{children}</div> : null),
   ModalBody: ({ children }: any) => <div>{children}</div>,
   NumberInput: ({ id, label, value, onChange }: any) => (

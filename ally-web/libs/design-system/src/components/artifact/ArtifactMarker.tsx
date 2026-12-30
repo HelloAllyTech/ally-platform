@@ -40,8 +40,6 @@ export interface ArtifactMarkerProps {
   readOnly?: boolean;
   /** Slot under any unit carrying a mark — the admin's per-target note editor. */
   renderUnitFooter?: (unitId: string) => ReactNode;
-  /** Shown when a unit has no marks and nothing is armed. */
-  className?: string;
 }
 
 /** Stable key for a (unit, label) pair. Mirrors `markKey` in ally-be. */
@@ -73,7 +71,6 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
   notes,
   readOnly = false,
   renderUnitFooter,
-  className = "",
 }) => {
   const labelById = new Map(labels.map(label => [label.id, label]));
   const revealing = !!verdicts;
@@ -123,7 +120,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
   };
 
   return (
-    <ol className={`flex flex-col gap-1 list-none p-0 m-0 ${className}`}>
+    <ol className="m-0 flex list-none flex-col gap-ds-1 p-0">
       {units.map((unit, index) => {
         const applied = marksByUnit.get(unit.id) ?? [];
         const revealEntries = verdictsByUnit.get(unit.id) ?? [];
@@ -133,15 +130,15 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
         const body = (
           <div className="flex gap-3 w-full text-left">
             {unit.speaker ? (
-              <span className="flex-none w-16 pt-0.5 font-mono text-xs text-typography-500 break-words">
+              <span className="ds-type-code w-16 flex-none break-words pt-0.5 text-ds-muted">
                 {unit.speaker}
               </span>
             ) : (
-              <span className="flex-none w-6 pt-0.5 font-mono text-xs text-typography-400 tabular-nums">
+              <span className="ds-type-code w-6 flex-none pt-0.5 tabular-nums text-ds-muted">
                 {index + 1}
               </span>
             )}
-            <span className="flex-1 text-sm leading-relaxed text-typography-800 whitespace-pre-wrap">
+            <span className="ds-type-body-compact flex-1 whitespace-pre-wrap text-ds-ink">
               {unit.text}
             </span>
           </div>
@@ -150,7 +147,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
         return (
           <li key={unit.id}>
             <div
-              className="rounded-md border transition-colors"
+              className="rounded-ds-control border transition-colors"
               style={{ background: tone.background, borderColor: tone.borderColor }}
             >
               {interactive ? (
@@ -159,16 +156,16 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                   onClick={() => armedLabelId && onToggleMark?.(unit.id, armedLabelId)}
                   disabled={!armedLabelId}
                   aria-pressed={armedApplied}
-                  className="w-full min-h-[44px] px-3 py-2 text-left rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500 enabled:hover:bg-black/[0.03] disabled:cursor-default"
+                  className="min-h-ds-control w-full cursor-pointer rounded-ds-control px-ds-3 py-ds-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent enabled:hover:bg-ds-sunken disabled:cursor-default"
                 >
                   {body}
                 </button>
               ) : (
-                <div className="px-3 py-2">{body}</div>
+                <div className="px-ds-3 py-ds-2">{body}</div>
               )}
 
               {(applied.length > 0 || revealEntries.length > 0) && (
-                <div className="flex flex-wrap gap-1.5 px-3 pb-2 pl-[76px]">
+                <div className="flex flex-wrap gap-ds-2 px-ds-3 pb-ds-2 pl-20">
                   {revealing
                     ? revealEntries.map(entry => {
                         const label = labelById.get(entry.labelId);
@@ -176,7 +173,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                         return (
                           <Fragment key={entry.labelId}>
                             <span
-                              className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium"
+                              className="ds-type-caption inline-flex items-center gap-ds-2 rounded-full border px-ds-2 py-0.5"
                               style={{
                                 background: tokens.tint,
                                 borderColor: tokens.border,
@@ -194,11 +191,11 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                         const tokens = label ? ARTIFACT_SWATCHES[label.color] : null;
                         const chip = (
                           <span
-                            className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium"
+                            className="ds-type-caption inline-flex items-center gap-ds-2 rounded-full border px-ds-2 py-0.5"
                             style={
                               tokens
                                 ? {
-                                    background: "#fff",
+                                    background: tokens.tint,
                                     borderColor: tokens.border,
                                     color: tokens.text,
                                   }
@@ -206,7 +203,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                             }
                           >
                             <span
-                              className="h-2.5 w-2.5 rounded-sm"
+                              className="h-2.5 w-2.5 rounded-ds-sm"
                               style={{ background: tokens?.solid }}
                             />
                             {label?.text ?? labelId}
@@ -219,7 +216,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                             type="button"
                             onClick={() => onToggleMark?.(unit.id, labelId)}
                             aria-label={`Remove ${label?.text ?? "label"} from this line`}
-                            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            className="cursor-pointer rounded-ds-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
                           >
                             {chip}
                           </button>
@@ -237,7 +234,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                   return (
                     <p
                       key={`note-${entry.labelId}`}
-                      className="px-3 pb-2 pl-[76px] text-xs leading-relaxed text-typography-600 m-0"
+                      className="ds-type-caption m-0 px-ds-3 pb-ds-2 pl-20 text-ds-muted"
                     >
                       {note}
                     </p>
@@ -245,7 +242,7 @@ export const ArtifactMarker: FC<ArtifactMarkerProps> = ({
                 })}
 
               {renderUnitFooter && applied.length > 0 && (
-                <div className="px-3 pb-2 pl-[76px]">{renderUnitFooter(unit.id)}</div>
+                <div className="px-ds-3 pb-ds-2 pl-20">{renderUnitFooter(unit.id)}</div>
               )}
             </div>
           </li>

@@ -7,6 +7,13 @@ import { JournalPrompt, StartJournalItemPayload, TrackItemType } from "../../../
 const submitJournal = vi.fn();
 const saveJournalDraft = vi.fn();
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content: string }) => (
+    <div dangerouslySetInnerHTML={{ __html: content }} />
+  ),
+}));
+
 vi.mock("@api", () => ({
   useSubmitJournalMutation: () => [submitJournal, { isLoading: false }],
   useSaveJournalDraftMutation: () => [saveJournalDraft, { isLoading: false }],
@@ -33,9 +40,6 @@ vi.mock("@assets", async importOriginal => {
 vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea aria-label={hideLabel ? labelText : undefined} {...props} />
-  ),
-  RichTextRenderer: ({ content }: { content: string }) => (
-    <div dangerouslySetInnerHTML={{ __html: content }} />
   ),
 }));
 vi.mock("@ally-ui-mono/shared", () => ({

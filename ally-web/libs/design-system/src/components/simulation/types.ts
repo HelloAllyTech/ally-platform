@@ -161,8 +161,6 @@ export interface SessionSidebarProps {
   liveTabEnabled?: boolean;
   /** Host-supplied tabs, appended after the built-in ones. */
   extraTabs?: SessionSidebarExtraTab[];
-  /** Draws the challenge description, which may be rich text. Plain text when left out. */
-  renderRichText?: (content: string) => ReactNode;
   translations?: SimulationTranslations;
 }
 
@@ -181,8 +179,6 @@ export interface TriggerWarning {
 export interface SimulationPageProps {
   /** Host-supplied sidebar tabs, appended after the built-in ones. */
   sidebarExtraTabs?: SessionSidebarExtraTab[];
-  /** Draws rich text (the challenge description). Plain text when left out. */
-  renderRichText?: (content: string) => ReactNode;
   room: any; // LiveKit Room instance; typed as any to avoid hard dependency for consumers
   roomData: any;
   sessionId?: string;

@@ -2,7 +2,7 @@
 
 // Binds window keydown listeners, so it can only ever run on the client. The
 // directive is load-bearing rather than decorative: this component is exported
-// from the ui-shared barrel, and `apps/ally-web` is a Next.js App Router app
+// from the design-system barrel, and `apps/ally-web` is a Next.js App Router app
 // whose server components import that barrel — without it, every page there
 // fails to render.
 
@@ -68,11 +68,11 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
   }, [labels, armedLabelId, onArm, enableNumberKeys, disabled]);
 
   return (
-    <div className={row ? "" : "rounded-md border border-border-light p-3"}>
-      <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-typography-500">
+    <div className={row ? "" : "rounded-ds-control border border-ds-line p-ds-3"}>
+      <p className="ds-type-caption mb-ds-2 font-semibold uppercase tracking-wide text-ds-muted">
         {title}
       </p>
-      <div className={row ? "flex flex-wrap gap-2" : "flex flex-col gap-1.5"}>
+      <div className={row ? "flex flex-wrap gap-ds-2" : "flex flex-col gap-ds-2"}>
         {labels.map((label, index) => {
           const tokens = ARTIFACT_SWATCHES[label.color];
           const armed = armedLabelId === label.id;
@@ -84,7 +84,7 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
               aria-pressed={armed}
               title={label.description}
               onClick={() => onArm(armed ? null : label.id)}
-              className={`${row ? "border-border-light" : "w-full"} flex min-h-[44px] items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50`}
+              className={`${row ? "border-ds-line" : "w-full"} ds-type-body-compact flex min-h-ds-control cursor-pointer items-center gap-ds-2 rounded-ds-control border px-ds-3 py-ds-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:opacity-50`}
               style={{
                 borderColor: armed ? tokens.border : row ? undefined : "transparent",
                 background: armed ? tokens.tint : "transparent",
@@ -92,10 +92,13 @@ export const ArtifactLabelPalette: FC<ArtifactLabelPaletteProps> = ({
                 boxShadow: armed ? `inset 0 0 0 1px ${tokens.border}` : undefined,
               }}
             >
-              <span className="h-3 w-3 flex-none rounded-sm" style={{ background: tokens.solid }} />
+              <span
+                className="h-3 w-3 flex-none rounded-ds-sm"
+                style={{ background: tokens.solid }}
+              />
               <span className="flex-1 font-medium">{label.text}</span>
               {enableNumberKeys && index < 9 && (
-                <span className="flex-none rounded border border-border-light px-1 font-mono text-[10px] text-typography-500">
+                <span className="ds-type-code flex-none rounded-ds-sm border border-ds-line px-ds-1 text-ds-muted">
                   {index + 1}
                 </span>
               )}

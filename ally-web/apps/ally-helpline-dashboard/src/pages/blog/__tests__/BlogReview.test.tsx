@@ -10,15 +10,16 @@ const { mockQuery, mockCreate } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
 }));
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content?: string | null }) => (
+    <div data-testid="rich" dangerouslySetInnerHTML={{ __html: content ?? "" }} />
+  ),
+}));
+
 vi.mock("@api", () => ({
   useGetBlogReviewQuery: () => mockQuery(),
   useCreateBlogReviewSuggestionMutation: () => [mockCreate, { isLoading: false }],
-}));
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content?: string | null }) => (
-    <div data-testid="rich" dangerouslySetInnerHTML={{ __html: content ?? "" }} />
-  ),
 }));
 
 vi.mock("../BlogHeader", () => ({ BlogHeader: () => <header /> }));

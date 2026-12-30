@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button as DsButton, Spinner, TagList, Video } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Spinner, TagList, Video, RichText } from "@ally-ui-mono/design-system";
 import { ShareIcon, TickGreenBackground, TimerIcon } from "@assets";
 import { AppTooltip, Button, Chip, ConfirmationDialog, ButtonVariant } from "@components";
 import { TooltipLocation } from "@constants";
@@ -233,7 +232,7 @@ const ScenarioDetailsCard: FC<ScenarioDetailsCardProps> = ({
                     <DescriptionNarrationButton audioUrl={descriptionAudioUrl} />
                   </div>
                 )}
-                <RichTextRenderer content={longDescription} />
+                <RichText content={longDescription} />
               </div>
             )}
 

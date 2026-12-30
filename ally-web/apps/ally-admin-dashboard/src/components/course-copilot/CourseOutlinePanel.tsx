@@ -2,8 +2,7 @@ import React from "react";
 
 import { Locked, TooltipIcon } from "@icons";
 
-import { Button, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Tooltip, TooltipProvider, RichText } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type {
   CourseChangeLogEntry,
@@ -205,7 +204,7 @@ export const CourseOutlinePanel: React.FC<CourseOutlinePanelProps> = ({
               <div className="max-h-28 overflow-y-auto text-sm">
                 {/* The description can carry <p>/<br> from the editor: the shared renderer
                     sanitises it with DOMPurify (and wraps plain text), so no markup reaches the DOM unchecked. */}
-                <RichTextRenderer content={description} />
+                <RichText content={description} />
               </div>
             )}
           </div>
