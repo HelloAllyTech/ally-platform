@@ -27,7 +27,7 @@ import {
   BugReportFrequency,
   BugReportImpact,
   BugReportSurface,
-} from '../util/bug-report-brief.util';
+} from 'src/bug-hunter/util/bug-report-brief.util';
 
 import { BUG_HUNTER_V2_APPS } from 'src/bug-hunter-approvals/dto/board.dto';
 

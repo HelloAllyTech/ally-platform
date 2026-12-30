@@ -1352,7 +1352,7 @@ export class DebriefPmAgentService implements OnModuleInit {
         const [{ RoadmapOpportunityService }, { landAgentIdeaInReview }] =
           await Promise.all([
             import('../../product-roadmap/service/roadmap-opportunity.service'),
-            import('../../product-roadmap/util/agent-idea-review.util'),
+            import('../../pm-agent/util/agent-idea-review.util'),
           ]);
         const { RoadmapOpportunitySource, RoadmapOpportunityType } =
           await import('../../product-roadmap/enum/roadmap-opportunity.enum');

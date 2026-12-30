@@ -17,7 +17,7 @@ import {
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { PlanSessionStore } from '../plan/plan-session.store';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import {
   BRIEF_DEEP_LINK_LIMIT,
   pickBriefInput,

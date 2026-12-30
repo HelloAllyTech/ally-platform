@@ -1,4 +1,4 @@
-import { BugFindingSeverity } from 'src/bug-hunter/enum/bug-finding.enum';
+import { BugFindingSeverity } from '../enum/bug-finding.enum';
 
 /**
  * The structured half of a staff bug report, and how it becomes the brief
