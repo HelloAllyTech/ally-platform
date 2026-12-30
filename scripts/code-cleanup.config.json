@@ -1,0 +1,28 @@
+{
+  "protected": [
+    {
+      "why": "crisis and safety: rarely used is the point of it",
+      "paths": ["*/safety/*", "*crisis*", "*distress*", "*guardrail*", "ally-ai/app/core/safety*"]
+    },
+    {
+      "why": "signing in and who can see what",
+      "paths": ["ally-be/src/auth/*", "ally-be/src/authorization/*", "ally-be/src/user/*", "ally-be/src/tenant/*", "ally-be/src/partner-sso/*", "ally-web/*/auth/*", "ally-mobile/lib/features/auth*", "*/permission-guard/*", "*/routes/*Guard*"]
+    },
+    {
+      "why": "audit, privacy and people's rights over their data",
+      "paths": ["ally-be/src/audit/*", "*erasure*", "*privacy*", "*consent*", "*phi_logger*", "*redact*", "*scrub*"]
+    },
+    {
+      "why": "money",
+      "paths": ["ally-be/src/billing/*"]
+    },
+    {
+      "why": "database history: a merged migration is never changed or deleted",
+      "paths": ["ally-be/src/database/migrations/*", "ally-ai/*/migrations/*"]
+    },
+    {
+      "why": "deploys and checks",
+      "paths": [".github/*", "infra/*"]
+    }
+  ]
+}

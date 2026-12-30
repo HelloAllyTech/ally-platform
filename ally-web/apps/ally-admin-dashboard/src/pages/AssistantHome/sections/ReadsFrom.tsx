@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useForgetFailedSiteMutation,
   useGetAssistantChecklistQuery,
@@ -8,7 +8,6 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetSourcesQuery,
 } from "@api";
-import { Input } from "@components/v2";
 import type { HomeDocument, HomeFact } from "@types";
 
 import { crawlFailureText, looksLikeAddress } from "../../Onboarding/create/logic";
@@ -95,7 +94,6 @@ const AddSource: React.FC<{
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
-  const file = useRef<HTMLInputElement>(null);
   const settled = useRef(sourcesState);
   useEffect(() => {
     if (settled.current !== sourcesState && sourcesState !== "busy") setSaid(null);
@@ -128,7 +126,6 @@ const AddSource: React.FC<{
     void run(address, () => addAddress(address), fill(C.add.reading, { address: address.trim() }));
   };
   const choose = (picked: File | undefined) => {
-    if (file.current) file.current.value = "";
     if (!picked) return;
     const problem = fileProblem(picked);
     if (problem) return setSaid({ ok: false, text: problem });
@@ -137,44 +134,32 @@ const AddSource: React.FC<{
   return (
     <div className="ally-reads__add" data-testid="reads-from-add">
       <form className="ally-reads__add-site" onSubmit={read}>
-        <label className="ally-field__label" htmlFor={`add-site-${botId}`}>
-          {C.add.website}
-        </label>
-        <div className="ally-reads__add-row">
-          <Input
-            id={`add-site-${botId}`}
-            inputMode="url"
-            value={address}
-            placeholder={C.add.websitePlaceholder}
-            onChange={e => setAddress(e.target.value)}
-          />
-          <Button variant="secondary" type="submit" disabled={Boolean(busy)}>
-            {C.add.read}
-          </Button>
-        </div>
+        <Field label={C.add.website} id={`add-site-${botId}`}>
+          <div className="ally-reads__add-row">
+            <Input
+              inputMode="url"
+              value={address}
+              placeholder={C.add.websitePlaceholder}
+              onChange={e => setAddress(e.target.value)}
+            />
+            <Button variant="secondary" type="submit" disabled={Boolean(busy)}>
+              {C.add.read}
+            </Button>
+          </div>
+        </Field>
       </form>
       <div className="ally-reads__add-doc">
         <span className="ally-field__label">{C.add.document}</span>
         <div className="ally-reads__add-row">
-          <Button
-            variant="secondary"
-            type="button"
+          <FilePicker
+            label={C.add.choose}
+            accept={SOURCE_ACCEPT}
             disabled={Boolean(busy)}
-            onClick={() => file.current?.click()}
-          >
-            {C.add.choose}
-          </Button>
+            data-testid="reads-from-file"
+            onFiles={([picked]) => choose(picked)}
+          />
           <span className="ally-small">{fill(C.add.hint, { mb: SOURCE_MAX_MB })}</span>
         </div>
-        <Input
-          ref={file}
-          type="file"
-          className="ally-sr-only"
-          accept={SOURCE_ACCEPT}
-          aria-label={C.add.choose}
-          data-testid="reads-from-file"
-          onChange={e => choose(e.target.files?.[0])}
-        />
       </div>
       {(busy || said) && (
         <p

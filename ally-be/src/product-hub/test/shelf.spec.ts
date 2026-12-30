@@ -376,6 +376,18 @@ describe('The shelf (12-29)', () => {
     ]);
   });
 
+  it('a PRD with an unanswered question needs work, and comes after the ready ones', async () => {
+    const questions = [{ status: 'asked' }, { status: 'answered' }];
+    const { service } = world({
+      rows: ['asks', 'good'].map(agentRow),
+      drafts: [draftOf('asks', { questions } as never), draftOf('good')],
+    });
+    expect((await service.shelf(OWNER)).items).toMatchObject([
+      { title: 'PRD good', ready: true, openQuestions: 0 },
+      { title: 'PRD asks', ready: false, openQuestions: 1 },
+    ]);
+  });
+
   it('writes five more when asked, at once, and only for the product owner', async () => {
     const ids = Array.from({ length: 12 }, (_, n) => `a${n}`);
     const w = world({

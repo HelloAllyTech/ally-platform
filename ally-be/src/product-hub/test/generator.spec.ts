@@ -1,5 +1,5 @@
 import type { HubMetric } from '../shelf/metrics.rules';
-import { METRIC, rawPage } from './shelf.fixtures';
+import { directPage, METRIC, rawPage } from './shelf.fixtures';
 import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -367,7 +367,6 @@ const shelfFake = () => ({
   peopleWaiting: jest.fn(async () => 0),
   backlog: jest.fn(async () => 20),
   writesSince: jest.fn(async () => 0),
-  looksSince: jest.fn(async () => 0),
   places: jest.fn(async () => 10),
   recheckOld: jest.fn(async () => 0),
   sendBack: jest.fn(async () => true),
@@ -2729,8 +2728,33 @@ describe('The shelf', () => {
       expect.objectContaining({ id: METRIC.id, value: 40, direction: 'up' }),
     ]);
     expect(w.store.runs[0]).toMatchObject({
-      inputRefs: { metrics: [{ id: METRIC.id }] },
+      inputRefs: { metrics: [{ id: METRIC.id }], directResult: true },
     });
+    expect(body).toMatchObject({
+      directResult: true,
+      waitingPrds: [],
+      questionLimits: { min: 0 },
+    });
+  });
+
+  it('sends what waits already, and starts one from before again from its evidence', async () => {
+    const w = shelfWorld();
+    (w.store as any).waitingPrds = async () => [
+      { id: 'w', title: 'A shorter setup', summary: 'Three steps.' },
+    ];
+    const old = { againAt: new Date(), prd: { problem: 'p' } };
+    w.store.drafts.push(
+      candidate(8, { ...old, onePage: rawPage() }),
+      candidate(9, { ...old, onePage: directPage() }),
+    );
+    await w.service.tick(NOW);
+    expect(w.posted[0].waitingPrds).toEqual([
+      { title: 'A shorter setup', summary: 'Three steps.' },
+    ]);
+    const sent = (n: number) =>
+      w.posted[0].candidates!.find((c) => c.title === `Problem ${n}`)!;
+    expect(sent(8).draft).toBeUndefined();
+    expect(sent(9).draft).toBeDefined();
   });
 
   it("stops when enough wait, people's own included, and after a day's writing", async () => {
@@ -2790,26 +2814,17 @@ describe('The shelf', () => {
     });
     await few.service.tick(NOW);
     expect(few.store.runs[0]).toMatchObject({ trigger: 'daily_min' });
-    // Already looked today: again only when not even a day's worth is left, and not at once.
-    for (const [left, looks, trigger] of [
-      [2, 0, 'manual'],
-      [2, 1, undefined],
-      [15, 0, undefined],
-    ] as const) {
-      const w = world({
-        candidates: true,
-        metrics: [METRIC],
-        shelf: {
-          backlog: jest.fn(async () => left),
-          looksSince: jest.fn(async () => looks),
-        },
-      });
-      jest
-        .spyOn(w.store, 'scheduledRunTaken')
-        .mockImplementation(async () => true);
-      await w.service.tick(NOW);
-      expect(w.store.runs[0]?.trigger).toBe(trigger);
-    }
+    // Already looked today: never again to reach a number, however few are left.
+    const looked = world({
+      candidates: true,
+      metrics: [METRIC],
+      shelf: { backlog: jest.fn(async () => 0) },
+    });
+    jest
+      .spyOn(looked.store, 'scheduledRunTaken')
+      .mockImplementation(async () => true);
+    await looked.service.tick(NOW);
+    expect(looked.store.runs).toHaveLength(0);
     const enough = world({ candidates: true, metrics: [METRIC] });
     await enough.service.tick(NOW);
     expect(enough.store.runs).toHaveLength(0);

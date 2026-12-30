@@ -22,6 +22,7 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 // eslint-disable-next-line import/first
+import { AI_COSTS_COPY as C } from "../../Credits/walletCopy";
 import { AiAndCosts } from "../sections/AiAndCosts";
 
 const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
@@ -116,7 +117,7 @@ describe("MESH2 AI and costs card", () => {
     h.setAi.mockReturnValue(ok({}));
     render(<AiAndCosts {...props} />);
     expect(screen.queryByTestId("ai-costs-open-warning")).toBeNull();
-    fireEvent.click(screen.getByTestId("ai-costs-privacy-open"));
+    fireEvent.click(screen.getByRole("radio", { name: /Open/ }));
     fireEvent.click(screen.getByTestId("ai-costs-open-warning"));
     fireEvent.submit(screen.getByTestId("ai-costs-settings"));
     await waitFor(() =>
@@ -131,7 +132,7 @@ describe("MESH2 AI and costs card", () => {
 
   it("Choose my own lists only the groups the server offers, never safety", () => {
     render(<AiAndCosts {...props} />);
-    fireEvent.click(screen.getByTestId("ai-costs-models-own"));
+    fireEvent.click(screen.getByRole("radio", { name: C.modelsOwn }));
     expect(screen.getByText("Safety checks always use the models Ally picks.")).toBeTruthy();
     expect(screen.getByTestId("ai-costs-model-answering")).toBeTruthy();
     expect(screen.queryByTestId("ai-costs-model-safety")).toBeNull();
@@ -145,7 +146,7 @@ describe("MESH2 AI and costs card", () => {
     };
     render(<AiAndCosts {...props} />);
     expect(screen.getByTestId("ai-costs-models-by-parts")).toBeTruthy();
-    expect(screen.queryByTestId("ai-costs-models-own")).toBeNull();
+    expect(screen.queryByRole("radio", { name: C.modelsOwn })).toBeNull();
     expect(screen.getByTestId("ai-costs-model-answering").textContent).toContain(
       "openai/gpt-5.4-mini",
     );

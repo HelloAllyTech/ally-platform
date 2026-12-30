@@ -1,6 +1,6 @@
 import React, { useContext, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Tabs } from "@ally-ui-mono/design-system";
 import {
   useAddCheckupCaseMutation,
   useEditCheckupCaseMutation,
@@ -11,7 +11,6 @@ import {
   useSuggestCheckupQuestionsMutation,
   useTryCheckupCaseMutation,
 } from "@api";
-import { Input, Segmented } from "@components/v2";
 
 import { COPY } from "../../Onboarding/copy";
 import {
@@ -273,21 +272,18 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
       <ul className="ally-list">
         {list.map((s, n) => (
           <li key={s.question} className="ally-list__row">
-            <label className="ally-home__check">
-              <Input
-                type="checkbox"
-                checked={ticked.has(n)}
-                onChange={() =>
-                  setTicked(current => {
-                    const next = new Set(current);
-                    if (next.has(n)) next.delete(n);
-                    else next.add(n);
-                    return next;
-                  })
-                }
-              />
-              <span>“{s.question}”</span>
-            </label>
+            <Checkbox
+              label={`“${s.question}”`}
+              checked={ticked.has(n)}
+              onCheckedChange={() =>
+                setTicked(current => {
+                  const next = new Set(current);
+                  if (next.has(n)) next.delete(n);
+                  else next.add(n);
+                  return next;
+                })
+              }
+            />
           </li>
         ))}
       </ul>
@@ -366,13 +362,14 @@ export const CheckupCases: React.FC<{
           </Button>
         )}
       </div>
-      <Segmented<CaseFilter>
+      <Tabs
+        variant="segmented"
         label={COPY.checkup.sections.asked}
         value={filter}
-        onChange={setFilter}
-        options={(
+        onValueChange={id => setFilter(id as CaseFilter)}
+        items={(
           ["all", "failed", "partly", "passed", "mustPass", "byYou", "byAlly"] as CaseFilter[]
-        ).map(id => ({ id, label: t.filters[id] }))}
+        ).map(id => ({ value: id, label: t.filters[id], content: null }))}
       />
       {editor === "new" && (
         <CheckupCaseEditor

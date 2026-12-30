@@ -102,20 +102,14 @@ describe('WA-G2 "I already use Gupshup"', () => {
     expect(go).toHaveBeenCalledWith("gs-key");
   });
 
-  // The v2 DatePicker opens on today's month: page forward until the day shows, then click it.
+  // The calendar opens on the current month: page forward until the day shows, then click it.
   const pickDate = (label: string, ymd: string) => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
-    const [y, m, d] = ymd.split("-").map(Number);
-    const day = new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(y, m - 1, d));
-    for (let i = 0; i < 60 && !screen.queryByRole("button", { name: day }); i++) {
+    const dayButton = () => document.querySelector<HTMLButtonElement>(`[data-day="${ymd}"]`);
+    for (let i = 0; i < 60 && !dayButton(); i++) {
       fireEvent.click(screen.getByRole("button", { name: "Next month" }));
     }
-    fireEvent.click(screen.getByRole("button", { name: day }));
+    fireEvent.click(dayButton()!);
   };
 
   it("a Customer Secret needs its expiry date; checking sends it once and forgets it", async () => {

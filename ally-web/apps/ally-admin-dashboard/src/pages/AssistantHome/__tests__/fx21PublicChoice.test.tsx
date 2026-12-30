@@ -47,7 +47,7 @@ describe("Who can use it: Anyone with the link (FX21 TA-4)", () => {
     h.save.mockClear();
     render(<WhoMayChat {...props("invite")} />);
     expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
-    const open = screen.getByRole("radio", { name: TF1_COPY.access.publicOpen });
+    const open = screen.getByRole("radio", { name: new RegExp(`^${TF1_COPY.access.publicOpen}`) });
     expect(open).not.toBeChecked();
     expect(open).not.toBeDisabled();
     fireEvent.click(open);
@@ -63,7 +63,9 @@ describe("Who can use it: Anyone with the link (FX21 TA-4)", () => {
     h.page = { saved: false, publicAllowed: true };
     h.save.mockClear();
     render(<WhoMayChat {...props("invite")} />);
-    fireEvent.click(screen.getByRole("radio", { name: TF1_COPY.access.publicOpen }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${TF1_COPY.access.publicOpen}`) }),
+    );
     fireEvent.click(screen.getByRole("button", { name: TF1_COPY.access.publicConfirmNo }));
     expect(h.save).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
@@ -72,13 +74,17 @@ describe("Who can use it: Anyone with the link (FX21 TA-4)", () => {
   it("shows a public page as the current choice", () => {
     h.page = { saved: false, publicAllowed: true };
     render(<WhoMayChat {...props("public")} />);
-    expect(screen.getByRole("radio", { name: TF1_COPY.access.publicOpen })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(`^${TF1_COPY.access.publicOpen}`) }),
+    ).toBeChecked();
     expect(screen.getByTestId("who-can-chat-line").textContent).toBe(TF1_COPY.access.public);
   });
 
   it("isn't offered while the platform keeps public pages off", () => {
     h.page = { saved: false, publicAllowed: false };
     render(<WhoMayChat {...props("invite")} />);
-    expect(screen.queryByRole("radio", { name: TF1_COPY.access.publicOpen })).toBeNull();
+    expect(
+      screen.queryByRole("radio", { name: new RegExp(`^${TF1_COPY.access.publicOpen}`) }),
+    ).toBeNull();
   });
 });

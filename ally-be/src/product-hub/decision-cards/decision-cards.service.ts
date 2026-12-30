@@ -140,6 +140,11 @@ export class DecisionCardsService implements OnModuleInit {
     return (await this.store.open(userId)).filter((c) => c.source === source);
   }
 
+  /** My cards from one source, decided ones too, for an agent whose memory is its cards. */
+  allBySource(userId: number, source: string): Promise<DecisionCardRow[]> {
+    return this.store.bySource(userId, source);
+  }
+
   private async sync(userId: number): Promise<void> {
     for (const run of this.syncs) {
       try {

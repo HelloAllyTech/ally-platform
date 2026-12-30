@@ -2,7 +2,7 @@
 title: Dead Code Tracking
 tags: [contributing, quality, cleanup, ci]
 summary: How Ally finds unused code in the Python and TypeScript repos, why new dead code fails a PR, and what to do when the tool is wrong.
-last_reconciled: 2026-12-09
+last_reconciled: 2026-12-30
 ---
 
 # Dead Code Tracking
@@ -58,4 +58,4 @@ A finding is a candidate, not a verdict. Dynamic dispatch (`getattr`, decorators
 
 Findings are grouped per module for publishing: an ally-be module (`ally-be/src/<module>`), an ally-web feature folder (`group_depth` per repo in the config). Moving a dead file or symbol changes its id, so it shows as new once; re-baseline in the same PR if you move known dead code.
 
-Static analysis cannot see which endpoints or features real users hit. Pairing this with production usage data is the next step for deciding what is safe to remove.
+Static analysis cannot see which endpoints or features real users hit. The monthly [code cleanup routine](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/code-cleanup/README.md) pairs this scan with production usage, asks the owner about each find, and opens the removal pull requests.

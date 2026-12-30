@@ -148,7 +148,8 @@
   gap: var(--ally-space-2);
   align-items: center;
 }
-.ally-add-row > .ally-input:first-of-type {
+.ally-add-row > .ally-input:first-of-type,
+.ally-add-row > input:first-of-type {
   flex: 1 1 220px;
   min-width: 0;
 }

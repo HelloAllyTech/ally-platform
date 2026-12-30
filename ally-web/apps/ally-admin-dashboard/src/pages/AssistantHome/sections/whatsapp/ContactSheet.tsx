@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useGetContactQuery,
@@ -8,7 +8,6 @@ import {
   useUpdateContactMutation,
   type OutboundPurpose,
 } from "@api";
-import { Select } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
@@ -159,15 +158,16 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
               onChange={on => setPurposes(list => (on ? [...list, p] : list.filter(x => x !== p)))}
             />
           ))}
-          <Select
-            label={t.how}
-            value={how}
-            options={(["form", "owner", "in_chat"] as const).map(value => ({
-              value,
-              label: t.howOptions[value],
-            }))}
-            onChange={value => setHow(value as "form" | "owner" | "in_chat")}
-          />
+          <Field label={t.how}>
+            <Dropdown
+              value={how}
+              options={(["form", "owner", "in_chat"] as const).map(value => ({
+                value,
+                label: t.howOptions[value],
+              }))}
+              onValueChange={value => setHow(value as "form" | "owner" | "in_chat")}
+            />
+          </Field>
           <label className="ally-field">
             <span>{t.statement}</span>
             <span className="ally-field__hint">{t.statementHint}</span>

@@ -60,7 +60,7 @@ describe("StartCardsEditor", () => {
     expect(screen.getByTestId("start-cards-editor")).toHaveTextContent(
       "Shows now: Call back: Callback requests · Book: Appointments · Photos",
     );
-    await userEvent.click(screen.getByRole("radio", { name: "Choose my own" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Choose my own" }));
     expect(onSave).toHaveBeenLastCalledWith({
       cards: [
         { type: "list", key: "callback_requests" },
@@ -102,7 +102,7 @@ describe("StartCardsEditor", () => {
     expect(within(form).getByRole("alert")).toHaveTextContent("Add a title and a message.");
     await userEvent.type(within(form).getByLabelText("Title"), "Our offers");
     await userEvent.type(within(form).getByLabelText("Message it sends"), "Any offers?");
-    await userEvent.click(within(screen.getByTestId("own-card-icon")).getByRole("button"));
+    await userEvent.click(within(form).getByRole("combobox", { name: "Icon" }));
     await userEvent.click(screen.getByRole("option", { name: "Offer" }));
     await userEvent.click(within(form).getByRole("button", { name: "Add card" }));
     expect(onSave).toHaveBeenLastCalledWith({
@@ -121,7 +121,7 @@ describe("StartCardsEditor", () => {
     expect(screen.getByTestId("start-cards-chosen")).toHaveTextContent(
       "No longer available, so it's hidden from the page",
     );
-    await userEvent.click(screen.getByRole("radio", { name: "Automatic" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Automatic" }));
     expect(onSave).toHaveBeenLastCalledWith(null);
   });
 

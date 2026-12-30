@@ -1,8 +1,8 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Input, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useChangeSafetyPackMutation } from "@api";
-import { ChoiceRows, SafetyCard } from "@components/v2";
+import { SafetyCard } from "@components/v2";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -113,23 +113,22 @@ export const PackChoices: React.FC<{
         }
       }}
     >
-      <ChoiceRows
+      <span className="ds-type-label">{t.choose}</span>
+      <RadioGroup
         label={t.choose}
-        showLabel
-        radio
-        value={choice}
-        rows={options.map(option => ({
-          id: option.id,
-          name: `${option.name}${
+        value={choice ?? ""}
+        options={options.map(option => ({
+          value: option.id,
+          label: `${option.name}${
             option.id === currentId
               ? ` · ${t.inUse}`
               : option.lessStrict
                 ? ` · ${t.lessStrict}`
                 : ""
           }`,
-          note: option.summary,
+          description: option.summary,
         }))}
-        onChange={setChoice}
+        onValueChange={setChoice}
       />
       {needsReason && (
         <div>

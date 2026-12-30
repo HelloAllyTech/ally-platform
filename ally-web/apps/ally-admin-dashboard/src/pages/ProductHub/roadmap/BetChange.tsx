@@ -25,7 +25,7 @@ import { shortDate } from "../copy";
 import { ChangedParts } from "../shelf/ChangedParts";
 import { changeCopy as c, editCopy, effortLabel } from "../shelf/copy";
 import { PickOne } from "../shelf/PickOne";
-import { today, withUnit } from "../shelf/prdWords";
+import { goalOf, today, withUnit } from "../shelf/prdWords";
 
 /** ally-be cuts anything longer, so the form stops at it. */
 const TEXT_MAX = 400;
@@ -39,10 +39,10 @@ type Changeable = HubBetView & { effort: NonNullable<HubBetView["effort"]> };
 
 const formOf = (v: Changeable) => ({
   metricId: v.bet.metricId,
-  to: v.bet.to === null ? "" : String(v.bet.to),
+  to: String(goalOf(v.bet, v.metric).to ?? ""),
   by: v.bet.by,
   because: v.bet.because,
-  collect: v.bet.collect,
+  collect: goalOf(v.bet, v.metric).collect,
   who: v.bet.who,
   size: v.effort.size as string,
   sizeWhy: v.effort.why,
@@ -66,7 +66,9 @@ const BetChangeDialog: React.FC<{
   const f = editCopy.fields;
   const moved = form.metricId !== was.metricId;
   const metric = (moved && metrics.find(m => m.id === form.metricId)) || view.metric;
-  const from = moved ? metric.value : view.bet.from;
+  const g = goalOf(view.bet, metric);
+  // The work's own number stays when it is to help another metric.
+  const from = moved && !g.own ? metric.value : g.from;
   const set = (k: keyof Form) => (v: string) => setForm(x => ({ ...x, [k]: v }));
   const changed = (k: keyof Form) => form[k].trim() !== was[k].trim();
   const parts = moved || changed("who") || changed("by") || changed("size") || changed("to");
@@ -80,7 +82,7 @@ const BetChangeDialog: React.FC<{
       changed(k) ? form[k].trim() : undefined;
     const body: HubBetChangeInput = {
       metricId: moved ? form.metricId : undefined,
-      to: from !== null && (moved || changed("to")) ? Number(form.to) : undefined,
+      to: from !== null && ((moved && !g.own) || changed("to")) ? Number(form.to) : undefined,
       who: text("who"),
       by: text("by"),
       because: text("because"),
@@ -134,13 +136,17 @@ const BetChangeDialog: React.FC<{
     >
       <div className="flex flex-col gap-4" data-testid="bet-change-form">
         <p className="m-0 text-sm text-typography-700">{owner ? c.formAboutOwner : c.formAbout}</p>
-        <Field label={f.metric} hint={metric.how || undefined}>
+        <Field label={g.own ? f.helps : f.metric} hint={metric.how || undefined}>
           <Select
-            aria-label={f.metric}
+            aria-label={g.own ? f.helps : f.metric}
             value={form.metricId}
             // A target belongs to its metric: another one starts without a number.
             onValueChange={id =>
-              setForm(x => ({ ...x, metricId: id, to: id === was.metricId ? was.to : "" }))
+              setForm(x => ({
+                ...x,
+                metricId: id,
+                to: g.own ? x.to : id === was.metricId ? was.to : "",
+              }))
             }
             options={choices.map(m => ({ value: m.id, label: m.name }))}
           />
@@ -149,9 +155,9 @@ const BetChangeDialog: React.FC<{
           words("collect", f.collect)
         ) : (
           <Field
-            label={f.to(metric.name)}
-            hint={f.toHint(withUnit(from, metric.unit), metric.direction)}
-            error={badNumber && (!moved || !!form.to) ? editCopy.number : undefined}
+            label={f.to(g.name)}
+            hint={f.toHint(withUnit(from, g.unit), g.direction)}
+            error={badNumber && (!moved || g.own || !!form.to) ? editCopy.number : undefined}
           >
             <Input
               type="number"

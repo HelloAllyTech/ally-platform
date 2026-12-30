@@ -13,7 +13,7 @@ import { checkLabel, editCopy, effortLabel, prdCopy as c } from "./copy";
 import { PrdActions } from "./PrdActions";
 import { PrdEdit } from "./PrdEdit";
 import { PrdTalk } from "./PrdTalk";
-import { betSentence, dayLabel, withUnit } from "./prdWords";
+import { betSentence, dayLabel, goalOf, withUnit } from "./prdWords";
 import { type DraftSignal, sourceView } from "../needs-you/DraftSources";
 import { SettingsBlock } from "../settings/SettingsParts";
 
@@ -103,19 +103,20 @@ const Sources: React.FC<{ signals: DraftSignal[]; none: string }> = ({ signals, 
     <p className={quiet}>{none}</p>
   );
 
+const metricToday = (metric: HubOnePage["metric"]) =>
+  metric.value === null
+    ? c.metric.noValue
+    : [withUnit(metric.value, metric.unit), dayLabel(metric.measuredOn)].filter(Boolean).join(", ");
+
 const Bet: React.FC<{ page: HubOnePage }> = ({ page: { bet, metric } }) => {
   const m = c.metric;
+  const g = goalOf(bet, metric);
   const facts = [
     {
       label: m.today,
-      value:
-        metric.value === null
-          ? m.noValue
-          : [withUnit(metric.value, metric.unit), dayLabel(metric.measuredOn)]
-              .filter(Boolean)
-              .join(", "),
+      value: !g.own ? metricToday(metric) : g.from === null ? m.noValue : withUnit(g.from, g.unit),
     },
-    ...(bet.to === null ? [] : [{ label: m.goal, value: withUnit(bet.to, metric.unit) }]),
+    ...(g.to === null ? [] : [{ label: m.goal, value: withUnit(g.to, g.unit) }]),
     { label: m.by, value: dayLabel(bet.by) },
   ];
   return (
@@ -124,7 +125,9 @@ const Bet: React.FC<{ page: HubOnePage }> = ({ page: { bet, metric } }) => {
         {betSentence(bet, metric)}
       </p>
       <div className="flex flex-col gap-3 bg-background-secondary p-4">
-        <h3 className="m-0 text-sm font-semibold text-typography-900">{metric.name}</h3>
+        <h3 className="m-0 text-sm font-semibold text-typography-900 first-letter:uppercase">
+          {g.name}
+        </h3>
         <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3">
           {facts.map(f => (
             <div key={f.label} className="flex flex-col gap-0.5">
@@ -133,11 +136,17 @@ const Bet: React.FC<{ page: HubOnePage }> = ({ page: { bet, metric } }) => {
             </div>
           ))}
         </dl>
-        {metric.how && <p className={quiet}>{`${m.how}: ${metric.how}`}</p>}
+        {!g.own && metric.how && <p className={quiet}>{`${m.how}: ${metric.how}`}</p>}
       </div>
-      {bet.collect && (
+      {g.collect && g.from === null && (
         <Sub title={m.collect}>
-          <p className={text}>{bet.collect}</p>
+          <p className={text}>{g.collect}</p>
+        </Sub>
+      )}
+      {g.own && (
+        <Sub title={m.helps}>
+          <p className={text}>{`${metric.name} (${metricToday(metric)})`}</p>
+          {metric.how && <p className={quiet}>{`${m.how}: ${metric.how}`}</p>}
         </Sub>
       )}
     </Part>
@@ -155,6 +164,7 @@ const partsOf = (draft: HubGeneratedDraft, page: HubOnePage) => {
   const claims = draft.claims.map(x => ({ ...x, sources: cited(x.signalRefs) }));
   // The people and numbers the bet itself rests on first, then the ones behind the problem.
   const proof = cited([
+    ...(page.bet.result?.sourceRef ? [page.bet.result.sourceRef] : []),
     ...page.bet.becauseRefs,
     ...draft.claims.filter(x => PROBLEM.includes(x.section)).flatMap(x => x.signalRefs),
   ]);
