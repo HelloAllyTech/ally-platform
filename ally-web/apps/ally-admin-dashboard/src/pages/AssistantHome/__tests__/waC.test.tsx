@@ -92,6 +92,10 @@ const marketing = {
   content: { body: "Hi {{1}}, the drive is on {{2}}." },
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.templates = { data: [marketing] };
@@ -170,8 +174,6 @@ describe("WA-C: the form", () => {
 });
 
 describe("WA-C: the preview, the one step before Send", () => {
-  afterEach(() => vi.useRealTimers());
-
   it("shows who gets it, who won't and why, the cost in rupees, and Send", async () => {
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "sending" })));
@@ -202,8 +204,10 @@ describe("WA-C: the preview, the one step before Send", () => {
   });
 
   it("schedules a wall time on the good bot's clock", async () => {
-    // "Today" in the calendar is the browser's day; after 18:30 UTC it is already tomorrow in India.
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T06:00:00Z") });
+    // The app schedules the next day once 09:00 has passed on the good bot's clock, so the test
+    // runs at 06:30 IST (01:00 UTC): only Date is faked, so waitFor and timers keep working.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-30T01:00:00Z"));
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "scheduled" })));
     render(

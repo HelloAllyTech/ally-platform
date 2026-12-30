@@ -1547,7 +1547,8 @@ button.ally-home__part:focus-visible {
   margin: 0;
   padding: 0;
 }
-.ally-rules__row {
+.ally-rules__list li > button {
+  border-radius: 0;
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -1562,14 +1563,14 @@ button.ally-home__part:focus-visible {
   cursor: pointer;
   min-height: 44px;
 }
-.ally-rules__list li:first-child .ally-rules__row {
+.ally-rules__list li:first-child > button {
   border-top: 0;
 }
-.ally-rules__row:hover {
+.ally-rules__list li > button:hover {
   background: var(--ally-surface-2, #f4f4f4);
 }
-.ally-rules__row:focus-visible,
-.ally-rules__starter:focus-visible {
+.ally-rules__list li > button:focus-visible,
+.ally-rules__starters > button:focus-visible {
   outline: 2px solid var(--ally-accent, #0f62fe);
   outline-offset: -2px;
 }
@@ -1659,7 +1660,8 @@ button.ally-home__part:focus-visible {
   margin-top: 8px;
   cursor: pointer;
 }
-.ally-rules__starter {
+.ally-rules__starters > button {
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1701,7 +1703,7 @@ button.ally-home__part:focus-visible {
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {
-  .ally-rules__row {
+  .ally-rules__list li > button {
     flex-wrap: wrap;
   }
   .ally-rules__state {

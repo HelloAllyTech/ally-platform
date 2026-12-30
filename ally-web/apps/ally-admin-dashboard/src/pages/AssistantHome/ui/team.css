@@ -15,28 +15,3 @@
   border: 0;
   min-width: 0;
 }
-.ally-role-choice__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--ally-radius-xs, 10px);
-  cursor: pointer;
-  min-height: 36px;
-}
-.ally-role-choice__item.is-on {
-  background: var(--ally-accent-soft, rgba(59, 59, 217, 0.08));
-}
-.ally-role-choice__radio {
-  margin-top: 4px;
-  width: 16px;
-  height: 16px;
-  accent-color: var(--ally-accent);
-}
-.ally-role-choice__name {
-  display: block;
-  font-weight: 600;
-}
-.ally-role-choice__help {
-  display: block;
-}

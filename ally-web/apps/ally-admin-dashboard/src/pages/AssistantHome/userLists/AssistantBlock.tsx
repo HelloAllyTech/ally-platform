@@ -1,8 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useSetListAbilitiesMutation } from "@api";
-import { Segmented } from "@components/v2";
 import type { ListAbility, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -132,14 +131,14 @@ export const AssistantBlock: React.FC<{
             </span>
           </div>
           {canEdit ? (
-            <Segmented
+            <RadioGroup
               label={label}
               value={abilities[action]}
               options={[
-                { id: "do_it", label: a.doIt },
-                { id: "never", label: a.never },
+                { value: "do_it", label: a.doIt },
+                { value: "never", label: a.never },
               ]}
-              onChange={value => {
+              onValueChange={value => {
                 void change(action, value as ListAbility);
               }}
             />
