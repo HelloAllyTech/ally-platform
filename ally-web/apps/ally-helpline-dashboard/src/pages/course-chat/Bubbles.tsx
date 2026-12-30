@@ -58,12 +58,15 @@ export const ReplyChips: FC<{
   onPick: (label: string) => void;
   disabled?: boolean;
   testId?: string;
-}> = ({ options, onPick, disabled = false, testId }) => (
+  /** Side offers ("Explain it simpler"), quieter than the replies that move the reading on. */
+  quiet?: boolean;
+}> = ({ options, onPick, disabled = false, testId, quiet = false }) => (
   <div className="flex flex-wrap justify-end gap-2" data-testid={testId ?? "reply-chips"}>
     {options.map((label, index) => (
       <Button
         key={label}
-        variant={index === 0 ? "primary" : "secondary"}
+        variant={quiet ? "ghost" : index === 0 ? "primary" : "secondary"}
+        size={quiet ? "sm" : undefined}
         onClick={() => onPick(label)}
         disabled={disabled}
       >
