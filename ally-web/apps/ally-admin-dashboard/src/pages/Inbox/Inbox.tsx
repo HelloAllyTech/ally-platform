@@ -217,13 +217,15 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
           <div className="ally-inbox__filters" role="group" aria-label={INBOX.nav}>
             {VIEWS.map(v => (
               <ToggleChip key={v} selected={view === v} onClick={() => set("view", v)}>
-                {INBOX.filters[v]}
-                {v === "needs_person" && waiting ? (
-                  <span className="ally-inbox__tab-count"> ({waiting})</span>
-                ) : null}
-                {v === "live" && people && people.live > 0 ? (
-                  <span className="ally-inbox__tab-count"> ({people.live})</span>
-                ) : null}
+                <span>
+                  {INBOX.filters[v]}
+                  {v === "needs_person" && waiting ? (
+                    <span className="ally-inbox__tab-count"> ({waiting})</span>
+                  ) : null}
+                  {v === "live" && people && people.live > 0 ? (
+                    <span className="ally-inbox__tab-count"> ({people.live})</span>
+                  ) : null}
+                </span>
               </ToggleChip>
             ))}
           </div>
