@@ -35,8 +35,8 @@ export const LandingStart: React.FC<{
     >
       <header className="ally-flow__top ally-landing__top">
         <GoodBotsWordmark data-testid="assistants-login-wordmark" />
-        <div className="ally-landing__login">
-          <Button variant="secondary" type="button" data-testid="landing-login" onClick={onLogIn}>
+        <div className="ml-auto">
+          <Button variant="secondary" data-testid="landing-login" onClick={onLogIn}>
             {LANDING.logIn}
           </Button>
         </div>

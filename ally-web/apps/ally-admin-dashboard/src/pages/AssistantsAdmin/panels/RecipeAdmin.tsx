@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Input, Select } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   type SafetyCheckView,
   type SafetyJobView,
@@ -128,14 +128,14 @@ const SafetyJob: React.FC<{
       <p className="ally-field__label">
         {label}: {current || "—"}
       </p>
-      <Select
-        aria-label={G.pick}
-        value={model}
-        options={models.map(m => ({ value: m, label: m }))}
-        onValueChange={setModel}
-        disabled={job.reason !== null}
-        data-testid={`safety-job-${job.job}-model`}
-      />
+      <Field label={G.pick}>
+        <Dropdown
+          value={model}
+          options={models.map(m => ({ value: m, label: m }))}
+          onValueChange={setModel}
+          disabled={job.reason !== null}
+        />
+      </Field>
       {job.reason && (
         // MESH3-FX D (M3-5): the server's reason, never a silent grey picker.
         <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>

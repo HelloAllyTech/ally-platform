@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'api_routes.dart';
@@ -55,11 +57,42 @@ class AuthInterceptor extends Interceptor {
     final version = _isV2(options.path) ? 'v2' : 'v1';
     options.path = '/$version${options.path}';
 
-    final accessToken = await _tokenStorage.accessToken;
+    var accessToken = await _tokenStorage.accessToken;
+    // An upload can't rely on the 401 path in [onError]: the server refuses
+    // an expired token without reading the body, and the connection can be
+    // dropped mid-upload, so what arrives here is a connection error with no
+    // status and no refresh ever happens. Every "Generate notes" tap then
+    // failed until some small request refreshed the token. So refresh first.
+    if (options.data is FormData && accessToken != null && _isExpired(accessToken)) {
+      final refreshToken = await _tokenStorage.refreshToken;
+      if (refreshToken != null) {
+        final result = await (_refreshFuture ??= _refresh(refreshToken));
+        if (result.sessionInvalid) {
+          handler.reject(await _replace(DioException(requestOptions: options)));
+          return;
+        }
+        // A refresh that merely failed to complete keeps the old token: the
+        // device clock may be wrong, so let the server decide.
+        accessToken = result.accessToken ?? accessToken;
+      }
+    }
     if (accessToken != null) {
       options.headers['authorization'] = 'Bearer $accessToken';
     }
     handler.next(options);
+  }
+
+  /// Whether the JWT's `exp` has passed, or will within a minute (an upload
+  /// takes time). False for a token that can't be read: the server decides.
+  static bool _isExpired(String token) {
+    try {
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+      final exp = (payload as Map)['exp'] as num;
+      final expiresAt = DateTime.fromMillisecondsSinceEpoch((exp * 1000).toInt());
+      return DateTime.now().add(const Duration(minutes: 1)).isAfter(expiresAt);
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -107,6 +140,9 @@ class AuthInterceptor extends Interceptor {
     try {
       final retryOptions = err.requestOptions;
       retryOptions.headers['authorization'] = 'Bearer ${refreshResult.accessToken}';
+      // A FormData can be sent only once; re-sending the same one throws.
+      final body = retryOptions.data;
+      if (body is FormData) retryOptions.data = body.clone();
       final retryResponse = await _refreshDio.fetch(retryOptions);
       handler.resolve(retryResponse);
     } catch (_) {

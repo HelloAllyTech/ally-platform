@@ -125,7 +125,7 @@ export const FirstWinCard: React.FC<{
           onClick={() => void getQuestions()}
           data-testid="first-win-get"
         >
-          {writing.isLoading ? <Spinner label={F.writing} showLabel /> : F.getQuestions}
+          {writing.isLoading ? <Spinner label={F.writing} size="sm" showLabel /> : F.getQuestions}
         </Button>
       ) : (
         <>
@@ -178,7 +178,7 @@ export const FirstWinCard: React.FC<{
         >
           <p className="ally-small ally-iv__answer-q">{answer.question}</p>
           {asking ? (
-            <Spinner label={F.asking} showLabel />
+            <Spinner label={F.asking} size="sm" showLabel />
           ) : answer.failed ? (
             <p className="ally-small">{F.answerFailed}</p>
           ) : (

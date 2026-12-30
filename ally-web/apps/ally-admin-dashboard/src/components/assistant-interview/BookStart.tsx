@@ -17,7 +17,7 @@ const OpenChip: React.FC<{
   testId: string;
   children: React.ReactNode;
 }> = ({ onPick, disabled, testId, children }) => (
-  <ToggleChip outline disabled={disabled} onClick={onPick} data-testid={testId}>
+  <ToggleChip disabled={disabled} onClick={onPick} data-testid={testId}>
     {children}
   </ToggleChip>
 );

@@ -543,12 +543,6 @@
   }
 }
 
-/* Log in (top right): a quiet outlined button in the accent, filling in on hover, instead of a
-   heavy dark block that outweighs the wordmark. */
-.ally-v2 .ally-landing__top .ally-landing__login {
-  margin-left: auto;
-}
-
 /* The headline: one sentence per example, stacked in one grid cell so the cell is as tall as the
    longest and the page never jumps. Each wraps as a normal headline; only the active one shows, and
    only its changing phrase (italic, accent, underlined) fades. It follows the example chat below. */
