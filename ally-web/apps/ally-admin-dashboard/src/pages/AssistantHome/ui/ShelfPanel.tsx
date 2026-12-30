@@ -8,7 +8,7 @@ import {
   useTakeBackShelfPartMutation,
 } from "@api";
 import type { ShelfClash, ShelfClashChoice, ShelfCard, ShelfPartKind, ShelfPreview } from "@api";
-import { Button, Input, Notice, PrimaryButton } from "@components/v2";
+import { Button, Input, PrimaryButton } from "@components/v2";
 
 import { SaveYourParts } from "./SaveYourParts";
 import { Sheet } from "./Sheet";
@@ -233,7 +233,7 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
         ) : (
           <>
             <p className="ally-small">{C.panel.intro}</p>
-            {message && <Notice title={message} onClose={() => setMessage(null)} />}
+            {message && <InlineMessage onClose={() => setMessage(null)}>{message}</InlineMessage>}
             {(data?.waiting ?? []).length > 0 && (
               <section>
                 <h3 className="ally-label">{C.waiting.title}</h3>
