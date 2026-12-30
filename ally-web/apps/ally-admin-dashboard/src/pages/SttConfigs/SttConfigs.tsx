@@ -17,7 +17,7 @@ import { PROVIDER_CONFIG_COLUMNS, STT_PROVIDER_OPTIONS, STT_PROVIDER_SCHEMA } fr
  * point: a model bump is one edit rather than one per language.
  */
 export const SttConfigs: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
-  const { data: sttConfigs = [], isFetching } = useGetSttConfigsQuery();
+  const { data: sttConfigs = [], isFetching, isError, refetch } = useGetSttConfigsQuery();
   const [createSttConfig] = useCreateSttConfigMutation();
   const [updateSttConfig] = useUpdateSttConfigMutation();
   const [deleteSttConfig] = useDeleteSttConfigMutation();
@@ -44,6 +44,8 @@ export const SttConfigs: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => 
       subject="STT config"
       configs={sttConfigs}
       isFetching={isFetching}
+      isError={isError}
+      onRetry={refetch}
       schema={STT_PROVIDER_SCHEMA}
       providerOptions={STT_PROVIDER_OPTIONS}
       columns={PROVIDER_CONFIG_COLUMNS}
