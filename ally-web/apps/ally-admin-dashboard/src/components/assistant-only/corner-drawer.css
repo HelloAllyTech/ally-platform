@@ -9,7 +9,7 @@
  * look; here the same markup is re-skinned by scope, so nothing outside the drawer changes.
  *
  * Colours come from the `.ally-v2` tokens, which already hold the legacy system's white-theme values (see
- * components/v2/core/tokens.css): --ally-surface-2 = layer-01, --ally-line = border-subtle,
+ * components/good-bots/legacy/tokens.css): --ally-surface-2 = layer-01, --ally-line = border-subtle,
  * --ally-muted = text-secondary, --ally-accent = interactive. The type below follows the legacy system's
  * productive type set: label-01, helper-text-01, body-01, heading-03 and a 32px light figure.
  * Spacing is the legacy system's 8px grid (8 / 16 / 24 / 32); there are no radii and no shadows.

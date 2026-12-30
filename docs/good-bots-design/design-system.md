@@ -5,8 +5,12 @@ drawn by **one** system, `@ally-ui-mono/design-system` (`ally-web/libs/design-sy
 **look** of that system: the ivory ground, slate ink, one clay accent and Newsreader serif described in
 [README.md](./README.md). Change a token or a component once and it changes everywhere.
 
-The old app-local Good Bots set (`components/v2`, the `.ally-v2` / `.ally-gb` class scopes, the
-`--ally-*` variables and `.ally-*` core classes) is gone. If you find a mention of it in an old build
+The old app-local Good Bots component set (`components/v2`: Button, Input, Option, cards, pickers) is
+gone. What survives, on purpose and shrinking, is a **legacy bridge**: `--ally-*` variables, the
+`.ally-v2` / `.ally-gb` scopes and the shared `.ally-*` classes, moved unchanged to
+`ally-web/apps/ally-admin-dashboard/src/components/good-bots/legacy/` because the screens on the
+ratchet list below still use them. A final PR swaps them for `--ds-*` and deletes the folder once
+those screens are clean. If you find a mention of it in an old build
 note, the note is history; this page is the rule.
 
 **Who it covers:** every screen a good bot's builder sees and every screen a bot's users see, and

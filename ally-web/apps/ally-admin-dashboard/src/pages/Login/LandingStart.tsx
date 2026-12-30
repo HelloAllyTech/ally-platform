@@ -8,7 +8,7 @@ import { LANDING } from "./heroCopy";
 import { TemplateGallery } from "./TemplateGallery";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
-import "../../components/v2/core/tokens.css";
+import "../../components/good-bots/legacy/tokens.css";
 import "../Onboarding/flow/flow.css";
 import "./landing.css";
 

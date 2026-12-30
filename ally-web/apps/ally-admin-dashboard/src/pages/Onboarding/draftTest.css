@@ -144,7 +144,7 @@
   border: 1px solid #e0e0e0;
   overflow: hidden;
 }
-/* The stage wears the builder's typeface (`brand-surface--in-builder`, components/v2/core/tokens.css). */
+/* The stage wears the builder's typeface (`brand-surface--in-builder`, botPage/core.css). */
 /* Builder tooling inside the stage keeps the builder's system, on the stage's own background. */
 /* Doubled class: `.ally-v2` paints its own white, and loads after this file. */
 .ally-v2.ally-dt__builder {

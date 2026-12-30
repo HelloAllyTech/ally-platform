@@ -39,7 +39,7 @@ import { fill, LoadError } from "../WhatsAppBot/shared";
 
 import type { LandingTab, LandingTile } from "../Onboarding/flow/staticTiles";
 
-import "../../components/v2/core/tokens.css";
+import "../../components/good-bots/legacy/tokens.css";
 import "../AssistantHome/ui/scale.css";
 import "../Login/landing.css";
 import "../Onboarding/flow/flow.css";

@@ -2,7 +2,7 @@
  * The public bot page's core styles: the visitor surface's tokens (`.brand-surface`), motion and the
  * handful of classes the page draws itself (heading, body text, buttons, chips, progress, key cap,
  * caret), on plain CSS so a visitor downloads only what the page uses. Ported from the old
- * `components/v2/core` (which is being retired); the owner's brand arrives as inline variables
+ * `components/good-bots/legacy` (which is being retired); the owner's brand arrives as inline variables
  * (`look/style.ts`).
  */
 @import "./look/fonts-base.css";

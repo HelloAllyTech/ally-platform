@@ -4,7 +4,7 @@ import { Button, Dropdown, Field, Input, Tabs } from "@ally-ui-mono/design-syste
 import { useEnterDemoMutation, useGetDemosQuery, useMakeDemoMutation } from "@api";
 import type { DemoRow } from "@api";
 
-import "../../components/v2/core/tokens.css";
+import "../../components/good-bots/legacy/tokens.css";
 import "./demos.css";
 
 const ALL = "all";

@@ -8,7 +8,8 @@ pages, helpline, staff and learner screens. Mobile is out of scope.
 
 `libs/ui-shared` and the Carbon packages are deleted. Phase 6 (V6) removes `components/v2`: Good Bots is
 now a **look** of the one library (`data-look="good-bots"`, with `.ally-gb` kept as an alias until
-the last user moves), the old set's controls all have library equivalents (table in
+the last user moves; the old `--ally-*` variables and `.ally-*` classes live on in
+`components/good-bots/legacy/`, a bridge that is deleted with the ratchet), the old set's controls all have library equivalents (table in
 `libs/design-system/README.md`), and once nothing imports `components/v2` it is deleted. The Good Bots ratchet
 (`designSystem/scope.ts`, its guard test and baselines) stays, shrinking, until the screens it lists are
 token/library clean; each cleanup PR lowers it and the last one deletes it. Still to do after that:

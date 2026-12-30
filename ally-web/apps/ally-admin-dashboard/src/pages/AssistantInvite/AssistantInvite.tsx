@@ -11,7 +11,7 @@ import {
 import type { AcceptedInvite, InvitePreview } from "@api";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
-import "../../components/v2/core/styles.css";
+import "../../components/good-bots/legacy/styles.css";
 import "../AssistantHome/home.css";
 import "../AssistantHome/ui/scale.css";
 import { sortRoles } from "../AssistantHome/access";

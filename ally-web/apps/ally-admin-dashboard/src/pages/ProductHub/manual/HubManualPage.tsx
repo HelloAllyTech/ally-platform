@@ -28,7 +28,7 @@ import type { ManualChatServerEvent } from "@pages/ProductManual/utils/chatState
 import { extractHeadings } from "@pages/ProductManual/utils/wikilinks";
 import type { ManualPageDetail, ManualState } from "@types";
 
-import "../../../components/v2/core/tokens.css";
+import "../../../components/good-bots/legacy/tokens.css";
 import "../../ProductManual/manual.css";
 
 import { shortDate } from "../copy";

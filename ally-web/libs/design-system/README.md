@@ -34,7 +34,8 @@ import only the components it needs by name, never the whole library barrel, and
 ## What replaces the old `@components/v2` components
 
 The Good Bots screens used an app-local component set (`apps/ally-admin-dashboard/src/components/v2`,
-with its own `.ally-v2`/`.ally-gb` scopes, `--ally-*` variables and `.ally-*` classes), now deleted.
+with its own `.ally-v2`/`.ally-gb` scopes, `--ally-*` variables and `.ally-*` classes). The components are deleted; the variables and classes survive as a shrinking bridge in
+`components/good-bots/legacy/` until the last older Good Bots screens move to `--ds-*`.
 Everything in it has a library equivalent below; move a screen onto the library and wrap its root in
 `data-look="good-bots"` (see above). Import from `@ally-ui-mono/design-system`.
 
