@@ -281,6 +281,12 @@
   font-family: var(--ally-font-mono);
   font-size: 13px;
 }
+/* The History panel's Source filter: toggles that wrap, so none is hidden on a phone. */
+.ally-ws__filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
 .ally-ws__hint,
 .ally-ws__status {
   margin: 0;
