@@ -1,12 +1,19 @@
-import React, { useId, useRef, useState } from "react";
+import React, { useState } from "react";
 
 import axios from "axios";
 
 import {
+  Button,
+  Field,
+  FilePicker,
+  Input,
+  RadioGroup,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import {
   useCreateChatbotDocumentUploadUrlMutation,
   useCreatePrivateChatbotDocumentMutation,
 } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 
 import { BOOK } from "./copy";
 import {
@@ -45,12 +52,6 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
   const [error, setError] = useState<string | null>(null);
   const [createUploadUrl] = useCreateChatbotDocumentUploadUrlMutation();
   const [createDocument] = useCreatePrivateChatbotDocumentMutation();
-  const input = useRef<HTMLInputElement>(null);
-  const groupName = useId();
-  const titleId = useId();
-  const textId = useId();
-  const urlId = useId();
-  const fileId = useId();
 
   const choose = (picked: File | undefined) => {
     setError(null);
@@ -144,76 +145,53 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       }}
     >
       <h3 className="ally-home__subhead">{BOOK.add.heading}</h3>
-      <fieldset className="ally-kb__how">
-        <legend className="ally-sr-only">{BOOK.add.tabs.label}</legend>
-        {(["text", "file", "website"] as const).map(option => (
-          <label key={option} className="ally-kb__how-option">
-            <Input
-              type="radio"
-              name={groupName}
-              value={option}
-              checked={how === option}
-              onChange={() => {
-                setHow(option);
-                setError(null);
-              }}
-            />
-            {BOOK.add.tabs[option]}
-          </label>
-        ))}
-      </fieldset>
+      <RadioGroup
+        label={BOOK.add.tabs.label}
+        value={how}
+        onValueChange={option => {
+          setHow(option as typeof how);
+          setError(null);
+        }}
+        options={(["text", "file", "website"] as const).map(option => ({
+          value: option,
+          label: BOOK.add.tabs[option],
+        }))}
+      />
 
       {how !== "website" && (
-        <div className="ally-field">
-          <label htmlFor={titleId}>{BOOK.add.titleLabel}</label>
-          <Input
-            id={titleId}
-            value={title}
-            maxLength={200}
-            onChange={event => setTitle(event.target.value)}
-          />
-          <span className="ally-small">{BOOK.add.titleHint}</span>
-        </div>
+        <Field label={BOOK.add.titleLabel} hint={BOOK.add.titleHint}>
+          <Input value={title} maxLength={200} onChange={event => setTitle(event.target.value)} />
+        </Field>
       )}
 
       {how === "text" && (
-        <div className="ally-field">
-          <label htmlFor={textId}>{BOOK.add.textLabel}</label>
-          <Textarea
-            id={textId}
-            rows={8}
-            value={text}
-            onChange={event => setText(event.target.value)}
-          />
-          <span className="ally-small">{BOOK.add.textHint}</span>
-        </div>
+        <Field label={BOOK.add.textLabel} hint={BOOK.add.textHint}>
+          <Textarea rows={8} value={text} onChange={event => setText(event.target.value)} />
+        </Field>
       )}
       {how === "file" && (
         <div className="ally-field">
-          <label htmlFor={fileId}>{BOOK.add.fileLabel}</label>
-          <Input
-            id={fileId}
-            ref={input}
-            type="file"
+          <FilePicker
+            label={BOOK.add.fileLabel}
             accept={ACCEPT}
-            onChange={event => choose(event.target.files?.[0])}
+            onFiles={files => choose(files[0])}
+            data-testid="add-source-file"
           />
-          <span className="ally-small">{BOOK.add.fileHint}</span>
+          <span className="ally-small" role="status">
+            {file ? file.name : BOOK.add.fileHint}
+          </span>
         </div>
       )}
       {how === "website" && (
-        <div className="ally-field">
-          <label htmlFor={urlId}>{BOOK.add.urlLabel}</label>
+        <Field label={BOOK.add.urlLabel} hint={BOOK.add.urlHint}>
           <Input
-            id={urlId}
             type="url"
             inputMode="url"
             placeholder="https://"
             value={url}
             onChange={event => setUrl(event.target.value)}
           />
-          <span className="ally-small">{BOOK.add.urlHint}</span>
-        </div>
+        </Field>
       )}
 
       {error && (

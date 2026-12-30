@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
 
+import { Button, Checkbox } from "@ally-ui-mono/design-system";
 import { useDeleteBookChunkMutation, useGetBookChapterChunksQuery } from "@api";
 import type { BookChapter } from "@api";
-import { Button, Input } from "@components/v2";
 
 import { AddPassage } from "./AddPassage";
 import { ChunkRow } from "./ChunkRow";
@@ -71,22 +71,19 @@ export const ChunkList: React.FC<{
           role="group"
           aria-label={fill(BOOK.chunk.label, { title: chapter.title })}
         >
-          <label className="ally-kb__select-all">
-            <Input
-              type="checkbox"
+          <div className="ally-kb__select-all">
+            <Checkbox
               checked={selected.length > 0 && selected.length === chunks.length}
-              ref={el => {
-                if (el) el.indeterminate = selected.length > 0 && selected.length < chunks.length;
-              }}
-              onChange={event =>
-                setPicked(event.target.checked ? new Set(chunks.map(c => c.id)) : new Set())
+              indeterminate={selected.length > 0 && selected.length < chunks.length}
+              onCheckedChange={checked =>
+                setPicked(checked ? new Set(chunks.map(c => c.id)) : new Set())
               }
               aria-label={fill(BOOK.chunk.selectAll, { title: chapter.title })}
             />
             <span className="ally-small" aria-live="polite">
               {selected.length ? fill(BOOK.bulk.selected, { n: selected.length }) : ""}
             </span>
-          </label>
+          </div>
           {selected.length > 0 && !confirming && (
             <>
               <Button variant="danger" type="button" onClick={() => setConfirming(true)}>

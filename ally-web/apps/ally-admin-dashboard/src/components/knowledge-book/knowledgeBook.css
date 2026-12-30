@@ -96,20 +96,6 @@
   flex-direction: column;
   gap: var(--ally-space-3, 12px);
 }
-.ally-kb__how {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ally-space-4, 16px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.ally-kb__how-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-}
 
 /* Empty and failure states */
 .ally-kb__empty,
@@ -146,7 +132,7 @@
   gap: var(--ally-space-2, 8px);
   align-items: center;
 }
-.ally-kb__search-form .ally-input {
+.ally-kb__search-input {
   flex: 1 1 240px;
   min-width: 0;
 }
@@ -316,8 +302,6 @@
   gap: var(--ally-space-1, 4px);
 }
 .ally-kb__check {
-  width: 20px;
-  height: 20px;
   margin-top: 2px;
   flex: none;
 }

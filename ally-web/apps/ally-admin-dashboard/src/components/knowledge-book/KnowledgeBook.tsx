@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery } from "@api";
-import { Button } from "@components/v2";
 
 import { AddSource } from "./AddSource";
 import { isBusy, latestSummary, newChapterIds, sourceState } from "./bookState";
@@ -121,6 +121,7 @@ export const KnowledgeBook: React.FC<{
     <PhoneContext.Provider value={phone}>
       <section
         className="ally-card ally-home__group ally-kb"
+        data-look="good-bots"
         data-testid="knowledge-book"
         aria-labelledby="kb-title"
       >
