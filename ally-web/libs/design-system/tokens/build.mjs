@@ -59,7 +59,7 @@ ${vars("light")}
 ${vars("dark").replace(/^/gm, "  ")}
   }
 }
-`;
+${look.css ?? ""}`;
     })
     .join("\n");
   // A visitor-facing page in its owner's brand: the library's colours are re-pointed at a few
