@@ -7,8 +7,8 @@ import { Permissions, ROUTES, en } from "@constants";
 import type { RootState } from "@store";
 
 import { QueueTab, QueueTabs } from "./QueueTabs";
+import { DEFAULT_VIEW_IDS } from "../../Opportunity/utils/queueState";
 import { useQueueTabOrder } from "../hooks/useQueueTabOrder";
-import { DEFAULT_VIEW_IDS } from "../utils/queueState";
 
 /**
  * The Queue's fixed first tab: My drafts. It is a page of its own, so it never drags, and the Queue

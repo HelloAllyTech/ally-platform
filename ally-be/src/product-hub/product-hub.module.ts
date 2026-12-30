@@ -131,7 +131,7 @@ import {
   OLD_ROADMAP_LINK,
   OldRoadmapLink,
 } from './opportunities/old-roadmap-link';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import {
   OPPORTUNITY_STORE,
   OpportunityStore,
@@ -299,7 +299,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-23: the Hub agent asks the Analytics Agent totals-only questions.
     AnalyticsAgentModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
-    ProductRoadmapModule,
+    ProductOpportunitiesModule,
     // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
     ProductPlanningModule,
   ],

@@ -42,11 +42,11 @@ vi.mock("sonner", () => ({
 }));
 
 import { __resetReduceMotionForTests, setReduceMotionSwitch } from "../../../motion/roadmapMotion";
-import { BuildMenu } from "../components/BuildMenu";
+import { BuildMenu } from "../../Opportunity/components/BuildMenu";
 import { PersonChip } from "../components/PeopleChips";
 import { ShippedCard } from "../components/ShippedCard";
 import { SlideToConfirm } from "../components/SlideToConfirm";
-import { shortPrompt } from "../utils/claudeCode";
+import { shortPrompt } from "../../Opportunity/utils/claudeCode";
 
 const item = (overrides: Partial<RoadmapItemDetail> = {}): RoadmapItemDetail => ({
   id: "opp-uuid-388",

@@ -18,7 +18,7 @@ import {
   springTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
+import { useRoadmapJobTimer } from "../../Opportunity/hooks/useRoadmapJobTimer";
 
 /** The card tilts up to this many degrees as it follows the finger (§4.18 "Triage card"). */
 const MAX_TILT_DEG = 4;

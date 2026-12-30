@@ -4,7 +4,7 @@ import { Tag } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapItemRow } from "@types";
 
-import { ideaStageOf } from "../utils/copy";
+import { ideaStageOf } from "../../Opportunity/utils/copy";
 
 export type Leader =
   | { kind: "builder"; name: string }

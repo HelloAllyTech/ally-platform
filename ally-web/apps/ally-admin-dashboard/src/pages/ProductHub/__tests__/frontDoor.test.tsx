@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
   access: { permissions: [] as string[], features: [] as string[] },
 }));
 
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => api.access,
 }));
 

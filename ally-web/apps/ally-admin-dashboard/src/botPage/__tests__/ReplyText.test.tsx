@@ -63,11 +63,87 @@ describe("ReplyText: the markdown a reply may carry", () => {
     expect(box.querySelector("pre code")?.textContent).toBe("still typing");
   });
 
-  it("keeps a table's lines as written", () => {
-    const box = draw("| Plan | Fee |\n|---|---|\n| Basic | 100 |");
-    expect(box.querySelector("table")).toBeNull();
-    expect(box).toHaveTextContent("| Plan | Fee |");
-    expect(box).toHaveTextContent("| Basic | 100 |");
+  it("draws a simple table with a bold header row, inside a box that scrolls sideways", () => {
+    const box = draw(
+      "Fees:\n\n| Plan | Fee |\n|---|---|\n| Basic | 100 |\n| Plus | 200 |\n\nThanks",
+    );
+    const wrap = box.querySelector(".bp-md__table-wrap") as HTMLElement;
+    expect(wrap).toHaveAttribute("tabindex", "0");
+    expect([...wrap.querySelectorAll("thead th")].map(th => th.textContent)).toEqual([
+      "Plan",
+      "Fee",
+    ]);
+    expect(
+      [...wrap.querySelectorAll("thead th")].every(th => th.getAttribute("scope") === "col"),
+    ).toBe(true);
+    expect(
+      [...wrap.querySelectorAll("tbody tr")].map(tr =>
+        [...tr.querySelectorAll("td")].map(td => td.textContent),
+      ),
+    ).toEqual([
+      ["Basic", "100"],
+      ["Plus", "200"],
+    ]);
+    expect(box).not.toHaveTextContent("|");
+    expect(box).toHaveTextContent("Thanks");
+  });
+
+  it("draws a table whose rows have no outer pipes, and one with only a header", () => {
+    expect(draw("| a | b\n|---|---\n| 1 | 2").querySelectorAll("tbody td")).toHaveLength(2);
+    const headOnly = draw("| a | b |\n|---|---|");
+    expect(headOnly.querySelector("thead")).not.toBeNull();
+    expect(headOnly.querySelector("tbody")).toBeNull();
+  });
+
+  it("takes a column's alignment from the divider row", () => {
+    const box = draw("| a | b | c | d |\n|:--|--:|:-:|---|\n| 1 | 2 | 3 | 4 |");
+    const aligns = [...box.querySelectorAll("tbody td")].map(
+      td => (td as HTMLElement).style.textAlign,
+    );
+    expect(aligns).toEqual(["left", "right", "center", ""]);
+  });
+
+  it("pads a short row and cuts a long one, so the columns always line up", () => {
+    const box = draw("| a | b | c |\n|---|---|---|\n| 1 |\n| 1 | 2 | 3 | 4 | 5 |");
+    const rows = [...box.querySelectorAll("tbody tr")].map(tr =>
+      [...tr.querySelectorAll("td")].map(td => td.textContent),
+    );
+    expect(rows).toEqual([
+      ["1", "", ""],
+      ["1", "2", "3"],
+    ]);
+    expect(box).not.toHaveTextContent("4");
+  });
+
+  it("keeps an escaped pipe inside its cell", () => {
+    const box = draw("| a | b |\n|---|---|\n| x \\| y | z |");
+    expect([...box.querySelectorAll("tbody td")].map(td => td.textContent)).toEqual(["x | y", "z"]);
+  });
+
+  it("formats inside a cell: bold, code and a safe link", () => {
+    const box = draw("| a |\n|---|\n| **b** `c` [d](https://example.com) |");
+    const cell = box.querySelector("td") as HTMLElement;
+    expect(cell.querySelector("strong")).toHaveTextContent("b");
+    expect(cell.querySelector("code")).toHaveTextContent("c");
+    expect(cell.querySelector("a")).toHaveAttribute("href", "https://example.com/");
+  });
+
+  it("keeps table-looking lines as written when they are not a table", () => {
+    for (const text of [
+      "| just | a | line |",
+      "| a | b |\n| 1 | 2 |",
+      "| a | b |\n|---|\n| 1 | 2 |",
+    ]) {
+      const box = draw(text);
+      expect(box.querySelector("table")).toBeNull();
+      expect(box).toHaveTextContent(text.split("\n")[0]);
+    }
+  });
+
+  it("gives code blocks the same sideways scroll and a keyboard way to reach it", () => {
+    const pre = draw("```\n" + "x".repeat(300) + "\n```").querySelector("pre") as HTMLElement;
+    expect(pre).toHaveClass("bp-md__scroll");
+    expect(pre).toHaveAttribute("tabindex", "0");
   });
 
   it("keeps the line breaks of a paragraph", () => {
@@ -122,6 +198,8 @@ describe("ReplyText: hostile replies stay words", () => {
     "**<script>alert(1)</script>**",
     "- <img src=x onerror=alert(1)>",
     "```\n<script>alert(1)</script>\n```",
+    "| <script>alert(1)</script> | <img src=x onerror=alert(1)> |\n|---|---|\n| <svg onload=alert(1)> | <iframe src='javascript:alert(1)'> |",
+    "| a |\n|---|\n| [x](javascript:alert(1)) | **<b onclick=alert(1)>y</b>** |",
     "## <img src=x onerror=alert(1)>",
   ];
 
@@ -186,6 +264,21 @@ describe("ReplyText: hostile replies stay words", () => {
 describe("parseBlocks", () => {
   it("splits blocks on blank lines and block starts", () => {
     expect(parseBlocks("a\n\nb\n- c\n1. d").map(b => b.kind)).toEqual(["p", "p", "ul", "ol"]);
+  });
+
+  it("makes a table block from header, divider and rows", () => {
+    expect(parseBlocks("| a | b |\n|:-|-:|\n| 1 | 2 |")).toEqual([
+      { kind: "table", head: ["a", "b"], align: ["left", "right"], rows: [["1", "2"]] },
+    ]);
+  });
+
+  it("survives a hostile table: thousands of columns and rows", () => {
+    const wide = `|${" a |".repeat(3000)}\n|${"---|".repeat(3000)}\n|${" 1 |".repeat(3000)}`;
+    const tall = `| a |\n|---|\n${"| 1 |\n".repeat(3000)}`;
+    const started = Date.now();
+    expect(parseBlocks(wide)[0].kind).toBe("table");
+    expect(parseBlocks(tall)[0].kind).toBe("table");
+    expect(Date.now() - started).toBeLessThan(3000);
   });
 
   it("reads CRLF line endings", () => {

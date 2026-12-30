@@ -435,7 +435,7 @@ providers' tool-result shapes differ. Unit fakes cannot produce a rejected tool 
   benefit: `builder/service/builder-interview-orchestrator.service.ts`,
   `copilot/`, `bug-hunter/service/bug-hunter-repo-classifier.service.ts`, <!-- docs-path-lint: ignore -->
   `ux-signals/service/ux-signals-ai.service.ts`,
-  `product-roadmap/service/roadmap-ai.service.ts`,
+  `product-opportunities/service/roadmap-ai.service.ts`,
   `track/service/track-quiz-llm-grader.service.ts`, `track/service/track-memory.service.ts`,
   `lab/service/lab-run.service.ts`, `chat/service/voice-note.service.ts`,
   `learn/service/autofill.service.ts`,

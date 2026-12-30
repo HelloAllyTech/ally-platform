@@ -5,8 +5,8 @@ import type { RoadmapItemDetail } from "@types";
 import { IdeaTitle } from "./IdeaControls";
 import { Tracker, type TrackerEdit } from "./Tracker";
 import { displayCode } from "../../../constants/ideaCode";
-import { useRoadmapRole } from "../roadmapRoleContext";
-import { ideaStageOf } from "../utils/copy";
+import { useRoadmapRole } from "../../Opportunity/access/roadmapRoleContext";
+import { ideaStageOf } from "../../Opportunity/utils/copy";
 
 /**
  * The banner's colour says where the idea is at a glance, keyed by the one stage (US-01): purple before building (Drafted, Planning,

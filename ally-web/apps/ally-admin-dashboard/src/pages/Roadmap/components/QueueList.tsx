@@ -13,10 +13,10 @@ import type {
   RoadmapIdeaStage,
 } from "@types";
 
-import { NewIdeaButton } from "./NewIdeaButton";
 import { QueueRow, QueueRowActions } from "./QueueRow";
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion";
-import { ideaStageOf } from "../utils/copy";
+import { NewIdeaButton } from "../../Builder/roadmap/components/NewIdeaButton";
+import { ideaStageOf } from "../../Opportunity/utils/copy";
 import { DisplayRow, freezeOrder, liveRows } from "../utils/frozenOrder";
 
 /** A titled group of rows. `key` doubles as the copy key in en.roadmapV2.sections / stages. */

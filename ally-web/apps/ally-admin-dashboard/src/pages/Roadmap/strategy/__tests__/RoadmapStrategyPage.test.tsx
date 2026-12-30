@@ -103,8 +103,12 @@ vi.mock("@api", () => ({
   useRemoveStrategyTargetsMutation: h.mutation,
 }));
 vi.mock("../../../../hooks/useStrategyAgentSocket", () => ({ useStrategyAgentSocket: vi.fn() }));
-vi.mock("../../components/RoadmapAreaHeader", () => ({ RoadmapAreaHeader: () => null }));
-vi.mock("../../components/RoadmapBottomBar", () => ({ RoadmapBottomBar: () => null }));
+vi.mock("../../../Builder/roadmap/components/RoadmapAreaHeader", () => ({
+  RoadmapAreaHeader: () => null,
+}));
+vi.mock("../../../Builder/roadmap/components/RoadmapBottomBar", () => ({
+  RoadmapBottomBar: () => null,
+}));
 
 import { copy } from "../../../ProductStrategy/copy";
 import { RoadmapStrategyPage, viewsFor } from "../RoadmapStrategyPage";

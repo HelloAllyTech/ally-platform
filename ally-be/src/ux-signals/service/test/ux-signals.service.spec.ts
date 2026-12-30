@@ -6,7 +6,7 @@ import { AppConfigService } from 'src/config/config.service';
 import { BugHunterBoardService } from 'src/bug-hunter-approvals/service/bug-hunter-board.service';
 import { BugFindingSeverity } from 'src/bug-hunter/enum/bug-finding.enum';
 import { PmAgentSignal } from 'src/pm-agent/entity/pm-agent-signal.entity';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 
 import { UxSignalsService } from '../ux-signals.service';
 import { UxSignalDetectorService } from '../ux-signal-detector.service';

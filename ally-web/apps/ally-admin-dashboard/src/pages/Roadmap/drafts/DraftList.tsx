@@ -20,8 +20,8 @@ import {
   motionTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { TransferMenu, TransferPending } from "../components/TransferControls";
-import { shortDate } from "../utils/copy";
+import { TransferMenu, TransferPending } from "../../Opportunity/components/TransferControls";
+import { shortDate } from "../../Opportunity/utils/copy";
 import { isMine } from "../utils/draftList";
 
 import type { RoadmapDraftRow } from "../../../types/roadmapV2Flow";

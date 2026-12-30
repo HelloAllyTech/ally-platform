@@ -11,9 +11,9 @@ import { ROUTES, en } from "@constants";
 import { fixedTabRoute } from "./QueueLeadTabs";
 import { QuickOpen } from "./QuickOpen";
 import { SearchButton } from "./ViewBar";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { DEFAULT_VIEW_IDS } from "../../Opportunity/utils/queueState";
 import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { DEFAULT_VIEW_IDS } from "../utils/queueState";
 
 /**
  * The row under the tabs: Filter, Sort and Search, in that order, on every tab (Drafts, Prioritize

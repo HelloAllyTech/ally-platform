@@ -9,7 +9,7 @@
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 1–3, 8 and 9 above all); `docs/product-hub/plan.md`;
 `docs/product-hub/notes/CHUNK-01-NOTES.md` <!-- docs-path-lint: planned --> (types, the matrix,
 Settings reads) and `CHUNK-02-NOTES.md` <!-- docs-path-lint: planned --> (the shell, `hubRoutes.ts`,
-`copy.ts`); `ally-be/src/product-roadmap/draft/roadmap-dictation.service.ts` and
+`copy.ts`); `ally-be/src/product-opportunities/draft/roadmap-dictation.service.ts` and
 `ally-be/src/speech-to-text/speech-to-text.service.ts` (speech to text);
 `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/dictation/useDictation.ts` and
 `DictationButton.tsx` beside it (the mic); `ally-be/docs/adding-a-prompt.md`. Design canvas

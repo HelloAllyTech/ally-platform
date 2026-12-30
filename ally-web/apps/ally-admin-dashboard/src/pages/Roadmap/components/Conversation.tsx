@@ -14,25 +14,25 @@ import type {
   RoadmapPersonRef,
 } from "@types";
 
-import { CodeText } from "./CodeChip";
 import { DockedColumn } from "./ComposerDock";
 import { useSendRoadmapPlanMessageMutation } from "../../../api/roadmapPlanning";
 import { mapServerMessagesToFeed } from "../../../hooks/useBuilderStream";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { errorMessage, errorStatus } from "../drafts/draftUtils";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { CommentBox, CommentItem } from "../session/CommentBox";
-import { PlanComposer } from "../session/PlanComposer";
-import { QuestionCard } from "../session/QuestionCard";
-import { commentAnchors, isPlanPost, planStartFeedIndex } from "../session/sessionFeed";
-import { useSessionAnswers } from "../session/useSessionAnswers";
+import { CodeText } from "../../Opportunity/components/CodeChip";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { CommentBox, CommentItem } from "../../Opportunity/session/CommentBox";
+import { QuestionCard } from "../../Opportunity/session/QuestionCard";
+import { useSessionAnswers } from "../../Opportunity/session/useSessionAnswers";
+import { errorMessage, errorStatus } from "../../Opportunity/utils/apiErrors";
 import {
   ideaStageWord,
   personLabel,
   shortDate,
   timelineAnchors,
   timelineLabel,
-} from "../utils/copy";
+} from "../../Opportunity/utils/copy";
+import { PlanComposer } from "../session/PlanComposer";
+import { commentAnchors, isPlanPost, planStartFeedIndex } from "../session/sessionFeed";
 
 const noop = () => undefined;
 

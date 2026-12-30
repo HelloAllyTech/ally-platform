@@ -9,7 +9,7 @@ import {
   useGetProductUpdatesQuery,
 } from "@api";
 import { FeatureToggleKey, Permissions } from "@constants";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 import { hasFeature, hasPermissions } from "@utils";
 
 /**

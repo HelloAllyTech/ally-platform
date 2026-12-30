@@ -9,19 +9,19 @@ import { ErrorBoundary } from "@components/error-boundary";
 import { en } from "@constants";
 import type { BuilderSessionDetail, RoadmapItemDetail } from "@types";
 
-import { CodeText } from "./CodeChip";
+import { ShipActions } from "./ReleaseDialog";
+import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
+import { CodeText } from "../../Opportunity/components/CodeChip";
 import {
   ClosedPrNotice,
   LinkPrControl,
   RecordOutcomeForm,
   UnlinkPrButton,
-} from "./HandoverControls";
-import { ShipActions } from "./ReleaseDialog";
-import { usePlanPrdHandlers } from "./usePlanPrdHandlers";
+} from "../../Opportunity/components/HandoverControls";
+import { PlanPanel, usePlanState } from "../../Opportunity/session/PlanPanel";
+import { IdeaPanelTab, shortDate, usd } from "../../Opportunity/utils/copy";
 import { IdeaAgentFindingsForItem } from "../drafts/IdeaAgentFindings";
-import { PlanPanel, usePlanState } from "../session/PlanPanel";
 import { SimilarLine } from "../triage/TriageSummary";
-import { IdeaPanelTab, shortDate, usd } from "../utils/copy";
 import { outcomeLine } from "../utils/delight";
 import { designPrdReady, prdTabReadiness } from "../utils/planReadiness";
 import { whyRanksLine } from "../utils/whyRanks";

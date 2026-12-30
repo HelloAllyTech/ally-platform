@@ -7,11 +7,11 @@ import { useGetRoadmapProductGoalsQuery, usePatchRoadmapItemMutation } from "@ap
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
 
-import { RemoveBuilderButton } from "./HandoverControls";
+import { RemoveBuilderButton } from "../../Opportunity/components/HandoverControls";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { LeadPicker } from "../../Opportunity/triage/LeadPicker";
+import { useReviewActions } from "../../Opportunity/triage/useReviewActions";
 import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { LeadPicker } from "../triage/LeadPicker";
-import { useReviewActions } from "../triage/useReviewActions";
 
 /** ISO → "12 Mar 2026"; empty for a missing or unparseable date, so the field is left out. */
 export const releaseDateLabel = (iso: string | null | undefined): string => {

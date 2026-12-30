@@ -22,7 +22,7 @@ const s = vi.hoisted(() => ({
   socket: [] as boolean[],
 }));
 
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("@api", async importOriginal => ({

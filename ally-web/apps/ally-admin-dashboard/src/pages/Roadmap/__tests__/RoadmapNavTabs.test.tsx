@@ -20,8 +20,8 @@ vi.mock("@api", async importOriginal => ({
 }));
 
 import { QueueTabRow } from "../components/QueueLeadTabs";
-import { MoreSheetContent } from "../components/RoadmapAreaNav";
-import { RoadmapTopNav, tabFor } from "../components/RoadmapTopNav";
+import { MoreSheetContent } from "../../Builder/roadmap/components/RoadmapAreaNav";
+import { RoadmapTopNav, tabFor } from "../../Builder/roadmap/components/RoadmapTopNav";
 
 import { oldRoadmapTakeover } from "@utils";
 import { oldRoadmapClosed } from "@utils/hubTakeover";

@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { RoadmapOpportunityStage } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityStage } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 import { PmAgentFilingService } from '../service/pm-agent-filing.service';
 import { PM_ROADMAP_READINESS_IDS } from '../gate/pm-critic';
 import {

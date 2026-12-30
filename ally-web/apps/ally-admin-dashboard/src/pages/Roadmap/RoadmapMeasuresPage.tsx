@@ -8,11 +8,6 @@ import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
 
 import { PlanWaits } from "./components/PlanWaits";
-import { RoadmapAreaHeader } from "./components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
-import { useRoadmapRole } from "./RoadmapGate";
-import { shortDate, usd } from "./utils/copy";
 import {
   MEASURE_RANGES,
   amberLineMs,
@@ -22,8 +17,13 @@ import {
   percentOf,
   queryForRange,
 } from "./utils/measures";
-import { canSeeMeasures } from "./utils/redirects";
 import { displayCode } from "../../constants/ideaCode";
+import { RoadmapAreaHeader } from "../Builder/roadmap/components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../Builder/roadmap/components/RoadmapBottomBar";
+import { canSeeMeasures } from "../Builder/roadmap/utils/redirects";
+import { useRoadmapRole } from "../Opportunity/access/RoadmapGate";
+import { useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
+import { shortDate, usd } from "../Opportunity/utils/copy";
 import { RoadmapDropdown } from "../ProductHub/components/RoadmapDropdown";
 
 const t = () => en.roadmapV2Measures;

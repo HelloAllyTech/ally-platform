@@ -1,8 +1,8 @@
 import { HttpException } from '@nestjs/common';
 
 /**
- * What the Roadmap (product-roadmap) tells Builder about an idea's session before Builder works
- * on it (Roadmap flow fixes US-33). Builder cannot import the roadmap (ProductRoadmapModule
+ * What the Roadmap (product-opportunities) tells Builder about an idea's session before Builder works
+ * on it (Roadmap flow fixes US-33). Builder cannot import the roadmap (ProductOpportunitiesModule
  * imports BuilderModule), so the roadmap registers its handlers at module init
  * (RoadmapIdeaBuildGateService) and Builder calls through here, like `planGateRegistry`.
  * With nothing registered (a unit fixture, the eval sandbox) every check passes, so Builder

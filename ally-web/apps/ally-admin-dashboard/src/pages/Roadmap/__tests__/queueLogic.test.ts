@@ -12,10 +12,14 @@ import {
   paneVariants,
   setReduceMotionSwitch,
 } from "../../../motion/roadmapMotion";
-import { breakpointFor, hasReadingPane, sidePanelMode } from "../hooks/useRoadmapBreakpoint";
+import {
+  breakpointFor,
+  hasReadingPane,
+  sidePanelMode,
+} from "../../Opportunity/hooks/useRoadmapBreakpoint";
 import { keyboardInset } from "../hooks/useVisualViewport";
 import { freezeOrder } from "../utils/frozenOrder";
-import { queueKeyAction, stepSelection } from "../utils/keyboard";
+import { queueKeyAction, stepSelection } from "../../Opportunity/utils/keyboard";
 import { clampPanelWidth, readPref, writePref } from "../utils/prefs";
 
 const row = (code: string, title = code): RoadmapItemRow => ({

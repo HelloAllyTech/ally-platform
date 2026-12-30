@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { LoggerService } from 'src/logger/logger.service';
-import { RoadmapOpportunityRepository } from 'src/product-roadmap/repository/roadmap-opportunity.repository';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapOpportunityRepository } from 'src/product-opportunities/repository/roadmap-opportunity.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 import { PmAgentSettings } from '../entity/pm-agent-settings.entity';
 import { PM_CONTEXT } from '../constants/pm-agent-pipeline.constants';
 import { PmContextSource, PmSharedContext } from './pm-pipeline.types';
@@ -98,7 +98,7 @@ export class PmAgentContextService implements PmContextSource {
   private async strategy(): Promise<string> {
     try {
       const { RoadmapStrategyContextService } =
-        await import('../../product-roadmap/service/roadmap-strategy-context.service');
+        await import('../../product-opportunities/service/roadmap-strategy-context.service');
       const service = this.moduleRef.get(RoadmapStrategyContextService, {
         strict: false,
       });

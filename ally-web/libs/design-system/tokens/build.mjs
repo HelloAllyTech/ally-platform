@@ -40,12 +40,15 @@ export const buildCss = t => {
         [
           ...look.tokens.map(x => `  --ds-${x.name}: ${themed(x.value, theme)};`),
           ...(theme === "light"
-            ? Object.entries(look.fonts ?? {}).map(([k, v]) => `  --ds-font-${k}: ${v};`)
+            ? [
+                ...Object.entries(look.fonts ?? {}).map(([k, v]) => `  --ds-font-${k}: ${v};`),
+                ...Object.entries(look.vars ?? {}).map(([k, v]) => `  --ds-${k}: ${v};`),
+              ]
             : []),
         ].join("\n");
       const sel = `[data-look="${look.name}"]`;
       return `/* Look "${look.name}": ${look.note} */
-${sel} {
+${sel}${Object.keys(look.vars ?? {}).length ? `,\n${sel}[data-density="compact"]` : ""} {
 ${vars("light")}
 }
 

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import { useGetCopilotAiCardQuery, useRunCopilotAiCardMutation } from "@api";
 import type { UsageGroup } from "@api";
-import { Button, StatusPill } from "@components/v2";
 import type { AiCardCost, AiCardLimits, AiCardModelOption, AiCardSide, AiCostCard } from "@types";
 
 import { fill } from "../../pages/AssistantHome/copy";
@@ -158,7 +158,7 @@ const OptionRow: React.FC<{ option: AiCardModelOption; canTry: boolean; onTry: (
     <li data-testid="copilot-ai-cost-option">
       <div className="ally-copilot__pills">
         <span className="ally-copilot__strong">{option.model}</span>
-        {option.current && <StatusPill tone="active" label={S.options.now} />}
+        {option.current && <Tag tone="warning">{S.options.now}</Tag>}
       </div>
       <p>{cost ?? S.options.unpriced}</p>
       <p className="ally-copilot__muted">

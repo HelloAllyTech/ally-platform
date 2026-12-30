@@ -37,6 +37,12 @@ import {
   ScoreMeter,
   ParticipantCard,
   CallControls,
+  ListNav,
+  AssistantLine,
+  OptionList,
+  PrimaryAction,
+  Question,
+  ToggleChip,
   RichText,
   ArtifactMarker,
   ArtifactLabelPalette,
@@ -1165,6 +1171,43 @@ export const DesignSystemTab = () => {
 
           <Section id="landing-page" title="Landing page (editable)">
             <LandingDemo />
+          </Section>
+
+          <Section id="assistant" title="Assistant screens">
+            <Question
+              eyebrow="Step 2 of 5"
+              title="What is your bot called?"
+              subtitle="You can change it later."
+            >
+              <AssistantLine>I'll read your site first, then suggest a name.</AssistantLine>
+              <OptionList
+                label="Tone"
+                options={[
+                  { id: "warm", label: "Warm and friendly", hint: "Good for most owners" },
+                  { id: "brisk", label: "Brisk and to the point" },
+                ]}
+                onChoose={() => undefined}
+              />
+              <div className="flex flex-wrap gap-ds-2">
+                <ToggleChip selected>Mornings</ToggleChip>
+                <ToggleChip>Evenings</ToggleChip>
+                <ToggleChip outline>Weekends</ToggleChip>
+              </div>
+              <PrimaryAction enterHint="press Enter ↵">Continue</PrimaryAction>
+              <ListNav
+                label="Setup sections"
+                current="about"
+                onSelect={() => undefined}
+                items={[
+                  { id: "about", label: "About", mark: <Tag tone="warning">Needs you</Tag> },
+                  { id: "knowledge", label: "Knowledge" },
+                  { id: "exact", label: "Exact answers", indent: true },
+                ]}
+              />
+              <InlineMessage tone="info" onClose={() => undefined} closeLabel="Dismiss">
+                A message you can dismiss.
+              </InlineMessage>
+            </Question>
           </Section>
 
           <Section id="looks" title="Looks and brand override">

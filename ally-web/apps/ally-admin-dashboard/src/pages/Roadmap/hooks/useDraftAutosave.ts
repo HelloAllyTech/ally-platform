@@ -12,7 +12,7 @@ import {
   deviceGet,
   deviceSet,
   isOfflineError,
-} from "../utils/deviceStore";
+} from "../../Opportunity/utils/deviceStore";
 
 import type { RoadmapDraftDetail } from "../../../types/roadmapV2Flow";
 

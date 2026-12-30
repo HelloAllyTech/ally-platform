@@ -28,7 +28,7 @@ import {
 import type { RootState } from "@store";
 import { PlatformAdmin, UserFeatureToggle } from "@types";
 
-import { ROADMAP_ROLE_TOGGLE_KEYS, RoadmapRoleRadio } from "../Roadmap/components/RoadmapRoleRadio";
+import { ROADMAP_ROLE_TOGGLE_KEYS, RoadmapRoleRadio } from "../Opportunity/access/RoadmapRoleRadio";
 
 const strings = en.superAdmins;
 
