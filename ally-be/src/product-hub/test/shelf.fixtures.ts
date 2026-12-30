@@ -53,3 +53,16 @@ export const rawPage = (over: Record<string, any> = {}) => ({
         }
       : over.critic,
 });
+
+/** The bet on the number its own work moves. */
+export const RESULT = {
+  what: 'people who stop at step three',
+  unit: '%',
+  better: 'down' as const,
+  from: 30,
+  to: 15,
+  sourceRef: 's1',
+  collect: '',
+};
+export const directPage = (over: Record<string, any> = {}) =>
+  rawPage({ bet: { to: null, result: { ...RESULT, ...over } } });

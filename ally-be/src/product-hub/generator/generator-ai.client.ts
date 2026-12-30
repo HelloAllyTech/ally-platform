@@ -109,7 +109,13 @@ export interface GenerationRunRequest {
     direction: 'up' | 'down';
     how: string;
     goalId: string | null;
+    /** What today's value is made of, in words; '' when there is nothing to add. */
+    madeOf: string;
   }[];
+  /** With `metrics`: a bet promises the number its own work moves, and only names the metric. */
+  directResult?: boolean;
+  /** With `metrics`: what waits already, so one root cause gets one PRD. */
+  waitingPrds?: { title: string; summary: string }[];
   /** 12-30: with `metrics`, what became of earlier released PRDs, newest first. */
   pastBets?: PastBet[];
   maxCandidates?: number;

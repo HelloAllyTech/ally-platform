@@ -24,12 +24,25 @@ interface Measure {
   sql: string;
 }
 
+/**
+ * What this figure said until 12-30. The judge rates the LEARNER's words as speech recognition heard
+ * them, so it read as if the AI's own turns were bad, and PRDs were written to fix the wrong thing.
+ */
+const OLD_LABEL =
+  'of judged roleplay turns were garbled or in the wrong language';
+const MISHEARD =
+  "of judged roleplay turns had the learner's own speech written down wrongly, at least in part (speech recognition; it says nothing about how the AI speaks)";
+
+/** A signal kept from before 12-30, in the words that say what it measures. */
+export const asMeasured = <T extends string | null | undefined>(quote: T): T =>
+  (quote ? quote.replace(OLD_LABEL, MISHEARD) : quote) as T;
+
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 /**
  * Quality judges (piece 7): measured over many sessions, as aggregates only (no transcript, no
- * learner). Per language, the last 7 days against the 7 before: the language judge's garbled
- * turns, the drift judge's drifted sessions, the debrief judge's hard fails and the voice
+ * learner). Per language, the last 7 days against the 7 before: the language judge's
+ * misheard learner turns, the drift judge's drifted sessions, the debrief judge's hard fails and the voice
  * agent's reply latency. Test organisations are left out. A figure that fails to read is
  * skipped; the others still go.
  */
@@ -44,8 +57,7 @@ export class QualityJudgesConnector implements SignalConnector {
       key: 'language',
       area: 'Roleplays',
       isRate: true,
-      label: (v) =>
-        `${pct(v)} of judged roleplay turns were garbled or in the wrong language`,
+      label: (v) => `${pct(v)} ${MISHEARD}`,
       sql: `SELECT j."language",
                    COUNT(DISTINCT j."scenarioSessionId") FILTER (WHERE j."occurredAt" >= $1) AS "n",
                    SUM(j."turnsGarbled") FILTER (WHERE j."occurredAt" >= $1)::float

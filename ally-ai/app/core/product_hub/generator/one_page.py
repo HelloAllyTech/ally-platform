@@ -11,10 +11,17 @@ one and is answered, whether Ally already has it, and whether it is something Al
 said it won't do. A PRD it doubts is written again once. What it still doubts is shown
 with the PRD, for the product owner to weigh; only work Ally won't do or already has is
 dropped (12-30). A person's own page still has to pass (`page_check.py`).
+
+With `directResult` a bet is judged on the number its own work moves (`bet.result`),
+and only names the company metric: with few organisations and learners, a target for
+the metric was always invented. Today's number must stand in the source it cites. The
+critic then also says whether a person's note was kept, whether this is only a bug,
+and whether a PRD for the same root cause already waits; the last two are dropped.
 """
 
 from __future__ import annotations
 
+import copy
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -133,6 +140,141 @@ how long. For ab_test, `how` also says what counts as a clear win; the test ends
 `by`.\
 """
 
+_DIRECT_RESULT: Dict[str, Any] = {
+    "type": "object",
+    "description": "The one number this work itself moves.",
+    "properties": {
+        "what": {
+            **_TEXT,
+            "description": "What is counted, among whom and over what time, in a few "
+            "words. It continues 'should move …', in lower case unless it is a name. "
+            "Never the company metric itself.",
+        },
+        "unit": {**_TEXT, "description": "For example %, minutes or people."},
+        "better": {"type": "string", "enum": ["up", "down"]},
+        "from": {
+            **_TEXT,
+            "description": "Today's number exactly as sourceRef says it, or empty "
+            "when nothing given to you says it.",
+        },
+        "sourceRef": {
+            **_TEXT,
+            "description": "The ref of the signal that says that number. Empty when "
+            "`from` is.",
+        },
+        "to": {
+            **_TEXT,
+            "description": "Where it should get to: a number only. Empty when `from` "
+            "is.",
+        },
+        "collect": {
+            **_TEXT,
+            "description": "Only when `from` is empty: how we count it before "
+            "building starts. Otherwise empty.",
+        },
+    },
+    "required": ["what", "unit", "better", "from", "sourceRef", "to", "collect"],
+}
+
+
+def _direct_schema() -> Dict[str, Any]:
+    out = copy.deepcopy(ONE_PAGE_SCHEMA)
+    bet = out["properties"]["bet"]
+    for k in ("to", "collect"):
+        del bet["properties"][k]
+        bet["required"].remove(k)
+    bet["properties"]["metricId"][
+        "description"
+    ] = "The id of the one metric given that this should help."
+    bet["properties"]["because"]["description"] = (
+        "Why the work moves its result that far, and how that helps the metric. It "
+        "continues 'because …', in lower case unless it is a name."
+    )
+    bet["properties"]["result"] = _DIRECT_RESULT
+    bet["required"].append("result")
+    return out
+
+
+DIRECT_PAGE_SCHEMA = _direct_schema()
+
+
+def is_direct(req: Any) -> bool:
+    return bool(getattr(req, "direct_result", False))
+
+
+def page_schema(direct: bool) -> Dict[str, Any]:
+    return DIRECT_PAGE_SCHEMA if direct else ONE_PAGE_SCHEMA
+
+
+DIRECT_PAGE_ASK = """
+
+Also write onePage, the only part the product owner reads first. Use plain words and \
+short sentences.
+- bet: what we build, for whom, and what it should change, by when (`by`: after \
+`today`, no more than a year away).
+  - bet.result is what the bet is judged on: the one number this work itself moves, \
+close to the change, such as "practice sessions that end in an error". First look \
+through the signals for a number the work moves, and choose bet.result to match what \
+it counts. Never count use of the new thing itself, such as opening a new page: that \
+goes up because it exists. Count what people then do differently, which can already be \
+counted today. Take today's number only from a signal, exactly as it says it, and name \
+the signal in sourceRef. Never use a company metric, or its number, as bet.result. \
+A number about something nearby is not today's number: check what it \
+counts, among whom, and over what time. When nothing says it, leave `from` and `to` \
+empty and say in `collect` how we count it before building starts: that is a good \
+answer, a guess is not. Choose a `to` you could defend to a sceptic, and assume low.
+  - metricId is the company metric it should help. Promise no number for it. Its \
+madeOf says who is counted and how each stands today: choose a metric these people \
+are counted in, with room left to move.
+  - because: why the work moves its result that far, and how that helps the metric, \
+with the refs behind it in becauseRefs. Call a share nobody has measured an \
+assumption.
+- objection: the strongest honest reason to say no, and your answer to it.
+- effort: small is days, medium is one to three weeks, large is longer.
+- sees: what people would see on screen, one to four sentences.
+- check: ab_test when two groups can be compared at the same time and there are enough \
+people for it; otherwise before_after, on the people this change reaches, with what \
+else could explain a move and how you would tell. Say why, and how bet.result is \
+compared for how long. For ab_test, `how` also says what counts as a clear win; the \
+test ends on `by`.
+
+When a person's note already says what to build, what to leave out, to try or measure \
+something first, or when it is done, keep that. Where you leave part of it out or \
+change it, say so and why in notIncluded. Never turn "measure first" into "build".
+
+claims rest on signals only. What a metric says belongs in onePage, never in claims.
+
+questions: people are busy, so most drafts ask none. Never ask what the product, its \
+code or its figures would show: write it down as something to look up before building \
+starts. Ask only what one person knows and what would turn a yes into a no.\
+"""
+
+DIRECT_CRITIC_ASK = """
+
+In this proposal bet.result is the number the work itself moves, and the bet is judged \
+on it. `metric` is only the company metric it should help. No number is promised for \
+the metric, on purpose: never ask for one. When bet.result has no number for today it \
+has no target yet either, also on purpose: judge only whether the way to count it is \
+sound. The link to the metric must be plausible, not proven. Do ask for another result \
+when it only counts use of the new thing itself.
+- believable: would the work move bet.result that far by then, and would that \
+plausibly help the metric, given who metric.madeOf says is counted? Read the source of \
+today's number: fix when it counts something else than bet.result says, such as other \
+people, another cause or another part of the product. No when the fix would not touch \
+what that number counts. An empty number with a sound way to count it first is a yes.
+
+Answer three more:
+6. keeps_note: when a person's note among the signals says what to build, what to \
+leave out, to try or measure something first, or when it is done, does the page keep \
+it, or say openly what it changed and why? Fix when not: name what was lost. Yes when \
+no note says any of this.
+7. plain_bug: is this only making something that exists work as it was meant to, with \
+nothing for a product owner to decide? Yes only when all of it is. A gap, a limit or a \
+design that disappoints is not a bug.
+8. same_cause: the id of the PRD in alsoWaiting whose work would remove the same root \
+cause, or none. The same area, people or symptom is not enough.\
+"""
+
 PAST_ASK = """
 
 pastBets is what earlier PRDs promised and what happened once released. Promise what \
@@ -218,7 +360,11 @@ PAST_MAX = 12
 CHECKS = ("believable", "objection_answered", "not_built", "checkable")
 
 
-def critic_schema(wont_do: List[str]) -> Dict[str, Any]:
+def critic_schema(
+    wont_do: List[str], waiting: Optional[List[str]] = None
+) -> Dict[str, Any]:
+    """`waiting`: the ids of the PRDs already there; given (even empty) only for a bet
+    on a direct result, which is asked three more checks."""
     one = {
         "type": "object",
         "properties": {
@@ -235,11 +381,65 @@ def critic_schema(wont_do: List[str]) -> Dict[str, Any]:
         },
         "required": ["id", "evidence"],
     }
-    return {
+    out: Dict[str, Any] = {
         "type": "object",
         "properties": {**{k: one for k in CHECKS}, "against": against},
         "required": [*CHECKS, "against"],
     }
+    if waiting is not None:
+        said = {"type": "string"}
+        out["properties"].update(
+            keeps_note=one,
+            plain_bug={
+                "type": "object",
+                "properties": {
+                    "answer": {"type": "string", "enum": ["yes", "no"]},
+                    "evidence": said,
+                },
+                "required": ["answer", "evidence"],
+            },
+            same_cause={
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "enum": ["none", *waiting]},
+                    "evidence": said,
+                },
+                "required": ["id", "evidence"],
+            },
+        )
+        out["required"] += ["keeps_note", "plain_bug", "same_cause"]
+    return out
+
+
+class Triage(NamedTuple):
+    """The three checks only a bet on a direct result is asked."""
+
+    #: What of a person's note was lost; None when it was kept.
+    lost: Optional[str]
+    #: Why it is only a bug fix; None when it isn't.
+    bug: Optional[str]
+    #: The id of the PRD with the same root cause.
+    same_as: Optional[str]
+
+
+def read_triage(value: Any, waiting: List[str]) -> Triage:
+    def said(key: str) -> Dict[str, Any]:
+        return _dict(_dict(value).get(key))
+
+    def words(key: str, otherwise: str) -> str:
+        return str(said(key).get("evidence") or "").strip()[:TEXT_MAX] or otherwise
+
+    kept = said("keeps_note").get("answer") not in ("fix", "no")
+    same = said("same_cause").get("id")
+    return Triage(
+        lost=None if kept else words("keeps_note", "It leaves out part of the note."),
+        bug=(
+            words("plain_bug", "It only repairs something that exists.")
+            if said("plain_bug").get("answer") == "yes"
+            else None
+        ),
+        same_as=same if same in waiting else None,
+    )
 
 
 class Critique(NamedTuple):
@@ -343,19 +543,43 @@ def read_one_page(
     sees = v.get("sees") if isinstance(v.get("sees"), list) else []
     cited = bet.get("becauseRefs")
     size, kind = effort.get("size"), check.get("kind")
+    result = _dict(bet.get("result"))
+    better = result.get("better")
+    direct = (
+        {
+            "result": {
+                "what": text(result, "what"),
+                "unit": text(result, "unit")[:40],
+                "from": _number(result.get("from")),
+                "to": (
+                    None
+                    if _number(result.get("from")) is None
+                    else _number(result.get("to"))
+                ),
+                "better": better if better in ("up", "down") else "",
+                "sourceRef": (
+                    result["sourceRef"] if result.get("sourceRef") in refs else ""
+                ),
+                "collect": text(result, "collect"),
+            }
+        }
+        if is_direct(req)
+        else {}
+    )
     return {
         "bet": {
             "build": text(bet, "build"),
             "who": text(bet, "who"),
             "metricId": metric.id if metric else "",
             "from": metric.value if metric else None,
-            "to": _number(bet.get("to")),
+            "to": None if direct else _number(bet.get("to")),
             "by": by.isoformat() if by else "",
             "because": text(bet, "because"),
             "becauseRefs": [
                 r for r in (cited if isinstance(cited, list) else []) if r in refs
             ],
             "collect": text(bet, "collect"),
+            **direct,
         },
         "objection": {k: text(objection, k) for k in ("text", "answer")},
         "effort": {
@@ -375,10 +599,62 @@ def read_one_page(
     }
 
 
-def one_page_fault(
-    req: HasMetrics, one_page: Any, today: Optional[date] = None
+_FIGURE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def says_number(text: str, value: float) -> bool:
+    """Whether the text gives this number, as it is or rounded to it."""
+    for found in _FIGURE.findall(text):
+        n = float(found.replace(",", ""))
+        if value in (n, round(n), round(n, 1)):
+            return True
+    return False
+
+
+def result_fault(
+    req: HasMetrics, metric: MetricIn, result: Any, said: Dict[str, str]
 ) -> Optional[str]:
-    """What code can see is wrong with it, in words the writer can act on."""
+    """What is wrong with the number a bet is judged on. `said`: ref -> what it says."""
+    r = _dict(result)
+    what = str(r.get("what") or "")
+    if not what or not r.get("better"):
+        return "bet.result does not say what number this work moves, and which way."
+    if what.strip(" .").casefold() == metric.name.strip().casefold():
+        return (
+            f"bet.result is \u201c{metric.name}\u201d itself. Name the number this "
+            "work moves directly."
+        )
+    start, to = r.get("from"), r.get("to")
+    if start is None:
+        return (
+            None
+            if r.get("collect")
+            else "bet.result has no number for today, and the page does not say how we "
+            "will count it first."
+        )
+    if not says_number(said.get(str(r.get("sourceRef")), ""), start):
+        return (
+            f"bet.result says {start:g} today, but its sourceRef does not say that "
+            "number. Use a number a source gives, or leave `from` and `to` empty and "
+            "say in `collect` how we count it first."
+        )
+    if to is None:
+        return "bet.result does not say where the number should get to."
+    if to == start or (to > start) != (r["better"] == "up"):
+        return f"bet.result should go {r['better']} from {start:g}."
+    if r.get("unit") == "%" and not (0 <= start <= 100 and 0 <= to <= 100):
+        return "bet.result is a percentage, so it stays between 0 and 100."
+    return None
+
+
+def one_page_fault(
+    req: HasMetrics,
+    one_page: Any,
+    today: Optional[date] = None,
+    said_by: Optional[Dict[str, str]] = None,
+) -> Optional[str]:
+    """What code can see is wrong with it, in words the writer can act on. `said_by`:
+    what each signal it may take a number from says."""
     v = _dict(one_page)
     bet = _dict(v.get("bet"))
     metric = metric_of(req, v)
@@ -405,6 +681,8 @@ def one_page_fault(
             "The bet needs a date in the next year: after "
             f"{today.isoformat()}, today."
         )
+    if is_direct(req):
+        return result_fault(req, metric, bet.get("result"), said_by or {})
     if metric.value is None:
         if not bet.get("collect"):
             return (

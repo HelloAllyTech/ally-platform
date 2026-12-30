@@ -34,15 +34,14 @@ export interface ShelfStorePort {
   backlog(): Promise<number>;
   /** PRDs tried since `since`, whatever became of them. */
   writesSince(since: Date): Promise<number>;
-  /** Looks for new problems since `since`. */
-  looksSince(since: Date): Promise<number>;
   /** How many PRDs to keep waiting on `day` (IST, YYYY-MM-DD): more when someone asked that day. */
   places(day: string): Promise<number>;
   askForPlaces(day: string, places: number): Promise<void>;
   /**
-   * Proposals from before the shelf (no one page) go back in line to be written again through its
-   * checks; their waiting decision is withdrawn. So do those hidden because the critic doubted
-   * them, which it no longer does (12-30). Nothing is deleted. Returns how many.
+   * Proposals from before the shelf (no one page), and those that promise a company metric's number
+   * rather than their own (before 12-30), go back in line to be written again through its checks;
+   * their waiting decision is withdrawn. One a person changed by hand stays. Those hidden because the
+   * critic doubted them, which it no longer does (12-30), go back too. Nothing is deleted. Returns how many.
    */
   recheckOld(): Promise<number>;
   /** One the product owner sent back: written next, with their comment. In the decision's `m`. */
@@ -92,6 +91,11 @@ const rowsOf = <T = unknown>(out: unknown): T[] =>
 /** An absent page is NULL, not JSON's null. */
 const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 
+/** A draft `g` written the way we no longer write them, unless a person has worked on it. */
+const OLD_PAGE = `(g."onePage" IS NULL OR (NOT (g."onePage"->'bet' ? 'result')
+  AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_talk" t
+                   WHERE t."draftId" = g."id" AND t."kind" = 'edit')))`;
+
 @Injectable()
 export class ShelfStore implements ShelfStorePort {
   constructor(private readonly db: DataSource) {}
@@ -129,15 +133,6 @@ export class ShelfStore implements ShelfStorePort {
     return Number(row?.n ?? 0);
   }
 
-  async looksSince(since: Date) {
-    const [row] = await this.db.query(
-      `SELECT count(*)::int AS "n" FROM "product_hub_generation_runs"
-        WHERE "trigger" <> 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1`,
-      [since],
-    );
-    return Number(row?.n ?? 0);
-  }
-
   async places(day: string) {
     const [row] = await this.db.query(
       `SELECT "shelfPlaces" AS "n" FROM "product_hub_settings"
@@ -162,8 +157,8 @@ export class ShelfStore implements ShelfStorePort {
         `UPDATE "product_hub_owner_decisions"
             SET "status" = 'withdrawn', "reason" = $1, "decidedAt" = now(), "updatedAt" = now()
           WHERE "status" = 'waiting' AND "generatedDraftId" IN (
-            SELECT "id" FROM "product_hub_generated_drafts"
-             WHERE "state" = 'with_owner' AND "onePage" IS NULL)`,
+            SELECT g."id" FROM "product_hub_generated_drafts" g
+             WHERE g."state" = 'with_owner' AND ${OLD_PAGE})`,
         [LEFT_SHELF.RECHECK],
       );
       const rows = rowsOf<{ id: string }>(
@@ -172,7 +167,7 @@ export class ShelfStore implements ShelfStorePort {
               SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
                   "draftRunId" = NULL, "withOwnerAt" = NULL, "againAt" = now(),
                   "againComment" = NULL, "updatedAt" = now()
-            WHERE "state" IN ('asking', 'with_owner') AND "onePage" IS NULL
+            WHERE g."state" IN ('asking', 'with_owner') AND ${OLD_PAGE}
               AND NOT EXISTS (SELECT 1 FROM "product_hub_owner_decisions" d
                                WHERE d."generatedDraftId" = g."id" AND d."status" = 'waiting')
             RETURNING "id"`,

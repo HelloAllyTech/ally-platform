@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional, Sequence
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
@@ -43,12 +43,14 @@ from app.core.product_hub.generator.mini_prd import (
 )
 from app.core.product_hub.generator.one_page import (
     AGAIN_ASK,
+    DIRECT_PAGE_ASK,
     ONE_PAGE_ASK,
-    ONE_PAGE_SCHEMA,
     PAST_ASK,
     RECHECK_ASK,
+    is_direct,
     metric_of,
     metrics_shown,
+    page_schema,
     past_shown,
     read_one_page,
     today_utc,
@@ -83,6 +85,7 @@ def draft_schema(
     labels: Optional[Dict[str, str]] = None,
     type_keys: Optional[List[str]] = None,
     one_page: bool = False,
+    direct: bool = False,
 ) -> Dict[str, Any]:
     labels = labels or {}
     question_props: Dict[str, Any] = {
@@ -169,7 +172,7 @@ def draft_schema(
         }
         schema["required"].append("typeKey")
     if one_page:
-        schema["properties"]["onePage"] = ONE_PAGE_SCHEMA
+        schema["properties"]["onePage"] = page_schema(direct)
         schema["required"].append("onePage")
     return schema
 
@@ -198,11 +201,23 @@ def readable_ids(text: str, goals: Dict[str, str]) -> str:
 NO_SOURCE = "no source yet"
 
 
-def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+def about_metric(c: Dict[str, Any], metrics: Sequence[Any]) -> bool:
+    """A claim that rests on a metric, which is no signal: it cites its id, or names it
+    and cites nothing."""
+    refs = c.get("signalRefs") or []
+    if refs:
+        return {*refs} <= {m.id for m in metrics}
+    said = str(c.get("text") or "").casefold()
+    return any(m.name.casefold() in said for m in metrics)
+
+
+def read_claims(
+    raw: Any, signals: Dict[str, Dict[str, Any]], metrics: Sequence[Any] = ()
+) -> List[Dict[str, Any]]:
     """The claims as the draft keeps them. A claim cites only this theme's signals that
     are sent with the draft (evidence against it is not), and one left with none fails
     review. The words "No source yet" are not a claim (12-22: good drafts were dropped
-    for them)."""
+    for them), and nor is what a metric says (12-30): the bet has its value from us."""
     citable = {r for r, s in signals.items() if s.get("bears") != "contradicts"}
     return [
         {
@@ -214,6 +229,7 @@ def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, 
         if isinstance(c, dict)
         and str(c.get("text") or "").strip()
         and str(c["text"]).strip().strip(".").lower() != NO_SOURCE
+        and not about_metric(c, metrics)
     ]
 
 
@@ -418,7 +434,11 @@ def build_drafter_graph(
         role = run.roles["drafter"].model_copy(
             update={
                 "answer_schema": draft_schema(
-                    sections, labels, [t.key for t in req.types], bool(req.metrics)
+                    sections,
+                    labels,
+                    [t.key for t in req.types],
+                    bool(req.metrics),
+                    is_direct(req),
                 ),
                 "schema_name": "submit_draft",
             }
@@ -486,13 +506,14 @@ def build_drafter_graph(
             ]
             if before.draft:
                 body["earlierVersion"] = before.draft.model_dump(by_alias=True)
+        page_ask = DIRECT_PAGE_ASK if is_direct(req) else ONE_PAGE_ASK
         out = await run.guard.structured(
             "drafter",
             role,
             "Write the draft Opportunity for this theme."
             + (GO_ON_ASK if answered else "")
             + (READ_ASK if learned else "")
-            + (ONE_PAGE_ASK if req.metrics else "")
+            + (page_ask if req.metrics else "")
             + (PAST_ASK if req.metrics and req.past_bets else "")
             + again_ask(before if again else None, bool(req.metrics))
             + "\n\n"
@@ -514,7 +535,7 @@ def build_drafter_graph(
         allowed = {(p["userId"], p["why"]) for p in people}
         goal = str(v.get("strategyGoalId") or "none")
         goal_words = {g.id: g.statement for g in req.strategy.goals}
-        claims = read_claims(v.get("claims"), signals)
+        claims = read_claims(v.get("claims"), signals, req.metrics)
         questions = [
             {
                 "text": str(q.get("text") or "").strip(),
