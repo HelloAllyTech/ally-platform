@@ -59,7 +59,7 @@ export const ClusterField: FC<ClusterFieldProps> = ({ values, onChange, options 
 
   return (
     <div className="flex flex-col gap-2">
-      <FormLabel>Clusters</FormLabel>
+      <FormLabel htmlFor="competency-clusters">Clusters</FormLabel>
 
       {values.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -84,6 +84,7 @@ export const ClusterField: FC<ClusterFieldProps> = ({ values, onChange, options 
 
       <div ref={containerRef} className="relative">
         <Input
+          id="competency-clusters"
           type="text"
           value={draft}
           onFocus={() => setIsOpen(true)}

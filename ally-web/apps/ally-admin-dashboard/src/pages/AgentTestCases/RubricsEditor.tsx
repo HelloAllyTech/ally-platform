@@ -41,8 +41,11 @@ export const RubricsEditor: FC<RubricsEditorProps> = ({ rubrics, onChange }) => 
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-typography-600">Criteria</label>
+              <label htmlFor={`rubric-criteria-${index}`} className="text-xs text-typography-600">
+                Criteria
+              </label>
               <Input
+                id={`rubric-criteria-${index}`}
                 type="text"
                 value={row.criteria}
                 onChange={e => updateRow(index, { criteria: e.target.value })}
@@ -51,8 +54,11 @@ export const RubricsEditor: FC<RubricsEditorProps> = ({ rubrics, onChange }) => 
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-typography-600">Scoring instructions</label>
+              <label htmlFor={`rubric-scoring-${index}`} className="text-xs text-typography-600">
+                Scoring instructions
+              </label>
               <Textarea
+                id={`rubric-scoring-${index}`}
                 autoGrow
                 rows={3}
                 maxRows={10}

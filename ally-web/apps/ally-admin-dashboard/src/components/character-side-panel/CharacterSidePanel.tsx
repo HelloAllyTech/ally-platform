@@ -11,6 +11,7 @@ import {
 } from "@api";
 import { DoubleArrowRight, Trash } from "@assets";
 import { ActionConfirmationPopup, Button, CustomDropdownField, FileUpload } from "@components";
+import { useLabelledControl } from "@components/form-label";
 import {
   IMAGE_STUDIO_COPY,
   LazyCastSheetsSection,
@@ -72,15 +73,21 @@ interface FieldProps {
   required?: boolean;
 }
 
-const Field: React.FC<FieldProps> = ({ label, children, required = false }) => (
-  <div className="flex flex-col md:flex-row md:items-start gap-1 md:gap-4 mb-6">
-    <label className="text-base font-regular text-typography-800 md:w-[40%] flex-shrink-0 md:mt-2">
-      {label}
-      {required && <span className="text-red-600 ml-1">*</span>}
-    </label>
-    <div className="flex-1 w-full">{children}</div>
-  </div>
-);
+const Field: React.FC<FieldProps> = ({ label, children, required = false }) => {
+  const { htmlFor, control } = useLabelledControl(children);
+  return (
+    <div className="flex flex-col md:flex-row md:items-start gap-1 md:gap-4 mb-6">
+      <label
+        htmlFor={htmlFor}
+        className="text-base font-regular text-typography-800 md:w-[40%] flex-shrink-0 md:mt-2"
+      >
+        {label}
+        {required && <span className="text-red-600 ml-1">*</span>}
+      </label>
+      <div className="flex-1 w-full">{control}</div>
+    </div>
+  );
+};
 
 const PanelHeader: React.FC<{
   characterId?: string;

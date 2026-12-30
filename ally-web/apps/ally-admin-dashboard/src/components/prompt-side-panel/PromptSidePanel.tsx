@@ -35,6 +35,7 @@ import {
   TooltipIcon,
 } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { useLabelledControl } from "@components/form-label";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -145,12 +146,17 @@ interface FieldProps {
  * directly above its control, both full width. Replaces the former 40/60
  * two-column row that wasted horizontal space and truncated long values.
  */
-const Field: React.FC<FieldProps> = ({ label, children }) => (
-  <div className="flex flex-col gap-2">
-    <label className="text-xs tracking-[0.32px] text-neutral-600">{label}</label>
-    <div className="text-base text-neutral-800">{children}</div>
-  </div>
-);
+const Field: React.FC<FieldProps> = ({ label, children }) => {
+  const { htmlFor, control } = useLabelledControl(children);
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={htmlFor} className="text-xs tracking-[0.32px] text-neutral-600">
+        {label}
+      </label>
+      <div className="text-base text-neutral-800">{control}</div>
+    </div>
+  );
+};
 
 /** Auto-save lifecycle surfaced inline in the panel header. */
 type SaveState = "saved" | "unsaved" | "saving" | "error";

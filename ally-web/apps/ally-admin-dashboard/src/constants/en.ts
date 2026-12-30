@@ -6815,6 +6815,7 @@ export const en = {
   agentChat: {
     chat: {
       placeholder: "Answer, or tell me something I haven't asked about…",
+      messageLabel: "Your message",
       send: "Send",
       stop: "Stop",
       thinking: "Thinking",
