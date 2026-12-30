@@ -270,5 +270,6 @@ export {
   type OptionListProps,
 } from "./components/OptionList";
 export { isTypingTarget, keysHintFor, optionKey, useEnterToSubmit } from "./lib/keys";
+export { useScrollFade } from "./lib/useScrollFade";
 export { ListNav, type ListNavItem, type ListNavProps } from "./components/ListNav";
 export { ChoiceInput, type ChoiceInputProps } from "./components/ChoiceInput";
