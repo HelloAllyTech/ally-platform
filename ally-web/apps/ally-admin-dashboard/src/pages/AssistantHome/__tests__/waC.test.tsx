@@ -236,6 +236,30 @@ describe("WA-C: the preview, the one step before Send", () => {
     );
   });
 
+  it("doesn't offer a day that has already passed on the good bot's clock", async () => {
+    // 20:00 UTC on 30 Dec is 01:30 on 31 Dec in Asia/Kolkata: the runner and the good bot are on
+    // different dates, and the calendar follows the good bot's.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-30T20:00:00Z"));
+    api.preview.mockReturnValue(ok(PREVIEW));
+    render(
+      <CampaignPreview
+        botId="b1"
+        campaign={campaign() as never}
+        onBack={() => undefined}
+        onSent={() => undefined}
+      />,
+    );
+    await screen.findByTestId("wa-campaign-will-send");
+    fireEvent.click(screen.getByText(WA_C.preview.later));
+    fireEvent.click(
+      within(screen.getByTestId("wa-campaign-at")).getByRole("button", { name: /^Choose a date/ }),
+    );
+    const day = (iso: string) => document.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`);
+    expect(day("2026-12-30")?.disabled).toBe(true);
+    expect(day("2026-12-31")?.disabled).toBe(false);
+  });
+
   it("can't send when the credits don't cover it, or nobody can get it", async () => {
     api.preview.mockReturnValue(
       ok({ ...PREVIEW, credits: { available: true, remainingUsd: 0.1 } }),
