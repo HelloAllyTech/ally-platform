@@ -4716,8 +4716,8 @@ const BUILDER_TASKS: AiTaskEntry[] = [
       'deep check. Its findings are filed as Product Hub notes. A model opencode does not know, ' +
       'or a run that leaves no findings list, falls back to the default here.',
     kind: AiTaskKind.COMPLETION,
-    provider: 'gemini',
-    defaultModel: 'gemini-3.1-pro-preview',
+    provider: 'openai',
+    defaultModel: 'gpt-5.4',
     configuredBy:
       'SECURITY_AUDIT_MODEL (Actions variable on the monorepo, read by .github/workflows/security-audit.yml)',
   },
