@@ -2,10 +2,15 @@ import React, { useRef, useState } from "react";
 
 import { ArrowLeft, ArrowRight, Files, Globe, LayoutTemplate, MessageSquare } from "lucide-react";
 
-import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+  PrimaryAction,
+} from "@ally-ui-mono/design-system";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
-import { Input, PrimaryButton } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BUILD_COPY } from "./copy";
@@ -83,7 +88,7 @@ export const StartPanel: React.FC<{
   const [files, setFiles] = useState<File[]>([]);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   const useCases = useGetTemplateCatalogueQuery(undefined, {
     skip: view !== "template" || !onUseCase,
   });
@@ -164,9 +169,9 @@ export const StartPanel: React.FC<{
               onChange={e => setAddress(e.target.value)}
               autoFocus
             />
-            <PrimaryButton type="submit" disabled={!address.trim() || busy}>
+            <PrimaryAction type="submit" disabled={!address.trim() || busy}>
               {S.read}
-            </PrimaryButton>
+            </PrimaryAction>
           </div>
         </div>
         {error}
@@ -198,20 +203,14 @@ export const StartPanel: React.FC<{
           <Files size={32} aria-hidden="true" className="ally-create__drop-icon" />
           <p className="ally-readfirst__label">{S.dropHere}</p>
           <p className="ally-small">{S.fileLimits}</p>
-          <Input
+          <FileInput
             ref={fileRef}
-            type="file"
             multiple
-            hidden
             accept={SOURCE_ACCEPT}
             data-testid="start-upload"
-            onChange={event => {
-              const picked = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              addFiles(picked);
-            }}
+            onFiles={addFiles}
           />
-          <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+          <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.open()}>
             {S.chooseFiles}
           </Button>
         </div>
@@ -233,9 +232,9 @@ export const StartPanel: React.FC<{
           </ul>
         )}
         <div className="ally-create__actions">
-          <PrimaryButton disabled={!files.length || busy} onClick={() => onDocuments(files)}>
+          <PrimaryAction disabled={!files.length || busy} onClick={() => onDocuments(files)}>
             {S.upload}
-          </PrimaryButton>
+          </PrimaryAction>
         </div>
         {error}
       </div>

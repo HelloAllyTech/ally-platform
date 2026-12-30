@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { AssistantLine, PrimaryButton, Question } from "@components/v2";
+import {
+  AssistantLine,
+  Button,
+  PrimaryAction,
+  Question,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 
 import { COPY } from "../copy";
 
@@ -47,9 +52,9 @@ export const InterviewScreen: React.FC<{
           placeholder={COPY.start.interviewAnswerPlaceholder}
           autoFocus
         />
-        <PrimaryButton type="submit" disabled={!answer.trim() || busy}>
+        <PrimaryAction type="submit" disabled={!answer.trim() || busy}>
           {COPY.start.interviewSend}
-        </PrimaryButton>
+        </PrimaryAction>
       </form>
       <Button variant="ghost" disabled={busy} onClick={onDone}>
         {COPY.start.interviewDone}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
+import { Button, ChoiceInput, Input as DsInput } from "@ally-ui-mono/design-system";
 import {
   useGetSafetyMessagesQuery,
   useRemoveOwnSafetyMessageMutation,
@@ -8,7 +8,6 @@ import {
   useWriteLikelyQuestionsMutation,
 } from "@api";
 import type { LikelyQuestion, OwnSafetyMessage, SafetyMessage, SafetyReply } from "@api";
-import { Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { TEST_IT_COPY } from "./testItCopy";
@@ -180,7 +179,7 @@ const OwnSafetyMessages: React.FC<{
         <legend className="ally-small">{S.ownShould}</legend>
         {(["crisis", "not_crisis"] as const).map(value => (
           <label key={value} className="ally-small">
-            <Input
+            <ChoiceInput
               type="radio"
               name="own-safety-expect"
               checked={expect === value}

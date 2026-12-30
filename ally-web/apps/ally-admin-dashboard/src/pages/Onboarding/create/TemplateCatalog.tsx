@@ -2,10 +2,9 @@ import React, { useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
-import { Button, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
+import { Button, ChoiceInput, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
-import { Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
@@ -29,7 +28,12 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {[true, false].map(v => (
           <label key={String(v)} className="ally-build__choice">
-            <Input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} />
+            <ChoiceInput
+              type="radio"
+              name={id}
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
             <span>{v ? T.yes : T.no}</span>
           </label>
         ))}
@@ -44,7 +48,7 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {field.choices.map(choice => (
           <label key={choice} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="checkbox"
               checked={picked.includes(choice)}
               onChange={() =>

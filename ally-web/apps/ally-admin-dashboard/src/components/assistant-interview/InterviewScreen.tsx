@@ -2,7 +2,14 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 
 import { useDispatch } from "react-redux";
 
-import { Button as DsButton, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+  Textarea,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import {
   useAddBookChunkMutation,
   useAnswerAssistantCopilotConfirmationMutation,
@@ -20,7 +27,7 @@ import {
 } from "@components/agent-chat";
 import { ConfirmCard } from "@components/assistant-copilot/AssistantCopilotPanel";
 import { CopilotNotices } from "@components/assistant-copilot/CopilotNotices";
-import { Button, Chip, Input, ProgressBar } from "@components/v2";
+import { Button, ProgressBar } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as copilotActions } from "@reducer/assistantCopilotReducer";
@@ -736,18 +743,18 @@ const AnswerBox: React.FC<{
           {options.length > 0 && (
             <div className="ally-chips ally-iv__chips" role="group" aria-labelledby={ids.prompt}>
               {options.map(option => (
-                <Chip
+                <ToggleChip
                   key={option.id}
                   selected={picked?.id === option.id}
                   disabled={disabled || sending}
-                  onToggle={() => {
+                  onClick={() => {
                     setText(picked?.id === option.id ? "" : option.label);
                     boxRef.current?.focus();
                   }}
                 >
                   {option.label}
                   {option.recommended ? ` · ${Q.recommended}` : ""}
-                </Chip>
+                </ToggleChip>
               ))}
             </div>
           )}
@@ -808,7 +815,7 @@ const KnowledgeAdder: React.FC<{
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [addChunk] = useAddBookChunkMutation();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -832,19 +839,15 @@ const KnowledgeAdder: React.FC<{
     <div className="ally-iv__knowledge" data-testid="interview-knowledge">
       <h3 className="ally-iv__knowledge-title">{K.heading}</h3>
       <div className="ally-iv__row">
-        <DsButton variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+        <DsButton variant="secondary" disabled={busy} onClick={() => fileRef.current?.open()}>
           {K.file}
         </DsButton>
-        <Input
+        <FileInput
           ref={fileRef}
-          type="file"
           multiple
-          hidden
           accept={SOURCE_ACCEPT}
           data-testid="interview-upload"
-          onChange={event => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
+          onFiles={files => {
             if (!filesOk(files)) {
               setProblem(BUILD_COPY.start.fileLimits);
               return;

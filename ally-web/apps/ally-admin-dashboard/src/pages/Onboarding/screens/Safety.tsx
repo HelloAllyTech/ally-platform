@@ -1,11 +1,7 @@
 import React from "react";
 
-import {
-  AssistantLine,
-  PrimaryButton,
-  SafetyCard as SafetyCardView,
-  useEnterToSubmit,
-} from "@components/v2";
+import { AssistantLine, PrimaryAction, useEnterToSubmit } from "@ally-ui-mono/design-system";
+import { SafetyCard as SafetyCardView } from "@components/v2";
 
 import { PackChoices } from "../../AssistantHome/sections/Safety";
 import { COPY, fill } from "../copy";
@@ -51,9 +47,9 @@ export const SafetyScreen: React.FC<{
         />
       )}
       {onContinue && (
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onContinue}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onContinue}>
           {COPY.frame.safetyContinue}
-        </PrimaryButton>
+        </PrimaryAction>
       )}
     </>
   );

@@ -1,16 +1,13 @@
 import React, { useState } from "react";
 
-import { Input, Textarea } from "@ally-ui-mono/design-system";
 import {
-  ColourPicker,
-  ImageSlot,
-  PhonePreview,
-  PrimaryButton,
+  Input,
+  PrimaryAction,
   Question,
-  Segmented,
-  Toast,
+  Textarea,
   useEnterToSubmit,
-} from "@components/v2";
+} from "@ally-ui-mono/design-system";
+import { ColourPicker, ImageSlot, PhonePreview, Segmented, Toast } from "@components/v2";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";
@@ -193,9 +190,9 @@ export const MakeItYoursScreen: React.FC<{
           />
         </div>
         <AvoidTopics botId={view.chatbotId ?? null} />
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onContinue}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onContinue}>
           {COPY.make.checkup}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
       {editor && (
         <div className="ally-make__preview">

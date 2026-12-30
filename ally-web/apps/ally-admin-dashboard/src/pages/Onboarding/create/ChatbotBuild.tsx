@@ -1,8 +1,7 @@
 import React from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import { useGetChatbotWorkingCopyQuery } from "@api";
-import { Orb } from "@components/v2";
 
 import { BuildScreen } from "./BuildScreen";
 import { CheckupUpFront } from "./CheckupUpFront";
