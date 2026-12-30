@@ -282,6 +282,8 @@ export interface FieldProps {
   maxLength?: number;
   required?: boolean;
   options?: Option[] | UserRoles[];
+  /** A dropdown's options are still being fetched. */
+  loading?: boolean;
 }
 
 export interface dropdownWithTagProps {
@@ -291,6 +293,8 @@ export interface dropdownWithTagProps {
   initialValue: string[];
   onChange?: (selected: string[]) => void;
   required: boolean;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
 }
 
 export interface EditUserBody {
