@@ -203,6 +203,7 @@ export const CampaignPreview: React.FC<{
             <Field label={HOME.userLists.picker.date}>
               <DateField
                 value={atDay}
+                min={todayIn(zone)}
                 onValueChange={day => setAt(`${day}T${atTime || "10:00"}`)}
               />
             </Field>
