@@ -187,7 +187,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest scripts/test_dead_code.py -v
+      - run: python3 -m unittest scripts/test_dead_code.py scripts/test_code_cleanup.py -v
 
   # Weekly / manual only: a PR never publishes. Scans every enabled repo, so it installs
   # vulture and both repos' dependencies. The report goes to ally-be, which stores it as PM

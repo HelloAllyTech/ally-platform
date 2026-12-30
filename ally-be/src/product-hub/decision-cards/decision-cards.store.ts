@@ -51,6 +51,8 @@ export interface DecisionCardStorePort {
   byRef(source: string, externalRef: string): Promise<DecisionCardRow | null>;
   open(userId: number): Promise<DecisionCardRow[]>;
   answered(userId: number, limit: number): Promise<DecisionCardRow[]>;
+  /** Every card of theirs from one source, whatever its status, newest first. */
+  bySource(userId: number, source: string): Promise<DecisionCardRow[]>;
   /** First answer wins: true only when this call moved the card from open to answered. */
   answer(id: string, userId: number, a: DecisionAnswer): Promise<boolean>;
   skip(id: string, userId: number): Promise<boolean>;
@@ -134,6 +136,15 @@ export class DecisionCardStore implements DecisionCardStorePort {
         WHERE "recipientUserId" = $1 AND "status" = 'answered'
         ORDER BY "answeredAt" DESC LIMIT $2`,
       [userId, limit],
+    );
+  }
+
+  bySource(userId: number, source: string): Promise<DecisionCardRow[]> {
+    return this.dataSource.query(
+      `SELECT ${COLS} FROM "product_hub_decision_cards"
+        WHERE "recipientUserId" = $1 AND "source" = $2
+        ORDER BY "createdAt" DESC`,
+      [userId, source],
     );
   }
 

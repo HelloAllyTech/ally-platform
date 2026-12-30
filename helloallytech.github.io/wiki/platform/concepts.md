@@ -746,6 +746,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/audit/` · `ally-be/src/logs/` · `ally-be/src/observability/` · `ally-web/apps/ally-admin-dashboard/src/pages/Logs/` · `ally-ai/app/core/phi_logger.py` · `ally-ai/app/core/phi_events.py`
 **Deep doc:** [Architecture](architecture.md)
 
+### Code cleanup
+<!-- concept: code-cleanup -->
+**Is:** A monthly Claude Code routine that finds code and features nobody needs, asks the owner about each in [Product Hub](#product-hub) → Decisions, and opens pull requests that remove what they agree to.
+**Not to be confused with:** the dead-code check on pull requests, which only stops new unused code and is one of the routine's sources ([Dead code tracking](../contributing/dead-code.md)).
+**Composed of:** the `code-cleanup` skill (the routine's instructions); ally-be `code-cleanup`, which counts calls per API route (`endpoint_usage_daily`), serves usage evidence and posts the questions as decision cards; `scripts/code_cleanup.py`, which finds routes no client names and enforces the protected areas.
+**Status:** Live — gate: `FeatureToggleKey.PRODUCT_HUB` for the evidence and the questions; counting calls has no gate. Endpoint counts support a removal only after 90 days
+**Code:** `ally-be/src/code-cleanup/`
+**Deep doc:** [docs/code-cleanup](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/code-cleanup/README.md)
+
 ### Email logs
 <!-- concept: email-logs -->
 **Is:** The admin screen that shows every email Ally sent in the last 90 days and whether it arrived, so staff can answer "I didn't get my code".
