@@ -445,7 +445,11 @@ const FilterSelect: React.FC<{
       onValueChange={onChange}
     />
   );
-  return showLabel ? <Field label={field.label}>{select}</Field> : select;
+  return showLabel ? (
+    <Field label={field.label}>{select}</Field>
+  ) : (
+    <div className="ally-lists__filter">{select}</div>
+  );
 };
 
 /** One value: a status as a coloured pill, anything else as text. */

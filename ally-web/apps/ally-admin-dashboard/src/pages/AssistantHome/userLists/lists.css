@@ -203,7 +203,8 @@
   align-items: flex-end;
   gap: 10px;
 }
-.ally-lists__toolbar .ally-select {
+.ally-lists__toolbar .ally-select,
+.ally-lists__filter {
   width: 190px;
 }
 .ally-lists__search {
@@ -247,6 +248,19 @@
 }
 .ally-lists__table tbody tr:hover {
   background: var(--ally-surface-2);
+}
+.ally-lists__table th > button[data-variant] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ally-faint);
+  font: 500 11px/1 var(--ally-font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .ally-lists__sort-mark {
   color: var(--ally-accent);
