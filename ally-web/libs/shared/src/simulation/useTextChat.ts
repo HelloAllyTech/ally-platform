@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RoomEvent } from "livekit-client";
 
-import { logger } from "@ally-ui-mono/shared";
+import { logger } from "../logger";
 
 /**
  * Text-chat roleplays run in the same LiveKit room as a voice call, with audio

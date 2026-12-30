@@ -1,17 +1,14 @@
 "use client";
 import { FC, ReactNode, useEffect, useMemo, useState } from "react";
 
-import {
-  CallSidebar,
-  Checklist,
-  EventFeed,
-  StateStepper,
-  SupervisorNotes,
-} from "@ally-ui-mono/design-system";
+import { getCurrentStateIndex } from "@ally-ui-mono/shared";
 
+import { CallSidebar } from "../CallSidebar";
+import { Checklist } from "../Checklist";
+import { EventFeed } from "../EventFeed";
+import { StateStepper } from "../StateStepper";
+import { SupervisorNotes } from "../SupervisorNotes";
 import { ChecklistMode, SessionSidebarProps } from "./types";
-import { getCurrentStateIndex } from "./utils";
-import { RichTextRenderer } from "../rich-text-renderer";
 
 enum SidebarTab {
   REMINDERS = "reminders",
@@ -46,6 +43,7 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
   supervisorNotesEnabled = false,
   liveTabEnabled = true,
   extraTabs = [],
+  renderRichText,
   translations,
 }) => {
   const showReminders = reminders.length > 0;
@@ -105,10 +103,9 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
       </div>
     ),
     [SidebarTab.DESCRIPTION]: (
-      <RichTextRenderer
-        content={description}
-        className="ds-type-body !text-ds-immersive-ink [&_blockquote]:!text-ds-immersive-muted [&_blockquote]:border-ds-immersive-line [&_hr]:border-ds-immersive-line"
-      />
+      <div className="ds-type-body [&_*]:!text-ds-immersive-ink [&_blockquote]:!text-ds-immersive-muted [&_blockquote]:border-ds-immersive-line [&_hr]:border-ds-immersive-line">
+        {renderRichText ? renderRichText(description ?? "") : <p>{description}</p>}
+      </div>
     ),
     [SidebarTab.CHECKLIST]: (
       <Checklist

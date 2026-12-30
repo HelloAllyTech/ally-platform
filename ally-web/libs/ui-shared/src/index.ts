@@ -1,11 +1,5 @@
 import { RichTextRenderer } from "./lib/rich-text-renderer";
-import { SimulationPage } from "./lib/simulation";
 
-export type {
-  SimulationTranslations,
-  TurnIndicatorTranslations,
-  TextChatTranslations,
-} from "./lib/simulation";
 export type {
   ArtifactUnit,
   ArtifactLabel,
@@ -23,4 +17,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export { SimulationPage, RichTextRenderer };
+export { RichTextRenderer };

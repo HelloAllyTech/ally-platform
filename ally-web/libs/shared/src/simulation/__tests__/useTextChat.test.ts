@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 
 import { TEXT_CHAT_REPLY_TOPIC, TEXT_CHAT_SEND_TOPIC, useTextChat } from "../useTextChat";
 
-vi.mock("../../../logger", () => ({
+vi.mock("../../logger", () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 

@@ -7,15 +7,20 @@ import { motion } from "framer-motion";
 import { RoomEvent } from "livekit-client";
 import { toast } from "sonner";
 
-import { ScoreMeter, SessionTimeBar } from "@ally-ui-mono/design-system";
-import { isTextChatSession } from "@ally-ui-mono/shared";
+import {
+  countLearnerTurns,
+  formatTurnCounter,
+  isTextChatSession,
+  useTextChat,
+  useVoiceLearnerTurns,
+} from "@ally-ui-mono/shared";
 
-import { countLearnerTurns, formatTurnCounter, useVoiceLearnerTurns } from "./learnerTurns";
+import { EndSimulationSound, StartSimulationSound } from "../../sounds";
+import { ScoreMeter } from "../ScoreMeter";
+import { SessionTimeBar } from "../SessionTimeBar";
 import { BottomSection } from "./SimulationBottomSection";
 import { RoomStatus, SimulationInterface } from "./SimulationInterface";
 import { SimulationPageProps, TriggerWarning, ChecklistMode } from "./types";
-import { useTextChat } from "./useTextChat";
-import { StartSimulation, EndSimulation } from "../../assets/audios";
 const MICROPHONE_STATE = {
   GRANTED: "granted",
   DENIED: "denied",
@@ -80,6 +85,7 @@ const useWakeLock = (sessionId: string | undefined) => {
 export const SimulationPage: FC<SimulationPageProps> = ({
   room,
   sidebarExtraTabs,
+  renderRichText,
   roomData = {},
   roomStatus,
   sessionId,
@@ -134,8 +140,8 @@ export const SimulationPage: FC<SimulationPageProps> = ({
     isMutedRef.current = isMuted;
   });
 
-  const endAudio = useRef<HTMLAudioElement | null>(new Audio(EndSimulation));
-  const startAudio = useRef<HTMLAudioElement | null>(new Audio(StartSimulation));
+  const endAudio = useRef<HTMLAudioElement | null>(new Audio(EndSimulationSound));
+  const startAudio = useRef<HTMLAudioElement | null>(new Audio(StartSimulationSound));
 
   useWakeLock(sessionId);
 
@@ -402,16 +408,16 @@ export const SimulationPage: FC<SimulationPageProps> = ({
   const content = (
     <div
       data-testid="simulation-page"
-      className="h-[100%] p-3 sm:p-6 flex flex-col gap-3 sm:gap-6 justify-between items-center font-['IBM_Plex_Serif'] bg-[#171A1A]"
+      className="flex h-full flex-col items-center justify-between gap-ds-3 bg-ds-immersive-bg p-ds-3 sm:gap-ds-6 sm:p-ds-6"
     >
       <div
         data-testid="simulation-page-header"
-        className="flex flex-wrap justify-between gap-y-1 w-full border-l border-l-3 border-primary-500 pl-2"
+        className="flex w-full flex-wrap justify-between gap-y-ds-1 border-l-2 border-ds-immersive-accent pl-ds-2"
       >
         <div className="flex flex-col gap-1 min-w-0 flex-1">
           <div
             data-testid="simulation-page-title"
-            className="text-white text-[16px] sm:text-[20px] flex self-start"
+            className="ds-type-h3 flex self-start text-ds-immersive-ink"
           >
             {title}
           </div>
@@ -422,11 +428,11 @@ export const SimulationPage: FC<SimulationPageProps> = ({
             >
               {triggerWarnings?.map((triggerWarning: TriggerWarning, index: number) => (
                 <span key={triggerWarning.id} className="flex items-center gap-2">
-                  <span className="text-white text-[12px] flex self-start">
+                  <span className="ds-type-caption flex self-start text-ds-immersive-ink">
                     {triggerWarning.name}
                   </span>
                   {index < triggerWarnings?.length - 1 && (
-                    <span className="w-[5px] h-[5px] rounded-full bg-white" />
+                    <span className="h-1 w-1 rounded-full bg-ds-immersive-ink" />
                   )}
                 </span>
               ))}
@@ -438,10 +444,10 @@ export const SimulationPage: FC<SimulationPageProps> = ({
             <span
               data-testid="assessment-turn-counter"
               role="status"
-              className={`rounded-full px-3 py-1 text-[12px] font-medium ${
+              className={`ds-type-caption rounded-full px-ds-3 py-ds-1 ${
                 learnerTurns >= assessmentRequiredTurns
-                  ? "bg-success-800 text-success-50"
-                  : "bg-white/10 text-white"
+                  ? "bg-ds-immersive-accent text-ds-immersive-on-accent"
+                  : "bg-ds-immersive-surface text-ds-immersive-ink"
               }`}
             >
               {formatTurnCounter(
@@ -460,7 +466,7 @@ export const SimulationPage: FC<SimulationPageProps> = ({
           {isPreview && (
             <button
               data-testid="simulation-page-close-preview-button"
-              className="text-primary-300 font-['Roboto']"
+              className="ds-type-label cursor-pointer text-ds-immersive-ink underline"
               onClick={handleEndSimulation}
             >
               {translations?.closePreview ?? "Close Preview"}
@@ -487,6 +493,7 @@ export const SimulationPage: FC<SimulationPageProps> = ({
           // only an explicit false hides the tab, so missing/undefined keeps it shown.
           liveTabEnabled={roomData?.liveTabEnabled !== false}
           sidebarExtraTabs={sidebarExtraTabs}
+          renderRichText={renderRichText}
           isMuted={isMuted}
           isFocusMode={isFocusMode}
           isPaused={isPaused}
@@ -553,7 +560,7 @@ export const SimulationPage: FC<SimulationPageProps> = ({
 
   if (room) {
     return (
-      <div className="h-[100dvh] w-full bg-black">
+      <div className="h-dvh w-full bg-ds-immersive-bg">
         <RoomContext.Provider value={room}>{content}</RoomContext.Provider>
       </div>
     );

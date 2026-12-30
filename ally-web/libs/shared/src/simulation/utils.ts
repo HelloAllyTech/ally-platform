@@ -1,7 +1,5 @@
 import { DIFFICULTY_STATE_SCORE_MAP } from "./constants";
-import { DifficultyLevel } from "./types";
-
-export { MAX_SESSION_MINUTES, WARNING_THRESHOLD } from "./waveformConstants";
+import { DifficultyLevel } from "./difficulty";
 
 export const getCurrentStateIndex = (score: number, difficultyLevel: string): number => {
   const stateConfigs = DIFFICULTY_STATE_SCORE_MAP[difficultyLevel as DifficultyLevel];
