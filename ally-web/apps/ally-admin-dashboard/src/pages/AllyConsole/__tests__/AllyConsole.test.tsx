@@ -50,6 +50,9 @@ vi.mock("../ConfigurationTab", () => ({
 vi.mock("../LibraryTab", () => ({ LibraryTab: () => <div data-testid="library-tab" /> }));
 vi.mock("../AdviceTab", () => ({ AdviceTab: () => <div data-testid="advice-tab" /> }));
 vi.mock("../SettingsTab", () => ({ SettingsTab: () => <div data-testid="settings-tab" /> }));
+vi.mock("../../ChatCourses", () => ({
+  ChatCourses: () => <div data-testid="chat-courses-tab" />,
+}));
 vi.mock("../CrisisCopyTab", () => ({ CrisisCopyTab: () => <div data-testid="crisis-copy-tab" /> }));
 
 // eslint-disable-next-line import/first
@@ -77,7 +80,7 @@ describe("AllyConsole", () => {
     expect(screen.getByText(/control room for Ally/)).toBeInTheDocument();
   });
 
-  it("groups the twelve tabs into Monitor, Release and Configure", () => {
+  it("groups the tabs into Monitor, Release and Configure", () => {
     renderAt();
 
     expect(
@@ -90,6 +93,14 @@ describe("AllyConsole", () => {
       ),
     ).toEqual(["Overview", "Conversations", "Alerts", "Baseline"]);
     expect(document.getElementById("tab-releases")).toBeNull();
+  });
+
+  it("shows who has chat courses as the last Configure tab", () => {
+    renderAt("/ally?tab=chat-courses");
+
+    expect(screen.getByTestId("group-configure")).toHaveAttribute("aria-pressed", "true");
+    expect(document.getElementById("tab-chat-courses")?.textContent).toBe("Chat courses");
+    expect(screen.getByTestId("chat-courses-tab")).toBeInTheDocument();
   });
 
   it("opens the group that holds a linked tab", () => {

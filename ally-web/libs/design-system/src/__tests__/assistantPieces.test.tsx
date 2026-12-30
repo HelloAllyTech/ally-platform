@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AssistantLine,
   AUTO_ADVANCE_MS,
+  ChoiceInput,
   InlineMessage,
   Input,
   keysHintFor,
@@ -62,11 +63,17 @@ describe("PrimaryAction", () => {
 });
 
 describe("Orb, AssistantLine and Question", () => {
-  it("draws the orb as decoration", () => {
-    const { container } = render(<Orb size={20} working />);
-    const orb = container.firstChild as HTMLElement;
-    expect(orb).toHaveAttribute("aria-hidden", "true");
-    expect(orb).toHaveAttribute("data-working", "true");
+  it("draws the orb as decoration, breathing faster while it works and still on request", () => {
+    const { container, rerender } = render(<Orb size={20} working />);
+    const orb = () => container.firstChild as HTMLElement;
+    expect(orb()).toHaveAttribute("aria-hidden", "true");
+    expect(orb()).toHaveAttribute("data-working", "true");
+    expect(orb().className).toContain("animate-ds-breathe-fast");
+    rerender(<Orb size={20} />);
+    expect(orb().className.split(" ")).toContain("animate-ds-breathe");
+    rerender(<Orb size={20} still />);
+    expect(orb().className).not.toContain("animate-ds-breathe");
+    expect(orb().style.width).toBe("20px");
   });
 
   it("announces the assistant's line politely and shows a caret while it streams", () => {
@@ -281,5 +288,30 @@ describe("InlineMessage that can be closed, and a mono Input", () => {
   it("draws an Input in the monospace face when asked", () => {
     render(<Input aria-label="Key" mono />);
     expect(screen.getByLabelText("Key").className.split(" ")).toContain("font-ds-mono");
+  });
+});
+
+describe("ChoiceInput", () => {
+  it("is a native checkbox or radio that reports changes", () => {
+    const onChange = vi.fn();
+    render(
+      <label>
+        <ChoiceInput type="checkbox" onChange={onChange} />
+        Agree
+      </label>,
+    );
+    fireEvent.click(screen.getByLabelText("Agree"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Agree")).toHaveAttribute("type", "checkbox");
+  });
+
+  it("takes no className or style from a screen", () => {
+    render(
+      // @ts-expect-error: library components take no className
+      <ChoiceInput type="radio" aria-label="One" className="mine" style={{ color: "red" }} />,
+    );
+    const input = screen.getByLabelText("One");
+    expect(input.className).not.toContain("mine");
+    expect(input.getAttribute("style")).toBeNull();
   });
 });

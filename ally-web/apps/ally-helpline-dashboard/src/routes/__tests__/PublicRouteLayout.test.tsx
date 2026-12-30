@@ -92,11 +92,4 @@ describe("PublicRouteLayout", () => {
     expect(skip.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelectorAll("main")).toHaveLength(1);
   });
-
-  it("leaves the Handbook's own skip link and main region alone", () => {
-    location.pathname = "/book/some-handbook/chapter-1";
-    render(<PublicRouteLayout />);
-    expect(screen.queryByRole("main")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Skip to main content" })).not.toBeInTheDocument();
-  });
 });

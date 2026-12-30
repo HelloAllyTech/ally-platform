@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Paperclip } from "lucide-react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
-import { Button, Chip, Input } from "@components/v2";
+import { Chip, Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import {
@@ -534,7 +535,6 @@ export const Copilot: React.FC<{
         />
         <Button
           variant="ghost"
-          className="ally-build__attach"
           aria-label={C.attach}
           title={C.attach}
           disabled={off || busy}
@@ -542,14 +542,14 @@ export const Copilot: React.FC<{
         >
           <Paperclip size={20} aria-hidden="true" />
         </Button>
-        <Input
+        <DsInput
           aria-label={C.inputLabel}
           placeholder={C.placeholder}
           value={text}
           disabled={off || busy}
           onChange={e => setText(e.target.value)}
         />
-        <Button type="submit" variant="primary" disabled={off || busy || !text.trim()}>
+        <Button variant="primary" type="submit" disabled={off || busy || !text.trim()}>
           {C.send}
         </Button>
       </form>

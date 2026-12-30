@@ -3,6 +3,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState } 
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   useGetArchivedChatbotsQuery,
   useGetChatbotsQuery,
@@ -12,7 +13,6 @@ import {
 import type { AssistantChecklistSummary } from "@api";
 import { EmptyState } from "@components";
 import { ASSISTANT_HEADER_SLOT_ID } from "@components/assistant-only/headerSlot";
-import { Input } from "@components/v2";
 import { en, ROUTES } from "@constants";
 import { Chatbot } from "@types";
 
@@ -152,7 +152,11 @@ export const BuilderHome: React.FC = () => {
   const archivedBots = (archived.data?.chatbots ?? []).filter(bot => botMatches(bot, query));
 
   return (
-    <div className="ally-v2 ally-gb ally-list-page" data-testid="builder-home">
+    <div
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-list-page"
+      data-testid="builder-home"
+    >
       {headerSlot ? (
         createPortal(
           <>
@@ -208,7 +212,6 @@ export const BuilderHome: React.FC = () => {
               <>
                 <Input
                   type="search"
-                  className="ally-flow__search ally-landing__search"
                   aria-label={c.search}
                   placeholder={c.search}
                   value={query}

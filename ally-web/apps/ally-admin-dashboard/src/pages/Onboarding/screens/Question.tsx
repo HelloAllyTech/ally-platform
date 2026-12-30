@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import {
   AssistantLine,
   Chip,
   OptionList,
   PrimaryButton,
   Question,
-  Textarea,
   keysHintFor,
   useEnterToSubmit,
 } from "@components/v2";

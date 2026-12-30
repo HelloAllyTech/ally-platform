@@ -8,9 +8,6 @@ import { ROUTES } from "@constants";
 
 import { MainRegion, SkipToContent } from "./components/MainLandmark";
 
-// "/book/:slug/*" -> "/book/": every address under it.
-const BOOK_PREFIX = ROUTES.BOOK.split(":")[0];
-
 /**
  * Every public page (sign-in, legal, blog, self-checks) has no sidebar, so the light/dark switch lives
  * in the shell. The sign-in page is a full-bleed picture: there it floats in the top-right corner, on
@@ -23,8 +20,6 @@ const PublicLayout: FC = () => {
   // The blog has a header of its own, with the switch in it; a second one would sit on its button.
   const hasOwnSwitch = pathname === ROUTES.BLOG || pathname.startsWith(`${ROUTES.BLOG}/`);
   const floats = pathname === ROUTES.LOGIN;
-  // The Handbook is its own app: its skip link and its `<main>` are drawn by its own shell.
-  const ownsMain = pathname.startsWith(BOOK_PREFIX);
   const toggle = (
     <div
       className="rounded-ds-control border border-ds-line bg-ds-surface"
@@ -39,7 +34,7 @@ const PublicLayout: FC = () => {
   );
   return (
     <div>
-      {!ownsMain && <SkipToContent />}
+      <SkipToContent />
       {!hasOwnSwitch &&
         (floats ? (
           <div className="fixed right-3 top-3 z-50">{toggle}</div>
@@ -51,13 +46,9 @@ const PublicLayout: FC = () => {
             {toggle}
           </div>
         ))}
-      {ownsMain ? (
+      <MainRegion>
         <Outlet />
-      ) : (
-        <MainRegion>
-          <Outlet />
-        </MainRegion>
-      )}
+      </MainRegion>
     </div>
   );
 };

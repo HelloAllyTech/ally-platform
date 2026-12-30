@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   type SafetyCheckView,
   type SafetyJobView,
@@ -15,7 +16,7 @@ import {
 } from "@api";
 import type { RehearsalPlan, RehearsalReport } from "@api";
 import { countMoved, useConfirmBulk } from "@components/confirm-dialog";
-import { Button, Input, Select } from "@components/v2";
+import { Select } from "@components/v2";
 
 import { fill } from "../../AssistantHome/copy";
 import { MESH3_COPY } from "../../AssistantHome/copy/mesh3";

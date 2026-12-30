@@ -1,8 +1,8 @@
 import React, { useId, useState } from "react";
 
+import { Button, HelpPopover, Input } from "@ally-ui-mono/design-system";
 import { useTryBookQuestionMutation } from "@api";
 import type { BookChapter, BookChunk, BookSource, BookTryHit, BookTryResult } from "@api";
-import { Button, HelpTip, Input } from "@components/v2";
 
 import { ChunkRow } from "./ChunkRow";
 import { BOOK, fill, plural } from "./copy";
@@ -70,7 +70,6 @@ export const RetrievalTester: React.FC<{
   const [result, setResult] = useState<BookTryResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [tryQuestion, trying] = useTryBookQuestionMutation();
-  const inputId = useId();
   const panelId = useId();
 
   const run = async () => {
@@ -103,7 +102,7 @@ export const RetrievalTester: React.FC<{
         >
           {open ? T.close : T.open}
         </Button>
-        <HelpTip label={T.help} />
+        <HelpPopover>{T.help}</HelpPopover>
       </div>
       {open && (
         <div id={panelId} className="ally-kb__tester-panel" role="region" aria-label={T.region}>
@@ -114,16 +113,15 @@ export const RetrievalTester: React.FC<{
               void run();
             }}
           >
-            <label htmlFor={inputId} className="ally-sr-only">
-              {T.label}
-            </label>
-            <Input
-              id={inputId}
-              value={draft}
-              maxLength={500}
-              placeholder={T.placeholder}
-              onChange={event => setDraft(event.target.value)}
-            />
+            <div className="ally-kb__search-input">
+              <Input
+                aria-label={T.label}
+                value={draft}
+                maxLength={500}
+                placeholder={T.placeholder}
+                onChange={event => setDraft(event.target.value)}
+              />
+            </div>
             <Button variant="secondary" type="submit" disabled={!draft.trim() || trying.isLoading}>
               {trying.isLoading ? T.trying : T.submit}
             </Button>

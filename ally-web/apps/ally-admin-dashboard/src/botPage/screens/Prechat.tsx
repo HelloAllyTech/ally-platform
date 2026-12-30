@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Input, Textarea } from "@ally-ui-mono/design-system";
+import {
+  AUTO_ADVANCE_MS,
+  ChoiceInput,
+  Input,
+  isTypingTarget,
+  optionKey,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
-import { Input as ChoiceInput } from "../../components/v2/core/Input";
-import { isTypingTarget, optionKey } from "../../components/v2/core/keys";
-import { AUTO_ADVANCE_MS } from "../../components/v2/core/Option";
 import {
   ErrorText,
   PageHeader,

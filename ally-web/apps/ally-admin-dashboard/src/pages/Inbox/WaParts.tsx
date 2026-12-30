@@ -1,7 +1,8 @@
 import React from "react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import type { InboxAttachment, InboxDeliveryStatus, InboxMessage } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { fill, INBOX_WA, TEAM_FILE_LIMITS_MB } from "./copy";
 
@@ -137,12 +138,7 @@ export const ReplyExtras: React.FC<{
     {file ? (
       <p className="ally-small" data-testid="inbox-attached">
         {file.name}{" "}
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-link--inline"
-          onClick={() => onFile(null)}
-        >
+        <Button variant="link" type="button" onClick={() => onFile(null)}>
           {INBOX_WA.removeFile}
         </Button>
       </p>
@@ -168,9 +164,8 @@ export const ReplyExtras: React.FC<{
     {!file &&
       (buttons === null ? (
         <Button
-          variant="bare"
+          variant="link"
           type="button"
-          className="ally-link ally-small"
           disabled={disabled}
           title={INBOX_WA.buttonsHint}
           onClick={() => onButtons(["", "", ""])}
@@ -181,7 +176,7 @@ export const ReplyExtras: React.FC<{
         <fieldset className="ally-inbox__buttons">
           <legend className="ally-small">{INBOX_WA.buttonsHint}</legend>
           {buttons.map((value, i) => (
-            <Input
+            <DsInput
               key={i}
               maxLength={20}
               aria-label={fill(INBOX_WA.buttonLabel, { n: String(i + 1) })}
@@ -192,12 +187,7 @@ export const ReplyExtras: React.FC<{
               }
             />
           ))}
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-small"
-            onClick={() => onButtons(null)}
-          >
+          <Button variant="link" type="button" onClick={() => onButtons(null)}>
             {INBOX_WA.removeFile}
           </Button>
         </fieldset>

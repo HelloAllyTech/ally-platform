@@ -33,4 +33,7 @@ export const GOOD_BOTS_SURFACES: readonly string[] = [
 export const TOKEN_FILES: readonly string[] = [
   "components/v2/core/tokens.css",
   "components/v2/core/fonts.css",
+  // The public bot page's own copy of the visitor surface's tokens (the v2 core is being retired).
+  "botPage/core.css",
+  "botPage/look/fonts-base.css",
 ];

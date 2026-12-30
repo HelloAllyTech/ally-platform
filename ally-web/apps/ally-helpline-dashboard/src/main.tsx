@@ -19,6 +19,7 @@ import App from "./App.tsx";
 import { applyCachedBranding } from "./branding";
 import i18n from "./i18n";
 import { store, persistor } from "./store";
+import { removeRetiredBookData } from "./utils/retiredBookData";
 
 const GOOGLE_AUTH_CLIENT_ID = import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID || "";
 
@@ -31,6 +32,8 @@ initAnalytics();
 // A branded org's colours, title and favicon from the last visit, before the
 // first paint — the live fetch in BrandingProvider confirms or corrects them.
 applyCachedBranding();
+
+removeRetiredBookData();
 
 createRoot(document.getElementById("root")!).render(
   <Provider store={store}>

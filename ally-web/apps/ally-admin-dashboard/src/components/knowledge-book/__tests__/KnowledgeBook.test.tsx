@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeSavesContext } from "../../../pages/AssistantHome/useHomeField";
@@ -244,8 +245,8 @@ describe("adding a passage by hand", () => {
     const add = screen.getByTestId("add-passage");
     fireEvent.click(within(add).getByRole("button", { name: "Add a passage" }));
     fireEvent.change(within(add).getByLabelText("New passage"), { target: { value: "Hi" } });
-    fireEvent.click(within(add).getByRole("button", { name: /^Chapter \(optional\)/ }));
-    fireEvent.click(within(add).getByRole("option", { name: "Volunteering" }));
+    await userEvent.click(within(add).getByRole("combobox", { name: /^Chapter \(optional\)/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Volunteering" }));
     fireEvent.click(within(add).getByRole("button", { name: "Add passage" }));
     expect(await within(add).findByRole("status")).toHaveTextContent("Passage added.");
     expect(book.calls[0].arg).toEqual({ id: BOT, text: "Hi", chapterId: "ch-1" });

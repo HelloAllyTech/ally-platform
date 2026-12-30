@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useRunLikelyBotDraftMutation } from "@api";
 import type { LikelyQuestion, LikelyResult } from "@api";
-import { Button, Orb } from "@components/v2";
+import { Orb } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
 

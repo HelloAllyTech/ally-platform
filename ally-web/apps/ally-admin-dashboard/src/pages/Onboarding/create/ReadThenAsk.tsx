@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
+import { Button as DsButton, Input as DsInput } from "@ally-ui-mono/design-system";
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
 import { Button, Input } from "@components/v2";
@@ -151,7 +152,7 @@ export const ReadThenAsk: React.FC<{
             {C.read.websiteLabel}
           </label>
           <div className="ally-readfirst__row">
-            <Input
+            <DsInput
               id="read-first-website"
               inputMode="url"
               placeholder={C.read.websitePlaceholder}
@@ -159,13 +160,13 @@ export const ReadThenAsk: React.FC<{
               onChange={event => setAddress(event.target.value)}
               disabled={creditsOut}
             />
-            <Button
+            <DsButton
               variant="primary"
               type="submit"
               disabled={!address.trim() || adding || creditsOut}
             >
               {C.read.readIt}
-            </Button>
+            </DsButton>
           </div>
         </form>
 
@@ -193,14 +194,14 @@ export const ReadThenAsk: React.FC<{
               if (files.length && filesOk(files)) void addFiles(files);
             }}
           />
-          <Button
+          <DsButton
             variant="secondary"
             type="button"
             disabled={creditsOut}
             onClick={() => fileRef.current?.click()}
           >
             {C.read.chooseFile}
-          </Button>
+          </DsButton>
         </div>
 
         {(added || readProblem) && (
@@ -266,7 +267,7 @@ export const ReadThenAsk: React.FC<{
         )}
 
         <div className="ally-readfirst__actions">
-          <Button
+          <DsButton
             variant="primary"
             type="button"
             disabled={!added || facts === 0}
@@ -274,10 +275,10 @@ export const ReadThenAsk: React.FC<{
             data-testid="read-first-next"
           >
             {reading ? C.read.nextWhileReading : C.read.next}
-          </Button>
-          <Button variant="ghost" type="button" onClick={() => void toFound(false)}>
+          </DsButton>
+          <DsButton variant="ghost" type="button" onClick={() => void toFound(false)}>
             {C.read.none}
-          </Button>
+          </DsButton>
         </div>
       </div>
     );
@@ -365,7 +366,7 @@ export const ReadThenAsk: React.FC<{
           {askName && (
             <label className="ally-readfirst__question">
               <span className="ally-templates__ask">{C.found.name}</span>
-              <Input
+              <DsInput
                 value={name}
                 maxLength={120}
                 onChange={event => setName(event.target.value)}
@@ -391,12 +392,12 @@ export const ReadThenAsk: React.FC<{
         </p>
       )}
       <div className="ally-readfirst__actions">
-        <Button variant="primary" type="submit" disabled={busy} data-testid="read-first-set-up">
+        <DsButton variant="primary" type="submit" disabled={busy} data-testid="read-first-set-up">
           {busy ? C.found.settingUp : C.found.setUp}
-        </Button>
-        <Button variant="ghost" type="button" onClick={() => setStep("read")}>
+        </DsButton>
+        <DsButton variant="ghost" type="button" onClick={() => setStep("read")}>
           {C.found.back}
-        </Button>
+        </DsButton>
       </div>
     </form>
   );

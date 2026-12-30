@@ -5,7 +5,6 @@ import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { Button, Input, type ButtonProps } from "@ally-ui-mono/design-system";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
-import { Orb } from "../../components/v2/core/Orb";
 import { AssistantAvatar } from "../look/parts";
 import { initials } from "../theme";
 
@@ -71,7 +70,14 @@ export function LogoMark({ branding }: { branding: BotPageBranding }) {
 /** The chat's avatar: the assistant's picture (CP1), or the orb in the brand colour. */
 export function Avatar({ branding, size = 40 }: { branding?: BotPageBranding; size?: number }) {
   if (branding?.look?.avatar) return <AssistantAvatar branding={branding} size={size} />;
-  return <Orb size={size} />;
+  return (
+    <span
+      aria-hidden="true"
+      data-working="false"
+      className="ally-orb ally-breathe"
+      style={{ width: size, height: size }}
+    />
+  );
 }
 
 /**

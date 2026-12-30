@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantCopilotThreadQuery,
   useGetAssistantWaitingChangesQuery,
@@ -171,26 +172,26 @@ export const BuildShell: React.FC<{
         <ProgressLine chatbotId={chatbotId} live={live} checklist={checklist} onJump={jump} />
         <div className="ally-build-shell__actions">
           {live && (
-            <Button
+            <DsButton
               variant="ghost"
               aria-pressed={changes === "waiting"}
               onClick={() => setChanges(c => (c === "waiting" ? null : "waiting"))}
               data-testid="open-waiting"
             >
               {WS.head.waiting(waiting)}
-            </Button>
+            </DsButton>
           )}
           {split ? (
             // FX15 F8 (D-16, D-7, N11): two columns, never three. Settings opens in the Copilot's
             // place; the same button brings the Copilot back.
-            <Button
+            <DsButton
               variant="secondary"
               aria-expanded={form}
               onClick={() => setForm(open => !open)}
               data-testid="header-form"
             >
               {form ? WS.shell.toggle.backToCopilot : WS.shell.toggle.showSettings}
-            </Button>
+            </DsButton>
           ) : (
             <>
               <Button
