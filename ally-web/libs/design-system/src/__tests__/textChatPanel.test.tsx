@@ -2,8 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeAll } from "vitest";
 
-import { TextChatPanel } from "../TextChatPanel";
-import { TextChatMessage } from "../useTextChat";
+import { TextChatPanel, type TextChatPanelMessage as TextChatMessage } from "../index";
 
 beforeAll(() => {
   // jsdom has no layout; the panel scrolls the log on new messages.
@@ -17,7 +16,6 @@ const message = (overrides: Partial<TextChatMessage>): TextChatMessage => ({
   id: overrides.id ?? `m-${Math.random()}`,
   role: "client",
   text: "hello",
-  sentAt: 0,
   status: "sent",
   ...overrides,
 });
@@ -32,6 +30,7 @@ const renderPanel = (props: Partial<React.ComponentProps<typeof TextChatPanel>> 
       onSend={onSend}
       onRetry={onRetry}
       clientName="Asha"
+      maxLength={2000}
       {...props}
     />,
   );

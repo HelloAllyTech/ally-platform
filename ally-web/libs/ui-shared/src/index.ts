@@ -1,4 +1,3 @@
-import ButtonGroup from "./lib/button-group";
 import { CustomImage } from "./lib/custom-image";
 import Pagination from "./lib/pagination";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
@@ -33,11 +32,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export {
-  ButtonGroup,
-  CustomImage,
-  Pagination,
-  SimulationPage,
-  SimulationDetailsModal,
-  RichTextRenderer,
-};
+export { CustomImage, Pagination, SimulationPage, SimulationDetailsModal, RichTextRenderer };
