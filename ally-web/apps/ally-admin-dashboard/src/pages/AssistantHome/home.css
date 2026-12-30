@@ -777,7 +777,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-[data-testid="knows-sources"] .ally-home__docs li .ally-btn {
+[data-testid="knows-sources"] .ally-home__docs li .ally-btn,
+[data-testid="knows-sources"] .ally-home__docs li button[data-variant] {
   min-height: 36px;
 }
 .ally-home__skeleton-card {
@@ -1065,7 +1066,8 @@
   min-width: 24px;
   min-height: 24px;
 }
-.ally-checkup__cases > .ally-btn {
+.ally-checkup__cases > .ally-btn,
+.ally-checkup__cases > button[data-variant] {
   align-self: flex-start;
 }
 .ally-checkup__suggest {
