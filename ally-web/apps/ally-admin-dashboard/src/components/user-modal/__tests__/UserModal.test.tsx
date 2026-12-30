@@ -33,79 +33,6 @@ vi.mock("@components", () => ({
       {children}
     </button>
   ),
-  DropdownwithTag: ({
-    label,
-    onChange,
-    initialValue,
-    options,
-    placeholder,
-    required,
-    loading,
-  }: any) => (
-    <div data-testid="dropdown-with-tag" data-loading={String(Boolean(loading))}>
-      <label>
-        {label}
-        {required && <span className="text-red-500">*</span>}
-      </label>
-      <select
-        data-testid="dropdown-with-tag-select"
-        onChange={(event: any) => {
-          const selectedOptions = Array.from(
-            event.target.selectedOptions,
-            (option: any) => option.value,
-          );
-          onChange(selectedOptions);
-        }}
-        multiple
-        defaultValue={initialValue}
-      >
-        {options.map((option: any) => (
-          <option key={option.id || option.value} value={option.name || option.value}>
-            {option.name || option.value}
-          </option>
-        ))}
-      </select>
-      {/* Deselecting every option in a jsdom multi-select doesn't reliably
-          reach React's onChange, so expose the "no roles selected" transition
-          directly — it is the contract the real component fulfils. */}
-      <button data-testid="dropdown-with-tag-clear" onClick={() => onChange([])}>
-        clear roles
-      </button>
-    </div>
-  ),
-  CustomDropdown: ({
-    label,
-    onChange,
-    value,
-    options,
-    placeholder,
-    required,
-    verbatim,
-    loading,
-  }: any) => (
-    <div
-      data-testid="custom-dropdown"
-      data-verbatim={String(Boolean(verbatim))}
-      data-loading={String(Boolean(loading))}
-    >
-      <label>
-        {label}
-        {required && <span className="text-red-500">*</span>}
-      </label>
-      <select
-        data-testid="custom-dropdown-select"
-        value={value}
-        onChange={(event: any) => onChange(event.target.value)}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((option: any) => (
-          <option key={option.id || option.value} value={option.id || option.value}>
-            {option.value || option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  ),
   CreditField: ({ onChange, userData, value }: any) => (
     <div data-testid="credit-field">
       <input
@@ -146,6 +73,12 @@ vi.mock("@components", () => ({
       {enabled ? "ON" : "OFF"}
     </button>
   ),
+}));
+
+// The role names are shown as words ("LEARNER" -> "Learner"); the real helper pulls in the API layer.
+vi.mock("@utils", () => ({
+  formatCapitalizedEnum: (value: string) =>
+    value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : "",
 }));
 
 // Mock SimulationCreator to avoid cellTypes dependency issue
@@ -349,7 +282,7 @@ describe("UserModal", () => {
       expect(screen.getByTestId("cancel-button")).toHaveTextContent("Cancel");
     });
 
-    it("tells the role and organization dropdowns their options are still loading", () => {
+    it("tells the role and organization dropdowns their options are still loading", async () => {
       render(
         <TestWrapper>
           {(formMethods: any) => (
@@ -383,8 +316,14 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("custom-dropdown")).toHaveAttribute("data-loading", "true");
-      expect(screen.getByTestId("dropdown-with-tag")).toHaveAttribute("data-loading", "true");
+      // Opened, each says its options are still coming rather than looking empty.
+      const org = screen.getByRole("combobox", { name: /Assign Organization/ });
+      const roles = screen.getByRole("combobox", { name: /Role access/ });
+      fireEvent.focus(roles);
+      expect(await screen.findByText("Loading…")).toBeInTheDocument();
+      fireEvent.blur(roles);
+      fireEvent.click(org);
+      expect(await screen.findByText("Loading…")).toBeInTheDocument();
     });
 
     it("renders save button with default text", () => {
@@ -486,7 +425,7 @@ describe("UserModal", () => {
       expect(requiredMarkers.length).toBeGreaterThan(0);
     });
 
-    it("renders dropdown field correctly", () => {
+    it("renders dropdown field correctly", async () => {
       const fieldsWithDropdown: FieldProps[] = [
         {
           id: USER_MODAL_FIELDS_IDS.TENANTID,
@@ -516,10 +455,11 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("custom-dropdown")).toBeInTheDocument();
-      expect(screen.getByText("Organization")).toBeInTheDocument();
+      const picker = screen.getByRole("combobox", { name: /Organization/ });
+      expect(picker).toBeInTheDocument();
       // S-151: organisation names are shown as typed, not lower-cased after the first letter.
-      expect(screen.getByTestId("custom-dropdown")).toHaveAttribute("data-verbatim", "true");
+      fireEvent.click(picker);
+      expect(await screen.findByRole("option", { name: "Organization 2" })).toBeInTheDocument();
     });
 
     it("renders dropdown with tag field correctly", () => {
@@ -573,7 +513,7 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      expect(screen.getByTestId("dropdown-with-tag")).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: /Roles/ })).toBeInTheDocument();
       expect(screen.getByTestId("profile-card")).toBeInTheDocument();
     });
 
@@ -637,14 +577,16 @@ describe("UserModal", () => {
       };
 
       /** Clear every selection — how the last app role comes off an account. */
-      const deselectAll = () => fireEvent.click(screen.getByTestId("dropdown-with-tag-clear"));
+      const deselectAll = () =>
+        fireEvent.click(screen.getByRole("button", { name: "Remove Learner" }));
 
       it("seeds the picker only with roles it can actually manage", () => {
         renderRolesModal(platformAccount(["SUPER_DUPER_ADMIN", "LEARNER"]));
 
-        const select = screen.getByTestId("dropdown-with-tag-select") as HTMLSelectElement;
-        const selected = Array.from(select.selectedOptions).map(option => option.value);
-        expect(selected).toEqual(["LEARNER"]);
+        // Only the role it can manage is a chip (a tag that could be seen but never removed).
+        expect(screen.getByRole("button", { name: "Remove Learner" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Remove Super/ })).toBeNull();
+        expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
       });
 
       it("accepts an empty selection when an unoffered role is held", async () => {

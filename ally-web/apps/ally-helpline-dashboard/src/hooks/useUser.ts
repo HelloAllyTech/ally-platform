@@ -13,8 +13,6 @@ import { LOCAL_STORAGE_KEYS, Permissions } from "@constants";
 import { setUser, authenticate, unauthenticate, setPermissions } from "@reducer";
 import { RootState, store } from "@store";
 
-import { clearSyncedBookData } from "../pages/book/state/bookLocalState";
-
 /**
  * Outcome of checking the stored session against the server.
  * - `ok`: the user and permissions loaded and are in the store.
@@ -146,9 +144,6 @@ export const useUser = () => {
     // A partner sign-in's org (LOCAL_STORAGE_KEYS.PARTNER_SSO_ORG) is kept on
     // purpose: every way back to the login page, from any tab, then goes to
     // the partner's own login. Signing in through Ally's own login forgets it.
-
-    // …and must not find this reader's saved handbook chapters, highlights and notes.
-    clearSyncedBookData(localStorage);
   };
 
   return {

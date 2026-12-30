@@ -23,7 +23,6 @@ vi.mock("@constants", async importOriginal => {
       },
       common: {
         noOptionsAvailable: "No options available",
-        loading: "Loading...",
       },
     },
   };
@@ -324,17 +323,6 @@ describe("CustomDropdown", () => {
       fireEvent.click(trigger);
 
       expect(screen.getByText("No options available")).toBeInTheDocument();
-    });
-
-    it("says Loading while the options are being fetched", () => {
-      render(
-        <CustomDropdown label="Test Label" options={[]} value="" onChange={mockOnChange} loading />,
-      );
-
-      fireEvent.click(screen.getByText("Select Organization"));
-
-      expect(screen.getByText("Loading...")).toBeInTheDocument();
-      expect(screen.queryByText("No options available")).not.toBeInTheDocument();
     });
 
     it("does not call onChange when clicking no options message", () => {

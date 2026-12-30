@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
 
 import { BUILD_COPY } from "./copy";
 import { fill } from "../copy";

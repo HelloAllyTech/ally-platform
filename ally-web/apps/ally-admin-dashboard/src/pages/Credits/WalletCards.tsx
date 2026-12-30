@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import {
   useGetAccountLimitsQuery,
   useGetOwnKeyQuery,
@@ -13,7 +14,7 @@ import {
 } from "@api";
 import type { AccountLimits, CapView, OwnKeyStatus, OwnKeyTest, UsageReport } from "@api";
 import { useConfirm } from "@components/confirm-dialog";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { saveAskingBelowSpend } from "./belowSpend";
 import { BUDGET_COPY, CREDITS_COPY } from "./copy";
@@ -121,9 +122,8 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
         {label}
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <Input
+        <DsInput
           id={id + "-input"}
-          className="!w-40"
           inputMode="decimal"
           placeholder="$"
           value={value}
@@ -276,7 +276,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
         <label className="ally-field__label" htmlFor="own-key-input">
           {K.field}
         </label>
-        <Input
+        <DsInput
           id="own-key-input"
           type="password"
           autoComplete="off"

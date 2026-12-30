@@ -286,17 +286,6 @@ export interface FieldProps {
   loading?: boolean;
 }
 
-export interface dropdownWithTagProps {
-  label: string;
-  placeholder: string;
-  options: UserRoles[] | Option[];
-  initialValue: string[];
-  onChange?: (selected: string[]) => void;
-  required: boolean;
-  /** The options are still being fetched: the open list says so instead of looking empty. */
-  loading?: boolean;
-}
-
 export interface EditUserBody {
   id: number;
   data: {

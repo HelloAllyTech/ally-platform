@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -10,7 +11,7 @@ import {
   type InboxItem,
   type InboxView,
 } from "@api";
-import { Button, Orb, Select } from "@components/v2";
+import { Orb, Select } from "@components/v2";
 import { useUser } from "@hooks";
 
 import { ChannelIcon } from "./ChannelIcon";
@@ -154,6 +155,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
 
   return (
     <div
+      data-look="good-bots"
       className="ally-v2 ally-gb ally-inbox"
       data-testid="inbox"
       data-chat-open={selected && currentBot ? "true" : undefined}
@@ -269,12 +271,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                 {people && people.all > 0 && (
                   <>
                     {" · "}
-                    <Button
-                      type="button"
-                      variant="bare"
-                      className="ally-link ally-inbox__see-all"
-                      onClick={() => set("view", "all")}
-                    >
+                    <Button variant="link" type="button" onClick={() => set("view", "all")}>
                       {people.all === 1 ? INBOX.seeOne : fill(INBOX.seeAll, { n: people.all })}
                     </Button>
                   </>

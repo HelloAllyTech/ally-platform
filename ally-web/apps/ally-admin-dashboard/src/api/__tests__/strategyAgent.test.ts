@@ -1,7 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Same cycle-breaking mocks as the sibling api tests (see handbook.test.ts).
+// Same cycle-breaking mocks as the sibling api tests (see knowledgeBook.test.ts).
 vi.mock("@store", () => ({
   store: { dispatch: vi.fn(), getState: vi.fn(), subscribe: vi.fn() },
 }));

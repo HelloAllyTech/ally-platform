@@ -169,7 +169,7 @@
   }
 }
 
-/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
+/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. In dark the look uses the system dark palette, accent included (blue), as the Good Bots screens always have. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
 [data-look="good-bots"],
 [data-look="good-bots"][data-density="compact"] {
   --ds-paper: #faf9f5;
@@ -209,12 +209,12 @@
     --ds-ink: #f1ece3;
     --ds-ink-2: #cfc7ba;
     --ds-muted: #a89f90;
-    --ds-accent: #e8a07f;
-    --ds-accent-hover: #f0b79c;
-    --ds-accent-text: #e8a07f;
-    --ds-accent-text-hover: #f0b79c;
-    --ds-accent-soft: #3a2a21;
-    --ds-on-accent: #2a1308;
+    --ds-accent: #8fb0ea;
+    --ds-accent-hover: #a9c2f0;
+    --ds-accent-text: #8fb0ea;
+    --ds-accent-text-hover: #a9c2f0;
+    --ds-accent-soft: #25314a;
+    --ds-on-accent: #0f1726;
     --ds-success: #7fd19a;
     --ds-success-bg: #1d2e23;
     --ds-warning: #f0c36a;

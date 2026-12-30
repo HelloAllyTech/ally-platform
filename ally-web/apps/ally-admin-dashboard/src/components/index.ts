@@ -25,7 +25,6 @@ export * from "./filter-list";
 export * from "./toolbar";
 export * from "./filters";
 export * from "./user-modal";
-export * from "./dropdownwithtag";
 export * from "./custom-dropdown";
 export * from "./custom-dropdown-field";
 export * from "./user-management";

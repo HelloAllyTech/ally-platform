@@ -84,6 +84,7 @@ export const OnboardingView: React.FC<{
   if (!view || !flow) {
     return (
       <div
+        data-look="good-bots"
         className="ally-v2 ally-gb"
         style={{ height: "100%", display: "grid", placeItems: "center" }}
       >
