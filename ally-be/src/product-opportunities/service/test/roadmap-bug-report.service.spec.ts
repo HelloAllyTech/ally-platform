@@ -6,7 +6,11 @@ import { UserRole } from 'src/common/constants/user.constants';
 import { RoadmapOpportunityRepository } from '../../repository/roadmap-opportunity.repository';
 import { RoadmapOpportunityService } from '../roadmap-opportunity.service';
 import { RoadmapVectorService } from '../roadmap-vector.service';
-import { BUG_REPORT_DEFAULT_PRODUCT_GOAL } from '../../constants/product-roadmap.constants';
+import {
+  BUG_REPORT_DEFAULT_PRODUCT_GOAL,
+  ROADMAP_LIMITS,
+} from '../../constants/product-roadmap.constants';
+import { RaiseRoadmapDescriptionLimitForBugReports1996757000000 } from 'src/database/migrations/1996757000000-RaiseRoadmapDescriptionLimitForBugReports';
 import { RoadmapOpportunityType } from '../../enum/roadmap-opportunity.enum';
 
 /**
@@ -113,6 +117,34 @@ describe('RoadmapOpportunityService.createBugReport', () => {
       bugIntake,
     };
   };
+
+  // 12-30: a 2,115-character note reported from a Decisions card was refused by the column's
+  // 1202 limit on every click.
+  it('keeps the whole of a long report, within what the column holds', async () => {
+    const { service, opportunityRepository } = build(true);
+    const long = 'A weekly check found this. '.repeat(80).trim();
+    expect(long.length).toBeGreaterThan(ROADMAP_LIMITS.STORED_TEXT_MAX);
+
+    await service.createBugReport(1, 'tenant-a', { description: long });
+    expect(opportunityRepository.create.mock.calls[0][0].description).toBe(
+      long,
+    );
+
+    await service.createBugReport(1, 'tenant-a', {
+      description: 'x'.repeat(9000),
+    });
+    expect(
+      opportunityRepository.create.mock.calls[1][0].description,
+    ).toHaveLength(ROADMAP_LIMITS.BUG_DESCRIPTION_MAX);
+
+    const query = jest.fn();
+    await new RaiseRoadmapDescriptionLimitForBugReports1996757000000().up({
+      query,
+    } as never);
+    expect(query.mock.calls[0][0]).toContain(
+      `char_length("description") <= ${ROADMAP_LIMITS.BUG_DESCRIPTION_MAX})`,
+    );
+  });
 
   it('files the finding in the repo a staff reporter named, without asking the classifier', async () => {
     const { service, bugHunterV2, repoClassifier } = build(true);

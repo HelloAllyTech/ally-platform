@@ -92,12 +92,14 @@ export const ROADMAP_LIMITS = {
   DESCRIPTION_MAX: 1000,
   /** An idea's title: one line. Required on every new idea (2026-11-19). */
   TITLE_MAX: 200,
-  /**
-   * What `roadmap_opportunities.description` can hold: a title, the blank line after it, and
-   * a full-length summary. Mirrors CHK_roadmap_opps_description (migration
-   * 1984950000000), which was 1000 while the title was the summary's own first line.
-   */
+  /** An idea's stored text: a title, the blank line after it, and a full-length summary. */
   STORED_TEXT_MAX: 1202,
+  /**
+   * A bug report's stored text, and the most `roadmap_opportunities.description` can hold.
+   * Mirrors CHK_roadmap_opps_description (migration 1996757000000): a longer text is refused by
+   * the database, so the report is lost.
+   */
+  BUG_DESCRIPTION_MAX: 5000,
   /** The idea agent's suggested title: shorter than TITLE_MAX, so it reads as one line. */
   IDEA_TITLE_MAX: 120,
   PRD_MAX: 20000,

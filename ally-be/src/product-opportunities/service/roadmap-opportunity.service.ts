@@ -17,8 +17,6 @@ import { BugHunterBoardService } from 'src/bug-hunter-approvals/service/bug-hunt
 import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-classifier.service';
 import { RoadmapBugIntakeService } from './roadmap-bug-intake.service';
 
-/** The longest bug report description kept (it was the old Bug Hunter's finding limit). */
-const BUG_FINDING_DESCRIPTION_MAX_LENGTH = 5000;
 import {
   composeBugReportDescription,
   repoForSurface,
@@ -478,7 +476,7 @@ export class RoadmapOpportunityService {
         description: composeBugReportDescription(
           dto.description,
           dto.context ?? null,
-          BUG_FINDING_DESCRIPTION_MAX_LENGTH,
+          ROADMAP_LIMITS.BUG_DESCRIPTION_MAX,
         ),
         type: RoadmapOpportunityType.BUG,
         productGoal: BUG_REPORT_DEFAULT_PRODUCT_GOAL,
