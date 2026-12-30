@@ -1473,6 +1473,23 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'email-logs',
+    name: 'Email logs',
+    whatItIs:
+      'A record of every email Ally sent in the last 90 days with its latest status (sent, ' +
+      'delivered, bounced and so on) and history, searchable in the admin console.',
+    reuseWhen:
+      'Someone wants to know whether an email or sign-in code arrived, why it bounced, or to ' +
+      'report on or act on email delivery.',
+    extendVia:
+      'Sending through SESService.sendEmail logs the email by itself. A new kind of email gets ' +
+      'its readable name in email-log/constants/email-log.constants.ts.',
+    modules: ['ally-be:src/email-log'],
+    docs: ['ally-be:docs/email-delivery-tracking.md'],
+    adminRoute: '/email-logs',
+    keywords: ['email log', 'email delivery', 'bounce', 'otp not received'],
+  },
+  {
     id: 'staff-todo',
     name: "To-do (the team's shared task list)",
     whatItIs:
@@ -1529,7 +1546,8 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'ally-ai-learn:app/core/roleplay_lab',
       'ally-ai-learn:app/roleplays',
       'ally-web:apps/ally-admin-dashboard/src/pages/RoleplayLab',
-      'ally-web:libs/ui-shared/src/lib/roleplay-lab-call',
+      'ally-web:libs/design-system/src/components/lab-call',
+      'ally-web:libs/shared/src/lab-call',
       'ally-web:apps/ally-helpline-dashboard/src/pages/lab-roleplay',
       'ally-mobile:lib/features/lab_roleplay',
     ],

@@ -15,10 +15,6 @@ vi.mock("@assets", () => ({
   WarningAlt: () => <span />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 vi.mock("../ComponentTypePicker", () => ({ ComponentTypePicker: () => null }));
 vi.mock("../ItemNode", () => ({ ItemNode: () => null }));
 

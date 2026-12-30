@@ -42,12 +42,6 @@ vi.mock("@hooks", () => ({
   useUser: () => ({ permissions: mockPermissions }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-  },
-}));
-
 // Analytics.tsx React.lazy()s this module, which pulls in the real
 // chart library tree. Resolving that dynamic import can blow past
 // findByTestId's default wait under full-suite CPU contention (flaky, not a

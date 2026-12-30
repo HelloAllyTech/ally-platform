@@ -7,11 +7,6 @@ import "@constants";
 
 const h = vi.hoisted(() => ({ nightly: vi.fn() }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetDebriefNightlyQuery: () => h.nightly(),

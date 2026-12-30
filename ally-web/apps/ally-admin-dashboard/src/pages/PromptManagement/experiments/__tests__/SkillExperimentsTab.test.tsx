@@ -9,11 +9,6 @@ vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetSkillExperimentsQuery: () => mockList(),
 }));
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-}));
 vi.mock("../SkillExperimentDrawer", () => ({
   SkillExperimentDrawer: ({ promptId }: any) => <div>{`drawer for ${promptId}`}</div>,
 }));

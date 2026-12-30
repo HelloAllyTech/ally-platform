@@ -40,9 +40,6 @@ vi.mock("@api", () => ({
   useAcceptImageMutation: () => [call(api.accept)],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
 vi.mock("@assets", () => ({ Close: () => <span />, TooltipIcon: () => <span /> }));
 vi.mock("@components/button", () => ({
   Button: ({ children, variant: _variant, ...props }: any) => (

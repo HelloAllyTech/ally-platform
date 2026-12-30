@@ -6,12 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // another import that pulls it in arrives too late.
 import "@constants";
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
-
 const h = vi.hoisted(() => ({ access: { current: { canEdit: true } as Record<string, boolean> } }));
 vi.mock("@hooks", () => ({ useAllyGuideAccess: () => h.access.current }));
 

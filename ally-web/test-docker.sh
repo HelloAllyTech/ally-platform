@@ -31,7 +31,6 @@ show_usage() {
     echo -e "  ${GREEN}all${NC}           Run all tests in parallel"
     echo -e "  ${GREEN}helpline${NC}      Run ally-helpline-dashboard tests"
     echo -e "  ${GREEN}admin${NC}         Run ally-admin-dashboard tests"
-    echo -e "  ${GREEN}ui-shared${NC}     Run ui-shared library tests"
     echo -e "  ${GREEN}watch${NC}         Run tests in watch mode (in running dev containers)"
     echo -e "  ${GREEN}coverage${NC}      Run all tests with coverage report"
     echo -e "  ${GREEN}clean${NC}         Clean up test containers and volumes"
@@ -121,9 +120,6 @@ case "${1:-help}" in
         ;;
     admin)
         run_service_test "admin"
-        ;;
-    ui-shared)
-        run_service_test "ui-shared"
         ;;
     watch)
         run_watch_mode

@@ -32,7 +32,6 @@ vi.mock("@components/scenario-reports-socket-provider/ScenarioReportsSocketProvi
   ScenarioReportsSocketProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("@pages/ContextLibrary/upload/UploadDock", () => ({ UploadDockHost: () => null }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({ InlineLoading: () => <div>loading…</div> }));
 const access = vi.hoisted(() => ({ assistantOnly: false, calls: 0 }));
 vi.mock("@hooks/useAssistantOnly", () => ({
   useAssistantOnly: () => {

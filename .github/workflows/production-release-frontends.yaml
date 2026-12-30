@@ -208,7 +208,6 @@ jobs:
         run: |
           echo ":test_tube: Running tests for ally-helpline-dashboard..." >> $GITHUB_STEP_SUMMARY
           npm run test:helpline
-          npm run test:ui-shared
           echo ":white_check_mark: Helpline tests passed" >> $GITHUB_STEP_SUMMARY
 
   i18n-sync-and-publish:

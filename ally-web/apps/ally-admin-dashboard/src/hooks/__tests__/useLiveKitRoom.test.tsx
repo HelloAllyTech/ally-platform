@@ -54,10 +54,6 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
-}));
-
 vi.mock("@ally-ui-mono/design-system", () => ({ EndSimulationSound: "" }));
 
 vi.mock("@api", () => ({

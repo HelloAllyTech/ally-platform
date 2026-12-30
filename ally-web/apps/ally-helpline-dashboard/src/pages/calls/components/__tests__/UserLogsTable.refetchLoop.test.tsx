@@ -39,11 +39,6 @@ vi.mock("@hooks", async importOriginal => ({
   useAnalytics: () => ({ track: vi.fn() }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
-  Loading: () => <div data-testid="loading">Loading...</div>,
-}));
-
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   DataTable: React.forwardRef(({ data, onFilterChange }: any, ref: any) => {

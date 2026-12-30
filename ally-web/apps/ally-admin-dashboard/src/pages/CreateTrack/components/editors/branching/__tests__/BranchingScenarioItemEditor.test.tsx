@@ -24,16 +24,6 @@ vi.mock("../../../../useTrackMediaUpload", () => ({
 
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ labelText, value, onChange, id }: any) => (
-    <div>
-      <label htmlFor={id}>{labelText}</label>
-      <textarea id={id} value={value} onChange={onChange} />
-    </div>
-  ),
-  Tooltip: ({ children }: any) => <div>{children}</div>,
-}));
-
 const content = (): BranchingScenarioContent => ({
   settings: { passScore: 0, maxAttempts: null },
   startNodeId: "a",

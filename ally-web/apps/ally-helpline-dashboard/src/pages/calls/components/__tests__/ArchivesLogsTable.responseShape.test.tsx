@@ -26,10 +26,6 @@ vi.mock("@ally-ui-mono/design-system", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
-}));
-
 vi.mock("@assets", () => {
   const Icon = () => <span />;
   return new Proxy(

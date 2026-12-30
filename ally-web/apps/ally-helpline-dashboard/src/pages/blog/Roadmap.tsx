@@ -157,7 +157,7 @@ export const Roadmap: FC = () => {
   return (
     <div className="blog-serif flex min-h-dvh flex-col bg-ds-paper text-ds-ink">
       <BlogHeader containerClassName={CONTAINER} />
-      <main className={`mx-auto w-full ${CONTAINER} flex-1 px-4 py-6 sm:px-6 sm:py-8`}>
+      <div className={`mx-auto w-full ${CONTAINER} flex-1 px-4 py-6 sm:px-6 sm:py-8`}>
         <h1 className="text-3xl leading-tight sm:text-4xl">{ROADMAP_HEADLINE}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ds-ink-2 sm:text-base">
           {ROADMAP_INTRO}
@@ -179,7 +179,7 @@ export const Roadmap: FC = () => {
             ))}
           </>
         )}
-      </main>
+      </div>
       <BlogFooter containerClassName={CONTAINER} />
     </div>
   );

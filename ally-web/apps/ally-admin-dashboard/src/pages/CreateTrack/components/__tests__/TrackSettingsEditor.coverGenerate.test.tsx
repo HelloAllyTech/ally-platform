@@ -12,11 +12,6 @@ const { mockToastSuccess, sourceProps, pickerProps } = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: { success: mockToastSuccess, error: vi.fn() } }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("@assets", () => ({
   TooltipIcon: () => <span data-testid="tooltip-icon" />,
   Trash: () => <span data-testid="trash" />,

@@ -55,7 +55,7 @@ vi.mock("lucide-react", () => ({
   Minimize: () => <div data-testid="minimize-icon">Minimize</div>,
 }));
 
-// Mock @ally-ui-mono/ui-shared/logger
+// Mock the shared logger
 vi.mock("@ally-ui-mono/shared", () => ({
   logger: {
     error: vi.fn(),

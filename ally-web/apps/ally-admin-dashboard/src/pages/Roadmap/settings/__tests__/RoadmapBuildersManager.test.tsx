@@ -24,26 +24,6 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
-// These stand in for the few ui-shared components used. The picker is the design-system
-// MultiCombobox, driven for real: focus the input, then press an option (it toggles on mousedown).
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SkeletonText: () => <div />,
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Modal: ({ open, modalHeading, primaryButtonText, onRequestSubmit, children }: any) =>
-    open ? (
-      <div role="dialog" aria-label={modalHeading}>
-        {children}
-        <button onClick={onRequestSubmit}>{primaryButtonText}</button>
-      </div>
-    ) : null,
-}));
-
 describe("RoadmapBuildersManager", () => {
   beforeEach(() => {
     setRole.mockReset();

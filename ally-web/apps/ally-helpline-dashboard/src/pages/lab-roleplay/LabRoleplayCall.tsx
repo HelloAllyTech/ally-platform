@@ -25,7 +25,7 @@ import {
 
 /**
  * A released Roleplay Lab roleplay, played from Learn → Simulations (or a course): the shared
- * join and call screens (ui-shared, the same as the admin Lab's), without Behind the scenes —
+ * join and call screens (design system, the same as the admin Lab's), without Behind the scenes —
  * the worker never sends a counselor's room the character's inner state. The live coach is on at
  * the start; the counselor can hide it. When the call ends, the results open.
  */
@@ -84,21 +84,21 @@ export const LabRoleplayCall: React.FC = () => {
   if (isLoading) return null;
   if (isError || !brief) {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <ErrorNote>{LAB_ROLEPLAY_TEXT.loadFailed}</ErrorNote>
         <div>
           <Button variant="secondary" size="md" onClick={back}>
             {backLabel}
           </Button>
         </div>
-      </main>
+      </div>
     );
   }
 
   const roleplay = briefToRoleplay(brief);
   const inCall = lab.phase !== "idle" && !(lab.phase === "ended" && lab.error);
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 font-primary sm:p-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 font-primary sm:p-6">
       {inCall ? (
         <CallScreen
           lab={lab}
@@ -134,6 +134,6 @@ export const LabRoleplayCall: React.FC = () => {
           <RoomAudioRenderer />
         </RoomContext.Provider>
       )}
-    </main>
+    </div>
   );
 };

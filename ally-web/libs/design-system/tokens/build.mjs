@@ -52,9 +52,13 @@ export const buildCss = t => {
 ${colour("light")}
 }
 
-html.dark,
-[data-theme="dark"] {
-${colour("dark")}
+/* Not on paper: a saved dark choice prints with the light values, so the page is dark text on a
+   white ground instead of light text on a dark one. */
+@media not print {
+  html.dark,
+  [data-theme="dark"] {
+${colour("dark").replace(/^/gm, "  ")}
+  }
 }
 
 :root {

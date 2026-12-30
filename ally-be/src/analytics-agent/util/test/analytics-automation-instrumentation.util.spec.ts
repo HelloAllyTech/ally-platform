@@ -99,7 +99,7 @@ describe('findInstrumentationViolations', () => {
       files({
         'ally-web/apps/ally-helpline-dashboard/src/A.tsx': `import posthog from 'posthog-js';\nposthog.capture('x');`,
         'ally-web/apps/ally-helpline-dashboard/src/B.tsx': `track('thing_created', {});`,
-        'ally-web/libs/ui-shared/src/lib/analytics/utils/posthog.ts': `import posthog from 'posthog-js';\nposthog.capture(e);`,
+        'ally-web/libs/shared/src/analytics/utils/posthog.ts': `import posthog from 'posthog-js';\nposthog.capture(e);`,
       }),
     );
     expect(result.blocking).toHaveLength(2);

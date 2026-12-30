@@ -73,15 +73,6 @@ vi.mock("@assets", () => ({
   BinaryClassification: () => <span data-testid="binary-classification" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: (props: any) => <textarea {...props} />,
-  TextInput: (props: any) => <input {...props} />,
-  Select: ({ children, labelText: _l, hideLabel: _h, ...props }: any) => (
-    <select {...props}>{children}</select>
-  ),
-  SelectItem: ({ text, ...props }: any) => <option {...props}>{text}</option>,
-  Tooltip: ({ children }: any) => <div>{children}</div>,
-}));
 vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
   escapeHtml: (text: string) => text,

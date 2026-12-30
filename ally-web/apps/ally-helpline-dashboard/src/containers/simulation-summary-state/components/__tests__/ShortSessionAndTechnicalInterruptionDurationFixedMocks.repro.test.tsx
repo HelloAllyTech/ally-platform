@@ -16,10 +16,6 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  CustomImage: ({ alt }: { alt: string }) => <img alt={alt} />,
-}));
-
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   RichText: () => null,
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),

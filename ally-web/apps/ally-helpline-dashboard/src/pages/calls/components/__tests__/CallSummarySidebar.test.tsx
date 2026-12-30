@@ -14,19 +14,6 @@ import { SUMMARY_FEEDBACK_TIMEOUT } from "../constants";
 
 // Remove the useSelector mock - we'll use the actual Redux store
 
-// Mock UI shared components
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-  },
-  FEATURE_FLAGS_MAP: {
-    LANGUAGE_CAPABILITY_FLAG: false,
-  },
-  // Carbon Tooltip wraps a trigger; render its children so the underlying
-  // buttons/testids remain queryable.
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 // Mock CSS modules and font loading
 vi.mock("*.css", () => ({}));
 vi.mock("*.module.css", () => ({}));
