@@ -3,7 +3,7 @@ import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
@@ -25,6 +25,15 @@ import {
   percentOf,
   queryForRange,
 } from "../utils/measures";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 const copy = en.roadmapV2Measures;
 const DAY = 86_400_000;

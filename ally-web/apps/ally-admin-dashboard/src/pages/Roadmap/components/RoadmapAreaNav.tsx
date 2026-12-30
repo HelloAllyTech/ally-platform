@@ -7,7 +7,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { Button, Menu, type MenuItem } from "@ally-ui-mono/design-system";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
-import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
+import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
@@ -21,7 +21,10 @@ export type RoleTabKey = "agent" | "settings" | "measures";
 export const roleTabsFor = (role: RoadmapRole): { key: RoleTabKey; to: string }[] => [
   ...(canSeeAgent(role) ? [{ key: "agent" as const, to: ROUTES.ROADMAP_AGENT }] : []),
   ...(canSeeSettings(role) ? [{ key: "settings" as const, to: ROUTES.ROADMAP_SETTINGS }] : []),
-  ...(canSeeMeasures(role) ? [{ key: "measures" as const, to: ROUTES.ROADMAP_MEASURES }] : []),
+  // Measures closed with the list (12-30).
+  ...(canSeeMeasures(role) && !oldRoadmapClosed.on
+    ? [{ key: "measures" as const, to: ROUTES.ROADMAP_MEASURES }]
+    : []),
 ];
 
 /** A tab's label. Measures' copy lives in its own block (P8). */

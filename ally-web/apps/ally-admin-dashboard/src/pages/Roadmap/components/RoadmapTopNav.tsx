@@ -3,7 +3,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
-import { hasFeature, hasPermissions, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
+import {
+  hasFeature,
+  hasPermissions,
+  hubHoldsAgents,
+  hubTakesOverOldRoadmap,
+  oldRoadmapClosed,
+} from "@utils";
 
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
@@ -200,7 +206,9 @@ export const RoadmapTopNav: React.FC<{
                 className="relative -mb-px flex min-w-0 items-stretch overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
               >
-                {tab("queue", copy.mobile.queue, ROUTES.ROADMAP, <NeedsYouCount />)}
+                {/* The list closed (12-30). */}
+                {!oldRoadmapClosed.on &&
+                  tab("queue", copy.mobile.queue, ROUTES.ROADMAP, <NeedsYouCount />)}
                 {!bugsInHub && tab("bugs", copy.mobile.bugs, ROUTES.ROADMAP_BUGS)}
                 {canSeeUpdates &&
                   tab(
@@ -234,7 +242,7 @@ export const RoadmapTopNav: React.FC<{
                     roleTab ??
                     (active === "suggested" || active === "interviews" ? active : undefined)
                   }
-                  showShortcuts={active === "queue"}
+                  showShortcuts={!oldRoadmapClosed.on && active === "queue"}
                 />
               </span>
             </nav>

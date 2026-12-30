@@ -10,6 +10,7 @@ import {
   OrgToggle,
 } from "@constants";
 
+import { oldRoadmapClosed } from "./hubTakeover";
 import { hasFeature } from "./permissions";
 
 /** The sidebar's sections, in display order. Item membership is `NavigationItem.section`. */
@@ -571,8 +572,15 @@ export const deriveNavigationItems = ({
             );
           // Same grant as the board, and only for someone whose Roadmap role is not none.
           case SIDEBAR_ITEMS.ROADMAP_V2:
-          // User Interviews leaves the board for its own entry only for the same people (D14).
-          // falls through
+            // Closed (12-30): only a Hub holder still counts as having it, so the Hub takes its
+            // place below.
+            return (
+              roadmapV2 &&
+              (!oldRoadmapClosed.on || hasFeature(features, FeatureToggleKey.PRODUCT_HUB)) &&
+              permissions!.includes(Permissions.VIEW_PRODUCT_ROADMAP) &&
+              hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP)
+            );
+          // User Interviews has its own entry for the same people (D14); it did not close.
           case SIDEBAR_ITEMS.USER_INTERVIEWS:
             return (
               roadmapV2 &&

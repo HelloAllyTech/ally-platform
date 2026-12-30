@@ -26,7 +26,7 @@ import {
 } from "@api/productHubOldRoadmap";
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
-import { hasFeature, hasPermissions } from "@utils";
+import { hasFeature, hasPermissions, oldRoadmapClosed } from "@utils";
 
 import {
   oldPlanStageLabel,
@@ -742,7 +742,8 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
   // Offer the old Roadmap only to someone who can open it.
   const canOpenOld =
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
+    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP) &&
+    !oldRoadmapClosed.on;
 
   const onStart = async () => {
     try {
