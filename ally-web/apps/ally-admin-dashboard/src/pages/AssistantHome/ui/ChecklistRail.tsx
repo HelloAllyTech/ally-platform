@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistState } from "@api";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { CHECKLIST_COPY as C } from "../copy/checklist";
@@ -241,12 +241,7 @@ export const ChecklistRail: React.FC<{
         <span className="ally-check__ready-text">
           {fill(C.ready, { done: checklist.done, total: checklist.total })}
         </span>
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-check__toggle"
-          onClick={() => setOpen(true)}
-        >
+        <Button variant="link" type="button" onClick={() => setOpen(true)}>
           {C.show}
         </Button>
       </div>
@@ -267,9 +262,8 @@ export const ChecklistRail: React.FC<{
             </span>
           </div>
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-check__toggle"
             aria-expanded={false}
             onClick={() => setUnfolded(true)}
           >
@@ -294,9 +288,8 @@ export const ChecklistRail: React.FC<{
         </div>
         {(checklist.ready || compact) && (
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-check__toggle"
             onClick={() => {
               setOpen(false);
               setUnfolded(false);
@@ -328,10 +321,8 @@ export const ChecklistRail: React.FC<{
                 const isNext = item.id === checklist.next;
                 return (
                   <li key={item.id}>
-                    <Button
-                      variant="bare"
+                    <RowButton
                       type="button"
-                      className="ally-check__item"
                       data-state={item.state}
                       data-next={isNext || undefined}
                       data-testid={`checklist-${item.id}`}
@@ -346,7 +337,7 @@ export const ChecklistRail: React.FC<{
                         <span className="ally-sr-only"> · {C.states[item.state]}</span>
                         {line && <span className="ally-check__line">{line}</span>}
                       </span>
-                    </Button>
+                    </RowButton>
                   </li>
                 );
               })}
@@ -394,10 +385,8 @@ export const ChecklistPill: React.FC<{
     const line = itemLine(item);
     return (
       <li key={item.id}>
-        <Button
-          variant="bare"
+        <RowButton
           type="button"
-          className="ally-check__item"
           data-state={item.state}
           data-next={item.id === checklist.next ? "" : undefined}
           data-testid={`checklist-${item.id}`}
@@ -414,7 +403,7 @@ export const ChecklistPill: React.FC<{
             <span className="ally-sr-only"> · {C.states[item.state]}</span>
             {line && <span className="ally-check__line">{line}</span>}
           </span>
-        </Button>
+        </RowButton>
       </li>
     );
   };
@@ -429,9 +418,8 @@ export const ChecklistPill: React.FC<{
   return (
     <div className="ally-check-pill" ref={box}>
       <Button
-        variant="bare"
+        variant="secondary"
         type="button"
-        className="ally-check-pill__button"
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="checklist-pill"

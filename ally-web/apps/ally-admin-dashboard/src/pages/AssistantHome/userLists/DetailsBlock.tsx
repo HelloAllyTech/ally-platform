@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
+
+import { Button, Field, Input, Select } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListFieldMutation,
@@ -8,7 +10,6 @@ import {
   useUpdateListFieldMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Button, Select } from "@components/v2";
 import type { ListField, ListFieldType, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -124,25 +125,23 @@ export const DetailsBlock: React.FC<{
               {canEdit && (
                 <div className="ally-details__actions">
                   <Button
-                    variant="bare"
+                    variant="ghost"
+                    iconOnly
+                    icon={<ArrowUp aria-hidden />}
                     type="button"
-                    className="ally-icon-btn"
                     aria-label={fill(t().details.up, { detail: field.label })}
                     disabled={index === 0}
                     onClick={() => void move(field, -1)}
-                  >
-                    ↑
-                  </Button>
+                  />
                   <Button
-                    variant="bare"
+                    variant="ghost"
+                    iconOnly
+                    icon={<ArrowDown aria-hidden />}
                     type="button"
-                    className="ally-icon-btn"
                     aria-label={fill(t().details.down, { detail: field.label })}
                     disabled={index === fields.length - 1}
                     onClick={() => void move(field, 1)}
-                  >
-                    ↓
-                  </Button>
+                  />
                   <Button
                     variant="ghost"
                     type="button"
@@ -314,25 +313,27 @@ const DetailEditor: React.FC<{
         />
       </div>
       <div className="ally-details__pair">
-        <Select
-          label={d.kind}
-          value={kindValue}
-          options={kinds}
-          onChange={value =>
-            value === "relation:contact"
-              ? set({ type: "relation", to: "contact" })
-              : value === "relation"
-                ? set({ type: "relation", to: others[0]?.key ?? "" })
-                : set({ type: value as ListFieldType })
-          }
-        />
-        {draft.type === "relation" && draft.to !== "contact" && (
+        <Field label={d.kind}>
           <Select
-            label={d.whichList}
-            value={draft.to}
-            options={others.map(l => ({ value: l.key, label: l.name }))}
-            onChange={to => set({ to })}
+            value={kindValue}
+            options={kinds}
+            onValueChange={value =>
+              value === "relation:contact"
+                ? set({ type: "relation", to: "contact" })
+                : value === "relation"
+                  ? set({ type: "relation", to: others[0]?.key ?? "" })
+                  : set({ type: value as ListFieldType })
+            }
           />
+        </Field>
+        {draft.type === "relation" && draft.to !== "contact" && (
+          <Field label={d.whichList}>
+            <Select
+              value={draft.to}
+              options={others.map(l => ({ value: l.key, label: l.name }))}
+              onValueChange={to => set({ to })}
+            />
+          </Field>
         )}
       </div>
 
@@ -345,12 +346,12 @@ const DetailEditor: React.FC<{
                 {human(value)}
                 <Button
                   variant="ghost"
+                  iconOnly
+                  icon={<X aria-hidden />}
                   type="button"
                   aria-label={fill(d.removeChoice, { value: human(value) })}
                   onClick={() => set({ values: draft.values.filter(v => v !== value) })}
-                >
-                  ×
-                </Button>
+                />
               </span>
             ))}
           </div>
@@ -390,24 +391,27 @@ const DetailEditor: React.FC<{
         onChange={required => set({ required })}
       />
       {(draft.type === "select" || draft.type === "boolean") && (
-        <Select
-          label={d.startsAs}
-          value={draft.default === null || draft.default === undefined ? "" : String(draft.default)}
-          options={[
-            { value: "", label: d.nothing },
-            ...(draft.type === "boolean"
-              ? [
-                  { value: "true", label: t().form.yes },
-                  { value: "false", label: t().form.no },
-                ]
-              : draft.values.map(v => ({ value: v, label: human(v) }))),
-          ]}
-          onChange={value =>
-            set({
-              default: value === "" ? null : draft.type === "boolean" ? value === "true" : value,
-            })
-          }
-        />
+        <Field label={d.startsAs}>
+          <Select
+            value={
+              draft.default === null || draft.default === undefined ? "" : String(draft.default)
+            }
+            options={[
+              { value: "", label: d.nothing },
+              ...(draft.type === "boolean"
+                ? [
+                    { value: "true", label: t().form.yes },
+                    { value: "false", label: t().form.no },
+                  ]
+                : draft.values.map(v => ({ value: v, label: human(v) }))),
+            ]}
+            onValueChange={value =>
+              set({
+                default: value === "" ? null : draft.type === "boolean" ? value === "true" : value,
+              })
+            }
+          />
+        </Field>
       )}
 
       <fieldset className="ally-field ally-details__privacy-set">
@@ -469,31 +473,28 @@ const WhoseEntry: React.FC<{ botId: string; list: UserList; canEdit: boolean }> 
   if (!people.length && !list.settings.person_field) return null;
   return (
     <div className="ally-details__whose">
-      <Select
-        label={d.whose}
-        value={list.settings.person_field ?? ""}
-        disabled={!canEdit || locked || isLoading}
-        describedBy={`whose-${list.key}`}
-        options={[
-          { value: "", label: d.whoseNobody },
-          ...people.map(f => ({ value: f.key, label: f.label })),
-        ]}
-        onChange={async value => {
-          setError(null);
-          try {
-            await save({
-              id: botId,
-              key: list.key,
-              settings: { ...list.settings, person_field: value || undefined },
-            }).unwrap();
-          } catch (failure) {
-            setError(listRefusalOf(failure)?.message ?? t().form.failed);
-          }
-        }}
-      />
-      <p id={`whose-${list.key}`} className="ally-field__hint">
-        {locked ? d.whoseLocked : d.whoseHint}
-      </p>
+      <Field label={d.whose} hint={locked ? d.whoseLocked : d.whoseHint}>
+        <Select
+          value={list.settings.person_field ?? ""}
+          disabled={!canEdit || locked || isLoading}
+          options={[
+            { value: "", label: d.whoseNobody },
+            ...people.map(f => ({ value: f.key, label: f.label })),
+          ]}
+          onValueChange={async value => {
+            setError(null);
+            try {
+              await save({
+                id: botId,
+                key: list.key,
+                settings: { ...list.settings, person_field: value || undefined },
+              }).unwrap();
+            } catch (failure) {
+              setError(listRefusalOf(failure)?.message ?? t().form.failed);
+            }
+          }}
+        />
+      </Field>
       {error && (
         <p className="ally-error" role="alert">
           {error}

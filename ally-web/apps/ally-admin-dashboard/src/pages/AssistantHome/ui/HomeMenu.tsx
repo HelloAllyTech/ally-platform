@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Dropdown, RowButton } from "@ally-ui-mono/design-system";
 import { useGetAssistantConfigQuery, useGetGoLiveChecklistQuery } from "@api";
 import {
   GO_LIVE_SCREEN,
@@ -10,7 +11,6 @@ import {
   useHiddenSections,
 } from "@components/assistant-workspace";
 import type { WorkspaceScreenId } from "@components/assistant-workspace";
-import { Button, Select } from "@components/v2";
 
 import { SectionCounts } from "./BotHeader";
 import { PartsMenu } from "./PartsMenu";
@@ -124,20 +124,21 @@ export const HomeMenu: React.FC<{
     return (
       <div className="ally-home-menu ally-home-menu--phone" data-testid="home-menu">
         {partList}
-        <Select
-          label={STRUCTURE.shell.picker}
-          value={
-            inSetup ? `ws:${screen}` : onMedia ? `page:${section}:${MEDIA}` : `page:${section}`
-          }
-          options={options}
-          testId="home-menu-picker"
-          onChange={value => {
-            const [kind, id, next] = value.split(":");
-            if (kind === "page") onPage(id as SectionId, next ? (next as PartId) : undefined);
-            else if (id === GO_LIVE) openGoLive();
-            else onScreen(id);
-          }}
-        />
+        <div data-testid="home-menu-picker">
+          <Dropdown
+            aria-label={STRUCTURE.shell.picker}
+            value={
+              inSetup ? `ws:${screen}` : onMedia ? `page:${section}:${MEDIA}` : `page:${section}`
+            }
+            options={options}
+            onValueChange={value => {
+              const [kind, id, next] = value.split(":");
+              if (kind === "page") onPage(id as SectionId, next ? (next as PartId) : undefined);
+              else if (id === GO_LIVE) openGoLive();
+              else onScreen(id);
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -156,13 +157,7 @@ export const HomeMenu: React.FC<{
             hidden={hidden}
           />
         )}
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-ws-nav__item ally-home-menu__golive"
-          onClick={openGoLive}
-          data-testid="nav-goLive"
-        >
+        <RowButton type="button" onClick={openGoLive} data-testid="nav-goLive">
           <span className="ally-ws-nav__label">{goLiveLabel}</span>
           <span className="ally-ws-nav__marks">
             {goLiveState === "needsYou" && (
@@ -177,7 +172,7 @@ export const HomeMenu: React.FC<{
               </span>
             )}
           </span>
-        </Button>
+        </RowButton>
       </div>
       {pages.length > 0 && (
         <>
@@ -185,17 +180,15 @@ export const HomeMenu: React.FC<{
           <ul className="ally-home-menu__pages">
             {items.map(item => (
               <li key={item.part ? `${item.id}-${item.part}` : item.id}>
-                <Button
-                  variant="bare"
+                <RowButton
                   type="button"
-                  className="ally-home-menu__page"
                   aria-current={item.current ? "page" : undefined}
                   onClick={() => onPage(item.id, item.part)}
                   data-testid={item.part ? `menu-${item.id}-${item.part}` : `menu-${item.id}`}
                 >
                   <span className="ally-home-menu__page-label">{item.label}</span>
                   {!item.part && <SectionCounts id={item.id} counts={counts} />}
-                </Button>
+                </RowButton>
               </li>
             ))}
           </ul>

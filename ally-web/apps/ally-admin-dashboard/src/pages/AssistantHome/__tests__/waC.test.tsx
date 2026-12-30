@@ -231,7 +231,8 @@ describe("WA-C: the preview, the one step before Send", () => {
       expect(api.send).toHaveBeenCalledWith({
         id: "b1",
         campaignId: "c1",
-        scheduledLocal: `${todayIn("Asia/Kolkata")}T09:00`,
+        // "Today" in the calendar is the browser's date, which differs from Kolkata's for part of each day.
+        scheduledLocal: `${todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}T09:00`,
       }),
     );
   });

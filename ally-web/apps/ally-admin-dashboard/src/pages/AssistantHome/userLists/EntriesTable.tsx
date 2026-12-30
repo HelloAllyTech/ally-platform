@@ -1,6 +1,13 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 
-import { Skeleton, Input } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  StretchedButton,
+} from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useDeleteListEntryMutation,
@@ -8,7 +15,6 @@ import {
   useLazyGetListEntriesQuery,
   useRestoreListEntryMutation,
 } from "@api";
-import { Button, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListFilter, ListRefusal, UserList } from "@types";
 
 import { TEMPLATE_COPY } from "../../Templates/copy";
@@ -243,9 +249,9 @@ export const EntriesTable: React.FC<{
                 return (
                   <th key={field.key} scope="col" aria-sort={active}>
                     <Button
-                      variant="bare"
+                      variant="ghost"
+                      size="sm"
                       type="button"
-                      className="ally-lists__sort"
                       aria-label={fill(t().table.sortBy, { detail: lower(field.label) })}
                       onClick={() =>
                         setSort(s =>
@@ -285,6 +291,7 @@ export const EntriesTable: React.FC<{
                 <td className="ally-lists__row-actions">
                   <Button
                     variant="ghost"
+                    size="sm"
                     type="button"
                     aria-label={fill(t().table.edit, { title: titleOf(list, entry) })}
                     onClick={() => setEditing({ kind: "edit", entry })}
@@ -293,14 +300,14 @@ export const EntriesTable: React.FC<{
                   </Button>
                   {canEdit && (
                     <Button
-                      variant="icon"
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<TrashIcon />}
                       type="button"
-                      className="ally-lists__delete"
                       aria-label={fill(t().table.delete, { title: titleOf(list, entry) })}
                       onClick={() => setRemoving(entry)}
-                    >
-                      <TrashIcon />
-                    </Button>
+                    />
                   )}
                 </td>
               </tr>
@@ -426,19 +433,22 @@ const FilterSelect: React.FC<{
   showLabel?: boolean;
 }> = ({ field, value, onChange, showLabel = false }) => {
   const any = fill(t().table.any, { detail: lower(field.label) });
-  return (
+  const select = (
     <Select
-      label={field.label}
-      showLabel={showLabel}
-      compact={!showLabel}
+      {...(showLabel ? {} : { "aria-label": field.label })}
       value={value}
       placeholder={any}
       options={[
         { value: "", label: any },
         ...(field.options.values ?? []).map(v => ({ value: v, label: human(v) })),
       ]}
-      onChange={onChange}
+      onValueChange={onChange}
     />
+  );
+  return showLabel ? (
+    <Field label={field.label}>{select}</Field>
+  ) : (
+    <div className="ally-lists__filter">{select}</div>
   );
 };
 
@@ -471,24 +481,24 @@ const EntryCard: React.FC<{
   const titleKey = list.settings.title_field;
   const rest = fields.filter(f => f.key !== titleKey).slice(0, 3);
   return (
-    <li>
-      <Button variant="bare" type="button" className="ally-lists__card ally-press" onClick={onOpen}>
+    <li className="ally-lists__card">
+      <StretchedButton onClick={onOpen}>
         <span className="ally-lists__card-title">{titleOf(list, entry)}</span>
-        {entry.created_by?.kind === "agent" && (
-          <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
-        )}
-        {entry.created_by?.example && <ExampleMark />}
-        <dl className="ally-lists__card-details">
-          {rest.map(field => (
-            <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>
-                <Value list={list} field={field} entry={entry} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Button>
+      </StretchedButton>
+      {entry.created_by?.kind === "agent" && (
+        <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
+      )}
+      {entry.created_by?.example && <ExampleMark />}
+      <dl className="ally-lists__card-details">
+        {rest.map(field => (
+          <div key={field.key}>
+            <dt>{field.label}</dt>
+            <dd>
+              <Value list={list} field={field} entry={entry} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </li>
   );
 };

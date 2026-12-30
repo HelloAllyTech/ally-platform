@@ -1,7 +1,8 @@
-import type { StatusTone } from "@components/v2";
 import type { ListEntry, ListField, ListRule, TransitionsRule, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
+
+import type { StatusTone } from "../ui/StatusTag";
 
 const t = () => HOME.userLists;
 
