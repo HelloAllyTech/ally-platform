@@ -119,6 +119,6 @@ const AllClear: React.FC = () => (
   >
     <h1 className="m-0 text-xl font-medium leading-7 text-typography-900">{c.allClear}</h1>
     <p className="m-0 text-sm text-typography-700">{c.allClearWhat}</p>
-    <TodayShort />
+    <TodayShort only="questions" />
   </section>
 );

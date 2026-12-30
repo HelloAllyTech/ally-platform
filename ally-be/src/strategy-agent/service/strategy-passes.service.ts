@@ -24,6 +24,7 @@ import {
 } from '../engine/strategy-schemas';
 import {
   StrategyAnswerKind,
+  StrategyEditKind,
   StrategyElementStatus,
   StrategyJobClass,
   StrategyMemoryStatus,
@@ -80,6 +81,14 @@ export const WEB_DISCOVERY_BRIEF = [
   'What regulation and standards apply to AI in mental health training and support (privacy, clinical safety) in Ally’s likely markets?',
   'What trends are shaping the market for mental health workforce training?',
 ];
+
+/** What the owner did to a statement, in the words the agent reads. */
+const OWNER_DID: Partial<Record<StrategyEditKind, string>> = {
+  [StrategyEditKind.EDIT]: 'owner edited',
+  [StrategyEditKind.REMOVE]:
+    'owner removed this statement (do not write it again) from',
+  [StrategyEditKind.RESTORE]: 'owner put this statement back in',
+};
 
 const isoDays = (date: Date | null | undefined, now = Date.now()) =>
   date ? Math.floor((now - new Date(date).getTime()) / 86_400_000) : null;
@@ -957,7 +966,7 @@ export class StrategyPassesService {
         [
           ...edits.map(
             (e) =>
-              `- [${e.id}] owner edited ${e.sectionKey}: ${fenceScrub(e.body)}`,
+              `- [${e.id}] ${OWNER_DID[e.kind] ?? 'owner edited'} ${e.sectionKey}: ${fenceScrub(e.body)}`,
           ),
           ...comments.map(
             (c) =>

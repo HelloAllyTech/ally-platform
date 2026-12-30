@@ -16,6 +16,7 @@ import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../copy";
 import { changesSince, shortDate } from "../format";
 import { EvidenceDialog } from "./Evidence";
+import { RemovedStatements } from "./RemovedStatements";
 import { ScoreTrend } from "./ScoreTrend";
 import { SectionBlock } from "./SectionBlock";
 import { VersionHistory } from "./VersionHistory";
@@ -186,8 +187,9 @@ export const StrategyView: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-3">
+      {/* Side by side only when this column has the room, whatever panels stand beside it. */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex-[999_1_26rem] flex min-w-0 flex-col gap-3">
           {sections.length > 0 ? (
             sections.map(section => (
               <SectionBlock
@@ -206,11 +208,12 @@ export const StrategyView: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
             </div>
           )}
         </div>
-        <aside className="flex min-w-0 flex-col gap-3">
+        <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-3">
           <OpenIssues issues={data.openIssues} sectionOf={sectionOfElement} />
         </aside>
       </div>
 
+      <RemovedStatements isOwner={isOwner} sectionTitles={sectionTitles} />
       <VersionHistory versions={versions ?? []} sectionTitles={sectionTitles} />
       <EvidenceDialog id={evidenceId} onClose={() => setEvidenceId(null)} />
     </div>

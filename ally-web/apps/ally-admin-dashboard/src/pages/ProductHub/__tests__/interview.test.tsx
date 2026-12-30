@@ -131,7 +131,7 @@ const card = (over: Record<string, unknown> = {}) => ({
 const view = (over: Record<string, unknown> = {}) => ({
   ideaId: "i1",
   ideaState: "in_interview",
-  piece: { id: "p1", name: "Opportunity case", state: "open", checks: 8, met: 2 },
+  piece: { id: "p1", name: "PRD case", state: "open", checks: 8, met: 2 },
   waitingFor: null,
   working: false,
   lastRun: null,
@@ -291,7 +291,7 @@ describe("IdeaInterview", () => {
       /the open question is with Priya/,
     ],
     [
-      { piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 } },
+      { piece: { id: "p1", name: "PRD case", state: "locked", checks: 8, met: 8 } },
       /this part is complete/,
     ],
   ])("turns the composer off with a reason when nothing waits (%#)", (over, reason) => {
@@ -574,13 +574,13 @@ describe("IdeaInterview", () => {
       />,
     );
     const line = screen.getByTestId("idea-not-started").textContent;
-    expect(line).toMatch(/set as Improvement, but its pieces aren't set up yet/);
+    expect(line).toMatch(/set as Improvement, but its sections aren't set up yet/);
     expect(line).not.toMatch(/what kind of idea/);
   });
 
-  it("asks nothing once the case is locked", () => {
+  it("asks nothing once the case is agreed", () => {
     api.view.current = view({
-      piece: { id: "p1", name: "Opportunity case", state: "locked", checks: 8, met: 8 },
+      piece: { id: "p1", name: "PRD case", state: "locked", checks: 8, met: 8 },
     });
     render(<IdeaInterview ideaId="i1" />);
     expect(screen.queryByTestId("product-hub-question")).toBeNull();
@@ -868,7 +868,7 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
     {
       id: "p1",
       key: "opportunity_case",
-      name: "Opportunity case",
+      name: "PRD case",
       state: "locked",
       checks: 8,
       met: 8,
@@ -923,21 +923,21 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
         card({
           status: "answered",
           answer: "Counsellors in Pune",
-          piece: "Opportunity case",
+          piece: "PRD case",
           createdAt: "2026-12-08T01:00:00Z",
         }),
       ],
       ...over,
     });
 
-  it("names the piece on the progress line, and the piece that comes next", () => {
+  it("names the section on the progress line, and the section that comes next", () => {
     render(<CaseProgress data={strategyView() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
       "Strategy fit: 0 of 2 settled · about 2 more questions, then PRD",
     );
   });
 
-  it("keeps one conversation, with a divider where it moves to the next piece", () => {
+  it("keeps one conversation, with a divider where it moves to the next section", () => {
     api.view.current = strategyView();
     render(<IdeaInterview ideaId="i1" />);
     const dividers = screen.getAllByRole("separator").map(d => d.textContent);
@@ -996,7 +996,7 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
       ).toBeTruthy();
     });
 
-    it("names a decision on another piece when the page is on the PRD, never 'No question right now'", () => {
+    it("names a decision on another section when the page is on the PRD, never 'No question right now'", () => {
       // 12-11 e2e: Strategy fit waited on the product owner while the page showed the PRD.
       signedIn.userId = 7;
       api.view.current = strategyView({
@@ -1058,7 +1058,7 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
     );
   });
 
-  it("titles the side panel by the piece and marks a held check as with the strategy owner", () => {
+  it("titles the side panel by the section and marks a held check as with the strategy owner", () => {
     api.pieces.current = {
       ideaId: "i1",
       pieces: [
@@ -1103,10 +1103,10 @@ describe("Strategy fit and the PRD (chunk 09)", () => {
         .getAllByRole("listitem")
         .map(li => li.textContent),
     ).toEqual(["●Names a strategy betAsking now", "○Checked against what Ally won't doWith Gopi"]);
-    expect(panel.textContent).toMatch(/Once this locks, PRD is next\./);
+    expect(panel.textContent).toMatch(/Once this is agreed, PRD is next\./);
   });
 
-  it("an older ally-be without pieces reads as before", () => {
+  it("an older ally-be without sections reads as before", () => {
     render(<CaseProgress data={view() as never} />);
     expect(screen.getByTestId("case-progress").textContent).toBe(
       "Problem & evidence: 2 of 8 settled · about 6 more questions",
@@ -1152,7 +1152,7 @@ describe("the end of the thread", () => {
       </MemoryRouter>,
     );
 
-  it("says what is next when one section locks and another is still to come", () => {
+  it("says what is next when one section is agreed and another is still to come", () => {
     api.view.current = view({
       current: null,
       piece: { id: "p2", name: "Strategy fit", state: "locked", checks: 4, met: 4 },
@@ -1167,7 +1167,7 @@ describe("the end of the thread", () => {
     expect(screen.queryByTestId("idea-opportunity-closing")).toBeNull();
   });
 
-  it("ends with the Opportunity: who chooses its leader, and one way through", () => {
+  it("ends with the PRD: who chooses its leader, and one way through", () => {
     api.view.current = opportunityView();
     api.opportunity.current = leader();
     show();
@@ -1203,7 +1203,7 @@ describe("the end of the thread", () => {
     expect(screen.getByText("Led by Meera Iyer.")).toBeTruthy();
   });
 
-  it("keeps the interview going for a section someone added to the Opportunity", () => {
+  it("keeps the interview going for a section someone added to the PRD", () => {
     api.view.current = view({
       ideaState: "opportunity",
       piece: { id: "p3", name: "Requirements & scope", state: "open", checks: 4, met: 1 },

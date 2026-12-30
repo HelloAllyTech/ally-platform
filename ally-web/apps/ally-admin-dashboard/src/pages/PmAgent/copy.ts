@@ -39,6 +39,8 @@ export const copy = {
         return "This month's budget is used up.";
       case "disabled":
         return "The agent is switched off.";
+      case "replaced":
+        return "The Product Hub agent does this work now.";
       default:
         return reason || "The agent did not start a run.";
     }
@@ -199,8 +201,12 @@ export const copy = {
   stateDisabled: "The agent is off.",
   stateDisabledBody: "Nothing runs and nothing is spent while it is off.",
   turnOn: "Turn on",
+  stateReplaced: "The Product Hub agent does this work now.",
+  stateReplacedBody:
+    "No new cards come here; any already here can still be decided. To switch back: Product Hub › Settings › Agent.",
   stateBudget: "The monthly budget is used up.",
-  stateBudgetBody: "Raise the budget under Agent to let it run again. It resets next month.",
+  stateBudgetBody:
+    "Raise it here under Agent, or the total for all agents in Product Hub › Settings › Agent. It resets next month.",
   openSettings: "Open settings",
   runFailedTitle: "The last run failed",
   runFailedBody: "No cards were lost. You can try again.",

@@ -126,6 +126,16 @@ export class StrategyAgentController {
     return { document: this.view.documentShape(row) };
   }
 
+  @Get('removed')
+  @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, READER)
+  @ApiOperation({
+    summary: 'Statements taken out of the strategy, latest first',
+  })
+  async removed(@Req() req: AuthedRequest) {
+    await this.access.assertRead(req.user.id);
+    return this.edits.removed();
+  }
+
   @Get('evidence/:id')
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, READER)
   @ApiOperation({ summary: 'One piece of evidence (scrubbed)' })
@@ -218,6 +228,32 @@ export class StrategyAgentController {
     @Req() req: AuthedRequest,
   ) {
     const { editId } = await this.edits.edit(key, body, req.user.id);
+    return { editId };
+  }
+
+  @Post('elements/:id/remove')
+  @HttpCode(200)
+  @RequireFeatureToggle(FeatureToggleKey.STRATEGY_AGENT)
+  @ApiOperation({
+    summary: 'Take a statement out of the strategy (kept, and can come back)',
+  })
+  async removeElement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    const { editId } = await this.edits.remove(id, req.user.id);
+    return { editId };
+  }
+
+  @Post('elements/:id/restore')
+  @HttpCode(200)
+  @RequireFeatureToggle(FeatureToggleKey.STRATEGY_AGENT)
+  @ApiOperation({ summary: 'Put a removed statement back as it was' })
+  async restoreElement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    const { editId } = await this.edits.restore(id, req.user.id);
     return { editId };
   }
 

@@ -4,6 +4,7 @@ import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
 import { hasFeature, hasPermissions, hubClosesOldRoadmap } from "@utils";
 
+import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
 import { hubPath } from "./hubRoutes";
 import { useCanSeeInterviews } from "./interviews/InterviewsList";
@@ -41,10 +42,12 @@ export interface HubToolLink {
   leaves: boolean;
   /** The Manual also needs a Roadmap role, read from the server when the menu draws. */
   needsRole?: boolean;
+  /** How many wait on me there (Bugs). */
+  waiting?: number;
 }
 
 /**
- * Every tool the person can open, in the board's order: Strategy, Interviews, Manual, Updates,
+ * Every tool the person can open, in the board's order: Strategy, Bugs, Interviews, Manual, Updates,
  * Old Roadmap. Each keeps the gate it had as a panel item.
  */
 export const useToolLinks = (): HubToolLink[] => {
@@ -55,6 +58,8 @@ export const useToolLinks = (): HubToolLink[] => {
   const interviews = useCanSeeInterviews();
   const manual = useManualAccess().see;
   const updates = useCanSeeUpdates().allowed;
+  const bugs = useHubBugs().allowed;
+  const bugsWaiting = useBugsWaitingCount();
   const t = hubCopy.tools;
   const links: (HubToolLink | false)[] = [
     strategy && {
@@ -63,6 +68,15 @@ export const useToolLinks = (): HubToolLink[] => {
       about: t.about.strategy,
       to: hubPath.strategy(),
       leaves: false,
+    },
+    // 12-30 (owner): the menu is Ideas, Decisions, Roadmap and Settings; Bugs is one of the tools.
+    bugs && {
+      key: "bugs",
+      label: t.bugs,
+      about: t.about.bugs,
+      to: hubPath.bugs(),
+      leaves: false,
+      waiting: bugsWaiting,
     },
     pmAgent && {
       key: "pm-agent",

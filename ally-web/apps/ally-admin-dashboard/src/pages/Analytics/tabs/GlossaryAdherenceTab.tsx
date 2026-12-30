@@ -2,7 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import "../analytics-carbon.scss";
+import "../analytics.css";
 
 import {
   Button,

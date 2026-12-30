@@ -16,6 +16,8 @@ import {
   STRATEGY_LINK,
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
+import { resultWords } from '../outcomes/bet-result.rules';
+import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { RANKING_AI, type RankingAiPort } from './ranking-ai.client';
 import { RANK_LIMITS, RANK_VERSION, rankScore } from './ranking.rules';
 import { RANKING_STORE, type RankingStorePort } from './ranking.store';
@@ -40,6 +42,8 @@ export class HubRankingService implements OnModuleDestroy {
     @Optional()
     @Inject(STRATEGY_LINK)
     private readonly strategy?: Pick<StrategyLinkPort, 'statements'>,
+    /** 12-30: what came of what was accepted (absent in older specs). */
+    @Optional() private readonly bets?: HubBetResultsService,
   ) {}
 
   onModuleDestroy() {
@@ -76,7 +80,16 @@ export class HubRankingService implements OnModuleDestroy {
     if (!s.enabled) return 0;
     const waiting = await this.store.waiting();
     if (!waiting.length) return 0;
-    const past = await this.store.past();
+    const results = new Map(
+      ((await this.bets?.past()) ?? []).map((b) => [
+        b.opportunityId,
+        `${resultWords(b.result)} ${b.happened}`,
+      ]),
+    );
+    const past = (await this.store.past()).map((d) => ({
+      ...d,
+      result: (d.opportunityId && results.get(d.opportunityId)) || '',
+    }));
     const lanes = this.strategy
       ? goalSpecOf((await this.strategy.statements()).statements, s).lanes
       : [];
@@ -84,7 +97,12 @@ export class HubRankingService implements OnModuleDestroy {
       .update(
         JSON.stringify([
           RANK_VERSION,
-          past.map((d) => [d.id, d.accepted, d.reason]),
+          past.map((d) => [
+            d.id,
+            d.accepted,
+            d.reason,
+            ...(d.result ? [d.result] : []),
+          ]),
           lanes.map((l) => [l.id, l.statement]),
         ]),
       )
@@ -111,6 +129,7 @@ export class HubRankingService implements OnModuleDestroy {
           summary: d.summary,
           accepted: d.accepted,
           reason: d.reason,
+          ...(d.result ? { result: d.result } : {}),
         })),
       });
       for (const a of answers) {

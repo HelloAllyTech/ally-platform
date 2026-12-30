@@ -306,7 +306,7 @@ export class AgentLessonsStore implements AgentLessonsStorePort {
       versions: WrittenRow['edits'][] | null;
     })[] = await this.db.query(
       `SELECT g."state", g."lessonIds", COALESCE(g."withOwnerAt", g."createdAt") AS "sentAt",
-              d."decidedAt", g."summary", g."prd", g."miniPrd", g."caseCriteriaSetId",
+              d."decidedAt", g."summary", g."prd", g."miniPrd", g."onePage", g."caseCriteriaSetId",
               -- Every version: a later rewrite of the PRD can drop what someone changed.
               CASE WHEN g."state" = 'accepted' THEN (
                 SELECT jsonb_agg(p."body"->'edits') FROM "product_hub_prd_versions" p

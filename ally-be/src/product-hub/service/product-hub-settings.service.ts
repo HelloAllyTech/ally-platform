@@ -536,7 +536,7 @@ export class ProductHubSettingsService {
     return this.write(actor, async (m, audit) => {
       const repo = m.getRepository(ProductHubPiece);
       if (await repo.findOne({ where: { key } })) {
-        throw new ConflictException('A piece with that key already exists.');
+        throw new ConflictException('A section with that key already exists.');
       }
       const tags = await this.tagSets(m);
       const criteria = this.rule(() =>
@@ -790,7 +790,7 @@ export class ProductHubSettingsService {
         );
         if (!required) {
           throw new BadRequestException(
-            `${type.name} has no required piece in the current matrix. Give it one in Types before bringing it back.`,
+            `${type.name} has no required section in the current matrix. Give it one in Types before bringing it back.`,
           );
         }
         type.archivedAt = null;
@@ -1012,7 +1012,7 @@ export class ProductHubSettingsService {
     const piece = await m
       .getRepository(ProductHubPiece)
       .findOne({ where: { id } });
-    if (!piece) throw new NotFoundException('That piece does not exist.');
+    if (!piece) throw new NotFoundException('That section does not exist.');
     return piece;
   }
 
@@ -1048,7 +1048,7 @@ export class ProductHubSettingsService {
   private agent(value: unknown): ProductHubAgent {
     if (!PRODUCT_HUB_AGENTS.includes(value as ProductHubAgent)) {
       throw new BadRequestException(
-        'Choose which agent interviews this piece.',
+        'Choose which agent interviews this section.',
       );
     }
     return value as ProductHubAgent;

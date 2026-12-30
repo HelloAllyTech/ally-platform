@@ -3,6 +3,14 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 import type { HubPrdDocument } from "./productHubRoadmap";
+import type {
+  HubIdeaPage,
+  HubMiniPrd,
+  HubOnePage,
+  HubPageCheck,
+  HubPrdEdit,
+  HubShelf,
+} from "./productHubShelf";
 
 /**
  * 12-15 (plan.md HP11): a manual Opportunity ends in the product owner's decision. An idea whose
@@ -53,6 +61,8 @@ export interface HubIdeaOwnerDecision {
   /** 12-22: the agent wrote part of it, so its creator reads and sends it (older ally-be: absent). */
   canSend?: boolean;
   parts?: HubDraftPart[];
+  /** 12-29: its page and checks, for its writer. Null without a metric, or once it is sent. */
+  page?: HubIdeaPage | null;
   owners: { userId: number; name: string | null }[];
 }
 
@@ -67,6 +77,12 @@ export interface HubOwnerDecisionDetail extends HubOwnerDecisionRound {
   earlier: HubOwnerDecisionRound[];
   /** 12-22 (older ally-be: absent). */
   parts?: HubDraftPart[];
+  /** 12-29: the page it was sent with. Null: sent before there was a metric. */
+  page?: {
+    onePage: HubOnePage;
+    miniPrd: HubMiniPrd | null;
+    checks: HubPageCheck[];
+  } | null;
 }
 
 /** 12-24: one Opportunity I accepted or rejected, for the Decided list. */
@@ -143,6 +159,28 @@ const P = ApiEndpoints.PRODUCT_HUB;
 
 export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
+    /** 12-29: the PRDs waiting for a decision, three at most. Off until there is a metric. */
+    getHubShelf: builder.query<HubShelf, void>({
+      query: () => ({ url: P.SHELF, method: HttpMethod.GET }),
+      providesTags: all,
+    }),
+    /** 12-30: approve a change to an approved PRD's bet, or keep the old bet. */
+    decideHubBetChange: builder.mutation<unknown, { id: string; yes: boolean; comment?: string }>({
+      query: ({ id, ...body }) => ({
+        url: P.SHELF_CHANGE_DECIDE(id),
+        method: HttpMethod.POST,
+        body,
+      }),
+      invalidatesTags: all,
+    }),
+    sendBackHubOwnerDecision: builder.mutation<unknown, { id: string; comment: string }>({
+      query: ({ id, comment }) => ({
+        url: P.OWNER_DECISION_ACT(id, "send-back"),
+        method: HttpMethod.POST,
+        body: { comment },
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
     getHubMyDecisions: builder.query<HubMyDecisions, null>({
       query: () => ({ url: P.OWNER_DECISIONS, method: HttpMethod.GET }),
       providesTags: all,
@@ -157,14 +195,24 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
     }),
     acceptHubOwnerDecision: builder.mutation<
       { code: string; opportunityId: string; assignee: "person" | "builder" },
-      { id: string; assignee: "person" | "builder"; assigneeUserId?: number }
+      {
+        id: string;
+        assignee: "person" | "builder";
+        assigneeUserId?: number;
+        /** 12-29: approve only these parts, by their place in `miniPrd.userStories`. */
+        keep?: number[];
+        /** 12-29: the PRD as it was read: a 409 when someone changed it since. */
+        version?: string;
+      }
     >({
       query: ({ id, ...body }) => ({
         url: P.OWNER_DECISION_ACT(id, "accept"),
         method: HttpMethod.POST,
         body,
       }),
-      invalidatesTags: (_r, error) => (error ? [] : all),
+      // With a version, a 409 means what is on screen is old: read it again.
+      invalidatesTags: (_r, error, { version }) =>
+        error && !(version && (error as { status?: unknown }).status === 409) ? [] : all,
     }),
     rejectHubOwnerDecision: builder.mutation<
       { status: "rejected" },
@@ -197,6 +245,17 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
       query: id => ({ url: P.IDEA_OWNER_DECISION(id), method: HttpMethod.POST }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** With no edit, the page is written again from the interview. Either way it is checked. */
+    checkHubIdeaPage: builder.mutation<HubIdeaOwnerDecision, { ideaId: string; edit?: HubPrdEdit }>(
+      {
+        query: ({ ideaId, edit }) => ({
+          url: P.IDEA_PAGE(ideaId),
+          method: HttpMethod.POST,
+          body: edit ? { edit } : {},
+        }),
+        invalidatesTags: (_r, error) => (error ? [] : all),
+      },
+    ),
     correctHubDraftPart: builder.mutation<
       { parts: HubDraftPart[] },
       { ideaId: string; ideaPieceId: string; criterionKey: string; words: string }
@@ -233,6 +292,9 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 });
 
 export const {
+  useGetHubShelfQuery,
+  useDecideHubBetChangeMutation,
+  useSendBackHubOwnerDecisionMutation,
   useGetHubMyDecisionsQuery,
   useGetHubOwnerDecidedQuery,
   useGetHubOwnerDecisionQuery,
@@ -242,6 +304,7 @@ export const {
   useSeenHubOwnerDecisionMutation,
   useGetHubIdeaOwnerDecisionQuery,
   useSendHubIdeaAgainMutation,
+  useCheckHubIdeaPageMutation,
   useCorrectHubDraftPartMutation,
   useGetHubIdeaDraftQuery,
   useGetHubDraftChangesQuery,

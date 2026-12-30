@@ -164,7 +164,7 @@ const draw = (data = interview()) =>
     <MemoryRouter initialEntries={["/product-hub/ideas/i1"]}>
       <Routes>
         <Route path="/product-hub/ideas/:id" element={<IdeaDraft data={data} />} />
-        <Route path="/product-hub/roadmap/:code" element={<p>opportunity page</p>} />
+        <Route path="/product-hub/roadmap/:code" element={<p>PRD page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -191,8 +191,8 @@ const note = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("the draft PRD (revamp R5)", () => {
-  it("has a section per needed piece, each with where it stands", () => {
+describe("the PRD (revamp R5)", () => {
+  it("has a section per needed section, each with where it stands", () => {
     const sections = draftSections(interview());
     expect(sections.map(x => [x.name, x.state])).toEqual([
       ["Problem & evidence", "needs_you"],
@@ -259,15 +259,15 @@ describe("the draft PRD (revamp R5)", () => {
     expect(checkHeading("new_check", "Some new check")).toBe("Some new check");
   });
 
-  it("never makes it an Opportunity itself: the product owner decides (HP11)", () => {
+  it("never makes it a PRD itself: the product owner decides (HP11)", () => {
     draw(interview({ opportunityReady: true, canAcceptOpportunity: true, batch: [] }));
     expect(screen.queryByTestId("idea-draft-make")).toBeNull();
     expect(s.accept).not.toHaveBeenCalled();
   });
 });
 
-describe("the draft's margin (revamp R6)", () => {
-  it("marks each open note's text in the draft and shows its thread, the Hub's answer too", () => {
+describe("the PRD's margin (revamp R6)", () => {
+  it("marks each open note's text in the PRD and shows its thread, the Hub's answer too", () => {
     s.notes = [
       note(),
       note({
@@ -332,7 +332,7 @@ describe("the draft's margin (revamp R6)", () => {
     await waitFor(() => expect(screen.queryByTestId("draft-note-composer")).toBeNull());
   });
 
-  it("someone else's draft: read it, see what the owner was asked; no answering, chat or Make", () => {
+  it("someone else's PRD: read it, see what the owner was asked; no answering, chat or Make", () => {
     s.owner = { userId: 1, name: "Gopi" };
     draw(interview({ mine: false }));
     expect(screen.queryByTestId("round")).toBeNull();
@@ -342,7 +342,7 @@ describe("the draft's margin (revamp R6)", () => {
     expect(screen.queryByTestId("idea-draft-make")).toBeNull();
     expect(screen.queryByRole("link", { name: "Open in chat" })).toBeNull();
     expect(screen.getByTestId("idea-draft-owner").textContent).toBe(
-      "Gopi’s draft · you can comment or ask the Hub",
+      "Gopi’s PRD · you can comment or ask the Hub",
     );
   });
 });

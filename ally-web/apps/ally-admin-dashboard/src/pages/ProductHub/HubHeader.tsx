@@ -10,7 +10,7 @@ import { PageBreadcrumbs } from "@routes/PageBreadcrumbs";
 import type { Crumb } from "@routes/routeMeta";
 
 import { hubCopy, workCopy } from "./copy";
-import { hubPath } from "./hubRoutes";
+import { decisionFeedFor, hubPath } from "./hubRoutes";
 import { hubToolLinks, useToolLinks } from "./HubTools";
 import { usePhone } from "./usePhone";
 
@@ -75,11 +75,13 @@ export const useHubPageHead = (): HubPageHead => {
       if (show === "replies") return page(workCopy.repliesTitle, [needs], workCopy.repliesAbout);
       if (show === "ready") return page(workCopy.readyTitle, [needs], workCopy.readyAbout);
       if (show === "stuck") return page(workCopy.stuckTitle, [needs], workCopy.stuckAbout);
-      // HP11: the page itself is Decisions, one list of everything that waits on you.
-      return page(pg.needsYou, [], pg.decisionsAbout);
+      // 12-30: Decisions is two places, PRDs and Questions.
+      return decisionFeedFor(pathname) === "prds"
+        ? page(pg.prds, [needs], pg.prdsAbout)
+        : page(pg.questions, [needs], pg.decisionsAbout);
     }
     case "bugs":
-      return page(pg.bugs, [needs]);
+      return page(pg.bugs, [settings]);
     // 12-15: the tools are Settings tabs, so their trail runs through Settings.
     case "interviews":
       return page(pg.interviews, [settings]);

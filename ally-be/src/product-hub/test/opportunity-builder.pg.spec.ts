@@ -77,6 +77,7 @@ describePg("Send to Builder's build state, in Postgres (12-15)", () => {
         url: 'https://example.org/pr/7',
         state: 'closed',
         merged: true,
+        mergedAt: expect.any(Date),
       },
     ]);
   });

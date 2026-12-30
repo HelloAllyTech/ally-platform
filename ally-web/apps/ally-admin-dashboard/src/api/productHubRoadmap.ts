@@ -2,6 +2,15 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
+import type {
+  HubBet,
+  HubBetPart,
+  HubBetSide,
+  HubCheckKind,
+  HubEffortSize,
+  HubShelfMetric,
+} from "./productHubShelf";
+
 /**
  * The Hub's Roadmap: Opportunities, their case, documents and leader (docs/product-hub/chunks/
  * chunk-08.md; CHUNK-08-NOTES.md). ally-be `src/product-hub/opportunities`,
@@ -76,6 +85,8 @@ export interface HubOpportunityRow {
   stageSince?: string | null;
   releasedAt?: string | null;
   goalId?: string | null;
+  /** 12-30: a released one's result; null with no bet. */
+  result?: { state: HubBetState; verdict: HubBetVerdict | null } | null;
   /** 12-15: its Builder session, once sent. */
   build?: HubBuild | null;
   /**
@@ -117,6 +128,53 @@ export interface HubOutcomeFigure {
 }
 
 /** 12-25: an accepted proposal's figures, and each time it was asked whether it solved the problem. */
+export type HubBetVerdict = "worked" | "partly" | "no" | "cant_tell";
+export type HubBetState = "not_released" | "running" | "waiting_value" | "done";
+
+/** 12-30: the bet a PRD was approved on, and what its metric did after release. */
+export interface HubBetView {
+  bet: HubBet;
+  metric: HubShelfMetric;
+  check: HubCheckKind;
+  state: HubBetState;
+  verdict: HubBetVerdict | null;
+  dueOn: string | null;
+  before: { value: number; measuredOn: string } | null;
+  after: { value: number; measuredOn: string } | null;
+  why: string;
+  /** 12-30, absent from an older ally-be: how much work it is, and a change to the bet. */
+  effort?: { size: HubEffortSize; why: string };
+  mayChange?: boolean;
+  /** A product owner: their own change counts at once. */
+  decides?: boolean;
+  /** The newest one that was not taken back. */
+  change?:
+    | (HubBetSide & {
+        status: "waiting" | "accepted" | "rejected";
+        changed: HubBetPart[];
+        why: string;
+        askedByName: string | null;
+        askedAt: string;
+        decidedByName: string | null;
+        decidedAt: string | null;
+        comment: string | null;
+      })
+    | null;
+}
+
+/** Only what changed, and why. */
+export interface HubBetChangeInput {
+  who?: string;
+  metricId?: string;
+  to?: number;
+  by?: string;
+  because?: string;
+  collect?: string;
+  size?: HubEffortSize;
+  sizeWhy?: string;
+  why: string;
+}
+
 export interface HubOutcome {
   figureBefore: HubOutcomeFigure | null;
   checks: {
@@ -199,6 +257,8 @@ export interface HubOpportunity {
   generatedDraftId?: string | null;
   /** 12-25: only an accepted proposal of the Hub agent's (absent from an older ally-be). */
   outcome?: HubOutcome | null;
+  /** Absent from an older ally-be; null when it was approved without a bet. */
+  bet?: HubBetView | null;
   documents: {
     pieceKey: string;
     name: string;
@@ -586,6 +646,22 @@ export const productHubRoadmapApi = baseAPI.injectEndpoints({
       }),
       invalidatesTags: (_r, error) => (error ? [] : all),
     }),
+    /** 12-30: change an approved PRD's bet. It waits for the product owner, unless you are one. */
+    changeHubBet: builder.mutation<HubOpportunity, { code: string; change: HubBetChangeInput }>({
+      query: ({ code, change }) => ({
+        url: P.OPPORTUNITY_ACTION(code, "bet-change"),
+        method: HttpMethod.POST,
+        body: change,
+      }),
+      invalidatesTags: (_r, error) => (error ? [] : all),
+    }),
+    takeBackHubBetChange: builder.mutation<HubOpportunity, string>({
+      query: code => ({
+        url: P.OPPORTUNITY_ACTION(code, "bet-change"),
+        method: HttpMethod.DELETE,
+      }),
+      invalidatesTags: all,
+    }),
     /** 12-23: puts it at a place (it stays there), or null hands it back to the Hub agent. */
     orderHubOpportunity: builder.mutation<
       { ok: boolean },
@@ -660,6 +736,8 @@ export const {
   useGetHubGoalsQuery,
   usePatchHubOpportunityMutation,
   useHubOpportunityActionMutation,
+  useChangeHubBetMutation,
+  useTakeBackHubBetChangeMutation,
   useOrderHubOpportunityMutation,
   useGetHubPeopleQuery,
   useGetHubCommentsQuery,

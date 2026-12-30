@@ -1,3 +1,9 @@
+import { ProductHubAskedQuestion } from './product-hub-asked-question.entity';
+import { ProductHubDraftTalk } from './product-hub-draft-talk.entity';
+import { ProductHubWatchFinding } from './product-hub-watch-finding.entity';
+import { ProductHubWatchItem } from './product-hub-watch-item.entity';
+import { ProductHubMetric } from './product-hub-metric.entity';
+import { ProductHubMetricValue } from './product-hub-metric-value.entity';
 import { ProductHubAssessmentItem } from './product-hub-assessment-item.entity';
 import { ProductHubAssessmentRun } from './product-hub-assessment-run.entity';
 import { ProductHubCriteriaSet } from './product-hub-criteria-set.entity';
@@ -49,6 +55,11 @@ export {
   ProductHubAgentProposal,
   ProductHubAgentLesson,
   ProductHubOutcomeCheck,
+  ProductHubMetric,
+  ProductHubMetricValue,
+  ProductHubDraftTalk,
+  ProductHubWatchItem,
+  ProductHubWatchFinding,
   ProductHubAssessmentItem,
   ProductHubAssessmentRun,
   ProductHubCriteriaSet,
@@ -128,5 +139,11 @@ export const PRODUCT_HUB_ENTITIES = [
   ProductHubAgentProposal,
   ProductHubAgentLesson,
   ProductHubOutcomeCheck,
+  ProductHubMetric,
+  ProductHubMetricValue,
+  ProductHubDraftTalk,
+  ProductHubWatchItem,
+  ProductHubWatchFinding,
   ProductHubDecisionCard,
+  ProductHubAskedQuestion,
 ];

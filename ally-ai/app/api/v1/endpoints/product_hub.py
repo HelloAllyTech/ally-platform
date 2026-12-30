@@ -15,6 +15,11 @@ from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.hub_agent import answer_graph
 from app.core.product_hub.hub_agent_runner import run_hub_agent
 from app.core.product_hub.interview import build_interview_graph
+from app.core.product_hub.page_check import (
+    PageCheckRequest,
+    PageCheckResponse,
+    check_page,
+)
 from app.core.product_hub.ranking import RankRequest, RankResponse, rank
 from app.core.product_hub.runner import run_interview
 from app.core.product_hub.schemas import (
@@ -78,3 +83,11 @@ async def ranking(req: RankRequest) -> RankResponse:
     """12-28: strategy fit, impact and what the product owners would say of each
     proposal, judged by what they decided before. ally-be weighs them and sorts."""
     return await rank(req)
+
+
+@router.post("/page-checks", response_model=PageCheckResponse)
+async def page_check(req: PageCheckRequest) -> PageCheckResponse:
+    """12-29: the one page of a person's PRD, written or as they changed it, and what
+    the checks say of it. ally-be keeps the answer and decides whether it may be sent.
+    """
+    return await check_page(req)

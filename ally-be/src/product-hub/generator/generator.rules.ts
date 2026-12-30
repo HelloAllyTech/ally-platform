@@ -1,3 +1,6 @@
+import type { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
+import type { HubMetric } from '../shelf/metrics.rules';
+import { type OnePage, parseOnePage } from '../shelf/one-page.rules';
 import { lessonIdsOf } from './agent-lessons.rules';
 import { PRD_ALL_SECTIONS } from '../prd-document/prd-document.constants';
 import { parseMiniPrd, type MiniPrd } from './mini-prd.rules';
@@ -117,6 +120,7 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
         ? HUB_AGENT_DEFAULTS.candidateCards
         : r.candidateCards === true,
     useLessons: r.useLessons !== false,
+    runsPmJobs: r.runsPmJobs === true,
     dailyNotes:
       r.dailyNotes === undefined
         ? HUB_AGENT_DEFAULTS.dailyNotes
@@ -140,12 +144,14 @@ export function hubAgentSettings(raw: unknown): HubAgentSettings {
     maxPerDay: num('maxPerDay'),
     questionsMin: num('questionsMin'),
     questionsMax: num('questionsMax'),
+    questionsPerDay: num('questionsPerDay'),
     // Settings saved before the daily maximum existed held 5 waiting, which would stop the day at 5.
     queueMax:
       r.maxPerDay === undefined
         ? Math.max(num('queueMax'), num('maxPerDay'))
         : num('queueMax'),
     monthlyUsd: num('monthlyUsd', false),
+    sharedMonthlyUsd: num('sharedMonthlyUsd', false),
     evidenceMinSignals: num('evidenceMinSignals'),
     evidenceMinPersonNotes: num('evidenceMinPersonNotes'),
     explorationOneIn: num('explorationOneIn'),
@@ -172,13 +178,15 @@ export function patchHubAgentSettings(
   const labels: Record<keyof typeof HUB_AGENT_BOUNDS, string> = {
     weekday: 'The day',
     hourIst: 'The hour',
-    maxDrafts: 'Drafts a week',
-    minPerDay: 'Opportunities a day, at least',
-    maxPerDay: 'Opportunities a day, at most',
-    questionsMin: 'Questions per opportunity, at least',
-    questionsMax: 'Questions per opportunity, at most',
-    queueMax: 'Drafts waiting at once',
+    maxDrafts: 'PRDs a week',
+    minPerDay: 'PRDs a day, at least',
+    maxPerDay: 'PRDs a day, at most',
+    questionsMin: 'Questions per PRD, at least',
+    questionsMax: 'Questions per PRD, at most',
+    questionsPerDay: 'Questions a day',
+    queueMax: 'PRDs waiting at once',
     monthlyUsd: 'The monthly budget',
+    sharedMonthlyUsd: 'The budget for every agent',
     evidenceMinSignals: 'Signals needed',
     evidenceMinPersonNotes: "People's notes needed",
     explorationOneIn: 'Exploration',
@@ -187,7 +195,7 @@ export function patchHubAgentSettings(
     bucketLane: 'The strategy lanes share',
     bucketEmerging: 'The emerging share',
     bucketWildcard: 'The wildcard share',
-    promotionAccepts: 'Accepted Opportunities before a strategy question',
+    promotionAccepts: 'Accepted PRDs before a strategy question',
     promotionSources: 'Kinds of source before a strategy question',
     strategyAskAgainWeeks: 'Weeks before asking again',
     laneSilentWeeks: 'Weeks before a quiet lane is reported',
@@ -201,7 +209,8 @@ export function patchHubAgentSettings(
       key === 'candidateCards' ||
       key === 'laneHypotheses' ||
       key === 'dailyNotes' ||
-      key === 'useLessons'
+      key === 'useLessons' ||
+      key === 'runsPmJobs'
     ) {
       if (typeof value !== 'boolean') fail('That switch must be on or off.');
       next[key] = value as boolean;
@@ -252,7 +261,9 @@ export function patchHubAgentSettings(
       const [lo, hi] = HUB_AGENT_BOUNDS[k];
       if (v === null) fail(`${labels[k]} must be from ${lo} to ${hi}.`);
       (next as unknown as Record<string, number>)[k] =
-        k === 'monthlyUsd' ? Math.round(v! * 100) / 100 : Math.round(v!);
+        k === 'monthlyUsd' || k === 'sharedMonthlyUsd'
+          ? Math.round(v! * 100) / 100
+          : Math.round(v!);
     } else {
       fail(`There is no Hub agent setting called "${key}".`);
     }
@@ -271,9 +282,18 @@ export function patchHubAgentSettings(
   return next;
 }
 
-/** A run's cap: the monthly budget ÷ 4 (owner, 12-15). */
+/** The month's limit the Hub agent works to: the one for every agent when set (12-30), else its own. */
+export const monthLimitUsd = (s: HubAgentSettings): number =>
+  s.sharedMonthlyUsd > 0 ? s.sharedMonthlyUsd : s.monthlyUsd;
+
+/**
+ * A run's cap: the monthly budget ÷ 4 (owner, 12-15). Out of the budget for every agent, ÷ 20: the
+ * rest of the month and the other agents need it too.
+ */
 export const runCapUsd = (s: HubAgentSettings): number =>
-  Math.round((s.monthlyUsd / 4) * 1e4) / 1e4;
+  Math.round(
+    (s.sharedMonthlyUsd > 0 ? s.sharedMonthlyUsd / 20 : s.monthlyUsd / 4) * 1e4,
+  ) / 1e4;
 
 /** A daily new-notes run's cap: a fifth of a weekly run's, so a month of them leaves room for it. */
 export const dailyRunCapUsd = (s: HubAgentSettings): number =>
@@ -397,7 +417,7 @@ export function leftOutKind(reason: string): LeftOutKind {
 }
 
 /** The words for a picked candidate a run said nothing about. */
-export const NOT_WRITTEN = 'The Hub agent did not write a draft for it.';
+export const NOT_WRITTEN = 'The Hub agent did not write a PRD for it.';
 
 /** 12-25: a write-up no check refused: its call failed, or the run's money was spent. */
 export const neverJudged = (reason: string): boolean =>
@@ -444,13 +464,28 @@ export function askedToday(
   return { asking: ideas('held'), stopped: ideas('stopped') };
 }
 
+/** What counts against the month's limit: every agent's when they share one, else the Hub's runs. */
+export async function monthSpentUsd(
+  s: HubAgentSettings,
+  store: { spentSince(since: Date): Promise<number> },
+  agents: Pick<AgentsBudgetService, 'spend' | 'shownSpend'> | undefined,
+  now: Date,
+  /** Only for a page: it may be half a minute old. */
+  shown = false,
+): Promise<number> {
+  if (!(s.sharedMonthlyUsd > 0 && agents))
+    return store.spentSince(istMonthStart(now));
+  return (await (shown ? agents.shownSpend(now) : agents.spend(now)))
+    .committedUsd;
+}
+
 /** What this run may spend: the cap, or what is left this month, whichever is less. */
 export function runBudget(
   s: HubAgentSettings,
   spentThisMonth: number,
   capUsd: number = runCapUsd(s),
 ): { budgetUsd: number } | { skip: 'budget_spent' } {
-  const left = Math.max(0, s.monthlyUsd - Math.max(0, spentThisMonth));
+  const left = Math.max(0, monthLimitUsd(s) - Math.max(0, spentThisMonth));
   const budgetUsd = Math.round(Math.min(capUsd, left) * 1e4) / 1e4;
   return budgetUsd < L.MIN_RUN_USD ? { skip: 'budget_spent' } : { budgetUsd };
 }
@@ -577,6 +612,8 @@ export interface GateDraft {
   prd: Record<string, string>;
   /** User stories, what exists and what is left out (absent from an older ally-ai). */
   miniPrd?: MiniPrd | null;
+  /** 12-29: the bet it rests on; only when the run was sent metrics. */
+  onePage?: OnePage | null;
   signals: GateSignal[];
   claims: { section: string; text: string; signalRefs: string[] }[];
   questions: GateQuestion[];
@@ -669,6 +706,8 @@ export interface GateContext {
   candidates?: Map<string, { themeKey: string; byAgent?: boolean }>;
   /** Piece 8: the lanes the run sent (a candidate may name only these). */
   laneIds?: Set<string>;
+  /** 12-29: the metrics the run was sent: every draft must then carry a one page that holds. */
+  metrics?: readonly HubMetric[];
 }
 
 export interface GateOutcome {
@@ -1094,10 +1133,19 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
   let explored = 0;
   for (const raw of list) {
     const read = parseDraft(raw, ctx.case, ctx.typeIds);
+    const page =
+      typeof read !== 'string' && ctx.metrics?.length
+        ? parseOnePage((raw as { onePage?: unknown }).onePage, ctx.metrics)
+        : null;
     const parsed =
       typeof read === 'string'
         ? read
-        : withinQuestions(read, ctx.settings.questionsMax);
+        : typeof page === 'string'
+          ? page
+          : {
+              ...withinQuestions(read, ctx.settings.questionsMax),
+              onePage: page,
+            };
     const themeKey =
       typeof (raw as { themeKey?: unknown })?.themeKey === 'string'
         ? String((raw as { themeKey: string }).themeKey).slice(

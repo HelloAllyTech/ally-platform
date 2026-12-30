@@ -38,7 +38,7 @@ export const RejectDialog: React.FC<{
     try {
       await reject({ id, reason, ...(said ? { feedback: said } : {}) }).unwrap();
       toast.success(c.done);
-      navigate(hubPath.needsYou());
+      navigate(hubPath.prds());
     } catch (e) {
       toast.error(hubErrorMessage(e, ownerDecisionCopy.chat.failed));
     }

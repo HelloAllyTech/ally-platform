@@ -2,6 +2,8 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 
 import { baseAPI } from "./baseApi";
 
+import type { HubOnePage } from "./productHubShelf";
+
 /**
  * Chunk 13g: the Hub agent. Once a week it proposes Opportunities as draft PRDs with questions;
  * ally-be decides what it reads and writes everything (`ally-be src/product-hub/generator`).
@@ -24,6 +26,9 @@ export type HubAgentSource =
   | "hub_questions"
   | "quality_judges"
   | "org_usage"
+  | "ai_costs"
+  | "unused_code"
+  | "watch_list"
   | "analytics"
   | "codebase";
 
@@ -40,8 +45,12 @@ export interface HubAgentSettings {
   maxPerDay?: number;
   questionsMin?: number;
   questionsMax?: number;
+  /** 12-30: questions a day for whoever decides, from everyone together (older ally-be: absent). */
+  questionsPerDay?: number;
   queueMax: number;
   monthlyUsd: number;
+  /** 12-30: one monthly budget for every agent; 0 (or absent, older ally-be): each its own. */
+  sharedMonthlyUsd?: number;
   evidenceMinSignals: number;
   evidenceMinPersonNotes: number;
   /** One draft in this many may try something new (0 = none). */
@@ -56,6 +65,8 @@ export interface HubAgentSettings {
   autoDraft?: boolean;
   /** 12-25: lessons and accepted examples are read when it writes (older ally-be: absent). */
   useLessons?: boolean;
+  /** 12-30: it does the PM Agent's work, which then starts nothing (absent from an older ally-be). */
+  runsPmJobs?: boolean;
   candidatesPerRun?: number;
   /** The split in percent; the three add up to 100. */
   bucketLane?: number;
@@ -239,6 +250,8 @@ export interface HubAgentRuns {
   runs: HubAgentRun[];
   monthSpentUsd: number;
   monthlyUsd: number;
+  /** 12-30: this month's money, agent by agent (absent from an older ally-be). */
+  agents?: { hub: number; pm: number; strategy: number } | null;
   openDrafts: number;
   queueMax: number;
   running: boolean;
@@ -285,6 +298,13 @@ export interface HubGeneratedDraft {
     existing: string[];
     notIncluded: string[];
   } | null;
+  /** 12-29: the page read first, on a PRD built on a metric. Absent or null: an older one. */
+  onePage?: HubOnePage | null;
+  /** 12-29: the comment it was last sent back with. */
+  sentBackWith?: string | null;
+  /** 12-29: changes with every edit; sent back with an approval. */
+  version?: string;
+  canDecide?: boolean;
   signalMix: Record<string, number> | null;
   code: string | null;
   opportunityId: string | null;

@@ -7,7 +7,13 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, GoogleSignInButton } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  GoogleSignInButton,
+  Input,
+} from "@ally-ui-mono/design-system";
 import {
   useGenerateOTPMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -16,7 +22,7 @@ import {
   useVerifyOTPMutation,
 } from "@api";
 import { Ally, BackCircle, LoginImage, RedirectIcon } from "@assets";
-import { AppTooltip, Button, OTP, TermsAndAgreement, TextField } from "@components";
+import { AppTooltip, OTP, TermsAndAgreement } from "@components";
 import {
   ALLY_PRIVACY_POLICY_URL,
   ALLY_TERMS_URL,
@@ -348,19 +354,16 @@ export const Login: FunctionComponent = () => {
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <TextField
-              fieldSize="medium"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              label={t("auth.login.email.label")}
-              value={email}
-              onChange={handleEmailChange}
-              errorMessage={emailError}
-              hideError={false}
-              placeholder={t("auth.login.email.placeholder")}
-              className="w-full rounded-xs"
-            />
+            <Field label={t("auth.login.email.label")} error={emailError || undefined}>
+              <Input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={handleEmailChange}
+                placeholder={t("auth.login.email.placeholder")}
+              />
+            </Field>
 
             <div className="flex items-center gap-2">
               <Checkbox
@@ -371,21 +374,11 @@ export const Login: FunctionComponent = () => {
             </div>
           </div>
           <AppTooltip location={TooltipLocation.LOGIN_BUTTON}>
-            <Button
-              type="button"
-              className="w-full mt-6"
-              disabled={isLoading || isSubmitDisabled}
-              onClick={handleNext}
-            >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
-                  {t("auth.login.generatingOtp")}
-                </div>
-              ) : (
-                t("common.next")
-              )}
-            </Button>
+            <div className="mt-6 flex flex-col [&>button]:w-full">
+              <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleNext}>
+                {isLoading ? t("auth.login.generatingOtp") : t("common.next")}
+              </DsButton>
+            </div>
           </AppTooltip>
           <div className="text-sm text-typography-800">
             <div className="mb-3">
@@ -461,21 +454,11 @@ export const Login: FunctionComponent = () => {
             </span>
           </div>
         </div>
-        <Button
-          type="button"
-          className="w-full mt-2  font-tertiary"
-          disabled={isLoading || isSubmitDisabled}
-          onClick={handleVerify}
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
-              {t("auth.login.otp.signingIn")}
-            </div>
-          ) : (
-            t("auth.login.otp.verify")
-          )}
-        </Button>
+        <div className="mt-2 flex flex-col [&>button]:w-full">
+          <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleVerify}>
+            {isLoading ? t("auth.login.otp.signingIn") : t("auth.login.otp.verify")}
+          </DsButton>
+        </div>
         {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
           // Strict mail filters can hold the code back (OPP-1054, Allen pilot):
           // offer Google sign-in right where a learner waits for it.

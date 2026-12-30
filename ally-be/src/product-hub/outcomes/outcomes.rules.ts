@@ -6,6 +6,12 @@ import {
 } from '../decision-cards/decision-cards.rules';
 import { hubPaths } from '../front-door/front-door.rules';
 import { hubDayLabel } from '../hub-day';
+import { betSentence, withUnit, type OnePage } from '../shelf/one-page.rules';
+import {
+  resultWords,
+  type BetResult,
+  type MetricDay,
+} from './bet-result.rules';
 import {
   OUTCOME_LIMITS,
   type OutcomeAnswer,
@@ -111,6 +117,32 @@ export interface OutcomeCardFacts {
   releasedAt: Date;
   figureBefore: OutcomeFigure | null;
   figureAfter: OutcomeFigure | null;
+  /** 12-30: the page it was approved on and what the numbers say; its report is then asked for. */
+  bet?: { page: OnePage; result: BetResult } | null;
+}
+
+const dayLine = (name: string, d: MetricDay | null, unit: string): string =>
+  d
+    ? `${name} (${hubDayLabel(new Date(`${d.measuredOn}T06:00:00Z`))}): ${withUnit(d.value, unit)}`
+    : `${name}: Not measured.`;
+
+/** What the numbers say, then what is asked of the builder. */
+function betLines({ page, result: r }: { page: OnePage; result: BetResult }) {
+  const test = page.check.kind === 'ab_test';
+  return [
+    `The bet: ${clip(betSentence(page), 700)}`,
+    dayLine('Before', r.before, page.metric.unit),
+    dayLine('Now', r.after, page.metric.unit),
+    ...(test
+      ? ['A winner stays on for everyone. Otherwise the test is removed.']
+      : [
+          `The numbers: ${r.verdict ? `${resultWords(r.verdict)} ` : ''}${r.why}`,
+          ...(r.before && r.after
+            ? ['Other things may have moved it too.']
+            : []),
+        ]),
+    'Add a note: what happened, and what you would do differently.',
+  ];
 }
 
 /** The question as one person's card. No answer is recommended: only people can tell. */
@@ -124,7 +156,10 @@ export function outcomeCard(
     label,
     consequence,
   });
-  const ask = 'Did this solve the problem? ';
+  const test = c.bet?.page.check.kind === 'ab_test';
+  const ask = test
+    ? 'What did the test show? '
+    : 'Did this solve the problem? ';
   return {
     source: OUTCOME_SOURCE,
     externalRef: cardRef(c.id, recipientUserId),
@@ -133,20 +168,32 @@ export function outcomeCard(
     context: [
       `Problem: ${clip(firstSentence(fenceScrub(c.problem)), 400)}`,
       `Released ${hubDayLabel(c.releasedAt)}.`,
-      figureLine('Before', c.figureBefore),
-      figureLine('Now', c.figureAfter),
-      ...(c.figureBefore?.value && c.figureAfter?.value
-        ? ['Other things may have changed the figure too.']
-        : []),
+      ...(c.bet
+        ? betLines(c.bet)
+        : [
+            figureLine('Before', c.figureBefore),
+            figureLine('Now', c.figureAfter),
+            ...(c.figureBefore?.value && c.figureAfter?.value
+              ? ['Other things may have changed the figure too.']
+              : []),
+          ]),
     ].join('\n'),
     format: 'pick_one',
     options: [
-      option('yes', 'Yes'),
-      option('partly', 'Partly'),
-      option('no', 'No'),
+      ...(test
+        ? [
+            option('yes', 'The change won', 'It stays on for everyone.'),
+            option('partly', 'No clear winner', 'The test is removed.'),
+            option('no', 'The change lost', 'The test is removed.'),
+          ]
+        : [
+            option('yes', 'Yes'),
+            option('partly', 'Partly'),
+            option('no', 'No'),
+          ]),
       option(
         'too_early',
-        'Too early to tell',
+        test ? 'It is still running' : 'Too early to tell',
         c.round < OUTCOME_LIMITS.ROUNDS_MAX
           ? `It is asked once more in ${OUTCOME_LIMITS.ASK_AFTER_WEEKS} weeks.`
           : "It isn't asked again.",

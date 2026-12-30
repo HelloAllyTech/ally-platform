@@ -60,6 +60,9 @@ describe("design system tokens", () => {
     ["immersive-on-accent", ["immersive-accent"]],
     ["immersive-on-danger", ["immersive-danger"]],
     ["immersive-warning", ["immersive-bg", "immersive-surface"]],
+    ...["amber", "teal", "violet", "rose", "blue", "green", "orange", "slate"].map(
+      (name): [string, string[]] => [`artifact-${name}-text`, [`artifact-${name}-tint`]],
+    ),
   ];
 
   // The score scale is drawn as bars and dots on the call screen, so each step is non-text

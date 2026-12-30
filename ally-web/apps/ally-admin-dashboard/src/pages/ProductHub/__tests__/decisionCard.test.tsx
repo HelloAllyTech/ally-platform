@@ -133,6 +133,28 @@ describe("the shared decision card", () => {
       vi.useRealTimers();
     }
   });
+
+  it("sends what is held once when the tab is closed or hidden, and asks only then", () => {
+    const run = vi.fn(() => Promise.resolve());
+    const { result, unmount } = renderHook(() => useUndoableSend(60_000));
+    const close = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      act(() => void window.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+    expect(close()).toBe(false);
+    act(() => result.current.schedule("x", run));
+    expect(close()).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(close()).toBe(false);
+    act(() => result.current.schedule("y", run));
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    hidden.mockRestore();
+    expect(run).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
 });
 
 const update = (over: Partial<HubUpdate>): HubUpdate => ({

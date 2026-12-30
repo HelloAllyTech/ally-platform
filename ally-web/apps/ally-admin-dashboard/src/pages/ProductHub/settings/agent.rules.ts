@@ -27,9 +27,11 @@ export const AGENT_BOUNDS = {
   maxPerDay: [1, 20],
   evidenceMinSignals: [2, 10],
   evidenceMinPersonNotes: [0, 5],
+  questionsPerDay: [1, 30],
   queueMax: [1, 50],
   questionDays: [1, 30],
   monthlyUsd: [0, 200],
+  sharedMonthlyUsd: [0, 1000],
   bucketLane: [0, 100],
   bucketEmerging: [0, 100],
   bucketWildcard: [0, 100],
@@ -47,9 +49,11 @@ export const NUMBER_NAMES: Record<NumberKey, string> = {
   maxPerDay: c.many.mostName,
   evidenceMinSignals: c.many.sources,
   evidenceMinPersonNotes: c.many.notes,
+  questionsPerDay: c.many.questionsPerDay,
   queueMax: c.many.waiting,
   questionDays: c.many.questionsWait,
   monthlyUsd: c.when.monthlyMost,
+  sharedMonthlyUsd: c.when.together,
   bucketLane: c.fine.fits,
   bucketEmerging: c.fine.supported,
   bucketWildcard: c.fine.unusual,
@@ -66,6 +70,7 @@ const SWITCH_NAMES: Record<string, string> = {
   dailyNotes: c.when.dailyNotes,
   laneHypotheses: c.fine.undecidedBets,
   useLessons: c.learned.use,
+  runsPmJobs: c.pmJobs.tick,
   composerAgent: c.when.readsEach,
   researchWebSearch: c.when.web,
   composerReportsBugs: c.when.bugs,
@@ -137,7 +142,7 @@ export const agentProblems = (v: HubAgentSettings): string[] => {
     if (n === undefined) continue;
     const [lo, hi] = AGENT_BOUNDS[key];
     if (Number.isNaN(n)) out.push(bar.emptyNumber);
-    else if (n < lo || n > hi || (key !== "monthlyUsd" && !Number.isInteger(n)))
+    else if (n < lo || n > hi || (!key.endsWith("onthlyUsd") && !Number.isInteger(n)))
       out.push(c.range(NUMBER_NAMES[key], lo, hi));
   }
   if ((v.minPerDay ?? 0) > (v.maxPerDay ?? Infinity)) out.push(bar.leastOverMost(c.many.legend));

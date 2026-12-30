@@ -10,6 +10,10 @@ import { ownerApi } from "./ownerDecisionsMock";
 import { pickOption } from "@src/test-utils/dsPick";
 
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
+const needs = vi.hoisted(() => ({ day: null as unknown }));
+vi.mock("@api/productHubNeedsYou", () => ({
+  useGetHubNeedsYouQuery: () => ({ data: { questionDay: needs.day } }),
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -229,7 +233,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByText(/Put off earlier/)).toBeTruthy();
   });
 
-  it("a generated draft reads on its own card: what it is about and what deciding does (12-22)", () => {
+  it("a PRD from the agent reads on its own card: what it is about and what deciding does (12-22)", () => {
     generatorApi.questions.current = [];
     ownerApi.mine.current = {
       owner: [
@@ -267,9 +271,7 @@ describe("Hub agent (chunk 13g)", () => {
       /debrief scores outside the app/,
     );
     // 12-24: the label says what it is; it is decided right here, and Context opens the draft.
-    expect(screen.getByTestId("hub-decision-tag").textContent).toBe(
-      "Opportunity from the Hub agent",
-    );
+    expect(screen.getByTestId("hub-decision-tag").textContent).toBe("PRD from the Hub agent");
     fireEvent.click(within(card).getByRole("button", { name: "Accept" }));
     expect(screen.getByTestId("hub-generated-accept")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -280,7 +282,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByTestId("where").textContent).toBe("/product-hub/needs-you/drafts/d9");
   });
 
-  it("a draft's questions are one card, the draft beside them, the section mine fills marked (12-22)", () => {
+  it("a PRD's questions are one card, the PRD beside them, the section mine fills marked (12-22)", () => {
     const row = {
       draftId: "d1",
       draftTitle: "Shorter first-run setup",
@@ -404,7 +406,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.getByText("Bug one")).toBeTruthy();
   });
 
-  it("Decisions lists a question on a generated draft and a generated draft, each opening the draft", () => {
+  it("Decisions lists a question on a PRD from the agent and a PRD from the agent, each opening the PRD", () => {
     generatorApi.questions.current = [
       {
         draftId: "d1",
@@ -450,7 +452,7 @@ describe("Hub agent (chunk 13g)", () => {
     ).toBe("/product-hub/needs-you/drafts/d1");
   });
 
-  it("a generated draft is marked as the Hub agent's, and a question waiting on me is answered with a proposed answer", async () => {
+  it("a PRD from the agent is marked as the Hub agent's, and a question waiting on me is answered with a proposed answer", async () => {
     generatorApi.draft.current = draft();
     generatorApi.answer.mockReturnValue({
       unwrap: () => Promise.resolve({ status: "answered", sentToOwners: false }),
@@ -463,7 +465,7 @@ describe("Hub agent (chunk 13g)", () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByTestId("hub-agent-written").length).toBeGreaterThan(0);
-    expect(screen.getByText("You're asked because this draft quotes your note.")).toBeTruthy();
+    expect(screen.getByText("You're asked because this PRD quotes your note.")).toBeTruthy();
     // The problem section cites two sources; the others none yet.
     // 12-24: they show on pointing at the button, and stay open once it is clicked.
     const sources = screen.getByRole("button", { name: /^2 sources for / });
@@ -487,7 +489,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.queryByTestId("hub-generated-decide")).toBeNull();
   });
 
-  it("12-18 (piece 12): a draft that answers the Opportunity case reads by criterion, with sources beside each claim or No source yet", () => {
+  it("12-18 (section 12): a PRD that answers the PRD case reads by criterion, with sources beside each claim or No source yet", () => {
     generatorApi.draft.current = draft({
       case: {
         typeName: "Feature",
@@ -624,6 +626,40 @@ describe("Hub agent (chunk 13g)", () => {
     running: false,
   };
 
+  it("Settings › Agent holds one budget for every agent, and says where the money went (12-30)", async () => {
+    generatorApi.runs.current = {
+      ...noRuns,
+      monthSpentUsd: 32,
+      agents: { hub: 20, pm: 10, strategy: 2 },
+    };
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ sharedMonthlyUsd: 0 });
+    block("when");
+    const money = within(screen.getByTestId("hub-agent-money"));
+    expect(money.getByLabelText(/This agent alone/)).toBeTruthy();
+    expect(money.getByText("0: each agent keeps its own limit.")).toBeTruthy();
+    expect(
+      money.getByText("This month so far: PRDs and chats $20.00, Strategy $2.00, PM Agent $10.00."),
+    ).toBeTruthy();
+    fireEvent.change(money.getByLabelText(/All agents together/), { target: { value: "200" } });
+    // One total replaces the agent's own limit.
+    expect(money.queryByLabelText(/This agent alone/)).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ sharedMonthlyUsd: 200 }));
+  });
+
+  it("Settings › Agent takes over the PM Agent's work with one switch (12-30)", async () => {
+    generatorApi.runs.current = noRuns;
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ runsPmJobs: false });
+    block("reads");
+    expect(screen.getByLabelText("AI costs")).toBeTruthy();
+    expect(screen.getByLabelText("Unused code")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Do the PM Agent's work too"));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ runsPmJobs: true }));
+  });
+
   it("Settings › Agent says whether it is on; switching it on saves with the page", async () => {
     generatorApi.runs.current = noRuns;
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
@@ -643,7 +679,7 @@ describe("Hub agent (chunk 13g)", () => {
     openAgent({ minPerDay: 5, maxPerDay: 20 });
     expect(screen.getByText("5 to 20 a day")).toBeTruthy();
     expect(screen.getByText("Every day at 09:00, up to $30 a month")).toBeTruthy();
-    expect(screen.getByText("15 of 15 sources")).toBeTruthy();
+    expect(screen.getByText("18 of 18 sources")).toBeTruthy();
     expect(screen.getByText("Models on their defaults")).toBeTruthy();
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });
@@ -664,15 +700,13 @@ describe("Hub agent (chunk 13g)", () => {
     openAgent({ minPerDay: 5, maxPerDay: 20 });
     block("many");
     fireEvent.change(screen.getByLabelText("At least"), { target: { value: "21" } });
-    expect(screen.getByText("Opportunities a day, at least: choose from 0 to 20.")).toBeTruthy();
+    expect(screen.getByText("PRDs a day, at least: choose from 0 to 20.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("At least"), { target: { value: "15" } });
     fireEvent.change(screen.getByLabelText("At most"), { target: { value: "10" } });
-    expect(
-      screen.getByText("Opportunities a day: the least can't be more than the most."),
-    ).toBeTruthy();
+    expect(screen.getByText("PRDs a day: the least can't be more than the most.")).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("At least"), { target: { value: "5" } });
-    expect(screen.getByText("Opportunities a day, at most: 20 now, 10 after")).toBeTruthy();
+    expect(screen.getByText("PRDs a day, at most: 20 now, 10 after")).toBeTruthy();
     fireEvent.click(saveButton());
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ maxPerDay: 10 }));
   });
@@ -692,6 +726,30 @@ describe("Hub agent (chunk 13g)", () => {
     await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ autoDraft: false }));
   });
 
+  it("says how many questions wait for another day, and nothing when none do (12-30)", () => {
+    generatorApi.today.current = { sent: 5, min: 5, max: 20, short: null, leftOut: [] };
+    needs.day = { limit: 10, asked: 10, waiting: 0 };
+    const { rerender } = render(<TodayShort />);
+    expect(screen.queryByTestId("hub-questions-wait")).toBeNull();
+    needs.day = { limit: 10, asked: 10, waiting: 3 };
+    rerender(<TodayShort key="b" />);
+    expect(screen.getByTestId("hub-questions-wait").textContent).toBe(
+      "3 more questions wait for another day. You get at most 10 a day, the most useful first.",
+    );
+    needs.day = null;
+  });
+
+  it("the questions a day are set in Settings (12-30)", async () => {
+    generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    openAgent({ questionsPerDay: 10 });
+    block("many");
+    fireEvent.change(screen.getByLabelText(/^Questions a day, at most/), {
+      target: { value: "6" },
+    });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(generatorApi.save).toHaveBeenCalledWith({ questionsPerDay: 6 }));
+  });
+
   it("a day short of its least says how many and why, and other days say nothing (12-25)", () => {
     const today = { sent: 2, min: 5, max: 20, short: null, leftOut: [] };
     generatorApi.today.current = today;
@@ -707,7 +765,7 @@ describe("Hub agent (chunk 13g)", () => {
     };
     rerender(<TodayShort key="b" />);
     expect(screen.getByTestId("hub-today-short").textContent).toBe(
-      "The agent proposed 2 opportunities today, fewer than the 5 it aims for. What else it found: 12 already shipped, 4 for Strategy to answer.",
+      "The agent proposed 2 PRDs today, fewer than the 5 it aims for. What else it found: 12 already shipped, 4 for Strategy to answer.",
     );
     generatorApi.today.current = {
       ...today,
@@ -723,7 +781,7 @@ describe("Hub agent (chunk 13g)", () => {
     generatorApi.today.current = { ...today, sent: 0, short: "waiting_full" };
     rerender(<TodayShort key="c" />);
     expect(screen.getByTestId("hub-today-short").textContent).toBe(
-      "The agent proposed no opportunities today, fewer than the 5 it aims for. As many as allowed are already waiting for a decision.",
+      "The agent proposed no PRDs today, fewer than the 5 it aims for. As many as allowed are already waiting for a decision.",
     );
   });
 
@@ -742,7 +800,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(generatorApi.save).toHaveBeenCalledWith({ queueMax: 9 });
   });
 
-  it("a mix that isn't 100 stops the save; source weights and theme moves stay", async () => {
+  it("a mix that isn't 100 stops the save; source weights and subject moves stay", async () => {
     generatorApi.save.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     openAgent({
       candidatesPerRun: 15,
@@ -783,7 +841,7 @@ describe("Hub agent (chunk 13g)", () => {
     openAgent();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     const panel = within(screen.getByRole("dialog"));
-    expect(panel.getByText("Opportunities a day, at most: 20 to 10")).toBeTruthy();
+    expect(panel.getByText("PRDs a day, at most: 20 to 10")).toBeTruthy();
     expect(panel.getByText("The web: on to off")).toBeTruthy();
     expect(panel.getByText("At (India time): 09:00 to 07:00")).toBeTruthy();
     expect(panel.getByText(/^Asha, /)).toBeTruthy();
@@ -834,12 +892,12 @@ describe("Hub agent (chunk 13g)", () => {
         <HubAgentRuns />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Skipped: the drafts waiting are at the limit")).toBeTruthy();
+    expect(screen.getByText("Skipped: the PRDs waiting are at the limit")).toBeTruthy();
     expect(screen.queryByText(/queue_full/)).toBeNull();
     expect(screen.getByText(/5 of 5 waiting on a decision/)).toBeTruthy();
   });
 
-  it("a run's report lists drafts written and not written", () => {
+  it("a run's report lists PRDs written and not written", () => {
     generatorApi.run.current = {
       id: "r1",
       trigger: "manual",
@@ -885,7 +943,7 @@ describe("Hub agent (chunk 13g)", () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByTestId("hub-agent-run-draft")).toHaveLength(1);
-    expect(screen.getByText("1 draft written")).toBeTruthy();
+    expect(screen.getByText("1 PRD written")).toBeTruthy();
     expect(screen.getByText("2 notes, 1 web page")).toBeTruthy();
     // The Hub's own checks read in plain words, never their internal detail.
     expect(screen.getByText("Too little evidence")).toBeTruthy();
@@ -893,7 +951,7 @@ describe("Hub agent (chunk 13g)", () => {
     expect(screen.queryByText(/sourceRef/)).toBeNull();
   });
 
-  it("an Opportunity accepted from the Hub agent's draft reads as its written PRD, with no interview", async () => {
+  it("a PRD accepted from the Hub agent's PRD reads as its written PRD, with no interview", async () => {
     const { showsAsDocument } = await import("../roadmap/PrdDocument");
     const o = (generatedDraftId: string | null) => ({ code: "OPP-1", generatedDraftId }) as never;
     expect(showsAsDocument(o("d1"), false)).toBe(true);

@@ -20,6 +20,7 @@ export interface PastDecision {
   summary: string;
   accepted: boolean;
   reason: string;
+  opportunityId?: string | null;
 }
 
 export interface RankingStorePort {
@@ -56,7 +57,7 @@ export class RankingStore implements RankingStorePort {
                  UNION SELECT COALESCE(nn."authorUserId"::text, nn."id"::text) ${newerNotesOf('g')}
               ) p) AS "people",
               (SELECT count(DISTINCT s."source")::int FROM "product_hub_draft_signals" s
-                WHERE s."draftId" = g."id" AND s."source" NOT IN ('notes', 'codebase')) AS "sources"
+                WHERE s."draftId" = g."id" AND s."source" NOT IN ('notes', 'codebase', 'watch_list')) AS "sources"
          FROM "product_hub_generated_drafts" g
         WHERE g."state" = 'with_owner' OR (g."state" = 'candidate' AND g."draftRunId" IS NULL)
        UNION ALL
@@ -75,14 +76,14 @@ export class RankingStore implements RankingStorePort {
          SELECT d."id", COALESCE(g."title", i."title", '') AS "title",
                 COALESCE(g."summary", left(i."words", 300), '') AS "summary",
                 d."status" = 'accepted' AS "accepted", COALESCE(d."feedback", '') AS "reason",
-                d."decidedAt" AS "at"
+                d."decidedAt" AS "at", d."opportunityId"
            FROM "product_hub_owner_decisions" d
            LEFT JOIN "product_hub_generated_drafts" g ON g."id" = d."generatedDraftId"
            LEFT JOIN "product_hub_ideas" i ON i."id" = d."ideaId"
           WHERE d."status" IN ('accepted', 'rejected')
          UNION ALL
          SELECT g."id", g."title", g."summary", false,
-                concat_ws('. ', replace(g."reactionReason", '_', ' '), g."reactionNote"), g."reactedAt"
+                concat_ws('. ', replace(g."reactionReason", '_', ' '), g."reactionNote"), g."reactedAt", NULL::uuid
            FROM "product_hub_generated_drafts" g
           WHERE g."state" = 'declined' AND g."reactedBy" IS NOT NULL
        ) p

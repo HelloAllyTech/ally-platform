@@ -18,7 +18,10 @@ const api = vi.hoisted(() => ({
 // Recent chats (revamp R1) reads ideas and the Roadmap: recentChats.test.tsx covers it.
 // The badge's shared count reads what waits; here the server's count stands for it.
 vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
-vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
+vi.mock("../needs-you/useDecisionsTotal", () => ({
+  useDecisionsTotal: (n: number) => n,
+  usePrdWaitingCount: () => 1,
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -132,7 +135,7 @@ describe("Product Hub shell on a phone", () => {
     expect(back.getAttribute("href")).toBe("/product-hub/roadmap");
   });
 
-  it("goes back from an Opportunity's PRD to the Opportunity", () => {
+  it("goes back from a PRD's PRD to the PRD", () => {
     renderAt("/product-hub/roadmap/OPP-0045/prd");
     const back = screen.getByTestId("hub-phone-back");
     expect(back.getAttribute("aria-label")).toBe("Back to OPP-0045");
@@ -156,7 +159,7 @@ describe("Product Hub shell on a phone", () => {
       within(sections)
         .getAllByRole("link")
         .map(l => l.textContent),
-    ).toEqual(["Home", "Decisions3", "Roadmap", "Settings"]);
+    ).toEqual(["Ideas", "Decisions3", "Roadmap", "Settings"]);
     expect(within(sections).getByTestId("hub-section-roadmap").getAttribute("aria-current")).toBe(
       "page",
     );

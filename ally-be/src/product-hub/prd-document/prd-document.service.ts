@@ -1,3 +1,16 @@
+import {
+  BET_RESULT_STORE,
+  type BetResultStorePort,
+} from '../outcomes/bet-result.store';
+import {
+  OWNER_DECISION_STORE,
+  type OwnerDecisionStorePort,
+} from '../owner-decisions/owner-decisions.store';
+import {
+  betSentence,
+  checkSentence,
+  type OnePage,
+} from '../shelf/one-page.rules';
 import { INTERVIEW_AGENTS } from '../interview/interview.constants';
 import {
   BadRequestException,
@@ -18,6 +31,8 @@ import {
 } from '../interview/strategy-link.service';
 import {
   documentFileName,
+  leaderDecider,
+  mayUpdateRoadmap,
   prdSectionLabel,
 } from '../opportunities/opportunities.rules';
 import {
@@ -99,7 +114,7 @@ interface IdeaFacts {
   hasOpportunity: boolean;
 }
 
-const NOT_FOUND = "We couldn't find that Opportunity.";
+const NOT_FOUND = "We couldn't find that PRD.";
 const STALE =
   'The PRD changed while you were editing. Copy your text, refresh, and edit the latest version.';
 
@@ -124,6 +139,13 @@ export class PrdDocumentService implements PrdDocumentHook {
     @Optional()
     @Inject(STRATEGY_LINK)
     private readonly strategy?: StrategyLinkPort,
+    /** 12-30: the bet a PRD stands on, and who decides on it (absent in older specs). */
+    @Optional()
+    @Inject(BET_RESULT_STORE)
+    private readonly bets?: Pick<BetResultStorePort, 'bets'>,
+    @Optional()
+    @Inject(OWNER_DECISION_STORE)
+    private readonly deciders?: Pick<OwnerDecisionStorePort, 'ownerIds'>,
   ) {}
 
   /** In flight, so a test (or shutdown) can wait for them. */
@@ -496,9 +518,9 @@ export class PrdDocumentService implements PrdDocumentHook {
     const label = accepted
       ? previous?.basis?.accepted_draft
         ? 'Written again from new answers'
-        : 'Full PRD from the accepted draft'
+        : 'Full text from the approved PRD'
       : draft
-        ? 'Draft from research and answers'
+        ? 'PRD from research and answers'
         : trigger === 'corrected'
           ? 'an answer corrected'
           : triggerLabel({
@@ -656,11 +678,15 @@ export class PrdDocumentService implements PrdDocumentHook {
       passes.find(
         (p) => p.status === 'written' && p.version != null && p.body,
       ) ?? null;
-    if (!latest) return { title: facts.title, version: null, sections: [] };
+    const writing = this.writingNow(passes);
+    if (!latest)
+      return { title: facts.title, version: null, writing, sections: [] };
     const owner = { userId: facts.ownerUserId, name: facts.ownerName };
     return {
       title: facts.title,
       version: latest.version!,
+      /** A newer version is being written. */
+      writing,
       sections: docSectionsOf(latest.body)
         .map((k) => ({
           key: k,
@@ -683,6 +709,8 @@ export class PrdDocumentService implements PrdDocumentHook {
     markdown: string;
     baseVersion: number;
     summary: string | null;
+    /** Where it came from, when it isn't the chat. */
+    label?: string;
   }): Promise<number | null> {
     if (!(PRD_ALL_SECTIONS as readonly string[]).includes(input.key))
       return null;
@@ -703,7 +731,8 @@ export class PrdDocumentService implements PrdDocumentHook {
     try {
       await this.addPerson(input.ideaId, latest, body, input.userId, {
         trigger: 'edited',
-        label: `${PRD_DOC_HEADINGS[section]} edited from the chat`,
+        label:
+          input.label ?? `${PRD_DOC_HEADINGS[section]} edited from the chat`,
         section,
         summary: input.summary,
       });
@@ -711,6 +740,64 @@ export class PrdDocumentService implements PrdDocumentHook {
       return null;
     }
     return latest.version! + 1;
+  }
+
+  /**
+   * 12-30: an approved change of the bet, in the PRD's own words: the old bet and check give way to
+   * the new ones, and the rest of the section stays. Never throws: the decision stands without it.
+   */
+  async betChanged(
+    ideaId: string,
+    userId: number,
+    before: OnePage,
+    page: OnePage,
+  ): Promise<void> {
+    try {
+      // A version saved in between is kept: this one is made again on top of it.
+      for (let tries = 0; tries < 3; tries++) {
+        const doc = await this.ideaSections(ideaId);
+        if (!doc?.version) return;
+        const now =
+          doc.sections.find((x) => x.key === 'success')?.markdown ?? '';
+        const rest = [betSentence(before), checkSentence(before)]
+          .reduce((text, old) => text.replace(old, ''), now)
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+        const saved = await this.editIdeaFromChat({
+          ideaId,
+          userId,
+          key: 'success',
+          markdown: [betSentence(page), checkSentence(page), rest]
+            .filter(Boolean)
+            .join('\n\n'),
+          baseVersion: doc.version,
+          summary: null,
+          label: 'The bet changed',
+        });
+        if (saved) return;
+      }
+      this.logger.warn(
+        `[PRODUCT_HUB_PRD_WRITER] bet not written into the PRD idea=${ideaId}`,
+      );
+    } catch (e) {
+      this.logger.warn(
+        `[PRODUCT_HUB_PRD_WRITER] bet not written into the PRD idea=${ideaId}: ${(e as Error)?.message}`,
+      );
+    }
+  }
+
+  /** "How we'll know it worked" holds the approved bet, so only the product owner rewrites it. */
+  private async keepsBet(
+    userId: number,
+    opportunityId: string,
+    section: PrdDocSectionKey,
+  ) {
+    if (section !== 'success' || !this.bets || !this.deciders) return;
+    if (!(await this.bets.bets(opportunityId)).length) return;
+    if ((await this.deciders.ownerIds()).includes(userId)) return;
+    throw new ForbiddenException(
+      'This part holds the approved bet. Use “Change the bet” and the product owner decides.',
+    );
   }
 
   /** "Retry" after a failed pass. */
@@ -734,6 +821,7 @@ export class PrdDocumentService implements PrdDocumentHook {
     input: { markdown?: unknown; summary?: unknown; baseVersion?: unknown },
   ) {
     const { opp, section, latest } = await this.forChange(userId, code, key);
+    await this.keepsBet(userId, opp.id, section);
     const markdown =
       typeof input.markdown === 'string' ? input.markdown.trim() : '';
     if (!markdown) throw new BadRequestException('Write the section first.');
@@ -777,6 +865,7 @@ export class PrdDocumentService implements PrdDocumentHook {
     const choice =
       input.choice === 'hub' ? 'hub' : input.choice === 'mine' ? 'mine' : null;
     if (!choice) throw new BadRequestException('Choose which text to keep.');
+    if (choice === 'hub') await this.keepsBet(userId, opp.id, section);
     if (latest.version !== Number(input.baseVersion))
       throw new ConflictException(STALE);
     const body = withReview(latest.body!, section, choice);
@@ -871,16 +960,24 @@ export class PrdDocumentService implements PrdDocumentHook {
     return { fileName: view.fileName, markdown: view.markdown };
   }
 
-  /** Who may edit an Opportunity's PRD: the idea's owner, its leader, the product owner. */
+  /** Who may edit an Opportunity's PRD: whoever may change it on the Roadmap, and the product owner. */
   private async mayEdit(
     userId: number,
     opp: { ownerUserId: number; leaderUserId?: number | null },
   ): Promise<boolean> {
-    if (userId === opp.ownerUserId || userId === opp.leaderUserId) return true;
+    if (userId === opp.leaderUserId) return true;
     const settings = await this.opportunities
       .leaderSettings()
       .catch(() => null);
-    return settings?.productOwnerUserId === userId;
+    if (!settings) return userId === opp.ownerUserId;
+    const decider = leaderDecider(settings.jobs, {
+      ideaOwnerId: opp.ownerUserId,
+      leaderUserId: opp.leaderUserId,
+    });
+    return (
+      mayUpdateRoadmap(userId, decider, opp.leaderUserId) ||
+      settings.productOwnerUserId === userId
+    );
   }
 
   private async forChange(userId: number, code: string, key: string) {
@@ -888,7 +985,7 @@ export class PrdDocumentService implements PrdDocumentHook {
     const opp = await this.byCode(code);
     if (!(await this.mayEdit(userId, opp)))
       throw new ForbiddenException(
-        "Only the idea's owner, the Opportunity's leader or the product owner can edit the PRD.",
+        'Only its leader, or someone who updates the Roadmap, can edit the PRD.',
       );
     if (!(PRD_ALL_SECTIONS as readonly string[]).includes(key))
       throw new BadRequestException('That section is not in the PRD.');

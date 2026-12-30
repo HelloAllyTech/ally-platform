@@ -70,7 +70,7 @@ describe("research you can watch (board I)", () => {
       /Reading user interviews\.\.\./,
     );
     expect(screen.getByTestId("research-then").textContent).toMatch(
-      /Then: drafting the questions only you can answer/,
+      /Then: writing the questions only you can answer/,
     );
     expect(screen.queryByTestId("research-long")).toBeNull();
   });
@@ -86,7 +86,7 @@ describe("research you can watch (board I)", () => {
     });
     expect(screen.getByTestId("research-timer").textContent).toBe("1:01");
     expect(screen.getByTestId("research-long").textContent).toBe(
-      "Still working — you can leave; it carries on and Home will show the questions when you're back.",
+      "Still working — you can leave; it carries on and Ideas will show the questions when you're back.",
     );
   });
 

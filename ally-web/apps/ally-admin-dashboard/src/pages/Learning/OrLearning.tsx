@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import { Navigate, useLocation } from "react-router-dom";
 
-import { ROUTES, SIDEBAR_ITEMS } from "@constants";
+import { Spinner } from "@ally-ui-mono/design-system";
+import { ROUTES, SIDEBAR_ITEMS, en } from "@constants";
 import { useUser } from "@hooks";
 
 // Type only: the routes load this eagerly, and `./sections` pulls in every screen.
@@ -65,5 +66,33 @@ export const OrLearning: React.FC<{ children: React.ReactNode }> = ({ children }
   const { filteredNavigationItems } = useUser();
   const hasLearning = filteredNavigationItems.some(item => item.id === SIDEBAR_ITEMS.LEARNING);
   const to = hasLearning ? learningPlaceFor(pathname, search, hash) : null;
-  return to ? <Navigate to={to} replace /> : <>{children}</>;
+
+  // Going to Ally Learning loads its screen first. Navigating straight away left the content
+  // area empty, with no sign of anything happening, for as long as that took (seconds on a slow
+  // connection or API). So the access-check spinner stays up until the screen is ready, and
+  // only then do we move.
+  const [hubReady, setHubReady] = useState(false);
+  useEffect(() => {
+    if (!to) return undefined;
+    let live = true;
+    // A failed load still moves on: the route shows its own error, which beats a spinner forever.
+    const ready = () => live && setHubReady(true);
+    import("./Learning").then(ready, ready);
+    return () => {
+      live = false;
+    };
+  }, [to]);
+
+  if (!to) return <>{children}</>;
+  if (!hubReady) {
+    return (
+      <div
+        className="flex h-full min-h-[500px] items-center justify-center"
+        data-testid="entitlements-loading"
+      >
+        <Spinner label={en.accessCheck.checking} size="sm" showLabel />
+      </div>
+    );
+  }
+  return <Navigate to={to} replace />;
 };

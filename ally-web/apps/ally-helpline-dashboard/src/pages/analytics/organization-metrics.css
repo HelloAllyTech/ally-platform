@@ -1,0 +1,6 @@
+/* Page-local layout helpers for the Organization Metrics dashboard. */
+
+.analytics-chart-skeleton {
+  width: 100%;
+  height: 320px;
+}

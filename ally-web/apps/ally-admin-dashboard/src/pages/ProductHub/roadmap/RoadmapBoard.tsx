@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { Button as DsButton, Checkbox, Select } from "@ally-ui-mono/design-system";
 import {
+  type HubBetVerdict,
   type HubOpportunityRow,
   type HubRoadmap,
   type HubStage,
@@ -16,6 +17,7 @@ import { hubPath } from "../hubRoutes";
 import { HubSearch } from "../HubSearch";
 import { initialsOf, useHubSignedIn } from "../useHubSignedIn";
 import { usePhone } from "../usePhone";
+import { VerdictTag } from "./OpportunityOutcome";
 
 /** An Opportunity's stage; an older ally-be sends none (read as Opportunity). */
 export const stageOf = (o: Pick<HubOpportunityRow, "stage">): HubStage => o.stage ?? "to_build";
@@ -52,6 +54,8 @@ export interface BoardItem {
   /** 12-23: its place among every open Opportunity (1 is next); null once released or closed. */
   order?: number | null;
   reason?: string | null;
+  /** 12-30: whether a release paid off, once that is known. */
+  verdict?: HubBetVerdict | null;
 }
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -92,6 +96,7 @@ export const boardItems = (data: HubRoadmap | undefined): BoardItem[] => [
     goalId: o.goalId ?? null,
     order: o.order?.position ?? null,
     reason: o.order?.reason ?? null,
+    verdict: o.result?.verdict ?? null,
     build: o.build ? parityCopy.buildCard.chip(o.build.prs.length, o.build.releaseReady) : null,
   })),
 ];
@@ -379,7 +384,10 @@ export const RoadmapBoard: React.FC = () => {
                         {i.code}
                       </td>
                       <td className="px-3 py-2 max-md:p-0">
-                        <StageTag col={i.col} />
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <StageTag col={i.col} />
+                          {i.verdict && <VerdictTag verdict={i.verdict} />}
+                        </span>
                       </td>
                       <td
                         className={`px-3 py-2 max-md:hidden ${
@@ -613,6 +621,11 @@ const BoardColumn: React.FC<{
                   </span>
                 )}
               </span>
+              {i.verdict && (
+                <span className="flex">
+                  <VerdictTag verdict={i.verdict} />
+                </span>
+              )}
               <span className="mt-1 flex items-center gap-1.5 text-xs">
                 {who ? (
                   <>

@@ -12,6 +12,8 @@ export interface RankAsk {
     summary: string;
     accepted: boolean;
     reason: string;
+    /** 12-30: what came of it once released. */
+    result?: string;
   }[];
 }
 

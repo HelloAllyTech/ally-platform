@@ -41,7 +41,7 @@ describe('How things get decided: the rules (12-23)', () => {
         c(null, { label: 'Outcome' }),
       ],
       homes,
-      'Manual opportunities',
+      'Manual PRDs',
     );
     expect(out.map((x) => [x.key, x.who, x.evidenceRule])).toEqual([
       ['names_bet', 'person', 'source'],
@@ -54,7 +54,7 @@ describe('How things get decided: the rules (12-23)', () => {
     const [x] = cleanChecks(
       [c('outcome', { who: 'person' })],
       homes,
-      'Agent opportunities',
+      'Agent PRDs',
     );
     expect(x.who).toBeNull();
   });
@@ -67,16 +67,16 @@ describe('How things get decided: the rules (12-23)', () => {
     [[c(null, { label: ' ' })], /can't be empty/],
     [[c(null, { check: '' })], /can't be empty/],
   ])('refuses a list that could not work (%#)', (list, message) => {
-    expect(() =>
-      cleanChecks(list as never, homes, 'Agent opportunities'),
-    ).toThrow(message);
+    expect(() => cleanChecks(list as never, homes, 'Agent PRDs')).toThrow(
+      message,
+    );
   });
 
   it('leaves each check on its own piece, and puts new ones on the case', () => {
     const list = cleanChecks(
       [c('names_bet'), c('outcome'), c(null)],
       homes,
-      'Manual opportunities',
+      'Manual PRDs',
     );
     const by = checksByPiece(list, homes, 'case');
     expect(by.get('strategy')!.map((x) => x.key)).toEqual(['names_bet']);
@@ -90,7 +90,7 @@ describe('How things get decided: the rules (12-23)', () => {
     const list = cleanChecks(
       [c('names_bet'), c('outcome', { required: false })],
       homes,
-      'Manual opportunities',
+      'Manual PRDs',
     );
     const by = checksByPiece(list, homes, 'case');
     expect([...by.keys()]).toEqual(['case']);
@@ -101,7 +101,7 @@ describe('How things get decided: the rules (12-23)', () => {
     const [now] = cleanChecks(
       [c('clear_why', { who: 'person' })],
       homes,
-      'Manual opportunities',
+      'Manual PRDs',
     );
     expect(sameChecks('opportunity_case', [{ ...now, who: null }], [now])).toBe(
       true,

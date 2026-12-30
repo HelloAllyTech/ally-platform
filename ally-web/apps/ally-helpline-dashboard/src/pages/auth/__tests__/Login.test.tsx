@@ -344,7 +344,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input");
+      const emailInput = screen.getByRole("textbox");
       expect(emailInput).not.toBeNull();
     });
 
@@ -355,7 +355,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input") as HTMLInputElement;
+      const emailInput = screen.getByRole("textbox") as HTMLInputElement;
       expect(emailInput.value).toBe("");
     });
 
@@ -394,7 +394,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input");
+      const emailInput = screen.getByRole("textbox");
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
 
       expect((emailInput as HTMLInputElement).value).toBe("test@example.com");
@@ -407,7 +407,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input");
+      const emailInput = screen.getByRole("textbox");
       fireEvent.change(emailInput, { target: { value: "TEST@EXAMPLE.COM" } });
 
       expect((emailInput as HTMLInputElement).value).toBe("test@example.com");
@@ -420,8 +420,8 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input");
-      const button = screen.getByTestId("button");
+      const emailInput = screen.getByRole("textbox");
+      const button = screen.getByRole("button", { name: /next/i });
 
       // Trigger error by clicking with invalid email
       fireEvent.click(button);
@@ -429,7 +429,7 @@ describe("Login Component", () => {
       // Type to clear error
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
 
-      expect(screen.queryByTestId("textfield-error")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
   });
 
@@ -445,7 +445,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailLabel = screen.getByTestId("textfield-label");
+      const emailLabel = screen.getByText("Email");
       expect(emailLabel).not.toBeNull();
     });
 
@@ -456,7 +456,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const buttons = screen.getAllByTestId("button");
+      const buttons = screen.getAllByRole("button");
       expect(buttons.length).toBeGreaterThan(0);
     });
   });
@@ -473,7 +473,7 @@ describe("Login Component", () => {
         </TestWrapper>,
       );
 
-      const emailInput = screen.getByTestId("textfield-input");
+      const emailInput = screen.getByRole("textbox");
 
       // Rapid typing
       for (let i = 0; i < 10; i++) {
@@ -646,7 +646,7 @@ describe("Login Component", () => {
 
       // Keyboard activation should trigger the same navigation as a mouse
       // click — back to the email step, where the email field reappears.
-      expect(screen.getByTestId("textfield-input")).not.toBeNull();
+      expect(screen.getByRole("textbox")).not.toBeNull();
     });
 
     // OPP-1054: a partner's mail filter can hold the code back.
@@ -770,7 +770,7 @@ describe("Login: partner sign-on", () => {
       </TestWrapper>,
     );
     expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByTestId("textfield-input")).not.toBeNull();
+    expect(screen.getByRole("textbox")).not.toBeNull();
   });
 
   it("does not look up partner sign-on without an org code", () => {

@@ -234,7 +234,7 @@ export class CaptureService {
     if (query.state !== undefined && query.state !== '') {
       if (!IDEA_STATES.includes(query.state as IdeaState)) {
         throw new BadRequestException(
-          'Ask for Not started, In interview, Opportunity or Closed ideas.',
+          'Ask for Not started, In interview, PRD or Closed ideas.',
         );
       }
       state = query.state as IdeaState;
@@ -364,7 +364,7 @@ export class CaptureService {
           'Only the person who wrote this idea can close it.',
         );
       throw new BadRequestException(
-        'This idea is an Opportunity now. Mark it Not pursuing on the Opportunity instead.',
+        'This idea is a PRD now. Mark it Not pursuing on the PRD instead.',
       );
     }
     await this.ownerDecisions?.withdraw?.(id).catch(() => undefined);
@@ -391,7 +391,7 @@ export class CaptureService {
           );
         case 'opportunity':
           throw new ConflictException(
-            "This note became an Opportunity, so it can't be deleted.",
+            "This note became a PRD, so it can't be deleted.",
           );
         case 'imported':
           throw new ConflictException(

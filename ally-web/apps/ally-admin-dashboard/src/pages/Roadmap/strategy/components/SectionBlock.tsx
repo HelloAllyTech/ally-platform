@@ -2,8 +2,12 @@ import React, { useState } from "react";
 
 import { toast } from "sonner";
 
-import { Button, Field, Tag, Textarea, type TagTone } from "@ally-ui-mono/design-system";
-import { useCommentStrategySectionMutation, useEditStrategySectionMutation } from "@api";
+import { Button, Dialog, Field, Tag, Textarea, type TagTone } from "@ally-ui-mono/design-system";
+import {
+  useCommentStrategySectionMutation,
+  useEditStrategySectionMutation,
+  useRemoveStrategyStatementMutation,
+} from "@api";
 import type { StrategyChangeNote, StrategyElement, StrategySection } from "@types";
 import { getErrorMessage } from "@utils";
 
@@ -93,7 +97,9 @@ export const SectionBlock: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [edit, { isLoading: editing }] = useEditStrategySectionMutation();
   const [comment, { isLoading: commenting }] = useCommentStrategySectionMutation();
-  const busy = editing || commenting;
+  const [remove, { isLoading: removing }] = useRemoveStrategyStatementMutation();
+  const [leaving, setLeaving] = useState<StrategyElement | null>(null);
+  const busy = editing || commenting || removing;
   const changed = changes.length > 0;
   const headingId = `strategy-section-${section.key}`;
 
@@ -129,6 +135,17 @@ export const SectionBlock: React.FC<{
       const status = statusOf(err);
       if (status === 400) setError(getErrorMessage(err, d.saveFailed));
       else if (status !== 403) setError(d.saveFailed);
+    }
+  };
+
+  const takeOut = async () => {
+    if (!leaving) return;
+    try {
+      await remove({ elementId: leaving.id }).unwrap();
+      toast.success(d.removeSaved);
+      setLeaving(null);
+    } catch (err) {
+      toast.error(getErrorMessage(err, d.saveFailed));
     }
   };
 
@@ -227,6 +244,17 @@ export const SectionBlock: React.FC<{
                       {d.edit}
                     </Button>
                   )}
+                  {isOwner && !isEditing && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={`${d.remove}: ${element.statement.slice(0, 60)}`}
+                      onClick={() => setLeaving(element)}
+                    >
+                      {d.remove}
+                    </Button>
+                  )}
                 </div>
               </li>
             );
@@ -259,6 +287,31 @@ export const SectionBlock: React.FC<{
           </Button>
           <InfoTip label={d.commentTip} ariaLabel={`About ${d.comment.toLowerCase()}s`} />
         </div>
+      )}
+      {leaving && (
+        <Dialog
+          open
+          size="sm"
+          title={d.removeTitle}
+          onOpenChange={o => {
+            if (!o) setLeaving(null);
+          }}
+          footer={
+            <>
+              <Button variant="secondary" disabled={removing} onClick={() => setLeaving(null)}>
+                {d.cancel}
+              </Button>
+              <Button variant="danger" loading={removing} onClick={() => void takeOut()}>
+                {d.remove}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3 text-sm">
+            <p className="m-0 whitespace-pre-wrap font-semibold">{leaving.statement}</p>
+            <p className="m-0 text-typography-700">{d.removeNote}</p>
+          </div>
+        </Dialog>
       )}
     </section>
   );

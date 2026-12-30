@@ -34,6 +34,11 @@ const s = vi.hoisted(() => ({
 const ok = (value: unknown) => ({ unwrap: () => Promise.resolve(value) });
 
 vi.mock("../settings/access", () => ({ useSeesSettings: () => true }));
+// The badge's own counts are tested in hubTabs and shelf.
+vi.mock("../needs-you/useDecisionsTotal", () => ({ usePrdWaitingCount: () => 0 }));
+vi.mock("../manual/access", () => ({ useManualAccess: () => ({ see: false, known: true }) }));
+vi.mock("../updates/useHubUpdates", () => ({ useCanSeeUpdates: () => ({ allowed: false }) }));
+vi.mock("../pm-agent/access", () => ({ useHubPmAgent: () => ({ see: false }) }));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -107,7 +112,7 @@ const { HubTabs } = await import("../HubTabs");
 const { ToolColumn } = await import("../ToolColumn");
 const { resetBugsPane } = await import("../bugs/useHubBugs");
 const { splitReport, statusStep, bugsInHub } = await import("../bugs/bugModel");
-const { hubToolLinks } = await import("../HubHeader");
+const { hubToolLinks, useToolLinks } = await import("../HubHeader");
 
 const Where: React.FC = () => <span data-testid="where">{useLocation().pathname}</span>;
 
@@ -236,13 +241,29 @@ describe("Hub tabs: Bugs", () => {
       </MemoryRouter>,
     );
 
-  it("is a tab after Needs you, lit on its pages, with the bugs list beside the page", () => {
+  const toolKeys = () => {
+    let keys: string[] = [];
+    const Probe = () => {
+      keys = useToolLinks().map(l => l.key);
+      return null;
+    };
+    render(
+      <MemoryRouter>
+        <Probe />
+      </MemoryRouter>,
+    ).unmount();
+    return keys;
+  };
+
+  it("is under Settings, which lights on its pages (12-30), with the bugs list beside the page", () => {
     panelAt("/product-hub/bugs/v2-1");
     const links = within(screen.getByTestId("hub-tabs"))
       .getAllByRole("link")
       .map(l => l.textContent?.replace(/\d+$/, ""));
-    expect(links).toEqual(["Home", "Decisions", "Roadmap", "Bugs", "Settings"]);
-    expect(screen.getByRole("link", { name: /^Bugs/ }).getAttribute("aria-current")).toBe("page");
+    expect(links).toEqual(["Ideas", "Decisions", "Roadmap", "Settings"]);
+    expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("aria-current")).toBe(
+      "page",
+    );
     // The tabs hold no list: the bugs list sits beside the page (revamp R1).
     expect(within(screen.getByTestId("hub-tabs")).queryByTestId("hub-bugs-list")).toBeNull();
     cleanup();
@@ -260,12 +281,10 @@ describe("Hub tabs: Bugs", () => {
 
   it("is not there without the old Bugs tab's gate (permission and Roadmap toggle)", () => {
     s.permissions = [];
-    panelAt("/product-hub");
-    expect(screen.queryByRole("link", { name: /^Bugs/ })).toBeNull();
+    expect(toolKeys()).not.toContain("bugs");
     s.permissions = [VIEW];
     s.features = ["product_hub"];
-    panelAt("/product-hub/bugs");
-    expect(screen.queryByRole("link", { name: /^Bugs/ })).toBeNull();
+    expect(toolKeys()).not.toContain("bugs");
     // No request at all for people who can't see it.
     expect(s.listArgs).toEqual([]);
   });
@@ -279,7 +298,11 @@ describe("Hub tabs: Bugs", () => {
     expect(screen.getByLabelText("1 bug waiting on you")).toBeTruthy();
   });
 
-  it("is gone from the Hub's Tools menu (the old Roadmap's Bugs moved into the panel)", () => {
+  it("is one of Settings' tools for whoever passes the gate (12-30)", () => {
+    expect(toolKeys()).toContain("bugs");
+  });
+
+  it("the old Roadmap's own Bugs link stays gone", () => {
     const keys = hubToolLinks([VIEW], ["product_roadmap", "product_hub"]).map(l => l.key);
     expect(keys).not.toContain("bugs");
   });

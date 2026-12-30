@@ -12,7 +12,7 @@ export const noteJourneyCopy = {
     watching: "Watching for more",
     bug: "Looks like a bug",
     bug_reported: "Reported as a bug",
-    shortlisted: "Possible opportunity",
+    shortlisted: "Possible PRD",
     with_owner: "Waiting for a decision",
     declined: "Not taken forward",
     roadmap: "On the Roadmap",
@@ -28,25 +28,25 @@ export const noteJourneyCopy = {
       ? "Put under a topic: "
       : `Grouped with ${others} similar ${others === 1 ? "note" : "notes"}: `,
   others: (n: number) => (n === 1 ? "The other note" : `The other ${n} notes`),
-  notEnough: "Not suggested as an opportunity at the time",
+  notEnough: "Not suggested as a PRD at the time",
   /** Until 12-28 a note waited for a second person: only older runs say this. */
   waited: "Only one person had raised it then. A note no longer has to wait for a second one.",
-  bug: "It reads like a bug, not an opportunity",
+  bug: "It reads like a bug, not a PRD",
   bugReported: (by: string | null) => `${some(by)} reported it as a bug.`,
   openReport: "See the report",
   notABug: (by: string | null) =>
     `${some(by)} said it isn't a bug, so it's back with the other notes`,
-  passed: "Looked at, but not suggested as an opportunity this time",
+  passed: "Looked at, but not suggested as a PRD this time",
   /** The agent wrote it up and its checks refused it. It never says it will try again: it may not. */
   triedTo: (problem: string) => `The agent tried to write this up, but ${problem}`,
   /** The agent read it and left it out (12-25). */
   leftOut: (problem: string) => `The agent read this, but ${problem}`,
   problems: {
     unsourced: "couldn't back up everything it said",
-    already_there: "there's already an opportunity for it",
+    already_there: "there's already a PRD for it",
     turned_down: "a product owner turned down something similar",
     too_little: "there wasn't enough behind it yet",
-    not_good: "it didn't meet our definition of a good opportunity",
+    not_good: "it didn't meet our definition of a good PRD",
     off_strategy: "it didn't fit our strategy",
     shipped: "it has already been released",
     not_doing: "it's something our strategy says we won't do",
@@ -58,8 +58,8 @@ export const noteJourneyCopy = {
   noAnswer: "Nobody could say what was missing, so the idea was set aside",
   notAProblem: (by: string | null) => `${some(by)} said it isn't a real problem`,
   sameAs: (by: string | null) => `${some(by)} said it's the same as `,
-  shortlisted: "Picked as a possible opportunity: ",
-  proposed: "Used in a proposed opportunity: ",
+  shortlisted: "Picked as a possible PRD: ",
+  proposed: "Used in a proposed PRD: ",
   sources: (mine: boolean, n: number) => {
     const note = mine ? "Your note" : "This note";
     return n <= 1
@@ -119,7 +119,7 @@ export const noteJourneyCopy = {
           case "owners":
             return "A product owner is asked whether to report it as a bug.";
           default:
-            return "To get it fixed, report it as a bug from Home.";
+            return "To get it fixed, report it as a bug from Ideas.";
         }
       case "bug_reported":
         return "Bug Hunter looks into it. You can follow it on the bug's page.";

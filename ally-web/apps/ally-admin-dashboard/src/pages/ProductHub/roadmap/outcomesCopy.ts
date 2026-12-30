@@ -1,4 +1,4 @@
-import type { HubOutcomeAnswer, HubStopReason } from "@api/productHubRoadmap";
+import type { HubBetVerdict, HubOutcomeAnswer, HubStopReason } from "@api/productHubRoadmap";
 
 /** 12-25: why work stopped, and whether an accepted proposal solved the problem. */
 export const outcomesCopy = {
@@ -17,7 +17,33 @@ export const outcomesCopy = {
   },
   card: {
     kind: "After release",
+    merged: "Merged work",
     about: "About",
+  },
+  bet: {
+    title: "The bet",
+    verdicts: {
+      worked: "Paid off",
+      partly: "Partly paid off",
+      no: "Didn't pay off",
+      cant_tell: "Can't tell",
+    } as Record<HubBetVerdict, string>,
+    open: "Result to come",
+    before: "Before",
+    after: "After release",
+    goal: "Should get to",
+    notMeasured: "Not measured",
+    notYet: "Not yet",
+    due: (day: string) => `Read on ${day}`,
+    otherCauses: "Other things may have moved it too.",
+    report: "What its builder said",
+    reportAsked: "Its builder is asked for a short report after that.",
+    test: {
+      yes: "The change won",
+      partly: "No clear winner",
+      no: "The change lost",
+      too_early: "Still running",
+    } as Record<HubOutcomeAnswer, string>,
   },
   result: {
     title: "Did it solve the problem?",

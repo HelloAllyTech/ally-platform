@@ -28,6 +28,7 @@ import {
   type DocSource,
   type WriterFact,
 } from './prd-document.rules';
+import type { OnePage } from '../shelf/one-page.rules';
 import { isOutsideEvidence } from './prd-evidence.rules';
 
 /** The accepted draft an Opportunity came from, as the store reads it. */
@@ -36,6 +37,8 @@ export interface AcceptedDraft {
   summary: string;
   prd: Record<string, string>;
   miniPrd: MiniPrd | null;
+  /** 12-29: the bet the product owner approved. */
+  onePage?: OnePage | null;
   caseCriteriaSetId: string | null;
   claims: { section: string; text: string; signalRefs: string[] }[] | null;
   questions:
@@ -104,7 +107,12 @@ export function signalText(s: AcceptedDraftSignal): string {
 }
 
 const BUGS = new Set(['bug_hunter', 'issue_reports']);
-const MEASURED = new Set(['analytics', 'org_usage', 'quality_judges']);
+const MEASURED = new Set([
+  'analytics',
+  'org_usage',
+  'quality_judges',
+  'ai_costs',
+]);
 
 /** A signal as a source people read; its key says whether it can stand as evidence. */
 export function signalSource(s: AcceptedDraftSignal, day: string): DocSource {
@@ -131,7 +139,7 @@ export function signalSource(s: AcceptedDraftSignal, day: string): DocSource {
       technical: s.sourceRef,
     };
   const url = /https?:\/\/\S+/.exec(s.sourceRef ?? '')?.[0] ?? null;
-  if (s.source === 'web')
+  if (s.source === 'web' || s.source === 'watch_list')
     return { key: `web:${s.ref}`, kind: 'web', label, href: url };
   if (MEASURED.has(s.source))
     return { key: `analytics:${s.ref}`, kind: 'analytics', label, href: null };

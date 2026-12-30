@@ -68,6 +68,10 @@ export interface PmLessonsStore {
   insertLesson(row: Partial<PmAgentMemory>): Promise<void>;
   updateLesson(id: string, patch: Partial<PmAgentMemory>): Promise<void>;
   monthCommittedUsd(now: Date): Promise<number>;
+  /** What the budget for every agent leaves; absent or Infinity: no such budget. */
+  sharedRoomUsd?(now: Date): Promise<number>;
+  /** 12-30: the Hub agent does this agent's work now; absent: it does not. */
+  takenOver?(): Promise<boolean>;
   tenantNames(): Promise<string[]>;
   saveLastRun(summary: PmLessonsRunSummary): Promise<void>;
 }
@@ -193,7 +197,7 @@ export class PmLessonsJob {
     settings: PmAgentSettings,
     now: Date = this.now(),
   ): Promise<{ reason: PmLessonsSkipReason | null; capUsd: number }> {
-    if (!settings.enabled) {
+    if (!settings.enabled || (await this.deps.store.takenOver?.())) {
       return { reason: PmLessonsSkipReason.DISABLED, capUsd: 0 };
     }
     if (settings.lessonsEnabled === false) {
@@ -204,6 +208,7 @@ export class PmLessonsJob {
       Number(settings.monthlyBudgetUsd),
       committed,
       PM_PIPELINE.RUN_BUDGET_DIVISOR,
+      await this.deps.store.sharedRoomUsd?.(now),
     );
     if (capUsd < PM_PIPELINE.MIN_RUN_BUDGET_USD) {
       return { reason: PmLessonsSkipReason.BUDGET_EXHAUSTED, capUsd };
