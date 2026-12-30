@@ -47,19 +47,30 @@ export const buildCss = t => {
             : []),
         ].join("\n");
       const sel = `[data-look="${look.name}"]`;
+      // `alias`: other selectors that wear the look too (the old Good Bots roots, until every root
+      // carries the attribute). Each rule is repeated for them.
+      const sels = [sel, ...(look.alias ?? [])];
+      const compact = Object.keys(look.vars ?? {}).length > 0;
+      const light = sels
+        .flatMap(x => [x, ...(compact ? [`${x}[data-density="compact"]`] : [])])
+        .join(",\n");
+      const dark = sels
+        .flatMap(x => [`html.dark ${x}`, `[data-theme="dark"] ${x}`, `${x}[data-theme="dark"]`])
+        .join(",\n  ");
+      const css =
+        (look.css ?? "") +
+        (look.alias ?? []).map(a => (look.css ?? "").replaceAll(sel, a)).join("");
       return `/* Look "${look.name}": ${look.note} */
-${sel}${Object.keys(look.vars ?? {}).length ? `,\n${sel}[data-density="compact"]` : ""} {
+${light} {
 ${vars("light")}
 }
 
 @media not print {
-  html.dark ${sel},
-  [data-theme="dark"] ${sel},
-  ${sel}[data-theme="dark"] {
+  ${dark} {
 ${vars("dark").replace(/^/gm, "  ")}
   }
 }
-${look.css ?? ""}`;
+${css}`;
     })
     .join("\n");
   // A visitor-facing page in its owner's brand: the library's colours are re-pointed at a few
