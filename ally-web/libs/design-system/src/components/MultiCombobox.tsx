@@ -19,6 +19,10 @@ export interface MultiComboboxProps {
   /** Defaults to the surrounding Field's id, so its label names the input. */
   id?: string;
   "aria-label"?: string;
+  /** Ties the control to its hint or error text; defaults to the surrounding Field's. */
+  "aria-describedby"?: string;
+  /** Marks the control as holding an invalid value; defaults to the surrounding Field's error state. */
+  "aria-invalid"?: boolean;
   /** Names each chip's remove button: `${removeLabel} ${option label}`. Defaults to "Remove". */
   removeLabel?: string;
   /** Shown in the open list when there are no options at all. Defaults to "No options". */
@@ -39,6 +43,8 @@ export function MultiCombobox({
   disabled = false,
   id: idProp,
   "aria-label": ariaLabel,
+  "aria-describedby": describedByProp,
+  "aria-invalid": invalidProp,
   removeLabel = "Remove",
   emptyText = "No options",
   loading = false,
@@ -47,6 +53,8 @@ export function MultiCombobox({
   const list = useId();
   const field = useField();
   const id = idProp ?? field?.id;
+  const describedBy = describedByProp ?? field?.describedBy;
+  const invalid = invalidProp ?? (field?.invalid || undefined);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -89,6 +97,8 @@ export function MultiCombobox({
               id={id}
               role="combobox"
               aria-label={ariaLabel}
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
               disabled={disabled}
               aria-expanded={open && !disabled}
               aria-controls={list}
