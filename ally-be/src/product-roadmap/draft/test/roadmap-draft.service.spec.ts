@@ -6,8 +6,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
-import { RoadmapSimilarIdeasService } from '../../item/roadmap-similar-ideas.service';
-import { RoadmapDraftAccessService } from '../roadmap-draft-access.service';
+import { RoadmapSimilarIdeasService } from 'src/product-opportunities/item/roadmap-similar-ideas.service';
+import { RoadmapDraftAccessService } from 'src/product-opportunities/draft/roadmap-draft-access.service';
 import { RoadmapDraftService } from '../roadmap-draft.service';
 import { DRAFT_CHECK_ORDER } from '../roadmap-draft.util';
 

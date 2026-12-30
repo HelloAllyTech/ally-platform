@@ -1,4 +1,4 @@
-import { RoadmapOpportunityStage } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityStage } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 import { BugFinding } from '../entity/bug-finding.entity';
 import { BugFindingStatus } from '../enum/bug-finding.enum';

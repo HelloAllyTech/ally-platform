@@ -93,7 +93,7 @@ describe('held paths', () => {
   });
 
   it.each([
-    'ally-be/src/product-roadmap/service/item-release.service.ts',
+    'ally-be/src/product-opportunities/service/item-release.service.ts',
     'ally-be/src/database/seeds/run.ts',
     'ally-web/apps/ally-admin-dashboard/src/pages/OAuthCallback.tsx',
     'ally-be/src/learn/constants/roleplay-analytics.constants.ts',

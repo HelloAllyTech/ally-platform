@@ -1,5 +1,5 @@
 import { IDEA_STAGE_LABELS } from 'src/product-planning/util/plan-stage.util';
-import { displayIdeaCode } from 'src/product-roadmap/util/item-release.util';
+import { displayIdeaCode } from 'src/product-opportunities/util/item-release.util';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { LoggerService } from 'src/logger/logger.service';
@@ -9,7 +9,7 @@ import {
   BUILDER_REPO_NAMES,
   isBuilderReadableRepo,
 } from 'src/builder/constants/builder-repos.constants';
-import { RoadmapItemReadService } from 'src/product-roadmap/item/roadmap-item-read.service';
+import { RoadmapItemReadService } from 'src/product-opportunities/item/roadmap-item-read.service';
 import {
   MANUAL_CHAT_LIMITS,
   MANUAL_DRAFT_TOOL_NOTE,

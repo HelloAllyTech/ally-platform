@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { BuilderRoomController } from '../../controller/builder-room.controller';
 import { BuilderController } from '../../controller/builder.controller';
 import { BuilderEvalController } from '../../eval/controller/builder-eval.controller';
-import { RoadmapUpNextController } from 'src/product-roadmap/controller/roadmap-up-next.controller';
+import { RoadmapUpNextController } from 'src/product-opportunities/controller/roadmap-up-next.controller';
 import {
   BUILDER_ROADMAP_MIN_ROLE_KEY,
   BuilderOrRoadmapRoleGuard,

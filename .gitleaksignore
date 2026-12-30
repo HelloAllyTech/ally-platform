@@ -3,5 +3,6 @@
 # False positive: a spike's captured test output, an accessible-name string ('... and over'), not a credential.
 158844c28fde6f08c22ceabeb5a88d08259b8a26:plans/assistant-book/spikes/a11y/probe.out.txt:generic-api-key:10
 # The same two false positives as the pre-commit scan reports them (staged files, no commit id).
+ally-be/src/product-opportunities/plan/test/plan-panel.spec.ts:linkedin-client-secret:13
 ally-be/src/product-roadmap/plan/test/plan-panel.spec.ts:linkedin-client-secret:13
 plans/assistant-book/spikes/a11y/probe.out.txt:generic-api-key:10

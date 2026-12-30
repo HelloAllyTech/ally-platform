@@ -25,19 +25,19 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import {
   SuggestTitleDto,
   SetAllocationDto,
-} from '../dto/roadmap-opportunity.dto';
+} from 'src/product-opportunities/dto/roadmap-opportunity.dto';
 import {
   VoteBudgetDto,
   BreadthDto,
   RoadmapFacetsDto,
   OpportunityBriefResponseDto,
   SetAllocationResponseDto,
-} from '../dto/roadmap-response.dto';
-import { RoadmapAiService } from '../service/roadmap-ai.service';
-import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
+} from 'src/product-opportunities/dto/roadmap-response.dto';
+import { RoadmapAiService } from 'src/product-opportunities/service/roadmap-ai.service';
+import { RoadmapOpportunityService } from 'src/product-opportunities/service/roadmap-opportunity.service';
 import { RoadmapMultiplierService } from '../service/roadmap-multiplier.service';
 import { RoadmapAllocationService } from '../service/roadmap-allocation.service';
-import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
+import { OldRoadmapClosed } from 'src/product-opportunities/closed/old-roadmap-closed.guard';
 
 /**
  * The old board's own routes: filters, votes, an idea's brief and the title suggestion. No screen

@@ -6,7 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
+import { ROADMAP_LIMITS } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { RoadmapSavedViewState } from '../type/roadmap-saved-view.type';
 
 export class CreateSavedViewDto {

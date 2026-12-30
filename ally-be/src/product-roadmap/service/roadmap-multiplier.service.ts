@@ -3,13 +3,13 @@ import { DataSource, EntityManager } from 'typeorm';
 import { AppConfigService } from 'src/config/config.service';
 
 import { User } from 'src/user/entity/user.entity';
-import { ROADMAP_MULTIPLIER_WINDOW_DAYS } from '../constants/product-roadmap.constants';
+import { ROADMAP_MULTIPLIER_WINDOW_DAYS } from 'src/product-opportunities/constants/product-roadmap.constants';
 import {
   breadthMultiplier,
   breadthTarget,
   nextDrop,
 } from '../util/roadmap-multiplier.util';
-import { BreadthDto } from '../dto/roadmap-response.dto';
+import { BreadthDto } from 'src/product-opportunities/dto/roadmap-response.dto';
 
 /**
  * Breadth multiplier: a vote is worth more when the voter has recently backed many DIFFERENT

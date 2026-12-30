@@ -27,7 +27,7 @@ import {
   UpdateSavedViewDto,
 } from '../dto/roadmap-saved-view.dto';
 import { RoadmapSavedViewService } from '../service/roadmap-saved-view.service';
-import { RoadmapAccessService } from '../service/roadmap-access.service';
+import { RoadmapAccessService } from 'src/product-opportunities/service/roadmap-access.service';
 
 /** Saved views — the Roadmap queue's per-user filter tabs. */
 @ApiTags('Product Roadmap')

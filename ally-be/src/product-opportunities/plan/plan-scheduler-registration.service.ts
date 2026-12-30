@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
+import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { PlanStageService } from './plan-stage.service';
 import { PlanIdeaService } from './plan-idea.service';
 import { PlanLeadService } from './plan-lead.service';

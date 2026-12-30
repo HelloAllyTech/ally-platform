@@ -14,7 +14,7 @@ import {
 } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { UserRole } from 'src/common/constants/user.constants';
-import { RoadmapDictationController } from 'src/product-roadmap/draft/roadmap-dictation.controller';
+import { RoadmapDictationController } from 'src/product-opportunities/draft/roadmap-dictation.controller';
 import { RoadmapDraftController } from 'src/product-roadmap/draft/roadmap-draft.controller';
 import { ProductHubIdeasController } from '../controller/product-hub-ideas.controller';
 import { ProductHubFrontDoorController } from '../controller/product-hub-front-door.controller';

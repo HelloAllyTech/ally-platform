@@ -14,7 +14,7 @@ import dayjs, {
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 
-import { ROADMAP_PAIRS } from '../constants/product-roadmap.constants';
+import { ROADMAP_PAIRS } from 'src/product-opportunities/constants/product-roadmap.constants';
 import {
   PairIdeaDto,
   PairPickOutcome,
@@ -23,11 +23,14 @@ import {
   VotingPairDto,
   VotingPairResponseDto,
 } from '../dto/roadmap-pair.dto';
-import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
+import { RoadmapOpportunity } from 'src/product-opportunities/entity/roadmap-opportunity.entity';
 import { RoadmapPairPick } from '../entity/roadmap-pair-pick.entity';
 import { RoadmapPreferenceScore } from '../entity/roadmap-preference-score.entity';
-import { bodyOf, titleOf } from '../item/roadmap-item-query.util';
-import { displayIdeaCode } from '../util/item-release.util';
+import {
+  bodyOf,
+  titleOf,
+} from 'src/product-opportunities/item/roadmap-item-query.util';
+import { displayIdeaCode } from 'src/product-opportunities/util/item-release.util';
 import {
   choosePairs,
   PairCandidate,
@@ -36,7 +39,7 @@ import {
 import {
   fitPreferences,
   PREFERENCE_DEFAULTS,
-} from '../util/roadmap-preference.util';
+} from 'src/product-opportunities/util/roadmap-preference.util';
 import { voteLockReason } from '../util/roadmap-vote-lock.util';
 
 /** One pair in one person's email. */

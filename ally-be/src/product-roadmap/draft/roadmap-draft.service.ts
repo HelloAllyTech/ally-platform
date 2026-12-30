@@ -1,4 +1,4 @@
-import { displayIdeaCode } from '../util/item-release.util';
+import { displayIdeaCode } from 'src/product-opportunities/util/item-release.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -37,42 +37,45 @@ import {
   ROADMAP_FILEABLE_EFFORTS,
   ROADMAP_LIMITS,
   ROADMAP_SLICES,
-} from '../constants/product-roadmap.constants';
-import { CreateOpportunityDto } from '../dto/roadmap-opportunity.dto';
-import { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
-import { RoadmapAiService } from '../service/roadmap-ai.service';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
+import { CreateOpportunityDto } from 'src/product-opportunities/dto/roadmap-opportunity.dto';
+import { RoadmapOpportunityEffort } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { RoadmapAiService } from 'src/product-opportunities/service/roadmap-ai.service';
 import { RoadmapAllocationService } from '../service/roadmap-allocation.service';
-import { RoadmapBuilderService } from '../service/roadmap-builder.service';
-import { RoadmapCommentService } from '../service/roadmap-comment.service';
+import { RoadmapBuilderService } from 'src/product-opportunities/service/roadmap-builder.service';
+import { RoadmapCommentService } from 'src/product-opportunities/service/roadmap-comment.service';
 import { RoadmapCopilotService } from '../service/roadmap-copilot.service';
 import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
-import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
-import { RoadmapReadinessTokenService } from '../service/roadmap-readiness-token.service';
-import { currentPeriodKey } from '../util/roadmap-period.util';
-import { IDEA_WRAP_UP_REPLY } from '../plan/plan-idea.service';
-import { PlanSession, PlanSessionStore } from '../plan/plan-session.store';
-import { PlanStageService } from '../plan/plan-stage.service';
-import { pendingTransfers } from '../transfer/roadmap-transfer.read';
-import type { TransferView } from '../transfer/roadmap-transfer.types';
-import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
-import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
+import { RoadmapOpportunityService } from 'src/product-opportunities/service/roadmap-opportunity.service';
+import { RoadmapReadinessTokenService } from 'src/product-opportunities/service/roadmap-readiness-token.service';
+import { currentPeriodKey } from 'src/product-opportunities/util/roadmap-period.util';
+import { IDEA_WRAP_UP_REPLY } from 'src/product-opportunities/plan/plan-idea.service';
+import {
+  PlanSession,
+  PlanSessionStore,
+} from 'src/product-opportunities/plan/plan-session.store';
+import { PlanStageService } from 'src/product-opportunities/plan/plan-stage.service';
+import { pendingTransfers } from 'src/product-opportunities/transfer/roadmap-transfer.read';
+import type { TransferView } from 'src/product-opportunities/transfer/roadmap-transfer.types';
+import { RoadmapItemLookupService } from 'src/product-opportunities/item/roadmap-item-lookup.service';
+import { RoadmapItemReadService } from 'src/product-opportunities/item/roadmap-item-read.service';
 import {
   RoadmapSimilarIdeasService,
   SimilarIdea,
-} from '../item/roadmap-similar-ideas.service';
-import type { ItemDetail } from '../item/roadmap-item.types';
-import type { RoadmapOpportunityBrief } from '../type/roadmap-brief.type';
+} from 'src/product-opportunities/item/roadmap-similar-ideas.service';
+import type { ItemDetail } from 'src/product-opportunities/item/roadmap-item.types';
+import type { RoadmapOpportunityBrief } from 'src/product-opportunities/type/roadmap-brief.type';
 import {
   Readiness,
   ReadinessSummary,
   readinessSummary,
-} from '../util/roadmap-readiness.util';
+} from 'src/product-opportunities/util/roadmap-readiness.util';
 import {
   normaliseFilingInterview,
   normaliseOpportunityBrief,
-} from '../util/roadmap-brief.util';
-import { firstLine } from '../util/roadmap-first-line.util';
-import { RoadmapDraftAccessService } from './roadmap-draft-access.service';
+} from 'src/product-opportunities/util/roadmap-brief.util';
+import { firstLine } from 'src/product-opportunities/util/roadmap-first-line.util';
+import { RoadmapDraftAccessService } from 'src/product-opportunities/draft/roadmap-draft-access.service';
 import {
   composeDescription,
   DraftCheck,

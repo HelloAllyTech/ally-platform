@@ -13,7 +13,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
+import { ROADMAP_LIMITS } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { SELF_CHECK_FIELD_MAX } from './roadmap-draft.util';
 
 const IDEMPOTENCY = { min: 8, max: 80 };

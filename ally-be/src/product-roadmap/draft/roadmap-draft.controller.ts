@@ -30,7 +30,7 @@ import {
   SubmitRoadmapDraftDto,
 } from './roadmap-draft.dto';
 import { RoadmapDraftService } from './roadmap-draft.service';
-import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
+import { OldRoadmapClosed } from 'src/product-opportunities/closed/old-roadmap-closed.guard';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 

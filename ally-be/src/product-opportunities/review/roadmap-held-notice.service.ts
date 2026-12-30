@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 import { LoggerService } from 'src/logger/logger.service';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
-import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.registry';
+import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
 import { REVIEW_NOTICE_DELAY_MS } from './roadmap-review.util';
 
 /** One review decision's notice, as held: what to tell, and what must still be true. */

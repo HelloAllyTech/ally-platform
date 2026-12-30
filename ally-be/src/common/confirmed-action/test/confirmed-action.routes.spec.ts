@@ -43,7 +43,7 @@ const NOT_BULK_BOT_WRITES: Record<string, string> = {
     'a read: cut again in memory, no writes',
   'learn/controller/learn.controller.ts#stageDirectorBulkSwitch':
     'Learn simulations, not bots; dry run by default',
-  'product-roadmap/item/roadmap-item.controller.ts#markRead':
+  'product-opportunities/item/roadmap-item.controller.ts#markRead':
     "the caller's own notifications",
 };
 

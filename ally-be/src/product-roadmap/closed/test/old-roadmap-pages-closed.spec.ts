@@ -7,7 +7,7 @@ import { RequestMethod } from '@nestjs/common';
 import { RoadmapOldBoardController } from '../../controller/roadmap-old-board.controller';
 import { RoadmapPairController } from '../../controller/roadmap-pair.controller';
 import { RoadmapDraftController } from '../../draft/roadmap-draft.controller';
-import { OldRoadmapClosedGuard } from '../old-roadmap-closed.guard';
+import { OldRoadmapClosedGuard } from 'src/product-opportunities/closed/old-roadmap-closed.guard';
 
 /** Every route of a controller, with whether it is closed. */
 const routes = (controller: { prototype: object }) =>

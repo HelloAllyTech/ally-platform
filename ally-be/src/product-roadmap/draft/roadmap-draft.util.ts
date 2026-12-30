@@ -1,12 +1,12 @@
-import { ROADMAP_READINESS_CRITERIA } from '../constants/product-roadmap.constants';
+import { ROADMAP_READINESS_CRITERIA } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { isSingleIdeaEffort } from '../util/roadmap-quality.util';
 import {
   buildReadiness,
   Readiness,
   ReadinessItem,
-} from '../util/roadmap-readiness.util';
+} from 'src/product-opportunities/util/roadmap-readiness.util';
 import type { PlanIdeaState } from 'src/product-planning/type/plan-record.type';
-import { firstLine } from '../util/roadmap-first-line.util';
+import { firstLine } from 'src/product-opportunities/util/roadmap-first-line.util';
 
 /**
  * The checks in the order the draft page lists them (§4.2: who, the pain, why,
