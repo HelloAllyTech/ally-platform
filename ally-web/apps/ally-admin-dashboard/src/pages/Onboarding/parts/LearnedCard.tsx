@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, PrimaryAction, Tag, Textarea } from "@ally-ui-mono/design-system";
+import { Button, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
 
 export interface LearnedCardLabels {
   edit: string;
@@ -56,7 +56,7 @@ export const LearnedCard: React.FC<{
         <p className="ally-learned__text">{text}</p>
       )}
       <div className="ally-learned__meta">
-        <Tag tone="neutral">{source.label}</Tag>
+        <span className="ally-source">{source.label}</span>
         {!editing && (
           <>
             {source.href && (
