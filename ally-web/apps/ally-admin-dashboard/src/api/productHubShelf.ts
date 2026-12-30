@@ -28,7 +28,7 @@ export interface HubDirectResult {
   /** Null: nobody has counted it yet, and `collect` says how we will. */
   from: number | null;
   to: number | null;
-  /** The signal (its ref) or the metric (its id) that says `from`. */
+  /** The ref of the signal that says `from`. */
   sourceRef?: string;
   collect: string;
 }

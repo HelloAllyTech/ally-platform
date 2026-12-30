@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional, Sequence
 
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
@@ -201,11 +201,23 @@ def readable_ids(text: str, goals: Dict[str, str]) -> str:
 NO_SOURCE = "no source yet"
 
 
-def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+def about_metric(c: Dict[str, Any], metrics: Sequence[Any]) -> bool:
+    """A claim that rests on a metric, which is no signal: it cites its id, or names it
+    and cites nothing."""
+    refs = c.get("signalRefs") or []
+    if refs:
+        return {*refs} <= {m.id for m in metrics}
+    said = str(c.get("text") or "").casefold()
+    return any(m.name.casefold() in said for m in metrics)
+
+
+def read_claims(
+    raw: Any, signals: Dict[str, Dict[str, Any]], metrics: Sequence[Any] = ()
+) -> List[Dict[str, Any]]:
     """The claims as the draft keeps them. A claim cites only this theme's signals that
     are sent with the draft (evidence against it is not), and one left with none fails
     review. The words "No source yet" are not a claim (12-22: good drafts were dropped
-    for them)."""
+    for them), and nor is what a metric says (12-30): the bet has its value from us."""
     citable = {r for r, s in signals.items() if s.get("bears") != "contradicts"}
     return [
         {
@@ -217,6 +229,7 @@ def read_claims(raw: Any, signals: Dict[str, Dict[str, Any]]) -> List[Dict[str, 
         if isinstance(c, dict)
         and str(c.get("text") or "").strip()
         and str(c["text"]).strip().strip(".").lower() != NO_SOURCE
+        and not about_metric(c, metrics)
     ]
 
 
@@ -522,7 +535,7 @@ def build_drafter_graph(
         allowed = {(p["userId"], p["why"]) for p in people}
         goal = str(v.get("strategyGoalId") or "none")
         goal_words = {g.id: g.statement for g in req.strategy.goals}
-        claims = read_claims(v.get("claims"), signals)
+        claims = read_claims(v.get("claims"), signals, req.metrics)
         questions = [
             {
                 "text": str(q.get("text") or "").strip(),

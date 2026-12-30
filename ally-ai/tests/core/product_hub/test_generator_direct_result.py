@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import pytest
 
+from app.core.product_hub.generator.drafter import read_claims
 from app.core.product_hub.generator.one_page import says_number
 from app.core.product_hub.generator.reviewer import one_per_cause
+from app.core.product_hub.generator.schemas import MetricIn
 from tests.core.product_hub.generator_fakes import RuleModel
 from tests.core.product_hub.test_generator_asking import (
     go,
@@ -29,6 +31,9 @@ RESULT = {
     "to": "10",
     "collect": "",
 }
+
+
+UNCOUNTED = {"from": "", "to": "", "sourceRef": "", "collect": "Count for two weeks."}
 
 
 def counted(n: int = 1, **over):
@@ -78,6 +83,8 @@ async def test_an_older_ally_be_gets_the_page_as_before():
     [
         ({"from": "41"}, "does not say that number"),
         ({"sourceRef": "made-up"}, "does not say that number"),
+        # The company metric's own number, under another name.
+        ({"from": "42", "sourceRef": "m1"}, "does not say that number"),
         ({"to": "60"}, "should go down from 40"),
         ({"to": ""}, "where the number should get to"),
         ({"what": "Weekly practice"}, "Name the number this work moves"),
@@ -95,13 +102,10 @@ async def test_a_number_no_source_gives_is_refused(wrong, said):
 
 
 @pytest.mark.asyncio
-async def test_a_number_may_come_from_the_metric_or_be_counted_first():
-    p, _ = await run(RuleModel(page=with_result(**{"from": "42", "sourceRef": "m1"})))
-    assert p.drafts[0].one_page.bet.result.from_ == 42
-    first = {"from": "", "to": "", "sourceRef": "", "collect": "Count for two weeks."}
-    p, _ = await run(RuleModel(page=with_result(**first)))
+async def test_a_number_nobody_has_is_counted_first_and_has_no_target_yet():
+    p, _ = await run(RuleModel(page=with_result(**{**UNCOUNTED, "to": "9"})))
     result = p.drafts[0].one_page.bet.result
-    assert result.from_ is None and result.collect
+    assert (result.from_, result.to) == (None, None) and result.collect
 
 
 @pytest.mark.asyncio
@@ -141,7 +145,7 @@ async def test_one_prd_for_each_root_cause():
     assert p.drafts == [] and "Sheet export" in reasons(p)[0]
     # In one run the first stays, and the later one goes.
     two = [counted(1, title="First"), counted(2, title="Second")]
-    page = with_result(**{"from": "42", "sourceRef": "m1"})
+    page = with_result(**UNCOUNTED)
     p, _ = await run(RuleModel(page=page, same_cause="First"), *two)
     assert [d.theme_key for d in p.drafts] == ["offline-1"]
     assert "First" in reasons(p)[0]
@@ -166,3 +170,18 @@ def test_a_number_is_found_as_written_or_rounded():
     assert says_number("35.2%", 35)
     assert not says_number("35.2%", 36)
     assert not says_number("", 0)
+
+
+def test_what_a_metric_says_is_not_a_claim():
+    metrics = [MetricIn(id="m1", name="Weekly practice", direction="up")]
+    signals = {"s1": {"ref": "s1"}}
+
+    def kept(text, *refs):
+        raw = [{"section": "why", "text": text, "signalRefs": list(refs)}]
+        return len(read_claims(raw, signals, metrics))
+
+    assert kept("Weekly practice is low.") == 0
+    assert kept("It is low.", "m1") == 0
+    assert kept("Weekly practice is low.", "s1") == 1
+    # Any other claim without a source still fails its review.
+    assert kept("People stop early.") == 1

@@ -503,7 +503,7 @@ class DirectResultOut(_Camel):
     from_: Optional[float] = Field(default=None, alias="from")
     to: Optional[float] = None
     better: Literal["up", "down"]
-    #: The signal or metric that says today's number.
+    #: The signal that says today's number.
     source_ref: str = ""
     collect: str = ""
 

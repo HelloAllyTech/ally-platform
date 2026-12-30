@@ -159,8 +159,8 @@ _DIRECT_RESULT: Dict[str, Any] = {
         },
         "sourceRef": {
             **_TEXT,
-            "description": "The ref of the signal, or the id of the metric, that says "
-            "that number. Empty when `from` is.",
+            "description": "The ref of the signal that says that number. Empty when "
+            "`from` is.",
         },
         "to": {
             **_TEXT,
@@ -213,9 +213,13 @@ short sentences.
 - bet: what we build, for whom, and what it should change, by when (`by`: after \
 `today`, no more than a year away).
   - bet.result is what the bet is judged on: the one number this work itself moves, \
-close to the change, such as "practice sessions that end in an error". Take today's \
-number only from a signal or a metric given to you, exactly as it says it, and name it \
-in sourceRef. A number about something nearby is not today's number: check what it \
+close to the change, such as "practice sessions that end in an error". First look \
+through the signals for a number the work moves, and choose bet.result to match what \
+it counts. Never count use of the new thing itself, such as opening a new page: that \
+goes up because it exists. Count what people then do differently, which can already be \
+counted today. Take today's number only from a signal, exactly as it says it, and name \
+the signal in sourceRef. Never use a company metric, or its number, as bet.result. \
+A number about something nearby is not today's number: check what it \
 counts, among whom, and over what time. When nothing says it, leave `from` and `to` \
 empty and say in `collect` how we count it before building starts: that is a good \
 answer, a guess is not. Choose a `to` you could defend to a sceptic, and assume low.
@@ -238,6 +242,8 @@ When a person's note already says what to build, what to leave out, to try or me
 something first, or when it is done, keep that. Where you leave part of it out or \
 change it, say so and why in notIncluded. Never turn "measure first" into "build".
 
+claims rest on signals only. What a metric says belongs in onePage, never in claims.
+
 questions: people are busy, so most drafts ask none. Never ask what the product, its \
 code or its figures would show: write it down as something to look up before building \
 starts. Ask only what one person knows and what would turn a yes into a no.\
@@ -247,7 +253,10 @@ DIRECT_CRITIC_ASK = """
 
 In this proposal bet.result is the number the work itself moves, and the bet is judged \
 on it. `metric` is only the company metric it should help. No number is promised for \
-the metric, on purpose: never ask for one.
+the metric, on purpose: never ask for one. When bet.result has no number for today it \
+has no target yet either, also on purpose: judge only whether the way to count it is \
+sound. The link to the metric must be plausible, not proven. Do ask for another result \
+when it only counts use of the new thing itself.
 - believable: would the work move bet.result that far by then, and would that \
 plausibly help the metric, given who metric.madeOf says is counted? Read the source of \
 today's number: fix when it counts something else than bet.result says, such as other \
@@ -536,17 +545,20 @@ def read_one_page(
     size, kind = effort.get("size"), check.get("kind")
     result = _dict(bet.get("result"))
     better = result.get("better")
-    known = {*refs, *(m.id for m in req.metrics)}
     direct = (
         {
             "result": {
                 "what": text(result, "what"),
                 "unit": text(result, "unit")[:40],
                 "from": _number(result.get("from")),
-                "to": _number(result.get("to")),
+                "to": (
+                    None
+                    if _number(result.get("from")) is None
+                    else _number(result.get("to"))
+                ),
                 "better": better if better in ("up", "down") else "",
                 "sourceRef": (
-                    result["sourceRef"] if result.get("sourceRef") in known else ""
+                    result["sourceRef"] if result.get("sourceRef") in refs else ""
                 ),
                 "collect": text(result, "collect"),
             }
@@ -599,10 +611,6 @@ def says_number(text: str, value: float) -> bool:
     return False
 
 
-def metric_words(m: MetricIn) -> str:
-    return f"{m.value:g} {m.made_of}" if m.value is not None else m.made_of
-
-
 def result_fault(
     req: HasMetrics, metric: MetricIn, result: Any, said: Dict[str, str]
 ) -> Optional[str]:
@@ -624,8 +632,7 @@ def result_fault(
             else "bet.result has no number for today, and the page does not say how we "
             "will count it first."
         )
-    sources = {**said, **{m.id: metric_words(m) for m in req.metrics}}
-    if not says_number(sources.get(str(r.get("sourceRef")), ""), start):
+    if not says_number(said.get(str(r.get("sourceRef")), ""), start):
         return (
             f"bet.result says {start:g} today, but its sourceRef does not say that "
             "number. Use a number a source gives, or leave `from` and `to` empty and "
