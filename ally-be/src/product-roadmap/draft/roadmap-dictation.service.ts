@@ -15,7 +15,7 @@ import { PlanCeilingService } from 'src/product-planning/service/plan-ceiling.se
 import { PlanSpendService } from 'src/product-planning/service/plan-spend.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
-import { RoadmapIdeaTranscriptionService } from '../service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
 import { RoadmapDraftService } from './roadmap-draft.service';
 
@@ -53,7 +53,7 @@ export class RoadmapDictationService {
 
   constructor(
     private readonly dataSource: DataSource,
-    private readonly transcription: RoadmapIdeaTranscriptionService,
+    private readonly transcription: SpeechToTextService,
     private readonly drafts: RoadmapDraftService,
     private readonly reader: RoadmapItemReadService,
     private readonly roles: RoadmapRoleService,

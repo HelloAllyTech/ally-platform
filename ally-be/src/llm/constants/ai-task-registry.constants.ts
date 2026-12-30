@@ -2979,7 +2979,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Product Hub toggle holder presses the mic on Hub Home and stops talking',
     detail:
       'One call per clip, capped at 2 minutes (and 10MB) before it is sent. Reuses the Roadmap ' +
-      "mic's transcription path (RoadmapIdeaTranscriptionService, the scribe voice note's OpenAI " +
+      "mic's transcription path (SpeechToTextService, the scribe voice note's OpenAI " +
       'model). The words come back as editable text and are never sent on their own. Audio is ' +
       'never stored.',
     kind: AiTaskKind.TRANSCRIPTION,

@@ -10,7 +10,7 @@ import { FeatureToggleGuard } from 'src/auth/guards/feature-toggle.guard';
 import { RoadmapAllocation } from './entity/roadmap-allocation.entity';
 import { RoadmapVoteGrant } from './entity/roadmap-vote-grant.entity';
 import { RoadmapInterviewNote } from './entity/roadmap-interview-note.entity';
-import { RoadmapIdeaTranscriptionService } from './service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { RoadmapOpportunity } from './entity/roadmap-opportunity.entity';
 import { RoadmapOpportunityComment } from './entity/roadmap-opportunity-comment.entity';
 import { RoadmapOpportunityOwner } from './entity/roadmap-opportunity-owner.entity';
@@ -321,7 +321,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapStrategyGoalService,
     RoadmapGoalImpactService,
     RoadmapInterviewNoteService,
-    RoadmapIdeaTranscriptionService,
+    SpeechToTextService,
     RoadmapAiService,
     // The opportunity copilot: the guided interview's tool loop, its tools, and the Vision &
     // strategy page it always reads.
