@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 
-import { Button, Input, PrimaryAction } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useDecideShelfSuggestionMutation,
   useGetStaffShelfPartsQuery,
@@ -10,7 +10,6 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Notice, Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -57,8 +56,12 @@ export const ShelfPartsPanel: React.FC = () => {
   return (
     <section data-testid="shelf-parts-panel">
       <p className="aa__lede">{T.lede}</p>
-      {error && <Notice kind="warning" title={T.off} />}
-      {message && <Notice kind="error" title={message} onClose={() => setMessage(null)} />}
+      {error && <InlineMessage tone="warning">{T.off}</InlineMessage>}
+      {message && (
+        <InlineMessage tone="danger" onClose={() => setMessage(null)}>
+          {message}
+        </InlineMessage>
+      )}
       <PrimaryAction
         disabled={seeding.isLoading}
         onClick={() =>
@@ -104,7 +107,11 @@ export const ShelfPartsPanel: React.FC = () => {
           ))}
         </tbody>
       </table>
-      {done && <Toast message={done} onDone={clearDone} />}
+      {done && (
+        <InlineMessage tone="success" onClose={clearDone}>
+          {done}
+        </InlineMessage>
+      )}
     </section>
   );
 };

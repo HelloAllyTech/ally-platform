@@ -14,7 +14,8 @@ import { BucketSortPlayer } from "../../track-player/components/players/BucketSo
 import { GameItemPlayer } from "../../track-player/components/players/GameItemPlayer";
 import { RoleplayItemPlayer } from "../../track-player/components/players/RoleplayItemPlayer";
 import { VideoItemPlayer } from "../../track-player/components/players/VideoItemPlayer";
-import { AllyBubble, NextMove, StepLoading } from "../Bubbles";
+import { AllyBubble, AllyReaction, NextMove, StepLoading } from "../Bubbles";
+import { variantFor } from "../voice";
 
 /** The line Ally says before each kind of activity, and the word on its button. */
 const KIND_KEYS: Partial<Record<TrackItemType, string>> = {
@@ -141,6 +142,13 @@ export const ActivityStep: FC<StepProps> = ({
           </Button>
         </div>
       </AllyBubble>
+
+      {/* Finished just now, in this visit: Ally says so. */}
+      {completedHere && !open && (
+        <AllyReaction testId="reaction">
+          {t(`courseChat.react.activityDone${variantFor(item.id, 3)}`)}
+        </AllyReaction>
+      )}
 
       {askedAt(0, true)}
 
