@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import { Info } from "lucide-react";
 
-import { Link, SidePanel, Tag } from "@ally-ui-mono/design-system";
-import { Button } from "@components/v2";
+import { Button, Link, SidePanel, Tag } from "@ally-ui-mono/design-system";
 import type { TemplateAbout as About } from "@types";
 
 import { TEMPLATE_COPY } from "./copy";
@@ -120,7 +119,6 @@ export const AboutTemplateButton: React.FC<{
     <>
       <Button
         variant="ghost"
-        className="ally-templates__about"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
         data-testid={testId}

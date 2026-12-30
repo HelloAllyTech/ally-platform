@@ -2,15 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import {
-  AssistantLine,
-  Button,
-  Input,
-  PrimaryButton,
-  Question,
-  Textarea,
-  useEnterToSubmit,
-} from "@components/v2";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { AssistantLine, Input, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
 import type { TemplateOrigin } from "@types";
 
 import { reasonOf } from "../../AssistantHome/checkupCases";
@@ -177,17 +170,17 @@ export const ShareScreen: React.FC<{
             {safety.status === "failed" && (
               <div className="ally-btn-row">
                 {onOpenCheckup && (
-                  <Button disabled={publishing} onClick={onOpenCheckup}>
+                  <Button variant="secondary" disabled={publishing} onClick={onOpenCheckup}>
                     {COPY.share.openCheckup}
                   </Button>
                 )}
                 {onCorrectPack && (
-                  <Button disabled={publishing} onClick={onCorrectPack}>
+                  <Button variant="secondary" disabled={publishing} onClick={onCorrectPack}>
                     {COPY.share.wrongPack}
                   </Button>
                 )}
                 {onCheckAgain && (
-                  <Button disabled={publishing} onClick={onCheckAgain}>
+                  <Button variant="secondary" disabled={publishing} onClick={onCheckAgain}>
                     {COPY.share.checkAgain}
                   </Button>
                 )}
@@ -205,7 +198,7 @@ export const ShareScreen: React.FC<{
                 ))}
               </ul>
             )}
-            <Button disabled={publishing} onClick={mustPass.onConfirm}>
+            <Button variant="secondary" disabled={publishing} onClick={mustPass.onConfirm}>
               {mustPass.belowGate ? COPY.share.publishAnyway : COPY.share.goLiveAnyway}
             </Button>
           </div>
@@ -226,6 +219,7 @@ export const ShareScreen: React.FC<{
                 </Link>
               )}
               <Button
+                variant="secondary"
                 disabled={publishing}
                 onClick={() => {
                   setExamplesOk(true);

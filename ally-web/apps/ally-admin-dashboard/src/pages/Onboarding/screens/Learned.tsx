@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
-  Button,
   Input,
   LearnedCard as LearnedRow,
   OptionList,
   Orb,
   PrimaryButton,
   Question,
-  Textarea,
   keysHintFor,
   useEnterToSubmit,
 } from "@components/v2";

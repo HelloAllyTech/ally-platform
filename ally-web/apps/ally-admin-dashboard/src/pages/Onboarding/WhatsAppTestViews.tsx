@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { type OutboundSettings, useGetOutboundSettingsQuery } from "@api";
 import { Button } from "@components/v2";
 import type { WhatsAppPreview } from "@types";
@@ -138,7 +139,7 @@ export const SkipAheadMenu: React.FC<{
         if (event.key === "Escape") setOpen(false);
       }}
     >
-      <Button
+      <DsButton
         variant="ghost"
         aria-haspopup="true"
         aria-expanded={open}
@@ -149,7 +150,7 @@ export const SkipAheadMenu: React.FC<{
         data-testid="draft-test-skip-ahead"
       >
         {K.button}
-      </Button>
+      </DsButton>
       {open && (
         <SkipOptions
           chatbotId={chatbotId}
