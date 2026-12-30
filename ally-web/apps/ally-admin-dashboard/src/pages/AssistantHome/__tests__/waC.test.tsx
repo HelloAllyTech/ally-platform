@@ -92,6 +92,10 @@ const marketing = {
   content: { body: "Hi {{1}}, the drive is on {{2}}." },
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.templates = { data: [marketing] };
@@ -200,6 +204,10 @@ describe("WA-C: the preview, the one step before Send", () => {
   });
 
   it("schedules a wall time on the good bot's clock", async () => {
+    // "Today" in the calendar is the browser's date and the expectation is the bot's (Asia/Kolkata):
+    // they differ for five and a half hours a day, so the clock is pinned to midday UTC, when both agree.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-15T06:00:00Z"));
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "scheduled" })));
     render(
