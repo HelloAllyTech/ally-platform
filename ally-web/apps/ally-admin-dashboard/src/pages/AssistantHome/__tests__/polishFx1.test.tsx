@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@constants";
 
-import { SourceChip, Switch } from "@components/v2";
+import { Switch } from "@components/v2";
+
+import { SourceChip } from "../ui/SourceChip";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { exampleTime } from "../userLists/AssistantBlock";
