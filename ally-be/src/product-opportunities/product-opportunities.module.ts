@@ -114,8 +114,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
  * releases, hand-overs, goals and interview notes. The Product Hub reads and edits its imported
  * Opportunities here, and bug reports, the Manual, the PM Agent and Builder use it too. It came out
  * of the old Roadmap (closed 2026-12-30), which is why classes, routes and tables still say
- * "roadmap"; the old Roadmap's own leftovers are in `src/product-roadmap/`, and nothing here may
- * import from there. Global, not tenant-scoped.
+ * "roadmap". The old Roadmap's own code (drafts, votes, saved views, pairs, measures) is deleted;
+ * its tables and rows stay, without entities: see DATA_SCHEMA.md. Global, not tenant-scoped.
  *
  * Access is three permissions rather than a role gate, because viewing and voting are meant to
  * be wider than management:
@@ -331,21 +331,6 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapGoalImpactRepository,
     // The Product Manual's chat reads roadmap items through this.
     RoadmapItemReadService,
-    // Only for what is left of the old Roadmap (ProductRoadmapModule); they go when it does.
-    PlanAiService,
-    PlanIdeaService,
-    PlanLeadService,
-    PlanSessionStore,
-    PlanStageService,
-    RoadmapAccessService,
-    RoadmapAiService,
-    RoadmapBuilderService,
-    RoadmapCommentService,
-    RoadmapCopilotToolsService,
-    RoadmapDraftAccessService,
-    RoadmapItemLookupService,
-    RoadmapReadinessTokenService,
-    RoadmapSimilarIdeasService,
   ],
 })
 export class ProductOpportunitiesModule {}

@@ -747,7 +747,6 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'idea through PRD, design and outcome.',
     modules: [
       'ally-be:src/product-opportunities',
-      'ally-be:src/product-roadmap',
       'ally-be:src/public-roadmap',
       'ally-be:src/product-planning',
     ],

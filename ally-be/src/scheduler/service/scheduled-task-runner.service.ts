@@ -57,7 +57,7 @@ export class ScheduledTaskRunnerService {
     await this.runTasksForInterval('hourly');
   }
 
-  // 00:05 UTC — same day-boundary convention as roadmap-period.util.ts's currentDayKey().
+  // 00:05 UTC — the UTC day boundary.
   @Cron(`0 5 0 * * *`)
   async runDailyTasks(): Promise<void> {
     await this.runTasksForInterval('daily');

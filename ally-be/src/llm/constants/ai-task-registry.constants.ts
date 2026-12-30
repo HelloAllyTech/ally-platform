@@ -3902,15 +3902,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "The duplicate check's confirmation pass, goal-impact assessment " +
       '(the PM Agent runs the duplicate check once per card before filing it, every new recommendation being filed automatically, and its ' +
       "filing is assessed like any other; that spend is the roadmap's, not the PM Agent budget), " +
-      'and interview-note summaries (POST /v1/product-roadmap/ai/summarise). Filing itself moved to the ' +
-      'opportunity copilot (its own row). Goal classification, Claude-prompt generation and the old ' +
+      'and interview-note summaries (POST /v1/product-roadmap/ai/summarise). ' +
+      'Goal classification, Claude-prompt generation and the old ' +
       "board's split/merge guard went with the old Product Roadmap page; the standalone readiness check, " +
       'review and enhance calls were removed earlier with the blank filing form. ' +
       "Goal-impact assessment re-runs when an idea's text changes through Roadmap v2's inline edit " +
       '(PATCH /v1/roadmap/items/:code), and can be caught up in bulk from Strategy settings ' +
       '(POST /v1/product-roadmap/strategy-goals/assess-missing). ' +
-      "Roadmap v2 reuses the duplicate check twice more: a draft page's Similar ideas (GET /v1/roadmap/drafts/:code/similar, " +
-      "debounced by the client after typing stops) and the Owner's triage pane (GET /v1/roadmap/items/:code/similar). " +
+      'Roadmap v2 reuses the duplicate check once more, in the triage pane (GET /v1/roadmap/items/:code/similar). ' +
       'Start planning (POST /v1/roadmap/items/:code/start-planning) runs the duplicate check once per idea, as the Owner who ' +
       "pressed it, to list similar ideas in the planning agent's dated hand-off (PlanHandoffService); a failure leaves the list empty.",
     kind: AiTaskKind.COMPLETION,
@@ -3956,34 +3955,6 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     defaultModel: 'gpt-5.4-mini',
     configuredBy: 'LLM_REASONING_MODEL',
     promptOverride: 'roadmap_suggest_title',
-  },
-  {
-    id: 'roadmap-opportunity-copilot',
-    task: LlmTask.ROADMAP_OPPORTUNITY_COPILOT,
-    runtime: LlmRuntime.ALLY_BE,
-    trigger:
-      "Someone works an idea up on the Roadmap: Check my idea and every reply on a private draft's page " +
-      '(the old board\'s "New opportunity" conversation went with the old Product Roadmap page)',
-    detail:
-      'A tool loop per turn: up to 8 research passes (the board, user-interview notes, the ' +
-      'Analytics Agent, UX signals, Bug Hunter findings, repo docs, GitHub code and wiki, ' +
-      'First Principles from the Context Library), then a structured turn — question, readiness verdicts, draft and brief. ' +
-      'On the Roadmap v2 draft page the same submit_turn also returns, per met check, the verbatim words that met it, ' +
-      'and a product-goal suggestion — structured output of this call, never a second call. Its draft may also carry an ' +
-      'optional short title, offered with the statement under "What will be submitted" (same call). Each draft turn is priced ' +
-      'into the plan spend ledger at the idea stage ($1 wrap-up cap). One ' +
-      'llm_usage row per pass. Two cached system blocks: a product map (repos, admin ' +
-      'surfaces, the head of each Builder knowledge pack, the wiki and repo-docs index — ' +
-      '~10k tokens, re-rendered at most every 30 min) and the Vision & strategy page, goals ' +
-      'and a board snapshot. Falls back to ROADMAP_COPILOT_FALLBACK_MODEL when the resolved ' +
-      'provider has no key here, its call fails or it never submits. The Analytics Agent it calls records its ' +
-      'own usage.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4',
-    configuredBy: 'ROADMAP_COPILOT_MODEL',
-    configPath: 'roadmapCopilot.model',
-    promptOverride: 'roadmap_opportunity_copilot',
   },
   {
     id: 'course-lab-course-builder',
@@ -6326,9 +6297,13 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
  * UNKNOWN is the fallback for an un-mapped sender task — it exists so a usage
  * row is never dropped, and no product action produces it. Anything else added
  * here needs a reason in this comment, not just an entry.
+ *
+ * ROADMAP_OPPORTUNITY_COPILOT went with the old Roadmap (2026-12-30). Nothing
+ * calls it now; the label stays so its past usage rows keep their name.
  */
 export const AI_TASK_REGISTRY_EXEMPT_TASKS: ReadonlySet<LlmTask> = new Set([
   LlmTask.UNKNOWN,
+  LlmTask.ROADMAP_OPPORTUNITY_COPILOT,
 ]);
 
 /**

@@ -15,7 +15,7 @@ import {
  * product or feature, the category it serves (prepare / perform) and how
  * mature it is (idea → stable).
  *
- * Not to be confused with `src/product-roadmap`, the internal opportunity
+ * Not to be confused with `src/product-opportunities`, the internal opportunity
  * backlog people vote on. This is the outward-facing summary, written by hand.
  *
  * Platform-wide, not tenant-scoped: Ally has one roadmap. Edits go live on

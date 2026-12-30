@@ -170,8 +170,6 @@
  "ally-be|export|ally-be/src/product-planning/type/plan-record.type.ts|PLAN_BUILD_MODES",
  "ally-be|export|ally-be/src/product-planning/util/plan-stage.util.ts|PLAN_PROGRESS",
  "ally-be|export|ally-be/src/product-opportunities/constants/release-policy.constants.ts|isBackendService",
- "ally-be|export|ally-be/src/product-roadmap/draft/roadmap-draft.dto.ts|RoadmapSelfCheckDto",
- "ally-be|export|ally-be/src/product-roadmap/draft/roadmap-draft.util.ts|SELF_CHECK_AFTER_FAILURES",
  "ally-be|export|ally-be/src/product-opportunities/dto/roadmap-response.dto.ts|MonthLaneDto",
  "ally-be|export|ally-be/src/reference-document/dto/reference-document.dto.ts|GetDocumentResponseDto",
  "ally-be|export|ally-be/src/reference-document/dto/reference-document.dto.ts|SearchDocumentsResponseDto",
