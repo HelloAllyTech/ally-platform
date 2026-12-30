@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 const t = en.assistantsShell.cornerMenu.aboutPanel;
@@ -74,24 +75,24 @@ const FeatureCarousel: React.FC = () => {
           {t.position(index + 1, items.length)}
         </span>
         <div className="corner-about__arrows">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            iconOnly
             aria-label={t.previous}
             disabled={index === 0}
             onClick={() => go(index - 1)}
             data-testid="corner-about-prev"
-          >
-            <Chevron dir="left" />
-          </button>
-          <button
-            type="button"
+            icon={<Chevron dir="left" />}
+          />
+          <Button
+            variant="ghost"
+            iconOnly
             aria-label={t.next}
             disabled={index === items.length - 1}
             onClick={() => go(index + 1)}
             data-testid="corner-about-next"
-          >
-            <Chevron dir="right" />
-          </button>
+            icon={<Chevron dir="right" />}
+          />
         </div>
       </div>
     </div>

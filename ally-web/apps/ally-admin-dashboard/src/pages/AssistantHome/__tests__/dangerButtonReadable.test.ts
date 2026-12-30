@@ -15,13 +15,13 @@ const rules = () => {
 describe("Danger buttons on the builder (S-202)", () => {
   it("keep their label readable: red text never sits on core's red background", () => {
     // The outlined style set red text and left core's solid red behind it: "Delete list" was blank.
-    const red = rules().filter(r => /(^|;)\s*color:\s*var\(--ally-danger\)/.test(r.body));
+    const red = rules().filter(r => /(^|;)\s*color:\s*var\(--ds-danger\)/.test(r.body));
     expect(red.length).toBeGreaterThan(0);
-    for (const r of red) expect(r.body).toMatch(/background:\s*var\(--ally-surface\)/);
+    for (const r of red) expect(r.body).toMatch(/background:\s*var\(--ds-surface\)/);
   });
 
   it("stay light on hover, where core darkens the background", () => {
     const hover = rules().find(r => /:hover/.test(r.selector));
-    expect(hover?.body).toMatch(/background:[^;]*var\(--ally-surface\)/);
+    expect(hover?.body).toMatch(/background:[^;]*var\(--ds-surface\)/);
   });
 });

@@ -3,9 +3,9 @@
   min-height: 100%;
   /* The route is full bleed (no shell padding), so the page pads itself: the shell's p-4 / lg:p-6. */
   padding: 20px 16px 48px;
-  background: var(--ally-bg);
-  color: var(--ally-ink);
-  font-family: var(--ally-font-ui);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-serif);
 }
 @media (min-width: 1024px) {
   .ally-list-page {
@@ -22,19 +22,19 @@
 }
 .ally-list-page__title h1 {
   margin: 0;
-  font: 400 34px/1.1 var(--ally-font-display);
+  font: 400 34px/1.1 var(--ds-font-serif);
   letter-spacing: -0.01em;
 }
 .ally-list-page__title p {
   margin: 6px 0 0;
   max-width: 640px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-list-page__tabs {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   margin-bottom: 20px;
   scrollbar-width: none;
 }
@@ -43,7 +43,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   margin-bottom: 20px;
 }
 .ally-list-page__tabbar .ally-list-page__tabs {
@@ -57,19 +57,19 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--ally-muted);
-  font: 500 15px/1 var(--ally-font-ui);
+  color: var(--ds-muted);
+  font: 500 15px/1 var(--ds-font-serif);
   white-space: nowrap;
   cursor: pointer;
 }
 .ally-list-page__tab[aria-selected="true"] {
-  color: var(--ally-ink);
-  border-bottom-color: var(--ally-ink);
+  color: var(--ds-ink);
+  border-bottom-color: var(--ds-ink);
 }
 .ally-list-page__tab:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
 }
 .ally-list-page__body {
   padding-top: 24px;
@@ -85,7 +85,7 @@
   gap: 10px;
   min-width: 0;
   padding: 18px 20px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   text-align: left;
   font: inherit;
   color: inherit;
@@ -95,13 +95,13 @@
     transform 160ms ease;
 }
 .ally-list-page__card:hover {
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
   transform: translateY(-2px);
 }
 .ally-list-page__card:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
-  border-color: var(--ally-accent);
+  border-color: var(--ds-accent);
 }
 /* A card plus, for its owners, the `···` menu in its top-right corner. */
 .ally-list-page__card-wrap {
@@ -135,22 +135,22 @@
   min-height: 34px;
   border-color: transparent;
   background: transparent;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-list-page__menu .ally-more > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--ally-sunken);
-  color: var(--ally-ink);
+  background: var(--ds-line);
+  color: var(--ds-ink);
 }
 /* A removed assistant: quieter, still opens (read-only). */
 .ally-list-page__card--archived {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-list-page__card--archived .ally-list-page__bot {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-list-page__card--skeleton {
   height: 156px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   cursor: default;
 }
 /*
@@ -174,7 +174,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font: 600 17px/1.3 var(--ally-font-ui);
+  font: 600 17px/1.3 var(--ds-font-serif);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -183,7 +183,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 /* The status pill never wraps or shrinks. */
 .ally-list-page__status {
@@ -191,16 +191,16 @@
   white-space: nowrap;
 }
 .ally-list-page__status--live {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-list-page__status--paused {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-list-page__status--draft {
-  background: var(--ally-sunken);
-  color: var(--ally-muted);
+  background: var(--ds-line);
+  color: var(--ds-muted);
 }
 .ally-list-page__channels {
   display: flex;
@@ -211,10 +211,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-list-page__continue {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   font-weight: 600;
 }
 .ally-list-page__role {
@@ -246,13 +246,13 @@
   gap: 16px;
   margin-bottom: 28px;
   padding: 20px 24px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-list-page__choice > .ally-note {
   flex-basis: 100%;
 }
 /* The card's one way out is a 40px target, not the 17px strip a bare link is. */
-.ally-list-page__choice > .ally-link {
+.ally-list-page__choice > .bh-link {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -260,8 +260,8 @@
 .ally-list-page__waiting {
   align-self: flex-start;
   /* FIX-14DEC 8 (UI12): red, so a person waiting isn't missed. */
-  background: var(--ally-danger);
-  color: var(--ally-on-danger);
+  background: var(--ds-danger);
+  color: var(--ds-on-danger);
 }
 .ally-list-page__badges {
   display: inline-flex;
@@ -277,7 +277,7 @@
   gap: 2px;
 }
 .ally-list-page__problem {
-  color: var(--ally-warn);
+  color: var(--ds-warning);
 }
 
 /* Ally Good Bots: the editorial headline and softer cards (docs/good-bots-design/). */
@@ -287,44 +287,44 @@
 .ally-gb .ally-gb-hero__headline {
   margin: 0;
   max-width: 14ch;
-  font-family: var(--ally-font-display);
+  font-family: var(--ds-font-serif);
   font-weight: 500;
   font-size: clamp(40px, 6vw, 72px);
   line-height: 1.02;
   letter-spacing: -0.02em;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-gb .ally-gb-hero__headline em {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-gb .ally-gb-hero__sub {
   margin: 16px 0 0;
   max-width: 44ch;
   font-size: 20px;
   line-height: 1.5;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-gb .ally-list-page__card {
-  background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-lg);
+  background: var(--ds-sunken);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   box-shadow: none;
 }
 .ally-gb .ally-list-page__card:hover {
-  border-color: var(--ally-line-strong);
+  border-color: var(--ds-line-strong);
 }
 .ally-gb .ally-list-page__bot {
-  font-family: var(--ally-font-display);
+  font-family: var(--ds-font-serif);
   font-weight: 500;
   font-size: 28px;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
 .ally-gb .ally-list-page__status--live {
-  color: var(--ally-good);
-  background: var(--ally-good-bg);
+  color: var(--ds-success);
+  background: var(--ds-success-bg);
 }
 .ally-gb .ally-list-page__status--draft {
-  color: var(--ally-warn);
-  background: var(--ally-warn-bg);
+  color: var(--ds-warning);
+  background: var(--ds-warning-bg);
 }

@@ -9,6 +9,7 @@ import { PlanParts } from "../AssistantHome/plan/PlanCard";
 import { Sheet } from "../AssistantHome/ui/Sheet";
 
 import "../AssistantHome/plan/plan.css";
+import "./builderHome.css";
 
 const P = TEMPLATE_PREVIEW;
 
@@ -34,13 +35,13 @@ export const TemplatePreview: React.FC<{
       <div className="ally-plan ally-plan__sheet">
         <p className="ally-plan__eyebrow">{name}</p>
         <h2 className="ally-plan__title">{P.title}</h2>
-        <p className="ally-small ally-plan__lead">
+        <p className="bh-small ally-plan__lead">
           {rich(fillIn(P.lead, { template: plan?.template?.name ?? name }))}
         </p>
 
         {/* FX15 D-17: the choice first, pinned while the details scroll; it was under all of them. */}
         <div
-          className="ally-btn-row ally-plan__actions ally-plan__actions--top"
+          className="bh-btn-row ally-plan__actions ally-plan__actions--top"
           data-testid="template-preview-actions"
         >
           <Button
@@ -59,7 +60,7 @@ export const TemplatePreview: React.FC<{
         {preview.isLoading && <Skeleton />}
         {preview.isError && (
           <div role="alert" data-testid="template-preview-error">
-            <p className="ally-small">{P.loadFailed}</p>
+            <p className="bh-small">{P.loadFailed}</p>
             <Button variant="ghost" type="button" onClick={() => void preview.refetch()}>
               {P.retry}
             </Button>
@@ -77,7 +78,7 @@ export const TemplatePreview: React.FC<{
                   ))}
                 </ol>
               ) : (
-                <p className="ally-body">{P.asksNone}</p>
+                <p className="bh-body">{P.asksNone}</p>
               )}
             </div>
           </>

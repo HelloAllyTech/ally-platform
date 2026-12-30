@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { TabStrip } from "@ally-ui-mono/design-system";
+
 import { WS } from "./copy";
 
 /** Three panes need room: below this width they become tabs (and a phone always gets tabs). */
@@ -168,19 +170,6 @@ export const WorkspacePanes: React.FC<{
     window.addEventListener("pointerup", up);
   };
 
-  const onTabKey = (event: React.KeyboardEvent) => {
-    const at = order.indexOf(tab);
-    let next = at;
-    if (event.key === "ArrowRight") next = (at + 1) % order.length;
-    else if (event.key === "ArrowLeft") next = (at + order.length - 1) % order.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = order.length - 1;
-    else return;
-    event.preventDefault();
-    selectTab(order[next]);
-    document.getElementById(`${ids}-tab-${order[next]}`)?.focus();
-  };
-
   const labelOf = (id: string) => panes.find(p => p.id === id)?.label ?? id;
 
   return (
@@ -193,23 +182,19 @@ export const WorkspacePanes: React.FC<{
       data-mode={wide ? "wide" : "tabs"}
     >
       {!wide && (
-        <div role="tablist" aria-label={label} className="ally-ws__tabs">
-          {order.map(id => (
-            <button
-              key={id}
-              id={`${ids}-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              aria-controls={`${ids}-pane-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              className="ally-ws__tab"
-              onClick={() => selectTab(id)}
-              onKeyDown={onTabKey}
-            >
-              {labelOf(id)}
-            </button>
-          ))}
+        <div className="ally-ws__tabs">
+          <TabStrip
+            label={label}
+            variant="pill"
+            idPrefix={`${ids}-tab`}
+            value={tab}
+            onValueChange={selectTab}
+            items={order.map(id => ({
+              value: id,
+              label: labelOf(id),
+              "aria-controls": `${ids}-pane-${id}`,
+            }))}
+          />
         </div>
       )}
       <div className="ally-ws__strip" hidden={!wide || !strip}>

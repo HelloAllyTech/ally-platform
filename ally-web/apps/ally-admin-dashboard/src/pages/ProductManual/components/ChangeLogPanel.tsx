@@ -120,7 +120,7 @@ export const ChangeLogPanel: React.FC<{
         size="sm"
         title={slug ? copy.title(pageTitle ?? slug) : copy.recentTitle}
       >
-        <div className="ally-v2 px-1">
+        <div className="px-1">
           {open && (
             <ChangeList key={slug ?? "all"} slug={slug ?? undefined} onRestore={setRestoring} />
           )}
