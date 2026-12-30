@@ -3,7 +3,7 @@ import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, RichText, Textarea } from "@ally-ui-mono/design-system";
 import {
   CourseChatMessage,
   useAskCourseChatMutation,
@@ -271,7 +271,10 @@ const CourseChat: FC = () => {
                 <AllyBubble testId="course-welcome">
                   <p className="font-semibold">{t("courseChat.welcome", { title: track.title })}</p>
                   {track.description && (
-                    <p className="mt-1 text-typography-700">{track.description}</p>
+                    // The course description is rich text, as on the course page.
+                    <div className="mt-1 text-typography-700">
+                      <RichText content={track.description} size="responsive" />
+                    </div>
                   )}
                   <p className="mt-2 text-sm text-typography-700">{t("courseChat.howItWorks")}</p>
                 </AllyBubble>
@@ -313,7 +316,7 @@ const CourseChat: FC = () => {
                             {t("courseChat.notDoneYet")}
                           </span>
                         )}
-                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        <span className="min-w-0 flex-1 truncate text-left">{item.title}</span>
                         <span className="shrink-0 text-xs">{t("courseChat.openAgain")}</span>
                       </Button>
                     </div>
