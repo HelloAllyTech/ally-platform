@@ -1,5 +1,3 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-
 /**
  * Where the "Ally Admin" nav link points. Production is the default so the link
  * works without an infra change; every non-prod environment must set
@@ -13,4 +11,4 @@ const adminAppUrl = (import.meta.env.VITE_ADMIN_APP_URL || ADMIN_APP_URL_FALLBAC
   "",
 );
 
-export { apiBaseUrl, adminAppUrl };
+export { adminAppUrl };

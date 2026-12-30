@@ -78,8 +78,6 @@ export const fhsScale = (baselineCut = 1): ColorScale => ({
   [baselineGroup(baselineCut)]: PALETTE.gray,
 });
 
-export const FHS_SCALE: ColorScale = fhsScale(1);
-
 /** The score axis is fixed, so a small wobble cannot fill the chart. */
 export const FHS_DOMAIN: [number, number] = [1, 4];
 

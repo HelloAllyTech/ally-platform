@@ -346,5 +346,3 @@ export const GroupsTab: FC<GroupsTabProps> = ({ organizationId }) => {
     </div>
   );
 };
-
-export default GroupsTab;

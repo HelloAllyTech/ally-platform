@@ -330,5 +330,3 @@ const HelplineTalkPage: FC = () => {
     </div>
   );
 };
-
-export default HelplineTalk;

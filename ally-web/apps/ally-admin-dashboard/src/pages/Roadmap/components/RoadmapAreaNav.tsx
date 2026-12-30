@@ -31,25 +31,6 @@ export const roleTabsFor = (role: RoadmapRole): { key: RoleTabKey; to: string }[
 export const tabLabel = (key: RoleTabKey): string =>
   key === "measures" ? en.roadmapV2Measures.tab : en.roadmapV2Tools.tabs[key];
 
-/** Agent (Builders, Owners), Settings and Measures (Owners), as links in the Roadmap's tab row. */
-export const RoadmapRoleTabs: React.FC<{ role: RoadmapRole }> = ({ role }) => {
-  return (
-    <>
-      {roleTabsFor(role).map(tab => (
-        <NavLink
-          key={tab.key}
-          to={tab.to}
-          className={({ isActive }) =>
-            isActive ? "font-semibold text-typography-900" : "text-typography-600 hover:underline"
-          }
-        >
-          {tabLabel(tab.key)}
-        </NavLink>
-      ))}
-    </>
-  );
-};
-
 /**
  * The Roadmap's one "more" menu, the last item of the top tabs: Agent, Settings and Measures
  * (whichever the role has) as sub-options, the PM Agent's page (for its toggle's holders), User

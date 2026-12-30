@@ -14,15 +14,6 @@ export interface ReviewScenario {
   coverImageUrl: string;
 }
 
-export interface ReviewComment {
-  id: string;
-  user: ReviewUser;
-  date: string;
-  text: string;
-  reactions: Record<string, number>;
-  repliesCount: number;
-}
-
 export interface ReviewItem {
   id: string;
   createdAt: string;
@@ -142,20 +133,6 @@ export interface Thread {
     messageId: number;
   };
   comments: CommentItem[];
-}
-
-export interface TextSegment {
-  id: number;
-  content: string;
-  isComment: boolean;
-  commentIndex?: number;
-  threadId?: string;
-  selection?: {
-    startIndex: number;
-    endIndex: number;
-  };
-  comments?: CommentItem[];
-  overlappingThreads?: Thread[];
 }
 
 export interface ShareForReviewsInput {

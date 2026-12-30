@@ -64,9 +64,6 @@ export const getSections = (blueprint: CourseBlueprint): CourseBlueprintSection[
     items: sectionItems(section),
   }));
 
-export const countItems = (blueprint: CourseBlueprint): number =>
-  getSections(blueprint).reduce((total, section) => total + section.items.length, 0);
-
 const moveInArray = <T>(list: T[], from: number, to: number): T[] => {
   if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
   const next = list.slice();

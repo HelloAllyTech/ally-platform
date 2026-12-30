@@ -372,10 +372,6 @@ export interface LlmPreviewResult {
   model: string;
 }
 
-export interface DemographicsSectionProps {
-  formMethods: UseFormReturn<FormData>;
-}
-
 export interface FormFieldConfig {
   id: keyof FormData;
   label: string;
@@ -500,21 +496,11 @@ export interface FormFieldConfig {
   tooltip?: string;
 }
 
-export interface FieldGroupType {
-  title?: string;
-  fields: FormFieldConfig[];
-}
-
 export interface FormFieldProps {
   config: FormFieldConfig;
   formMethods: any;
   /** Render the field inert (View Details mode) — content visible, inputs untouchable. */
   readOnly?: boolean;
-}
-
-export interface FieldGroupProps {
-  group: FieldGroupType;
-  formMethods: any;
 }
 
 export interface CreatorFieldGroups {
@@ -565,10 +551,6 @@ export interface GetSimulationsQueryParams {
 export interface GetSimulationsResponse {
   data: Simulation[];
   count?: number;
-}
-
-export interface GetSimulationByIdInput {
-  id: string;
 }
 
 export enum SimulationStatus {

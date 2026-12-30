@@ -104,13 +104,6 @@ export const DIFFICULTY_LEVEL_OPTIONS = [
   { value: "HARD", label: "Hard" },
 ];
 
-export const RESPONSE_LENGTH_OPTIONS = [
-  { value: "VERY_BRIEF", label: "Very Brief" },
-  { value: "BRIEF", label: "Brief" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "ELABORATE", label: "Elaborate" },
-];
-
 export const EXPERIENCE_MODE_OPTIONS = [
   { value: "FEEDBACK", label: "Feedback Mode" },
   { value: "CHECKLIST", label: "Checklist Mode" },
@@ -340,18 +333,6 @@ export const STT_PROVIDER_OPTIONS = [
   { value: "google", label: "Google" },
   { value: "sarvam", label: "Sarvam" },
   { value: "elevenlabs", label: "ElevenLabs" },
-];
-
-/**
- * LLM providers ally-ai-learn's `app/llms/factory.py` can construct. "google"
- * and "gemini" both build the Gemini client; only "google" is offered here to
- * keep the picker unambiguous, and existing "gemini" rows still resolve.
- */
-export const LLM_PROVIDER_OPTIONS = [
-  { value: "openai", label: "OpenAI" },
-  { value: "google", label: "Google (Gemini)" },
-  { value: "ollama", label: "Ollama" },
-  { value: "vllm", label: "vLLM" },
 ];
 
 /**

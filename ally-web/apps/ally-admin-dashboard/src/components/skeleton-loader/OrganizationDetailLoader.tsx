@@ -92,5 +92,3 @@ export const OrganizationDetailLoader: React.FC<OrganizationDetailLoaderProps> =
     </div>
   );
 };
-
-export default OrganizationDetailLoader;
