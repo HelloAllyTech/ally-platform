@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 /**
- * The sibling BuilderPipeline.test.tsx mocks `@ally-ui-mono/ui-shared` wholesale,
+ * The sibling BuilderPipeline.test.tsx mocks the UI wholesale,
  * which makes its assertions fast and precise but means it would still pass if
  * the page crashed inside a real Carbon Table or Dropdown. This one renders the
  * page with the real components and stubs only the network, so a mount-time

@@ -57,10 +57,6 @@ const splitTransition = (reduced: boolean) =>
 const chord = (event: KeyboardEvent, key: string) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === key;
 
-/** A Carbon modal is showing above the page: Escape belongs to it. */
-const modalOpen = () =>
-  typeof document !== "undefined" && !!document.querySelector(".cds--modal.is-visible");
-
 const toolbarButton =
   "inline-flex h-8 items-center gap-1.5 px-2.5 text-sm text-typography-800 hover:bg-neutral-100 aria-pressed:bg-neutral-900 aria-pressed:text-white";
 
@@ -169,8 +165,7 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
         event.key === "Escape" &&
         !event.defaultPrevented &&
         modeRef.current === "split" &&
-        !overlayRef.current &&
-        !modalOpen()
+        !overlayRef.current
       ) {
         setMode("read");
       }

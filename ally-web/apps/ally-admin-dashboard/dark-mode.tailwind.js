@@ -14,9 +14,8 @@
  * `text-white` (label on a blue button: stays white), and `bg-red-600` (a solid button: stays)
  * vs `bg-red-50` (a tinted chip: becomes a dark wash) vs `text-red-700` (chip text: turns light).
  *
- * Dark values come from Carbon's Gray 100 theme (background #161616, layer #262626, border
- * #393939, text #f4f4f4 / #c6c6c6 / #a8a8a8) so the Tailwind surfaces match the Carbon
- * components, which switch on the same class (`cds--g100`).
+ * The dark values are a neutral near-black set (background #161616, layer #262626, border
+ * #393939, text #f4f4f4 / #c6c6c6 / #a8a8a8).
  */
 
 /* ------------------------------------------------------------------------------------------ */

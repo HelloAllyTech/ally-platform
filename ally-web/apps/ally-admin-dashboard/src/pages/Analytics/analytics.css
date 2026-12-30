@@ -54,24 +54,3 @@
   position: relative;
   overflow-y: auto;
 }
-
-/*
- * Carbon gives every inline notification a 288px minimum width, wider than a
- * KPI tile in a two-up phone row (and than a narrow desktop tile), so a tile's
- * error state ran out of its card. Letting it shrink only changes anything
- * where it was overflowing.
- */
-.analytics-page .cds--inline-notification {
-  min-inline-size: 0;
-}
-
-/*
- * An inline dropdown's menu is at least 288px wide and opens rightwards from
- * the control. In a card header on a phone the control sits at the card's
- * right edge, so the menu ran off the screen; open it leftwards there instead.
- */
-@media (max-width: 639.98px) {
-  .analytics-page .analytics-card-controls .cds--dropdown--inline .cds--list-box__menu {
-    inset-inline: auto 0;
-  }
-}

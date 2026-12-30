@@ -3,7 +3,7 @@
  * `src/types/simulation.ts` (CharacterData/CharacterKnowledgeSource) and
  * `src/types/characterInterview.ts` (interview-agent SSE contract). Kept in
  * this app's own `src/types` rather than a shared lib — see the workspace
- * memory on this port: neither type lives in `libs/ui-shared` today.
+ * memory on this port: neither type lives in a shared library today.
  *
  * Mirrors the backend SSE contract in
  * ally-be src/scenario-character/type/character-interview-sse.type.ts. The

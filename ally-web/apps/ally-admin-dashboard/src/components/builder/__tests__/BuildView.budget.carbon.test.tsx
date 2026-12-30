@@ -5,7 +5,7 @@ import type { BuilderBudgetState } from "@types";
 
 /**
  * The budget banner on the real design system. BuildView.budget.test.tsx mocks
- * `@ally-ui-mono/ui-shared`, so it cannot see how Carbon's notification treats
+ * parts of the UI, so it cannot see how the old Carbon notification treated
  * focus — and Carbon's ActionableNotification, as an `alertdialog`, focuses its
  * own action button after every render and wraps focus back inside itself on
  * blur. BuildView re-renders on its own as it polls, so that pulled the admin's

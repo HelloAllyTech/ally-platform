@@ -30,7 +30,7 @@ This page is about _where they live_ and _how nobody drifts from them_.
    only other face is `--ally-font-mono`, for code, URLs and IDs. The Design System tab shows the library's type.
 2. **No look-alike controls, and no second system.** Buttons, fields, chips, pills, switches,
    radios, pickers and help tooltips come from `@components/v2`. A Good Bots file never imports
-   Carbon (`@ally-ui-mono/ui-shared`) or the Tailwind `Button`/`Input`, never draws a Tailwind utility
+   the Tailwind `Button`/`Input`, never draws a Tailwind utility
    class (`flex`, `px-4`, `bg-…`), and never uses a native `<input>`, `<select>` or `<textarea>`
    (`Input`, `Textarea`, `Select`, `DatePicker` and `TimePicker` are those). A tab, row or menu item
    the screen draws itself is still a `<Button variant="bare">`.

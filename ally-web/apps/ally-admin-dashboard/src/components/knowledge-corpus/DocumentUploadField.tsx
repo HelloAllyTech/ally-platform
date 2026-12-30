@@ -40,8 +40,7 @@ const ACCEPT_BY_SOURCE: Record<UploadableSource, string> = {
  *  - A corpus document has exactly ONE source, so a multi-file uploader has nothing to list.
  *  - Per-file progress belongs in the corpus table, not here: the real state is server-side ingest,
  *    and a local "complete" would be a lie the moment the PUT finishes but indexing has not started.
- *  - FileUploader is not exported from the ui-shared primitives barrel, and widening that public
- *    surface (which needs all three app suites to pass) for one internal admin form is a poor trade.
+ *  - A one-off internal admin form is not worth widening a shared library's public surface.
  *
  * The upload goes direct to S3 because ally-be applies `express.json({limit:'1mb'})` globally, so a
  * 25 MB multipart POST would be rejected long before it reached a controller.

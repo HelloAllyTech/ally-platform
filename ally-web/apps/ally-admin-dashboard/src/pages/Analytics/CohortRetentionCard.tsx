@@ -20,7 +20,7 @@ import {
 
 const EMPTY_THRESHOLDS = [];
 
-/** Carbon's `cds--tile` background — what the pinned cohort column sits on. */
+/** The card background — what the pinned cohort column sits on. */
 const PINNED_BG = "bg-background-secondary";
 
 /** The admin-facing wording for each server-declared minutes threshold. */
