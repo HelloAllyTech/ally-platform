@@ -1,16 +1,9 @@
 import ButtonGroup from "./lib/button-group";
-import { CustomImage } from "./lib/custom-image";
-import Pagination from "./lib/pagination";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import { SimulationPage } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
 
-// Central design system: JS token constants. Apps import these from
-// `@ally-ui-mono/ui-shared`.
-export { carbonTokens } from "./tokens";
-export type { CarbonTokens } from "./tokens";
-
-export type { Resource, SimulationDetailsModalProps } from "./types";
+export type { SimulationDetailsModalProps } from "./types";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -33,11 +26,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export {
-  ButtonGroup,
-  CustomImage,
-  Pagination,
-  SimulationPage,
-  SimulationDetailsModal,
-  RichTextRenderer,
-};
+export { ButtonGroup, SimulationPage, SimulationDetailsModal, RichTextRenderer };

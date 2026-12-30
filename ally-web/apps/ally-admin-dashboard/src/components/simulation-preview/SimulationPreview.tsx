@@ -2,8 +2,8 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { Dropdown, MaxActiveUsersDialog } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal, CustomImage } from "@ally-ui-mono/ui-shared";
+import { Dropdown, Image, MaxActiveUsersDialog } from "@ally-ui-mono/design-system";
+import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
 import { useEndScenarioPreviewMutation, useScenarioPreviewMutation } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -223,9 +223,7 @@ export const SimulationPreview: FC<SimulationPreviewProps> = ({ simulation, isOp
         onClickOutside={onClose}
         isPrimaryLoading={isLoading}
         triggerWarnings={simulation.triggerWarnings}
-        renderCustomImage={({ src, alt, className }) => (
-          <CustomImage src={src} alt={alt} className={className} />
-        )}
+        renderCustomImage={({ src, alt }) => <Image src={src ?? ""} alt={alt} />}
         renderAdditionalContent={renderAdditionalContent}
       />
       <ActionConfirmationPopup

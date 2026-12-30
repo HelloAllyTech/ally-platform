@@ -1,4 +1,11 @@
-import { Resource } from "@ally-ui-mono/ui-shared/types";
+export interface Resource {
+  id: string;
+  heading: string;
+  content: string;
+  category: string;
+  tags: string[];
+  score: number;
+}
 
 export interface GetSearchResultsRequest {
   query: string;
