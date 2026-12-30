@@ -177,17 +177,7 @@
   align-items: center;
   gap: var(--ally-space-2, 8px);
   width: 100%;
-  min-height: 52px;
-  padding: var(--ally-space-2, 8px) 0;
-  border: 0;
-  background: transparent;
-  color: var(--ally-ink, #161616);
   font: 500 15px/1.4 var(--ally-font-ui, serif);
-  text-align: left;
-  cursor: pointer;
-}
-.ally-kb__chapter-toggle:hover {
-  background: var(--ally-surface-2, #f4f4f4);
 }
 .ally-kb__chapter-title {
   overflow-wrap: anywhere;

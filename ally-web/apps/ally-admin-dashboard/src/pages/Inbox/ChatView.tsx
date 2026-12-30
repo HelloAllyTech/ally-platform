@@ -376,13 +376,9 @@ export const ChatView: React.FC<{
                   </p>
                 )}
                 {m.role === "assistant" && canAddToCheckup && adding !== m.id && (
-                  <button
-                    type="button"
-                    className="ally-link ally-small ally-inbox__add-checkup"
-                    onClick={() => setAdding(m.id)}
-                  >
+                  <Button variant="link" size="sm" onClick={() => setAdding(m.id)}>
                     {INBOX.addToCheckup}
-                  </button>
+                  </Button>
                 )}
                 {adding === m.id && (
                   <CheckupCaseEditor

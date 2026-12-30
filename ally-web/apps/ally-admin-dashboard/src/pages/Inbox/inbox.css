@@ -42,19 +42,6 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.ally-inbox__tab {
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-pill);
-  padding: 6px 12px;
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  cursor: pointer;
-  min-height: 36px;
-}
-.ally-inbox__tab[aria-pressed="true"] {
-  border-color: var(--ally-accent);
-  color: var(--ally-accent);
-}
 .ally-inbox__selects {
   display: grid;
   grid-template-columns: 1fr;
@@ -74,22 +61,11 @@
   gap: 4px;
 }
 .ally-inbox__item {
-  width: 100%;
-  text-align: left;
-  border: 1px solid transparent;
-  border-radius: var(--ally-radius-md);
-  padding: 10px 12px;
-  background: none;
-  color: var(--ally-ink);
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-.ally-inbox__item[aria-current="true"],
-.ally-inbox__item:hover {
-  background: var(--ally-surface);
-  border-color: var(--ally-line);
+  width: 100%;
+  min-width: 0;
 }
 .ally-inbox__item-top {
   display: flex;
@@ -251,19 +227,14 @@
 }
 
 /* ── Chunk 20d-2 ── */
-/* One row style: the open chat has a background and an accent bar; hover is lighter. */
-.ally-inbox__item {
-  border: 0;
+/* One row style: the open chat has a background and an accent bar; hover is lighter. The row
+   itself is the library's RowButton; only its state is drawn here. */
+.ally-inbox__list li > button {
   border-left: 3px solid transparent;
-  border-radius: var(--ally-radius-sm);
 }
-.ally-inbox__item:hover {
-  background: var(--ally-surface-2);
-  border-color: transparent;
-}
-.ally-inbox__item[aria-current="true"] {
-  background: var(--ally-sunken);
-  border-left-color: var(--ally-accent);
+.ally-inbox__list li > button[aria-current="true"] {
+  background: var(--ds-sunken);
+  border-left-color: var(--ds-accent);
 }
 .ally-inbox__who {
   display: inline-flex;
@@ -302,13 +273,6 @@
   font-size: 14px;
   width: auto;
   flex: 1 1 120px;
-}
-.ally-inbox__tab {
-  min-height: 36px;
-  font: 400 14px/1 var(--ally-font-ui);
-}
-.ally-inbox__sound[aria-pressed="true"] {
-  color: var(--ally-ink);
 }
 /* The chat's header: the name, with Take over on its line. */
 .ally-inbox__chat-head {
