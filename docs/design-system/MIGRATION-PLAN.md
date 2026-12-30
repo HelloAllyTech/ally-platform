@@ -9,8 +9,9 @@ pages, helpline, staff and learner screens. Mobile is out of scope.
 `libs/ui-shared` and the Carbon packages are deleted. Phase 6 (V6) removes `components/v2`: Good Bots is
 now a **look** of the one library (`data-look="good-bots"`, with `.ally-gb` kept as an alias until
 the last user moves), the old set's controls all have library equivalents (table in
-`libs/design-system/README.md`), and once nothing imports `components/v2` it is deleted together with
-the Good Bots ratchet (`designSystem/scope.ts`, its guard test and baselines). Still to do after that:
+`libs/design-system/README.md`), and once nothing imports `components/v2` it is deleted. The Good Bots ratchet
+(`designSystem/scope.ts`, its guard test and baselines) stays, shrinking, until the screens it lists are
+token/library clean; each cleanup PR lowers it and the last one deletes it. Still to do after that:
 the helpline's remaining baseline.
 
 ## Status (2026-12-29)
@@ -109,7 +110,7 @@ Each wave: swap screens to library components, delete the replaced old component
 ### Phase 5: Docs and tests (in every wave, finished at the end)
 
 - Rewrite the agent docs (`ally-web/CLAUDE.md` and `AGENTS.md`, the root `CLAUDE.md`), the wiki pages, the concepts card, and replace `docs/good-bots-design/`.
-- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them (the Good Bots ratchet goes with `components/v2` in V6).
+- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them (the Good Bots ratchet stays, shrinking, until its listed screens are clean).
 - Update `.docs-map.yml` so CI enforces the docs.
 - Done when: one set of docs, one guard, no reference to the old systems.
 

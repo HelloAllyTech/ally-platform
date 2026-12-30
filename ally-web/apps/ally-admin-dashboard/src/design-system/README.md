@@ -45,8 +45,9 @@ A builder- or visitor-facing Good Bots screen is a screen like any other: librar
 Put `data-look="good-bots"` on its root (one per screen; the root of a visitor page in its owner's
 brand also gets `data-brand`). The look re-points colour, type and a few shapes, so no component takes
 a prop for it. Values and rules: [`docs/good-bots-design/`](../../../../../docs/good-bots-design/design-system.md).
-The old app-local `components/v2` set, `.ally-v2`/`.ally-gb` scopes and `--ally-*` variables are gone;
-what replaces each old control is in [`libs/design-system/README.md`](../../../../libs/design-system/README.md).
+The old app-local `components/v2` set, `.ally-v2`/`.ally-gb` scopes and `--ally-*` variables are gone.
+Until the last older Good Bots screens are clean, they are counted by a shrinking ratchet instead of
+this guard (see the Good Bots doc). What replaces each old control is in [`libs/design-system/README.md`](../../../../libs/design-system/README.md).
 
 ## When the system doesn't have what you need
 

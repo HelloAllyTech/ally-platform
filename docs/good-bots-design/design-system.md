@@ -66,8 +66,16 @@ radii, shadows, font families, raw controls, imports of anything but the library
 baseline: a single bypass fails CI. The library's own tests check every look's text contrast (4.5:1)
 and control borders (3:1) in both themes.
 
-There is no separate Good Bots guard, scope list or baseline file any more. Adding a Good Bots
-screen needs no registration: use the library and wrap its root in `data-look="good-bots"`.
+**The Good Bots ratchet remains until the listed screens are token/library clean.** Screens that
+predate the move still hold raw values (mostly in `pages/AssistantHome`, `pages/Onboarding`,
+`botPage`, `components/assistant-workspace` and `components/knowledge-book`). They are exempt from
+`adminGuard` and counted instead by `pages/AssistantsAdmin/designSystem/__tests__/designSystemGuard.test.ts`
+against `designSystemBaseline.json` and `nativeButtonBaseline.json`; the surfaces are listed in
+`designSystem/scope.ts` (`GOOD_BOTS_SURFACES`). A file with more than its baseline fails, a new file
+with any fails, and the numbers only go down: when a cleanup removes a file's debt, delete its
+baseline entry and its line in `GOOD_BOTS_SURFACES` in the same PR. Never raise a baseline. When the
+list is empty, the folder, the test and both baselines are deleted. New screens are never added to the
+list: they follow the rules above from day one and need no registration.
 
 Run it: `scripts/cloud/run.sh ally-web npx vitest run --root apps/ally-admin-dashboard src/design-system`.
 
