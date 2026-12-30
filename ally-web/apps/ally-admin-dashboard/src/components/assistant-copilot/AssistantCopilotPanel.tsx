@@ -24,8 +24,6 @@ import {
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import { openCards } from "@components/assistant-interview/openCards";
-// A dismissible message is not in the library yet (InlineMessage has no close): these two stay on v2.
-import { Notice } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
@@ -1021,7 +1019,11 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       </div>
 
-      {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
+      {notice && (
+        <InlineMessage tone="warning" onClose={() => setNotice(null)} closeLabel={en.common.close}>
+          {notice}
+        </InlineMessage>
+      )}
 
       <div
         ref={attachLog}
@@ -1156,7 +1158,13 @@ const AssistantCopilotThreadView: React.FC<
             </div>
           )}
           {knowledge.error && (
-            <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
+            <InlineMessage
+              tone="danger"
+              onClose={knowledge.clearError}
+              closeLabel={en.common.close}
+            >
+              {knowledge.error}
+            </InlineMessage>
           )}
           <ChatComposer
             onSend={sendFromBox}
