@@ -66,6 +66,7 @@ export function TabStrip({
       onScroll={fade.onScroll}
       style={fade.style}
       role="tablist"
+      data-pill={pill || undefined}
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cx("flex overflow-x-auto", pill ? "gap-ds-1" : "gap-ds-5 border-b border-ds-line")}
@@ -81,6 +82,7 @@ export function TabStrip({
             }}
             type="button"
             role="tab"
+            data-pill={pill || undefined}
             id={idPrefix ? `${idPrefix}-${t.value}` : undefined}
             aria-selected={selected}
             aria-controls={t["aria-controls"]}
