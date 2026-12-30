@@ -54,6 +54,7 @@ import {
   UserInterviewsRoute,
   Settings,
   Logs,
+  EmailLogs,
   MobileReleases,
   BugHunter,
   BugHunterV2ReportDetail,
@@ -1326,6 +1327,14 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.LOGS}>
                 <Logs />
+              </PrivateLayout>
+            }
+          />
+          <Route
+            path={ROUTES.EMAIL_LOGS}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.EMAIL_LOGS}>
+                <EmailLogs />
               </PrivateLayout>
             }
           />

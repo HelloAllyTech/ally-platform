@@ -137,6 +137,7 @@ export const SIDEBAR_ITEMS = {
   AI_LAB: "ai-lab",
   SETTINGS: "settings",
   LOGS: "logs",
+  EMAIL_LOGS: "email-logs",
   MOBILE_RELEASES: "mobile-releases",
   WHATSAPP_BOT: "whatsapp-bot",
   /** Staff only (system:access): what every chatbot inherits. */

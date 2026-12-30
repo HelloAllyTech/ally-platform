@@ -94,17 +94,6 @@ const manualPage = (
 );
 
 /**
- * On a phone every control is 44px tall (styles.css). A button's label then sits in the middle, the
- * wide space it leaves on its right on a desktop goes, so two or three fit on a row, and a switcher
- * grows with its tabs. Here, so the tools shown inside the Hub get it too.
- */
-const PHONE_CONTROLS = [
-  "max-md:[&_.cds--btn]:!items-center max-md:[&_.cds--btn]:!py-0",
-  "max-md:[&_.cds--btn:not(:has(svg))]:!pr-4",
-  "max-md:[&_.cds--content-switcher]:!h-auto",
-].join(" ");
-
-/**
  * The Product Hub (`/product-hub/*`), behind the per-user `product_hub` toggle: RouteLayout's
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
@@ -130,7 +119,7 @@ export const ProductHub: React.FC = () => {
     // `hub-sans` only sets the phone type scale now (styles.css); the Hub is IBM Plex Serif like
     // the rest of the admin, so it inherits the app's serif and sets no family of its own.
     <div
-      className={`hub-sans ${PHONE_CONTROLS} relative flex h-full flex-col overflow-hidden bg-ds-paper font-ds-serif text-ds-ink`}
+      className="hub-sans relative flex h-full flex-col overflow-hidden bg-ds-paper font-ds-serif text-ds-ink"
       data-testid="product-hub"
     >
       <div className="contents" data-focus-hide>

@@ -106,6 +106,7 @@ const ALL_FEATURE_GATED_KEYS = [
   FeatureToggleKey.AGENT_TEST_CASES,
   FeatureToggleKey.SETTINGS,
   FeatureToggleKey.LOGS,
+  FeatureToggleKey.EMAIL_LOGS,
   FeatureToggleKey.WHATSAPP_BOT,
   FeatureToggleKey.BUG_HUNTER_V2_VERDICTS,
   FeatureToggleKey.ANALYTICS,
@@ -879,7 +880,7 @@ describe("sections", () => {
     expect(labelsOf("product")).toEqual(
       expect.arrayContaining(["Product Hub", "Bug Hunter", "Ally Console"]),
     );
-    expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs"]);
+    expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs", "Email logs"]);
   });
 
   it("lands a default user on Roleplays: the first section's first tab", () => {

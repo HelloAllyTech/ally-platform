@@ -10,8 +10,8 @@ const LAST_STYLE_KEY = "imageStudio.lastStyleId";
 
 /**
  * Rich text → one plain line for an image request, cut at a word boundary.
- * Self-contained (not ui-shared's htmlToPlainText) so editors whose tests mock
- * ui-shared still render.
+ * Self-contained (not the shared library's htmlToPlainText) so editors whose tests mock
+ * that library still render.
  */
 export const toContextText = (
   html: string | null | undefined,

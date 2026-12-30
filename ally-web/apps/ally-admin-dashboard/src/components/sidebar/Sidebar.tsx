@@ -46,6 +46,7 @@ import {
   LibraryBig,
   Lightbulb,
   ListTodo,
+  MailCheck,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
@@ -466,6 +467,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // indistinguishable once the sidebar is collapsed to icons.
       case SIDEBAR_ITEMS.LOGS:
         return <Terminal size={20} />;
+      // An envelope with a tick: what was sent, and whether it arrived.
+      case SIDEBAR_ITEMS.EMAIL_LOGS:
+        return <MailCheck size={20} strokeWidth={1.5} aria-hidden />;
       // A phone, not the Terminal glyph Logs uses: this page is about the app's
       // shipped versions and the pipeline that ships them, not raw log output.
       case SIDEBAR_ITEMS.MOBILE_RELEASES:
