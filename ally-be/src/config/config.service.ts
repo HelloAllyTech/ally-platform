@@ -474,6 +474,10 @@ export class AppConfigService {
         secretAccessKey: this.configService.get<string>(
           'SMTP_SECRET_ACCESS_KEY',
         ),
+        // Optional: without it emails go out untracked (docs/email-delivery-tracking.md).
+        configurationSet: this.configService.get<string>(
+          'SES_CONFIGURATION_SET',
+        ),
       },
     };
   }
@@ -579,6 +583,9 @@ export class AppConfigService {
           'SQS_KB_INGEST_QUEUE_URL',
         ),
         ingestDlqUrl: this.configService.get<string>('SQS_KB_INGEST_DLQ_URL'),
+      },
+      emailEvents: {
+        queueUrl: this.configService.get<string>('SQS_EMAIL_EVENTS_QUEUE_URL'),
       },
       whatsapp: {
         inboundQueueUrl: this.configService.get<string>(
