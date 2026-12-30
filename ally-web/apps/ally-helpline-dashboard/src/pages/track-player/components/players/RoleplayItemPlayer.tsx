@@ -3,8 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button, Dropdown, Field, RowButton } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Field, RowButton, RichText } from "@ally-ui-mono/design-system";
 import { useGetScenarioCaseDetailsQuery, useGetScenarioQuery, useGetScenariosQuery } from "@api";
 import { ArrowDownFilled, PlayIcon, Refresh, TickGreenBackground } from "@assets";
 import { ScenarioCard } from "@components";
@@ -302,7 +301,7 @@ export const RoleplayItemPlayer: FC<RoleplayItemPlayerProps> = ({
             <div className="text-base font-semibold text-typography-900">
               {t("learn.scenario.scenarioLabel")}
             </div>
-            <RichTextRenderer content={challengeDescription} />
+            <RichText content={challengeDescription} />
           </div>
         )}
 

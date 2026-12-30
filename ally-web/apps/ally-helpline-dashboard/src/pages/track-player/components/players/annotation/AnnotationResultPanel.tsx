@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { ARTIFACT_VERDICT_TOKENS } from "@ally-ui-mono/ui-shared";
+import { ARTIFACT_VERDICT_TOKENS } from "@ally-ui-mono/design-system";
 import { AnnotationAttemptResult } from "@types";
 
 interface AnnotationResultPanelProps {

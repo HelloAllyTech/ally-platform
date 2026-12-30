@@ -27,7 +27,6 @@ vi.mock("../../components/EventFeed", () => ({
     <div data-testid="simulation-events" data-hide-header={String(!!props.hideHeader)} />
   ),
 }));
-const renderRichText = (content: string) => <div data-testid="rich-text-renderer">{content}</div>;
 
 const baseProps = {
   stateNames: [],
@@ -36,7 +35,6 @@ const baseProps = {
   checklistMode: ChecklistMode.OFF,
   checklistItems: [],
   events: [],
-  renderRichText,
 };
 
 describe("SessionSidebar", () => {

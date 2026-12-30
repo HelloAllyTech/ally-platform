@@ -37,6 +37,9 @@ import {
   ScoreMeter,
   ParticipantCard,
   CallControls,
+  RichText,
+  ArtifactMarker,
+  ArtifactLabelPalette,
   SimulationDetailsDialog,
   CallSidebar,
   TextChatPanel,
@@ -268,6 +271,11 @@ const labSample: CallScreenProps["lab"] = {
 const people = [
   { id: "1", name: "Asha Rao", role: "Trainer" },
   { id: "2", name: "आशा राव", role: "Supervisor" },
+];
+
+const artifactSampleLabels = [
+  { id: "l1", text: "Minimising", color: "amber" as const },
+  { id: "l2", text: "Closed question", color: "teal" as const },
 ];
 
 export const DesignSystemTab = () => {
@@ -705,6 +713,23 @@ export const DesignSystemTab = () => {
               primary={{ label: "Start session", onClick: () => setScenarioOpen(false) }}
               secondary={{ label: "Close", onClick: () => setScenarioOpen(false) }}
             />
+            <div className="flex flex-col gap-ds-4">
+              <RichText content="<h2>Scenario</h2><p>A learner supports a <strong>client</strong> who is unsure why they called.</p><ul><li>Stay calm</li><li>Ask open questions</li></ul>" />
+              <ArtifactLabelPalette
+                labels={artifactSampleLabels}
+                armedLabelId={null}
+                onArm={() => undefined}
+              />
+              <ArtifactMarker
+                units={[
+                  { id: "u1", speaker: "Caller", text: "I don't know why I called." },
+                  { id: "u2", speaker: "Volunteer", text: "What's been happening?" },
+                ]}
+                labels={artifactSampleLabels}
+                marks={[{ unitId: "u1", labelId: "l1" }]}
+                readOnly
+              />
+            </div>
             <ImagePicker
               title="Profile image"
               hint="PNG or JPG files only, square (max 2 MB)"

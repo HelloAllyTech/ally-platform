@@ -9,8 +9,8 @@ import {
   Textarea,
   Tooltip,
   TooltipProvider,
+  RichText,
 } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetTrackTranslationQuery,
   useGetTrackTranslationsQuery,
@@ -661,7 +661,7 @@ const FieldGroup: FC<FieldGroupProps> = ({
                 </div>
                 {field.kind === "HTML" ? (
                   <div className="prose prose-sm max-w-none text-xs text-typography-600 border border-border-light rounded p-2 bg-gray-50/30">
-                    <RichTextRenderer content={field.english} />
+                    <RichText content={field.english} />
                   </div>
                 ) : (
                   <p className="whitespace-pre-wrap text-xs text-typography-600">{field.english}</p>

@@ -35,7 +35,6 @@ vi.mock("@api", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: any) => <p>{content}</p>,
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
   FEATURE_FLAGS_MAP: {
     LANGUAGE_CAPABILITY_FLAG: true,

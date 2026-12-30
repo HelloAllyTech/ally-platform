@@ -12,6 +12,13 @@ export enum PathwayStatus {
   ARCHIVED = "ARCHIVED",
 }
 
+export interface ScenarioTriggerWarning {
+  id: string;
+  name: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface TriggerChipItemWarning {
   id: number;
   name: string;
@@ -472,7 +479,7 @@ export interface PathwayScenario {
   description?: string;
   title?: string;
   order: number;
-  triggerWarnings?: triggerWarning[];
+  triggerWarnings?: ScenarioTriggerWarning[];
   status: PathwayScenarioStatus;
   availableLanguages?: LanguageOption[];
 }

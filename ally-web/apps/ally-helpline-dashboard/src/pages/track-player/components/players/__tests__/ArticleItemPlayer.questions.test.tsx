@@ -11,6 +11,13 @@ import {
 const markArticleRead = vi.fn();
 const submitArticleQuestionAnswer = vi.fn();
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content: string }) => (
+    <div data-testid="prose" dangerouslySetInnerHTML={{ __html: content }} />
+  ),
+}));
+
 vi.mock("@api", () => ({
   useMarkArticleReadMutation: () => [markArticleRead, { isLoading: false }],
   useGetArticleResourceEmbeddabilityQuery: () => ({ data: undefined }),
@@ -19,12 +26,6 @@ vi.mock("@api", () => ({
 
 vi.mock("@assets", () => ({
   TickGreenBackground: () => <span data-testid="tick-icon" />,
-}));
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content: string }) => (
-    <div data-testid="prose" dangerouslySetInnerHTML={{ __html: content }} />
-  ),
 }));
 
 const question = (id: string, overrides: Partial<ArticleQuestion> = {}): ArticleQuestion => ({

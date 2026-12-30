@@ -6,6 +6,7 @@ import { getCurrentStateIndex } from "@ally-ui-mono/shared";
 import { CallSidebar } from "../CallSidebar";
 import { Checklist } from "../Checklist";
 import { EventFeed } from "../EventFeed";
+import { RichText } from "../FormattedText";
 import { StateStepper } from "../StateStepper";
 import { SupervisorNotes } from "../SupervisorNotes";
 import { ChecklistMode, SessionSidebarProps } from "./types";
@@ -43,7 +44,6 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
   supervisorNotesEnabled = false,
   liveTabEnabled = true,
   extraTabs = [],
-  renderRichText,
   translations,
 }) => {
   const showReminders = reminders.length > 0;
@@ -102,11 +102,7 @@ export const SessionSidebar: FC<SessionSidebarProps> = ({
         ))}
       </div>
     ),
-    [SidebarTab.DESCRIPTION]: (
-      <div className="ds-type-body [&_*]:!text-ds-immersive-ink [&_blockquote]:!text-ds-immersive-muted [&_blockquote]:border-ds-immersive-line [&_hr]:border-ds-immersive-line">
-        {renderRichText ? renderRichText(description ?? "") : <p>{description}</p>}
-      </div>
-    ),
+    [SidebarTab.DESCRIPTION]: <RichText content={description} tone="immersive" size="inherit" />,
     [SidebarTab.CHECKLIST]: (
       <Checklist
         mode={checklistMode}

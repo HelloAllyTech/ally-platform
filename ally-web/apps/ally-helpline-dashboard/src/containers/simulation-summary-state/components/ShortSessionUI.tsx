@@ -2,8 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { Image, SimulationDetailsDialog } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared/index";
+import { Image, SimulationDetailsDialog, RichText } from "@ally-ui-mono/design-system";
 import { HourGlass, InfoIcon } from "@assets";
 import { SimulationSummary } from "@types";
 import { getFormattedDateTime, getFormattedTimeFromDuration } from "@utils";
@@ -81,7 +80,7 @@ export const ShortSessionUI: FC<ShortSessionUIProps> = ({ className = "", summar
         onClose={() => setShowSimulationDetailsModal(false)}
         heading={`${t("postSim.titlePrefix")} ${t("postSim.common.details")}`}
         title={summaryData?.scenario?.title ?? ""}
-        description={<RichTextRenderer content={summaryData?.scenario?.description ?? ""} />}
+        description={<RichText content={summaryData?.scenario?.description ?? ""} />}
         coverImageUrl={summaryData?.scenario?.coverImageUrl}
         coverVideoUrl={summaryData?.scenario?.coverVideoUrl}
         scenarioLabel={t("postSim.common.scenario")}
