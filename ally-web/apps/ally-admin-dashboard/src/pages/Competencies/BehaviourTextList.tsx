@@ -49,6 +49,7 @@ export const BehaviourTextList: FC<BehaviourTextListProps> = ({ label, values, o
                 <Input
                   type="text"
                   value={value}
+                  aria-label={`${label} ${index + 1}`}
                   onChange={e => update(index, e.target.value)}
                   placeholder="Type a behaviour…"
                 />

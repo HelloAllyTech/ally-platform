@@ -99,7 +99,7 @@ export const InputField: React.FC<InputFieldProps> = ({
         <div className="flex justify-between items-center gap-2">
           {label ? (
             <label
-              htmlFor="title"
+              htmlFor={id}
               className="ds-type-label text-ds-ink cursor-pointer flex items-center gap-1"
             >
               {label}
