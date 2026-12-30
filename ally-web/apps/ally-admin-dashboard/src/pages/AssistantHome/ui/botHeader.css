@@ -201,7 +201,8 @@
     width: 100%;
     margin-left: 0;
   }
-  .ally-bot-header__actions > .ally-btn {
+  .ally-bot-header__actions > .ally-btn,
+  .ally-bot-header__actions > button[data-variant] {
     flex: 1 1 0;
   }
 }

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetMessageTemplatesQuery,
   useSyncMessageTemplatesMutation,
   type MessageTemplate,
   type TemplateStatus,
 } from "@api";
-import { Button, StatusPill, type StatusTone } from "@components/v2";
 
 import { AutomaticMessages } from "./AutomaticMessages";
 import { refusalOf } from "./shared";
@@ -15,6 +15,7 @@ import { fill } from "../../copy";
 import { WA_B } from "../../copy/waB";
 import { Group } from "../../fields";
 import { Sheet } from "../../ui/Sheet";
+import { StatusTag, type StatusTone } from "../../ui/StatusTag";
 
 const t = WA_B.templates;
 
@@ -117,7 +118,7 @@ export const TemplatesPart: React.FC<{
                   <td>{template.language}</td>
                   <td>{t.category[template.category]}</td>
                   <td>
-                    <StatusPill label={t.status[template.status]} tone={TONE[template.status]} />
+                    <StatusTag label={t.status[template.status]} tone={TONE[template.status]} />
                   </td>
                   {canEdit && (
                     <td>

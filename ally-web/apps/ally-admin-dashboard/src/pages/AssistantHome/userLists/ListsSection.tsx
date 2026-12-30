@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { Skeleton } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotDocumentsQuery,
   useGetHowItWorksQuery,
   useGetReadyMadeListsQuery,
   useGetUserListsQuery,
 } from "@api";
-import { Button, Skeleton } from "@components/v2";
+import { Button } from "@components/v2";
 import type { UserList } from "@types";
 
 import { isInternalSource } from "../../Onboarding/create/logic";
@@ -533,15 +534,15 @@ const OpenList: React.FC<{
 const ListsSkeleton: React.FC = () => (
   <div className="ally-lists__skeleton" aria-busy="true">
     <div className="ally-lists__tabbar">
-      <Skeleton width="120px" height={36} />
-      <Skeleton width="120px" height={36} />
+      <Skeleton />
+      <Skeleton />
     </div>
     <div className="ally-card">
       {[0, 1, 2, 3, 4].map(i => (
         <div key={i} className="ally-lists__skeleton-row">
-          <Skeleton width="30%" />
-          <Skeleton width="20%" />
-          <Skeleton width="15%" />
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
         </div>
       ))}
     </div>

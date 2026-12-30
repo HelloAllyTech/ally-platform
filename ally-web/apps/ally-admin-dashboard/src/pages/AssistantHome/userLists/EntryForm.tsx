@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListContactMutation,
@@ -9,17 +10,7 @@ import {
   useLazySearchListContactsQuery,
   useUpdateListEntryMutation,
 } from "@api";
-import {
-  Button,
-  Chip,
-  Combobox,
-  DatePicker,
-  Input,
-  Select,
-  Switch,
-  Textarea,
-  TimePicker,
-} from "@components/v2";
+import { Button, Chip, Combobox, DatePicker, Input, Select, TimePicker } from "@components/v2";
 import type { SelectOption } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListRefusal, UserList } from "@types";
 
@@ -41,6 +32,7 @@ import {
 } from "./format";
 import { UX3_COPY } from "../copy/ux3";
 import { Sheet } from "../ui/Sheet";
+import { SwitchRow } from "../ui/SwitchRow";
 
 const t = () => HOME.userLists;
 /** SV3-21: the picker's "Add a new person" option. */
@@ -363,7 +355,7 @@ export const FieldInput: React.FC<{
     case "boolean":
       return (
         <div className="ally-field">
-          <Switch
+          <SwitchRow
             label={field.label}
             checked={Boolean(value)}
             disabled={disabled}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetCampaignTestTargetQuery,
   usePreviewCampaignMutation,
@@ -9,7 +10,7 @@ import {
   type CampaignPreview as Preview,
 } from "@api";
 import { SegmentedToggle } from "@components/toggle-switch/SegmentedToggle";
-import { Button, DatePicker, TimePicker } from "@components/v2";
+import { DatePicker, TimePicker } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { HOME, fill } from "../../copy";

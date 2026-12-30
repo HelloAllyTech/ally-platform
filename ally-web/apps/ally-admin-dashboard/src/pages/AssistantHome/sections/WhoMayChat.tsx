@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddAccessEntriesMutation,
   useGetAccessListQuery,
@@ -8,7 +9,7 @@ import {
   useUpdateChatbotMutation,
 } from "@api";
 import type { AccessEntryInput } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Input } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";

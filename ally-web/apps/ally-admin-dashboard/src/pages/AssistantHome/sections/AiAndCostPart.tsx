@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   partPatch,
   useGetPlatformSwitchesQuery,
@@ -8,7 +9,7 @@ import {
   useStageRecipeMutation,
 } from "@api";
 import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
-import { Button, Select } from "@components/v2";
+import { Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";

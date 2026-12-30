@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetBotDraftQuery,
   useGetChatbotWorkingCopyQuery,
@@ -7,7 +8,6 @@ import {
   usePublishBotDraftMutation,
   useSetChatbotStatusMutation,
 } from "@api";
-import { Button } from "@components/v2";
 import { ChatbotStatus } from "@types";
 
 import { codeOf, messageOf } from "../../Onboarding/create/logic";
