@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button, Skeleton, Tabs } from "@ally-ui-mono/design-system";
+import { Button, Skeleton, Tabs, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   useApplyAssistantWaitingChangesMutation,
   useDiscardAssistantWaitingChangeMutation,
@@ -176,19 +176,22 @@ export const HistoryTimeline: React.FC<{
 
   return (
     <div className="ally-ws__history" data-testid="history-timeline">
-      <Tabs
-        variant="segmented"
-        label={H.filter.label}
-        value={source}
-        onValueChange={value => setSource(value as Source)}
-        items={[
-          { value: "all", label: H.filter.all, content: null },
-          { value: "form", label: H.filter.form, content: null },
-          { value: "copilot", label: H.filter.copilot, content: null },
-          { value: "knowledge", label: H.filter.knowledge, content: null },
-          { value: "allBots", label: A.filter, content: null },
-        ]}
-      />
+      {/* A filter, not navigation: a group of toggles that wraps, so none is hidden on a phone. */}
+      <div role="group" aria-label={H.filter.label} className="ally-ws__filter">
+        {(
+          [
+            ["all", H.filter.all],
+            ["form", H.filter.form],
+            ["copilot", H.filter.copilot],
+            ["knowledge", H.filter.knowledge],
+            ["allBots", A.filter],
+          ] as [Source, string][]
+        ).map(([id, label]) => (
+          <ToggleChip key={id} selected={source === id} onClick={() => setSource(id)}>
+            {label}
+          </ToggleChip>
+        ))}
+      </div>
       {problem && (
         <p className="ally-error ally-small" role="alert">
           {problem}

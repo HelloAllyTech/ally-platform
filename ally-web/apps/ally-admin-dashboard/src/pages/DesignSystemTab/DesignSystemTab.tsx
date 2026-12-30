@@ -124,6 +124,8 @@ import {
   LineChart,
   ScatterChart,
 } from "@ally-ui-mono/design-system/charts";
+import { en } from "@constants";
+import { useDocumentTitle } from "@routes/useDocumentTitle";
 import "@ally-ui-mono/design-system/tokens.css";
 import "@ally-ui-mono/design-system/fonts.css";
 
@@ -285,6 +287,7 @@ const artifactSampleLabels = [
 ];
 
 export const DesignSystemTab = () => {
+  useDocumentTitle(en.nav.pages.designSystem);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [open, setOpen] = useState(false);

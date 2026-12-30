@@ -153,6 +153,10 @@ export const en = {
       evaluatorRecords: "Evaluations",
       evaluatorRecord: "Evaluation",
       roleplayPreview: "Roleplay preview",
+      // Browser-tab names for pages that set their own title (useDocumentTitle in the page).
+      designSystem: "Design system",
+      landingPageEditor: "Landing page editor",
+      connectClaudeCode: "Connect Claude Code",
     },
     palette: {
       open: "Search pages (Ctrl+K)",

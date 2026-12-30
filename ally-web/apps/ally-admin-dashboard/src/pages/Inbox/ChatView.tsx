@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import {
   useGetInboxThreadQuery,
   useHandBackMutation,
@@ -11,7 +11,6 @@ import {
   useReportSafetyReplyMutation,
 } from "@api";
 import type { InboxThread, SafetyReportReason } from "@api";
-import { ChoiceRows } from "@components/v2";
 
 import { channelLabel, fill, INBOX } from "./copy";
 import { MemoryPanel } from "./MemoryPanel";
@@ -74,13 +73,11 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
     );
   return (
     <div className="ally-build__choices" data-testid="safety-report">
-      <ChoiceRows
+      <RadioGroup
         label={C.legend}
-        showLabel
-        radio
-        rows={SAFETY_REASONS.map(r => ({ id: r, name: C[r] }))}
-        value={reason}
-        onChange={r => setReason(r as SafetyReportReason)}
+        options={SAFETY_REASONS.map(r => ({ value: r, label: C[r] }))}
+        value={reason ?? undefined}
+        onValueChange={r => setReason(r as SafetyReportReason)}
       />
       <label className="ally-field">
         <span className="ally-small">{C.note}</span>
