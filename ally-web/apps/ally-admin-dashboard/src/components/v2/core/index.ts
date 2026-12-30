@@ -11,8 +11,6 @@ export { Chip } from "./Chip";
 export { Loading } from "./Loading";
 export { Notice } from "./Notice";
 export type { NoticeKind } from "./Notice";
-export { ImageSlot } from "./ImageSlot";
-export type { ImageSlotLabels } from "./ImageSlot";
 export { isTypingTarget, optionKey, useEnterToSubmit } from "./keys";
 export { AUTO_ADVANCE_MS, OptionList, keysHintFor } from "./Option";
 export type { OptionItem } from "./Option";

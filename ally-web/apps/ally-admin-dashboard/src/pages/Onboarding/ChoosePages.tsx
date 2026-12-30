@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, ChoiceInput, PrimaryAction, ToggleChip } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  ChoiceInput,
+  PrimaryAction,
+  ToggleChip,
+  useToast,
+} from "@ally-ui-mono/design-system";
 import { useChoosePagesMutation, useGetFoundPagesQuery, useUndoPagesMutation } from "@api";
-import { Toast } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { SHORTCUTS, choiceFrom, leftOutBy, pagesIn } from "./pageChoice";
@@ -23,7 +28,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
   const [choose, choosing] = useChoosePagesMutation();
   const [undo] = useUndoPagesMutation();
   const [leftOut, setLeftOut] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState<{ message: string; eventId: string | null } | null>(null);
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,10 +56,15 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
     setError(null);
     try {
       const result = await choose({ id: draftId, ...choiceFrom(found.data, leftOut) }).unwrap();
-      setSaved({
-        message: result.removed ? fill(t.forgot, { n: result.removed }) : t.saved,
-        eventId: result.eventId,
-      });
+      const { eventId } = result;
+      toast(
+        result.removed ? fill(t.forgot, { n: result.removed }) : t.saved,
+        "success",
+        eventId
+          ? { label: t.undo, onAction: () => void undo({ id: draftId, eventId }) }
+          : undefined,
+      );
+      onClose();
     } catch {
       setError(COPY.problems.generic);
     }
@@ -123,19 +133,6 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
           {t.readEverything}
         </Button>
       </div>
-      {saved && (
-        <Toast
-          message={saved.message}
-          actionLabel={saved.eventId ? t.undo : undefined}
-          onAction={
-            saved.eventId ? () => void undo({ id: draftId, eventId: saved.eventId! }) : undefined
-          }
-          onDone={() => {
-            setSaved(null);
-            onClose();
-          }}
-        />
-      )}
     </section>
   );
 };
