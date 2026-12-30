@@ -89,6 +89,7 @@ vi.mock("@pages", () => ({
   RoleplaySessionLogDetail: () => <div>RoleplaySessionLogDetailPage</div>,
   Settings: () => <div>SettingsPage</div>,
   Logs: () => <div>LogsPage</div>,
+  EmailLogs: () => <div>EmailLogsPage</div>,
   MobileReleases: () => <div>MobileReleasesPage</div>,
   BuilderHome: () => <div>BuilderHomePage</div>,
   Terms: () => <div>TermsPage</div>,

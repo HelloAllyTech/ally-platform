@@ -446,4 +446,72 @@ describe('SESService', () => {
       expect(result).toBe(true);
     });
   });
+
+  describe('delivery tracking', () => {
+    const params = {
+      to: 'recipient@example.com',
+      subject: 'Test Subject',
+      body: 'Your code is 1234',
+      purpose: 'login OTP',
+    };
+    const recorder = { record: jest.fn().mockResolvedValue(undefined) };
+    let tracked: SESService;
+    let send: jest.Mock;
+
+    beforeEach(() => {
+      tracked = new SESService(
+        {
+          email: {
+            ses: { ...mockConfigData.email.ses, configurationSet: 'set-1' },
+          },
+        } as unknown as AppConfigService,
+        mockEventEmitter as unknown as EventEmitter2,
+        recorder,
+      );
+      send = (tracked as any).sesClient.send;
+    });
+
+    it('sends under the configuration set and records the send, never the body', async () => {
+      send.mockResolvedValue({ MessageId: 'm-1' });
+      await tracked.sendEmail(params);
+
+      expect(SendEmailCommand).toHaveBeenCalledWith(
+        expect.objectContaining({ ConfigurationSetName: 'set-1' }),
+      );
+      expect(recorder.record).toHaveBeenCalledWith({
+        messageId: 'm-1',
+        recipients: ['recipient@example.com'],
+        subject: 'Test Subject',
+        purpose: 'login OTP',
+        maskRecipients: false,
+      });
+    });
+
+    it('still sends when the configuration set is the problem', async () => {
+      send
+        .mockRejectedValueOnce(
+          Object.assign(new Error('gone'), {
+            name: 'ConfigurationSetDoesNotExistException',
+          }),
+        )
+        .mockResolvedValueOnce({ MessageId: 'm-2' });
+
+      await expect(tracked.sendEmail(params)).resolves.toBe(true);
+      expect(SendEmailCommand).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ ConfigurationSetName: 'set-1' }),
+      );
+    });
+
+    it('does not send twice for any other failure, and records it', async () => {
+      send.mockRejectedValue(new Error('Throttled'));
+
+      await expect(tracked.sendEmail(params)).rejects.toBeInstanceOf(
+        EmailSendFailedException,
+      );
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(recorder.record).toHaveBeenCalledWith(
+        expect.objectContaining({ messageId: null, error: 'Throttled' }),
+      );
+    });
+  });
 });

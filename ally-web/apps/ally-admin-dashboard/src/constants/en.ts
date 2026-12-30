@@ -103,6 +103,7 @@ export const en = {
       productHub: "Product Hub",
       settings: "Settings",
       logs: "Logs",
+      emailLogs: "Email logs",
     },
     /** Detail / sub pages that have no nav item of their own (breadcrumb + title only). */
     pages: {

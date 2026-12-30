@@ -755,6 +755,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/audit/` · `ally-be/src/logs/` · `ally-be/src/observability/` · `ally-web/apps/ally-admin-dashboard/src/pages/Logs/` · `ally-ai/app/core/phi_logger.py` · `ally-ai/app/core/phi_events.py`
 **Deep doc:** [Architecture](architecture.md)
 
+### Email logs
+<!-- concept: email-logs -->
+**Is:** The admin screen that shows every email Ally sent in the last 90 days and whether it arrived, so staff can answer "I didn't get my code".
+**Not to be confused with:** the Logs page ([Audit & PHI logging](#audit-and-phi)), which shows application logs.
+**Composed of:** `email_logs` and `email_log_events`, written after every SES send and updated from SES delivery events over SNS → SQS ([Queues & scheduled jobs](#queues-and-jobs)). Email bodies are never stored, and senders that mask their recipients keep only the domain.
+**Status:** Live — gate: `FeatureToggleKey.EMAIL_LOGS` (platformOnly). Delivery statuses are off until `SES_CONFIGURATION_SET` and `SQS_EMAIL_EVENTS_QUEUE_URL` are set; until then emails stay at "Sent"
+**Code:** `ally-be/src/email-log/` · `ally-web/apps/ally-admin-dashboard/src/pages/EmailLogs/`
+**Deep doc:** [ally-be docs/email-delivery-tracking.md](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/docs/email-delivery-tracking.md)
+
 ### Contacts
 <!-- concept: contacts -->
 **Is:** The Ally team's own minimal shared CRM in the admin console: a list of people (full name, organization, job title, notes), a conversation log under each, and one relationship manager per contact. Everyone with access sees and edits the same list.
