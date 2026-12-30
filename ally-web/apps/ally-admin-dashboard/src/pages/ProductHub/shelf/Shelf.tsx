@@ -73,7 +73,11 @@ const ShelfCard: React.FC<{ item: PrdItem; canDecide: boolean }> = ({ item, canD
             </div>
           </>
         )}
-        {agent && item.doubt && <Fact label={c.doubt}>{item.doubt}</Fact>}
+        {agent && item.doubt && (
+          <Fact label={c.doubt}>
+            <span className="line-clamp-3">{item.doubt}</span>
+          </Fact>
+        )}
         <Fact label={c.waiting}>{c.since(shortDate(item.since) ?? "")}</Fact>
       </dl>
       {to ? (
