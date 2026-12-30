@@ -126,7 +126,7 @@ function setup(
     acquireLock: jest.fn().mockResolvedValue(opts.lock ?? true),
     releaseLock: jest.fn().mockResolvedValue(undefined),
   };
-  const drafts = { create: jest.fn().mockResolvedValue({ code: 'OPP-0042' }) };
+  const notes = { save: jest.fn().mockResolvedValue({ id: 'note-1' }) };
   const service = new ManualChatService(
     conversations as never,
     tools as never,
@@ -136,7 +136,7 @@ function setup(
     settings as never,
     toggles as never,
     redis as never,
-    drafts as never,
+    notes as never,
   );
   return {
     service,
@@ -144,7 +144,7 @@ function setup(
     tools,
     core,
     redis,
-    drafts,
+    notes,
     toggles,
     request: () => lastRequest!,
   };
@@ -279,8 +279,8 @@ describe('ManualChatService', () => {
     expect(last).toContain('and this?');
   });
 
-  it('saves a tray card as a roadmap draft with its related pages, once', async () => {
-    const { service, conversations, drafts } = setup();
+  it('saves a tray card as a Hub idea with its related pages, once', async () => {
+    const { service, conversations, notes } = setup();
     conversations.getDraft.mockResolvedValueOnce({
       id: 'd1',
       title: 'Pin notes',
@@ -292,13 +292,13 @@ describe('ManualChatService', () => {
     });
     await expect(
       service.saveDraft(7, { conversationId: 'conv-1', draftId: 'd1' }),
-    ).resolves.toEqual({ code: 'OPP-0042' });
-    expect(drafts.create).toHaveBeenCalledWith(7, {
-      text: 'Pin notes\n\nSupervisors lose notes.\n\nRelated manual pages: roleplays, debrief',
-      captureMode: 'typed',
+    ).resolves.toEqual({ code: 'note-1' });
+    expect(notes.save).toHaveBeenCalledWith(7, {
+      words:
+        'Pin notes\n\nSupervisors lose notes.\n\nRelated manual pages: roleplays, debrief',
     });
     expect(conversations.patchDraft).toHaveBeenCalledWith(7, 'conv-1', 'd1', {
-      savedCode: 'OPP-0042',
+      savedCode: 'note-1',
     });
 
     conversations.getDraft.mockResolvedValueOnce({
@@ -306,7 +306,7 @@ describe('ManualChatService', () => {
       savedCode: 'OPP-0042',
     });
     await service.saveDraft(7, { conversationId: 'conv-1', draftId: 'd1' });
-    expect(drafts.create).toHaveBeenCalledTimes(1);
+    expect(notes.save).toHaveBeenCalledTimes(1);
   });
 });
 

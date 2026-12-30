@@ -13,7 +13,7 @@ import { relevance, similarity } from '../util/text-similarity.util';
 import {
   ROADMAP_FILEABLE_EFFORTS,
   ROADMAP_READINESS_CRITERIA,
-} from 'src/product-roadmap/constants/product-roadmap.constants';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
 
 const cut = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max)}…` : text;

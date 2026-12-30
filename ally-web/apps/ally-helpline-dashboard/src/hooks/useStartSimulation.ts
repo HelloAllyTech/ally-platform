@@ -115,7 +115,7 @@ export const useStartSimulation = (
 
       // Only a text chat is sent explicitly: a voice start stays the exact
       // request it has always been, so nothing changes for it. A literal, not
-      // ui-shared's INTERACTION_MODE: suites mock that package wholesale.
+      // a shared constant: suites mock the shared packages wholesale.
       if (interactionMode === "TEXT") {
         dataParams.interactionMode = "TEXT";
       }

@@ -6,8 +6,6 @@ import { HelplineSocketStatus, useHelplineSocket } from "../useHelplineSocket";
 
 const { sockets } = vi.hoisted(() => ({ sockets: [] as any[] }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
-
 vi.mock("socket.io-client", () => ({
   io: vi.fn(() => {
     const handlers: Record<string, ((payload?: unknown) => void)[]> = {};

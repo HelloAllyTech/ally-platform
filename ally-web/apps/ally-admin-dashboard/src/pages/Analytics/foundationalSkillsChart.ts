@@ -62,7 +62,7 @@ export interface FoundationalSkillsResponse {
 }
 
 /**
- * Legend names. Short on purpose: Carbon truncates legend items at ~14
+ * Legend names. Short on purpose: legacy truncates legend items at ~14
  * characters, and the caption carries the full definition of each line.
  */
 export const FHS_GROUPS = {
@@ -77,8 +77,6 @@ export const fhsScale = (baselineCut = 1): ColorScale => ({
   [FHS_GROUPS.average]: PALETTE.blue,
   [baselineGroup(baselineCut)]: PALETTE.gray,
 });
-
-export const FHS_SCALE: ColorScale = fhsScale(1);
 
 /** The score axis is fixed, so a small wobble cannot fill the chart. */
 export const FHS_DOMAIN: [number, number] = [1, 4];

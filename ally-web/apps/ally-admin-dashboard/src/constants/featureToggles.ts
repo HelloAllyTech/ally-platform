@@ -51,6 +51,7 @@ export const FeatureToggleKey = {
   MANAGE_TOOLTIPS: "manage_tooltips",
   SETTINGS: "settings",
   LOGS: "logs",
+  EMAIL_LOGS: "email_logs",
   MOBILE_RELEASES: "mobile_releases",
   AGENT_TEST_CASES: "agent_test_cases",
   WHATSAPP_BOT: "whatsapp_bot",
@@ -107,8 +108,6 @@ export const FeatureToggleKey = {
   PRODUCT_HUB_SETTINGS: "product_hub_settings",
 } as const;
 
-export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
-
 /**
  * Org-level (per-tenant) toggles — a different axis from FeatureToggleKey
  * above, which is per-USER and only ever set for platform admins. An org
@@ -161,6 +160,7 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.AGENT_TEST_CASES, FeatureToggleKey.AGENT_TEST_CASES],
     [sidebarItems.SETTINGS, FeatureToggleKey.SETTINGS],
     [sidebarItems.LOGS, FeatureToggleKey.LOGS],
+    [sidebarItems.EMAIL_LOGS, FeatureToggleKey.EMAIL_LOGS],
     [sidebarItems.MOBILE_RELEASES, FeatureToggleKey.MOBILE_RELEASES],
     [sidebarItems.WHATSAPP_BOT, FeatureToggleKey.WHATSAPP_BOT],
     [sidebarItems.BUG_HUNTER_V2, FeatureToggleKey.BUG_HUNTER_V2_VERDICTS],
@@ -242,6 +242,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.SETTINGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.MANAGE_COSTS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.LOGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.EMAIL_LOGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.MOBILE_RELEASES]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.KNOWLEDGE_BASE]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.WHATSAPP_BOT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,

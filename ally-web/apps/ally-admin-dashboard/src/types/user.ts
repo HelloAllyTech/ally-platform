@@ -2,24 +2,6 @@ import { ReactNode } from "react";
 
 import { userStatus } from "@constants";
 
-export interface UserRowData {
-  id: number;
-  name: string;
-  email: string;
-  username: string;
-  telephonyId: string;
-  status: string;
-  role: string;
-  metadata: Record<string, unknown>;
-  organization: string | null;
-  tenantId: string;
-  createdAt: string;
-  updatedAt: string;
-  roles: string[];
-  maxCredits: number | null;
-  usedCredits: number | null;
-}
-
 // Tenant/Organization shape from backend
 export interface Tenant {
   id: string;
@@ -197,16 +179,6 @@ export interface UsersParams {
   includePlatformAdmins?: boolean;
 }
 
-export interface TenantResponse {
-  data: Tenant[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-}
-
 export interface CreateTenantBody {
   name: string;
   code: string;
@@ -310,6 +282,8 @@ export interface FieldProps {
   maxLength?: number;
   required?: boolean;
   options?: Option[] | UserRoles[];
+  /** A dropdown's options are still being fetched. */
+  loading?: boolean;
 }
 
 export interface dropdownWithTagProps {
@@ -319,6 +293,8 @@ export interface dropdownWithTagProps {
   initialValue: string[];
   onChange?: (selected: string[]) => void;
   required: boolean;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
 }
 
 export interface EditUserBody {

@@ -12,21 +12,6 @@ vi.mock("react-redux", () => ({
   useSelector: (callback: any) => mockUseSelector(callback),
 }));
 
-// Mock @ally-ui-mono/ui-shared (Carbon). SummaryLoading now uses the shared
-// `Loading` (replacing MUI CircularProgress) and `Tooltip` (whose content comes
-// from a `label` prop, not MUI's `title`).
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Loading: () => <div data-testid="loading">Loading</div>,
-  Tooltip: ({ children, label }: any) => (
-    <div data-testid="tooltip" data-title={label}>
-      {children}
-    </div>
-  ),
-  TextArea: ({ labelText, hideLabel, ...props }: any) => (
-    <textarea aria-label={labelText} {...props} />
-  ),
-}));
-
 // Mock lucide-react's icons this component shows; the design system loads others of its own.
 vi.mock("lucide-react", async importOriginal => ({
   ...(await importOriginal<object>()),

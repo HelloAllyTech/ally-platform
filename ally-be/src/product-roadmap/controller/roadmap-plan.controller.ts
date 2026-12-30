@@ -11,7 +11,7 @@ import { TokenUser } from 'src/auth/type/auth.types';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import type { PlanCheckKind } from 'src/product-planning/util/plan-readiness.util';
-import { PlanLeadService } from '../plan/plan-lead.service';
+import { PlanLeadService } from 'src/product-opportunities/plan/plan-lead.service';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 

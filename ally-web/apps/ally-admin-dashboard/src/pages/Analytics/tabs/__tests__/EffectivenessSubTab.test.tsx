@@ -8,7 +8,7 @@ import type {
   FoundationalSkillsSegmentsResponse,
 } from "../../effectivenessChart";
 
-// Carbon charts draw through d3, which captures requestAnimationFrame at
+// Legacy charts draw through d3, which captures requestAnimationFrame at
 // import time — hoisted stub, same reason the sibling chart tests need one.
 vi.hoisted(() => {
   if (typeof window !== "undefined") {
@@ -289,7 +289,7 @@ const cost = (over: Partial<CostPerImprovementResponse> = {}): CostPerImprovemen
   ...over,
 });
 
-/** The KPI tile whose label is `label` — every tile is a Carbon Tile with this class. */
+/** The KPI tile whose label is `label` — every tile is a legacy Tile with this class. */
 const tile = (label: string) => {
   const el = screen.getByText(label).closest(".analytics-kpi");
   if (!el) throw new Error(`no tile labelled ${label}`);
@@ -363,7 +363,7 @@ describe("EffectivenessSubTab", () => {
   it("draws the funnel with the server's shares, a withheld one as a dash", () => {
     render(<EffectivenessSubTab />);
 
-    // getAll: the closed expanded view (a Carbon modal) keeps a second copy in the DOM.
+    // getAll: the closed expanded view (a legacy modal) keeps a second copy in the DOM.
     expect(screen.getAllByText("100% of learners").length).toBeGreaterThan(0);
     expect(screen.getAllByText("72% of previous").length).toBeGreaterThan(0);
     expect(screen.getAllByText("37.5% of previous").length).toBeGreaterThan(0);

@@ -12,7 +12,6 @@ import { useCreateRoadmapDraftMutation, useGetRoadmapDraftsQuery } from "../../a
 import { useReducedMotionPreference } from "../../motion";
 import { IdeaView } from "./components/IdeaView";
 import { DRAFTS_TAB_ID, QueueTabRow } from "./components/QueueLeadTabs";
-import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
 import {
   ListBarFilter,
   ListBarFilterState,
@@ -20,11 +19,8 @@ import {
   ListBarSort,
   RoadmapListBar,
 } from "./components/RoadmapListBar";
-import { RoadmapTopNav } from "./components/RoadmapTopNav";
-import { TransferInbox } from "./components/TransferControls";
 import { DraftList } from "./drafts/DraftList";
 import { useCanFileIdeas } from "./hooks/useCanFileIdeas";
-import { hasReadingPane, useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useKeyboardInset } from "./hooks/useVisualViewport";
 import {
   DEFAULT_DRAFT_LIST,
@@ -35,6 +31,10 @@ import {
   draftAuthors,
   isDraftListNarrowed,
 } from "./utils/draftList";
+import { RoadmapBottomBar } from "../Builder/roadmap/components/RoadmapBottomBar";
+import { RoadmapTopNav } from "../Builder/roadmap/components/RoadmapTopNav";
+import { TransferInbox } from "../Opportunity/components/TransferControls";
+import { hasReadingPane, useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
 
 /**
  * `/roadmap/drafts` — Drafts, as an inbox like To build and Building (§4.4): the drafts in a list

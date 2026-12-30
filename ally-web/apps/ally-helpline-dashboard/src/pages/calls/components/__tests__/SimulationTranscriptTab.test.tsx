@@ -94,19 +94,6 @@ vi.mock("@components", async importOriginal => {
   };
 });
 
-// Mock @ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  Toggle: ({ items, onChange }: any) => (
-    <div data-testid="toggle-component">
-      {items.map((item: any, index: number) => (
-        <button key={index} onClick={() => onChange(item.value)}>
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-}));
-
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   InfiniteScroll: ({ children, onInfiniteScroll }: any) => (

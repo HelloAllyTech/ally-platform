@@ -31,10 +31,6 @@ vi.mock("@api", () => ({
   useLazyGetImageJobsQuery: () => [call(api.pollJobs)],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 // The real Button reaches the app store through @utils.
 vi.mock("@components/button", () => ({
   Button: ({ children, variant: _variant, ...props }: any) => (

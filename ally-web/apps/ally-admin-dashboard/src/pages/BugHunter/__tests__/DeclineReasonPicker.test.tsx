@@ -1,16 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ id, labelText, value, onChange, invalid, invalidText }: any) => (
-    <label htmlFor={id}>
-      {labelText}
-      <textarea id={id} value={value} onChange={onChange} />
-      {invalid && <span role="alert">{invalidText}</span>}
-    </label>
-  ),
-}));
-
 vi.mock("@components", () => ({ cellTypes: {} }));
 
 import { BUG_FINDING_DECISION_NOTE_MAX_LENGTH, BugFindingDecisionReason } from "@types";

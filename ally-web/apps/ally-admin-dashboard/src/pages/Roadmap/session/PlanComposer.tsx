@@ -12,10 +12,10 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { BuilderServerMessage, RoadmapItemDetail } from "@types";
 
-import { PlanAgentStatus } from "./PlanPanel";
 import { useSendRoadmapPlanMessageMutation } from "../../../api/roadmapPlanning";
 import { haptic } from "../../../motion";
-import { errorMessage, errorStatus } from "../drafts/draftUtils";
+import { PlanAgentStatus } from "../../Opportunity/session/PlanPanel";
+import { errorMessage, errorStatus } from "../../Opportunity/utils/apiErrors";
 
 const MAX = 4000;
 

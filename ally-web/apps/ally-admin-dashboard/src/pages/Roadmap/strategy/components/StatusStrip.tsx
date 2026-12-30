@@ -7,7 +7,7 @@ import { useRefreshStrategyAgentMutation } from "@api";
 import type { StrategyAgentState, StrategyBudgetLevel } from "@types";
 
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";
-import { copy } from "../copy";
+import { copy } from "../../../ProductStrategy/copy";
 
 const s = copy.status;
 

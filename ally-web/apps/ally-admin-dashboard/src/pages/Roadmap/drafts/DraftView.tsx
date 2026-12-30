@@ -11,13 +11,14 @@ import { Button, Input, Menu, Skeleton } from "@ally-ui-mono/design-system";
 import { roadmapV2API, useGetRoadmapProductGoalsQuery } from "@api";
 import { ROUTES, en } from "@constants";
 import { useUser } from "@hooks";
+import { oldRoadmapClosed } from "@utils";
 
 import { AllowanceNotice } from "./AllowanceNotice";
 import { ChecksPanel } from "./ChecksPanel";
 import { DraftConflict } from "./DraftConflict";
 import { DraftAnswerBox, DraftConversation, TurnError } from "./DraftConversation";
 import { DraftHeader, draftTitleOf } from "./DraftHeader";
-import { agoText, errorCode, markFirstSubmit, newlyMet } from "./draftUtils";
+import { agoText, markFirstSubmit, newlyMet } from "./draftUtils";
 import { HighlightedTextBox } from "./HighlightedTextBox";
 import { IdeaAgentFindings } from "./IdeaAgentFindings";
 import { QualityPanel } from "./QualityPanel";
@@ -41,20 +42,21 @@ import {
   useSubmitRoadmapDraftMutation,
 } from "../../../api/roadmapV2Flow";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
-import { BottomSheet } from "../components/BottomSheet";
+import { BottomSheet } from "../../Opportunity/components/BottomSheet";
+import { RoadmapDialog } from "../../Opportunity/components/RoadmapDialog";
+import { TransferMenu, TransferPending } from "../../Opportunity/components/TransferControls";
+import { useOutbox } from "../../Opportunity/hooks/useOutbox";
+import { RoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { useRoadmapJobTimer } from "../../Opportunity/hooks/useRoadmapJobTimer";
+import { errorCode } from "../../Opportunity/utils/apiErrors";
+import { shortDate } from "../../Opportunity/utils/copy";
+import { isOfflineError } from "../../Opportunity/utils/deviceStore";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
+import { DictationButton } from "../../ProductHub/dictation/DictationButton";
+import { typeInText } from "../../ProductHub/dictation/useDictation";
 import { DockedColumn } from "../components/ComposerDock";
-import { DictationButton } from "../components/DictationButton";
-import { RoadmapDialog } from "../components/RoadmapDialog";
-import { RoadmapDropdown } from "../components/RoadmapDropdown";
-import { TransferMenu, TransferPending } from "../components/TransferControls";
-import { typeInText } from "../hooks/useDictation";
 import { DRAFT_TEXT_MAX, useDraftAutosave } from "../hooks/useDraftAutosave";
-import { useOutbox } from "../hooks/useOutbox";
-import { RoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { useKeyboardInset } from "../hooks/useVisualViewport";
-import { shortDate } from "../utils/copy";
-import { isOfflineError } from "../utils/deviceStore";
 
 import type {
   RoadmapDraftCheck,
@@ -159,7 +161,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
   const touch = isPhone || breakpoint === "tablet";
   // Drafts are shared, but only their author works on one: someone else's reads until its author hands it over.
   const notMine = draft?.mine === false;
-  const readOnly = !!draft?.archivedAt || notMine;
+  // Since the old Roadmap closed (12-30) every draft only reads; the server refuses the rest.
+  const readOnly = oldRoadmapClosed.on || !!draft?.archivedAt || notMine;
   // Only the author hands a draft over, so someone else's has no action here.
   const { user: viewer } = useUser();
   const pendingTransfer = draft?.pendingTransfer;
@@ -529,7 +532,9 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         id={`roadmap-draft-help-${code ?? "new"}`}
         className="m-0 flex justify-between gap-2 text-xs text-typography-secondary"
       >
-        <span className={isPhone ? "sr-only" : undefined}>{copy.textHelp}</span>
+        <span className={isPhone ? "sr-only" : undefined}>
+          {oldRoadmapClosed.on ? en.roadmapV2Closed.draft : copy.textHelp}
+        </span>
         {/* The one limit, shared with the capture box and with what Submit files. */}
         <span className="shrink-0 tabular-nums">
           {copy.textCount(autosave.text.length, textMax)}
@@ -564,31 +569,33 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     </div>
   );
 
-  const checksPanel = draft ? (
-    <ChecksPanel
-      draft={draft}
-      met={met}
-      total={total}
-      readOnly={readOnly}
-      checking={running}
-      onCheck={() => void check()}
-      onNotQuite={c => void notQuite(c)}
-      onShowEvidence={c => {
-        showEvidence(c);
-        setChecksSheet(false);
-      }}
-      onSubmit={() => openSubmit(false)}
-      hideSubmit={isPhone}
-      submitBlockedReason={submitBlockedReason}
-      ready={complete}
-      onSubmitWithoutCheck={
-        draft.submitWithoutAgentCheck?.allowed ? () => openSubmit(true) : undefined
-      }
-    />
-  ) : null;
+  // Nothing is submitted here since the old Roadmap closed, so nothing is left to be ready for.
+  const checksPanel =
+    draft && !oldRoadmapClosed.on ? (
+      <ChecksPanel
+        draft={draft}
+        met={met}
+        total={total}
+        readOnly={readOnly}
+        checking={running}
+        onCheck={() => void check()}
+        onNotQuite={c => void notQuite(c)}
+        onShowEvidence={c => {
+          showEvidence(c);
+          setChecksSheet(false);
+        }}
+        onSubmit={() => openSubmit(false)}
+        hideSubmit={isPhone}
+        submitBlockedReason={submitBlockedReason}
+        ready={complete}
+        onSubmitWithoutCheck={
+          draft.submitWithoutAgentCheck?.allowed ? () => openSubmit(true) : undefined
+        }
+      />
+    ) : null;
 
   const qualityPanel = draft ? (
-    <QualityPanel quality={draft.quality ?? null} showEmpty={!!code} />
+    <QualityPanel quality={draft.quality ?? null} showEmpty={!!code && !oldRoadmapClosed.on} />
   ) : null;
 
   const splitCard = draft ? (
@@ -620,7 +627,8 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
     />
   );
 
-  const allowance = draft ? <AllowanceNotice draft={draft} touch={touch} /> : null;
+  const allowance =
+    draft && !oldRoadmapClosed.on ? <AllowanceNotice draft={draft} touch={touch} /> : null;
 
   const findings = (
     <IdeaAgentFindings brief={draft?.brief ?? null} variant="live" showEmpty={!!code} />
@@ -739,7 +747,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
         </Button>
       )}
       {/* The author hands it to someone in the team at once; nobody else sees this. */}
-      {code && draft && (
+      {code && draft && !oldRoadmapClosed.on && (
         <TransferMenu
           subject="draft"
           code={code}
@@ -798,7 +806,7 @@ const DraftEditor: React.FC<DraftViewProps & { draft?: RoadmapDraftDetail }> = (
           role="status"
         >
           <span className="min-w-0 flex-1">
-            {copy.byAuthor(draft?.author?.name ?? "")} {copy.handoverHelp}
+            {copy.byAuthor(draft?.author?.name ?? "")} {!oldRoadmapClosed.on && copy.handoverHelp}
           </span>
           <TransferPending pending={pendingTransfer} currentUserId={viewer?.id} />
         </div>

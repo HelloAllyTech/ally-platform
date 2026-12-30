@@ -12,7 +12,7 @@
 
 // Legacy — kept for the standalone StarYellowIcon asset (@assets) and its test.
 export const STAR_COLOR_FILLED = "#F9CC49"; // gold
-export const STAR_COLOR_EMPTY = "#928b7c"; // Carbon gray-50
+export const STAR_COLOR_EMPTY = "#928b7c"; // legacy gray-50
 
 // Fill + stroke pairs used by the inline-SVG StarRating.
 export const STAR_PALETTE = {

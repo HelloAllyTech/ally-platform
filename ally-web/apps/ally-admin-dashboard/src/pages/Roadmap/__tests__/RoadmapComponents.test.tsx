@@ -3,7 +3,7 @@ import React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeAll, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "@constants";
 import type { RoadmapCan, RoadmapItemDetail, RoadmapItemRow } from "@types";
@@ -26,8 +26,17 @@ import { IdeaScore, IdeaTitle, PrimaryAction } from "../components/IdeaControls"
 import { QueueList, sectionsFor } from "../components/QueueList";
 import { QueueRow } from "../components/QueueRow";
 import { Tracker } from "../components/Tracker";
-import { applyPresence } from "../hooks/useRoadmapRealtime";
-import { primaryActionFor } from "../utils/primaryAction";
+import { applyPresence } from "../../Opportunity/hooks/useRoadmapRealtime";
+import { primaryActionFor } from "../../Opportunity/utils/primaryAction";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 // jsdom has no PointerEvent; without it pointerType is dropped and hover-vs-touch can't be told.
 class PointerEventStub extends MouseEvent {

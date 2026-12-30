@@ -3,19 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BuilderSituationBrief } from "@types";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tag: ({ children }: any) => <span>{children}</span>,
-  TextArea: ({ labelText, value, onChange, disabled }: any) => (
-    <textarea aria-label={labelText} value={value} onChange={onChange} disabled={disabled} />
-  ),
-  Tile: ({ children, className }: any) => <div className={className}>{children}</div>,
-}));
-
 // eslint-disable-next-line import/first
 import { SituationBriefCard } from "../SituationBriefCard";
 

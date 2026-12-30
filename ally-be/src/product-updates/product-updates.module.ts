@@ -6,7 +6,6 @@ import { ChangelogModule } from 'src/changelog/changelog.module';
 import { GithubModule } from 'src/github/github.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
-import { RoadmapPairsModule } from 'src/product-roadmap/roadmap-pairs.module';
 
 import { ProductUpdatesController } from './controller/product-updates.controller';
 import { ProductUpdateDigestRecipient } from './entity/product-update-digest-recipient.entity';
@@ -16,6 +15,7 @@ import { ProductUpdateDigestRecipientRepository } from './repository/product-upd
 import { ProductUpdateSourceRepository } from './repository/product-update-source.repository';
 import { ProductUpdateRepository } from './repository/product-update.repository';
 import { ProductUpdateConsolidationService } from './service/product-update-consolidation.service';
+import { ProductUpdateStaffService } from './service/product-update-staff.service';
 import { ProductUpdateDigestService } from './service/product-update-digest.service';
 import { ProductUpdateIngestService } from './service/product-update-ingest.service';
 import { ProductUpdateRecipientsService } from './service/product-update-recipients.service';
@@ -45,8 +45,6 @@ import { ProductUpdatesService } from './service/product-updates.service';
     PromptModule,
     LlmAgentModule,
     AwsModule,
-    // Who the digest goes to: staff who can vote on the roadmap (RoadmapPairService.eligibleStaff). Entities only, no cycle.
-    RoadmapPairsModule,
   ],
   controllers: [ProductUpdatesController],
   providers: [
@@ -58,6 +56,7 @@ import { ProductUpdatesService } from './service/product-updates.service';
     ProductUpdatesAiService,
     ProductUpdateConsolidationService,
     ProductUpdateLivenessService,
+    ProductUpdateStaffService,
     ProductUpdateDigestService,
     ProductUpdatePipelineService,
     ProductUpdatesService,

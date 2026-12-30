@@ -16,7 +16,6 @@ import {
 } from "@api";
 import { Drawer, SaveStatus } from "@components";
 import { Permissions } from "@constants";
-import { carbonField } from "@constants/carbonFieldStyles";
 import {
   CUSTOM_CHANNEL,
   SUMMARY_CHANNEL,
@@ -736,12 +735,14 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
       <div className="mt-2 flex flex-col gap-8" data-testid="create-note-fields">
         {renderedSections.map(({ section, builtInFields }) => (
           <section key={section.key}>
-            <p className={carbonField.sectionHeader}>{section.title}</p>
+            <p className="ds-type-label mb-4 border-b border-ds-line pb-2 uppercase tracking-wide text-ds-ink">
+              {section.title}
+            </p>
             <div className="flex flex-col gap-5">
               {builtInFields.map(field => (
                 <SummaryFieldInput
                   key={field.key}
-                  variant="carbon"
+                  variant="note"
                   // Computed fields (call ID, duration, date, time) have no
                   // value until the note exists; say so instead of a blank box.
                   field={
@@ -759,7 +760,7 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
               <CustomFieldValuesPanel
                 chatId={0}
                 canEdit
-                variant="carbon"
+                variant="note"
                 isCounsellor={isCounsellor}
                 filterSectionKey={section.key}
                 externalFieldValues={customFieldValues}

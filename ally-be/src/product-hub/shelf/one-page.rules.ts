@@ -34,6 +34,8 @@ export interface OnePage {
     checkable: string;
     /** What it still wanted better after the writer's one rewrite: the product owner decides on it. */
     open: string[];
+    /** It doubts the bet itself: shown after the ones it believes. */
+    doubted: boolean;
   } | null;
   /** The metric as it stood when this was written, so a later change to it never rewrites the bet. */
   metric: Pick<
@@ -159,6 +161,7 @@ export function readOnePage(
           notBuilt: line(critic.notBuilt),
           checkable: line(critic.checkable),
           open: lines(critic.open).slice(0, CRITIC_CHECKS.length),
+          doubted: critic.doubted === true,
         }
       : null,
     metric: metricShown(metric),

@@ -1,4 +1,4 @@
-import { normaliseOpportunityCode } from '../util/item-release.util';
+import { normaliseOpportunityCode } from 'src/product-opportunities/util/item-release.util';
 import {
   ForbiddenException,
   Injectable,
@@ -7,9 +7,9 @@ import {
 import { DataSource } from 'typeorm';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { globalCapabilities } from 'src/product-planning/util/roadmap-role.util';
-import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
-import type { ItemRow } from '../item/roadmap-item.types';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapItemReadService } from 'src/product-opportunities/item/roadmap-item-read.service';
+import type { ItemRow } from 'src/product-opportunities/item/roadmap-item.types';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import {
   isSweepCandidate,
   SWEEP_MAX_VOTERS,

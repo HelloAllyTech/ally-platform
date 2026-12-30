@@ -132,5 +132,3 @@ export const MainPromptVariantPicker: React.FC<Props> = ({
     </div>
   );
 };
-
-export default MainPromptVariantPicker;

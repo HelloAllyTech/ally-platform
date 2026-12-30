@@ -27,7 +27,7 @@ import { fill, StatusPill } from "./shared";
 import { TemplatePanel } from "./TemplatePanel";
 
 /**
- * Carbon Tag types rather than a local colour map — same reason as the corpus status badge: a
+ * Legacy Tag types rather than a local colour map — same reason as the corpus status badge: a
  * hand-rolled palette drifts from the theme, and these chips sit in the same tables.
  *
  * Crisis is red because it is the one kind whose text an admin must never edit carelessly.

@@ -16,12 +16,6 @@ vi.mock("../../image-upload-field/ImageUploadField", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ labelText, hideLabel, ...props }: any) => (
-    <textarea aria-label={labelText} {...props} />
-  ),
-}));
-
 // Mock @components barrel import
 vi.mock("@components", () => ({
   Button: ({ children, onClick, disabled, className, variant }: any) => (
@@ -39,8 +33,16 @@ vi.mock("@components", () => ({
       {children}
     </button>
   ),
-  DropdownwithTag: ({ label, onChange, initialValue, options, placeholder, required }: any) => (
-    <div data-testid="dropdown-with-tag">
+  DropdownwithTag: ({
+    label,
+    onChange,
+    initialValue,
+    options,
+    placeholder,
+    required,
+    loading,
+  }: any) => (
+    <div data-testid="dropdown-with-tag" data-loading={String(Boolean(loading))}>
       <label>
         {label}
         {required && <span className="text-red-500">*</span>}
@@ -71,8 +73,21 @@ vi.mock("@components", () => ({
       </button>
     </div>
   ),
-  CustomDropdown: ({ label, onChange, value, options, placeholder, required, verbatim }: any) => (
-    <div data-testid="custom-dropdown" data-verbatim={String(Boolean(verbatim))}>
+  CustomDropdown: ({
+    label,
+    onChange,
+    value,
+    options,
+    placeholder,
+    required,
+    verbatim,
+    loading,
+  }: any) => (
+    <div
+      data-testid="custom-dropdown"
+      data-verbatim={String(Boolean(verbatim))}
+      data-loading={String(Boolean(loading))}
+    >
       <label>
         {label}
         {required && <span className="text-red-500">*</span>}
@@ -332,6 +347,44 @@ describe("UserModal", () => {
       );
 
       expect(screen.getByTestId("cancel-button")).toHaveTextContent("Cancel");
+    });
+
+    it("tells the role and organization dropdowns their options are still loading", () => {
+      render(
+        <TestWrapper>
+          {(formMethods: any) => (
+            <UserModal
+              isOpen={true}
+              onClose={mockOnClose}
+              title="Add user"
+              fields={[
+                {
+                  id: USER_MODAL_FIELDS_IDS.TENANTID,
+                  label: "Assign Organization",
+                  placeholder: "Select",
+                  fieldType: FieldOptions.DROPDOWN,
+                  inputType: "text",
+                  options: [],
+                  loading: true,
+                },
+                {
+                  id: USER_MODAL_FIELDS_IDS.ROLES,
+                  label: "Role access",
+                  placeholder: "Select",
+                  fieldType: FieldOptions.DROPDOWN_WITH_TAG,
+                  inputType: "text",
+                  options: [],
+                  loading: true,
+                },
+              ]}
+              formMethods={formMethods}
+            />
+          )}
+        </TestWrapper>,
+      );
+
+      expect(screen.getByTestId("custom-dropdown")).toHaveAttribute("data-loading", "true");
+      expect(screen.getByTestId("dropdown-with-tag")).toHaveAttribute("data-loading", "true");
     });
 
     it("renders save button with default text", () => {

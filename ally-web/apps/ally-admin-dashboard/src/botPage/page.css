@@ -381,6 +381,120 @@ body {
   /* A long unbroken word (a URL, an email) wraps inside the bubble instead of pushing it past the screen. */
   overflow-wrap: anywhere;
 }
+/* An assistant reply's formatting (components/ReplyText.tsx). The bubble keeps the line breaks of
+   plain text; the formatted reply sets its own. */
+.bp-md {
+  white-space: normal;
+}
+.bp-md > :first-child {
+  margin-top: 0;
+}
+.bp-md > :last-child {
+  margin-bottom: 0;
+}
+.bp-md__p {
+  margin: 0 0 0.6em;
+}
+.bp-md__list {
+  margin: 0 0 0.6em;
+  padding-inline-start: 1.4em;
+}
+.bp-md__list li {
+  margin: 0.15em 0;
+}
+.bp-md__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bp-md__code,
+.bp-md__pre {
+  font-family: var(--ally-font-mono, ui-monospace, monospace);
+  background-color: var(--brand-tint, var(--brand-bg));
+  border: 1px solid var(--brand-line);
+}
+.bp-md__code {
+  padding: 0 0.3em;
+  border-radius: 6px;
+  font-size: 0.9em;
+  /* Inline code breaks inside a long word instead of pushing the bubble wide. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.bp-md__pre {
+  --bp-md-cover: var(--brand-tint, var(--brand-bg));
+  margin: 0 0 0.6em;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.bp-md__pre code {
+  font: inherit;
+}
+/* Something that scrolls sideways inside the bubble (a code block, a table) shows a soft shadow on
+   the edge that has more to see, which goes as it is scrolled to. Painted by the element's own
+   background, so it needs no script: the covers move with the content (local), the shadows stay
+   (scroll). */
+.bp-md__scroll {
+  --bp-md-shade: color-mix(in srgb, var(--brand-ink) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--bp-md-cover) 30%, transparent),
+    linear-gradient(to left, var(--bp-md-cover) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--bp-md-shade), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--bp-md-shade), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    28px 100%,
+    28px 100%,
+    10px 100%,
+    10px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.bp-md__scroll:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+/* A table scrolls sideways inside the bubble rather than squeezing its columns. */
+.bp-md__table-wrap {
+  --bp-md-cover: var(--brand-surface);
+  margin: 0 0 0.6em;
+  overflow-x: auto;
+  background-color: var(--bp-md-cover);
+  border: 1px solid var(--brand-line);
+  border-radius: 12px;
+}
+.bp-md__table {
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.bp-md__table th,
+.bp-md__table td {
+  min-width: 5.5em;
+  padding: 6px 10px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--brand-line);
+}
+.bp-md__table th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bp-md__table tr:last-child td,
+.bp-md__table thead:last-child th {
+  border-bottom: 0;
+}
 .bp-bubble--assistant {
   background: var(--brand-surface);
   border: 1px solid var(--brand-line);

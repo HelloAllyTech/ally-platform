@@ -14,7 +14,7 @@ import { SKILL_SHORT, skillShort } from "./foundationalSkillsProgressChart";
  * Series builders for the Skill growth sub-tab.
  *
  * Kept out of the component for the reason the sibling `testingChart.ts` and
- * `highlightsChart.ts` exist: a Carbon options object is opaque to the
+ * `highlightsChart.ts` exist: a legacy options object is opaque to the
  * typechecker, so the only way these transforms get tested is if they are
  * plain functions over server-shaped data.
  *
@@ -72,7 +72,7 @@ export const TREND_SCALE: ColorScale = {
   [TREND_LABELS.insufficient]: CONTEXT.faint,
 };
 
-/** 'YYYY-MM' → "Aug 2026". Short: a Carbon labels-axis tick truncates past 14. */
+/** 'YYYY-MM' → "Aug 2026". Short: a legacy labels-axis tick truncates past 14. */
 export const monthLabel = (month: string): string => {
   const [y, m] = month.split("-").map(Number);
   if (!y || !m) return month;
@@ -168,7 +168,7 @@ export const LEARNER_SCALE: ColorScale = {
  *
  * Ordinal first, date second: the ordinal is the axis (this person's 1st, 2nd,
  * 3rd scored slice) and the date — when the session that closed the slice
- * ended — is context. Kept under Carbon's 14-char tick truncation: "#3 · 12 Feb"
+ * ended — is context. Kept under the legacy system's 14-char tick truncation: "#3 · 12 Feb"
  * fits, "3rd slice, 12 February" does not.
  */
 export const sessionTick = (session: SkillGrowthLearnerSession): string => {
@@ -239,7 +239,7 @@ export const buildKnowledgeSeries = (attempts: SkillGrowthKnowledgeAttempt[]): D
       value: a.scorePct,
     }));
 
-/** "12 Feb" — short enough to survive the Carbon tick truncation. */
+/** "12 Feb" — short enough to survive the legacy tick truncation. */
 export const shortDate = (iso: string | null): string => {
   if (!iso) return "—";
   const d = new Date(iso);

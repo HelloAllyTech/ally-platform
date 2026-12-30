@@ -8,7 +8,7 @@ import { LOCAL_STORAGE_KEYS, Permissions } from "@constants";
 import { RootState, store } from "@store";
 import { hasPermissions } from "@utils";
 
-import { orderViews } from "../utils/queueState";
+import { orderViews } from "../../Opportunity/utils/queueState";
 
 /**
  * The Queue's tabs (the five default views and this person's saved views) in this person's order. The order is saved in their user preferences

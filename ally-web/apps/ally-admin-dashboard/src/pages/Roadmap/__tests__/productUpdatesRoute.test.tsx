@@ -28,12 +28,12 @@ vi.mock("@hooks", async importOriginal => ({
   ...(await importOriginal<object>()),
   useUser: () => ({ user: { id: 7 }, permissions: ["edit:admin:blogs"], features: s.features }),
 }));
-vi.mock("../RoadmapFrame", () => ({
+vi.mock("../../Builder/roadmap/RoadmapFrame", () => ({
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="old-frame">{children}</div>
   ),
 }));
-vi.mock("../RoadmapGate", () => ({
+vi.mock("../../Opportunity/access/RoadmapGate", () => ({
   RoadmapGate: ({
     children,
     fallback,

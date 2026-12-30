@@ -45,43 +45,6 @@ vi.mock("@utils", () => ({
 }));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg data-testid="tooltip-icon" /> }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled, kind }: any) => (
-    <button onClick={onClick} disabled={disabled} data-kind={kind}>
-      {children}
-    </button>
-  ),
-  TextArea: ({ value, onChange, placeholder, labelText, invalid, invalidText }: any) => (
-    <>
-      <textarea
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        aria-label={labelText}
-      />
-      {invalid && <p>{invalidText}</p>}
-    </>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Select: ({ id, value, onChange, children, labelText }: any) => (
-    <select id={id} aria-label={labelText} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  Checkbox: ({ id, labelText, checked, onChange }: any) => (
-    <label htmlFor={id}>
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={e => onChange(e, { checked: e.target.checked })}
-      />
-      {labelText}
-    </label>
-  ),
-}));
-
 vi.mock("@components/action-confirmation-popup", () => ({
   ActionConfirmationPopup: ({ title, description, children, primaryButton }: any) => (
     <div data-testid="confirm-popup">

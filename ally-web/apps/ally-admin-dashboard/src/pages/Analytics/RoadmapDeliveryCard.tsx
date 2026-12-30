@@ -114,7 +114,7 @@ export const RoadmapDeliveryCard = () => {
         chartId="AAQ-150"
       >
         <div className="flex flex-col gap-4">
-          {/* `relative` is load-bearing: Carbon's Dropdown renders its open list
+          {/* `relative` is load-bearing: the legacy system's Dropdown renders its open list
               as an absolutely-positioned child, which escapes a `static` scroll
               container and inflates an ancestor's scrollHeight into a phantom
               second scrollbar. */}
@@ -136,7 +136,7 @@ export const RoadmapDeliveryCard = () => {
           </ScrollableChart>
 
           <div className="flex flex-col gap-1 text-xs text-typography-500">
-            {/* Spells out the asterisk on the axis. Carbon truncates a tick label
+            {/* Spells out the asterisk on the axis. Legacy truncates a tick label
                 past 14 characters, so the marker has to be short and its meaning
                 has to live here in prose. */}
             {inProgress && <span>{partialFootnote(inProgress)}</span>}

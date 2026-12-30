@@ -21,7 +21,6 @@ The system is organised as an Nx monorepo with two applications and three librar
 - **Helpline Dashboard** (`apps/ally-helpline-dashboard/`) - Vite + React application for counselors; real-time chat, LiveKit voice sessions, calendar, case management, analytics reports, and PDF export
 - **Admin Dashboard** (`apps/ally-admin-dashboard/`) - Vite + React application for administrators; scenario and session-event management, user/tenant/permission management, LiveKit simulation preview, and credit monitoring
 - **Design system** (`libs/design-system/`, `@ally-ui-mono/design-system`) - The one source of every colour, size, spacing, corner, shadow and motion value (`tokens/tokens.json`) and of every control. Components take no `className` or `style`; a guard fails CI on any bypass (a raw `<button>`, a hex colour, a pixel text size). Both apps use it; the admin **Design System** tab (`/design-system`) shows it live. Rules: [`apps/ally-admin-dashboard/src/design-system/README.md`](apps/ally-admin-dashboard/src/design-system/README.md)
-- **Old shared UI library** (`libs/ui-shared/`) - Being dismantled: its visual components move to the design system or are deleted as their last screen moves. Do not add to it. (In progress; the Carbon packages go with it.)
 - **Shared logic** (`libs/shared/`) - Non-visual code both apps use: feature flags, logger and the PostHog analytics layer (`src/analytics`: `initAnalytics`, `AnalyticsProvider`, `useAnalytics`, the event constants)
 
 ### Technology Stack
@@ -72,8 +71,7 @@ ally-web/
 │       └── Dockerfile.dev               # Development Docker image
 ├── libs/
 │   ├── design-system/                   # The one design system: tokens, components, charts, guard
-│   ├── shared/                          # Non-visual shared code: feature flags, logger, analytics
-│   └── ui-shared/                       # Old shared components (being dismantled)
+│   └── shared/                          # Non-visual shared code: feature flags, logger, analytics
 ├── docs/
 │   ├── colima.md                        # Colima Docker alternative setup guide
 ├── scripts/
@@ -210,7 +208,6 @@ npm run test:coverage
 # Run tests for specific applications
 npm run test:helpline     # Helpline Dashboard tests
 npm run test:admin        # Admin Dashboard tests
-npm run test:ui-shared    # Old shared UI library tests
 npm run test:shared       # Shared logic tests
 
 # The design system (token drift, contrast in both themes, every component)
@@ -264,7 +261,6 @@ npm run format:check
 ### Shared Infrastructure
 
 - **Design system** (`libs/design-system`) - Tokens, components, charts and the guard that every screen goes through
-- **Old shared UI library** (`libs/ui-shared`) - Being dismantled; do not add to it
 - **Shared logic** (`libs/shared`) - Feature flags, logger and analytics
 - **Nx Monorepo** - Unified build, test, and lint tooling across both applications
 - **Docker Compose** - Single command to start both services

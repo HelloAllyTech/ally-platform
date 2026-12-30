@@ -180,11 +180,6 @@ export interface IosTestflightHistoryEntry {
   betaReviewState: "WAITING_FOR_REVIEW" | "IN_REVIEW" | "REJECTED" | "APPROVED" | null;
 }
 
-/** GET /v1/mobile-releases/ios-testflight-history — sorted newest-uploaded first, up to 15 entries. */
-export interface IosTestflightHistoryResponse {
-  history: IosTestflightHistoryEntry[];
-}
-
 /**
  * One row of GET /v1/mobile-releases/ios-app-store-review-history — one of
  * Apple's own full App Store review submissions (real public distribution),
@@ -203,11 +198,6 @@ export interface IosAppStoreReviewSubmissionEntry {
     | "CANCELING"
     | "COMPLETING"
     | "COMPLETE";
-}
-
-/** GET /v1/mobile-releases/ios-app-store-review-history — sorted newest-submitted first, up to 15 entries. */
-export interface IosAppStoreReviewSubmissionsResponse {
-  submissions: IosAppStoreReviewSubmissionEntry[];
 }
 
 /**

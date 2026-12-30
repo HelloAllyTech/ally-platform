@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-// Carbon charts draw through d3, which captures requestAnimationFrame at import
+// Legacy charts draw through d3, which captures requestAnimationFrame at import
 // time — hoisted stub, same reason the sibling chart tests need one.
 vi.hoisted(() => {
   if (typeof window !== "undefined") {

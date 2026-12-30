@@ -30,7 +30,7 @@ export const BlogHeader: FC<BlogHeaderProps> = ({ containerClassName = "max-w-6x
   return (
     <header className="sticky top-0 z-20 border-b border-ds-line bg-ds-paper">
       <div
-        className={`mx-auto flex w-full ${containerClassName} flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6`}
+        className={`mx-auto flex w-full ${containerClassName} flex-wrap items-center gap-x-2 gap-y-3 px-4 py-4 sm:gap-x-6 sm:px-6`}
       >
         <Link to={ROUTES.BLOG} aria-label={BLOG_NAME} className="order-1 shrink-0 text-ds-ink">
           <BuildingAlly role="img" aria-hidden="true" className="h-6 w-auto sm:h-7" />
@@ -65,7 +65,7 @@ export const BlogHeader: FC<BlogHeaderProps> = ({ containerClassName = "max-w-6x
 
         <a
           href="/"
-          className="order-2 ml-auto shrink-0 rounded-lg bg-ds-ink px-4 py-2 text-sm font-medium text-ds-paper transition-opacity hover:opacity-90 sm:order-3"
+          className="order-2 ml-auto shrink-0 rounded-lg bg-ds-ink px-3 py-2 text-sm sm:px-4 font-medium text-ds-paper transition-opacity hover:opacity-90 sm:order-3"
         >
           Try Ally
         </a>

@@ -1,9 +1,9 @@
 import { AgentJoinReliabilityPoint, AnalyticsBucket, SessionOutcomeMix } from "@types";
 
-import { ColorScale, OUTCOME_SCALE, PALETTE, STAT } from "./chartScales";
+import { ColorScale, PALETTE, STAT } from "./chartScales";
 
 /**
- * Carbon plots a `null` value as a gap. Every rate builder here emits null
+ * Legacy plots a `null` value as a gap. Every rate builder here emits null
  * rather than 0 for a bucket with no sessions, because "no sessions ran" and
  * "sessions ran and none failed" are different facts and only one of them is
  * good news. The previous implementation returned 0 on a zero denominator, so a
@@ -39,9 +39,6 @@ export const JOIN_LATENCY_SCALE: ColorScale = {
   [JOIN_LATENCY_GROUPS.p50]: STAT.p50,
   [JOIN_LATENCY_GROUPS.p95]: STAT.p95,
 };
-
-/** Outcome-mix donut uses the shared outcome scale so green/red mean one thing. */
-export const OUTCOME_MIX_SCALE = OUTCOME_SCALE;
 
 /** A rate as a 1-dp percentage, or null when there is nothing to divide by. */
 const pct = (num: number, denom: number): number | null =>

@@ -229,12 +229,3 @@ export const undoCancel = (id: string) => {
   cancelTimers.delete(id);
   updateRow(id, { cancelling: false });
 };
-
-/** Test-only: back to an empty dock. */
-export const resetDockStore = () => {
-  cancelTimers.forEach(timer => clearTimeout(timer));
-  cancelTimers.clear();
-  files.clear();
-  state = { rows: [], collapsed: false };
-  emit();
-};

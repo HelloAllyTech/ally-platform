@@ -361,38 +361,9 @@
   color: var(--ally-accent);
 }
 
-/* The sort: Carbon's inline dropdown, in the page's type. */
+/* The sort (the library Dropdown). */
 .ally-landing__sort {
   flex: none;
-}
-.ally-landing__sort .cds--dropdown__wrapper--inline,
-.ally-landing__sort .cds--label,
-.ally-landing__sort .cds--list-box,
-.ally-landing__sort .cds--list-box__label,
-.ally-landing__sort .cds--list-box__menu-item__option {
-  font-family: var(--ally-font-ui);
-}
-.ally-landing__sort .cds--label {
-  color: var(--ally-muted);
-  font-size: 14px;
-}
-.ally-landing__sort .cds--list-box__label {
-  color: var(--ally-ink);
-  font-size: 15px;
-}
-/* The sort sits at the right edge of the page, so its menu opens right-aligned under the trigger
-   and is only as wide as its options. Carbon's inline menu otherwise grows to the right and runs
-   past the page's edge. */
-.ally-landing__sort .cds--list-box__wrapper--inline,
-.ally-landing__sort .cds--dropdown__wrapper--inline {
-  position: relative;
-}
-.ally-landing__sort .cds--list-box__menu {
-  left: auto;
-  right: 0;
-  width: max-content;
-  min-width: 100%;
-  max-width: min(240px, calc(100vw - 32px));
 }
 
 .ally-landing__cards {

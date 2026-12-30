@@ -16,7 +16,7 @@ import {
 /**
  * These assert only that the chart is drawn (a named chart with its table of numbers).
  *
- * That is worth a test because a Carbon options object is opaque to the
+ * That is worth a test because a legacy options object is opaque to the
  * typechecker: a wrong `mapsTo`, a scale type that does not match the series,
  * or a colour scale whose keys do not match the group names all typecheck
  * cleanly and then throw at render — in the browser, on the leadership tab.

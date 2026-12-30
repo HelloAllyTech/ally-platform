@@ -20,17 +20,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  // The labelled launcher; without a ref the capture grows from its default corner, which is fine here.
-  Button: ({
-    kind: _kind,
-    size: _size,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; size?: string }) => (
-    <button type="button" {...props} />
-  ),
-}));
 vi.mock("@ally-ui-mono/shared", () => ({
   useAnalytics: () => ({ track: mocks.track }),
   ANALYTICS_EVENTS: {
@@ -52,7 +41,7 @@ vi.mock("@constants", () => ({
     ROADMAP_IDEA: (code: string) => `/roadmap/i/${code}`,
   },
 }));
-vi.mock("../../../pages/Roadmap/utils/access", () => ({
+vi.mock("../../../pages/Opportunity/access/access", () => ({
   canFileIdeas: (permissions: string[] = [], features: string[] = []) =>
     permissions.includes("vote:admin:product-roadmap") && features.includes("product_roadmap"),
 }));

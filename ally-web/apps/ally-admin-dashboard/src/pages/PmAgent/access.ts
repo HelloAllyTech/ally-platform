@@ -1,6 +1,6 @@
 import type { RoadmapRole } from "@types";
 
-import { useRoadmapRoleIfKnown } from "../Roadmap/roadmapRoleContext";
+import { useRoadmapRoleIfKnown } from "../Opportunity/access/roadmapRoleContext";
 
 /**
  * What this reader's Roadmap role lets them do in the PM Agent (US-52), the same split the server

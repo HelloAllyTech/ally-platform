@@ -34,7 +34,7 @@ vi.mock("../home/OwnerDecision", () => ({
 vi.mock("@api/productHubIdeas", () => ({
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
+vi.mock("@pages/ProductHub/dictation/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { OwnerDecisionPage } = await import("../needs-you/OwnerDecisionPage");

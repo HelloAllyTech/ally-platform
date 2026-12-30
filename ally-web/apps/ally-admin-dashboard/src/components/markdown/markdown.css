@@ -1,6 +1,6 @@
 /*
  * Markdown in chat bubbles and side panels (components/markdown). Tokens only, so it takes the
- * look of whatever surface it sits in: Good Bots' ivory and clay under `.ally-gb`, Carbon elsewhere.
+ * look of whatever surface it sits in: Good Bots' ivory and clay under `.ally-gb`, legacy elsewhere.
  */
 .ally-md__h1,
 .ally-md__h2,

@@ -2,7 +2,7 @@ import React from "react";
 
 import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetManualStateQuery } from "@api";
-import { ManualAdminSections } from "@pages/Roadmap/manual/components/AdminDrawer";
+import { ManualAdminSections } from "@pages/ProductManual/components/AdminDrawer";
 
 import "../../../components/v2/core/tokens.css";
 import { liveCopy } from "../copy";

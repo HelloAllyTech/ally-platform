@@ -7,10 +7,6 @@ import { COLOR_MODE_STORAGE_KEY, initColorMode } from "@hooks/useColorMode";
 
 import { ColorModeToggle } from "../ColorModeToggle";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 const html = document.documentElement;
 
 describe("ColorModeToggle", () => {
@@ -43,7 +39,7 @@ describe("ColorModeToggle", () => {
     fireEvent.click(screen.getByTestId("color-mode-toggle"));
 
     expect(html).toHaveClass("dark");
-    // No Carbon theme zone follows: nothing in the admin draws a Carbon component any more.
+    // No legacy theme zone follows: nothing in the admin draws a legacy component any more.
     expect(html).not.toHaveClass("cds--g100");
     expect(html.style.colorScheme).toBe("dark");
     expect(localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe("dark");

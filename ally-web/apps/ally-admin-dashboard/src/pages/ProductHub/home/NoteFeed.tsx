@@ -11,7 +11,7 @@ import {
   useGetHubNotesFeedInfiniteQuery,
   useWithdrawHubNoteMutation,
 } from "@api/productHubNotes";
-import { RoadmapDropdown } from "@pages/Roadmap/components/RoadmapDropdown";
+import { RoadmapDropdown } from "@pages/ProductHub/components/RoadmapDropdown";
 
 import { homeCopy, writtenOn as day } from "../copy";
 import { hubPath } from "../hubRoutes";

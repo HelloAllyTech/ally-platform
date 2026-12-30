@@ -73,7 +73,7 @@ const GROUP_BY_DIM: Record<TokenDim, keyof TokenConsumptionPoint> = {
 };
 
 /**
- * Pivot (service × model × task) cost points into Carbon stacked-bar data.
+ * Pivot (service × model × task) cost points into legacy stacked-bar data.
  * x-axis (key) = the chosen `dim`; stacked segment (group) per GROUP_BY_DIM.
  * Values (estimatedCostUsd) are summed per (key, group).
  */

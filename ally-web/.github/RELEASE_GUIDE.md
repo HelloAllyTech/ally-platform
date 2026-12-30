@@ -26,7 +26,7 @@ login. They only share the pipeline and the production domain:
 
 | App | Served at | App path | Build | Tests |
 |---|---|---|---|---|
-| Helpline Dashboard | `app.helloally.ai` | `apps/ally-helpline-dashboard` | `npm run build` (app dir) → `apps/ally-helpline-dashboard/dist/` | `npm run test:helpline`, `npm run test:ui-shared` |
+| Helpline Dashboard | `app.helloally.ai` | `apps/ally-helpline-dashboard` | `npm run build` (app dir) → `apps/ally-helpline-dashboard/dist/` | `npm run test:helpline` |
 | Admin Dashboard | `app.helloally.ai/admin/` | `apps/ally-admin-dashboard` | `npx nx build ally-admin-dashboard` with `VITE_BASE_PATH=/admin/` → `dist/apps/ally-admin-dashboard/` | `npx nx test ally-admin-dashboard` |
 
 `admin.helloally.ai` permanently redirects to `app.helloally.ai/admin/` (paths preserved).
@@ -47,7 +47,7 @@ Runtime in CI is **Node.js 20** for both.
 
 ## Notes specific to this repo
 
-- **A `libs/ui-shared` change ships in both.** Prefer `apps=both` when one is in the release.
+- **A `libs/design-system` or `libs/shared` change ships in both.** Prefer `apps=both` when one is in the release.
 - **Users with an open tab during a deploy** get one automatic reload on their next screen
   (hashed chunk files are replaced on every deploy) — expected, not a bug.
 - The old per-app workflows and their `admin-v*` / `helpline-v*` tags are retired. The

@@ -79,6 +79,7 @@
       "collapse": "ಬದಿಯ ಮೆನು ಕುಗ್ಗಿಸಿ",
       "pin": "ಬದಿಯ ಮೆನು ತೆರೆದಿಡಿ"
     },
+    "skipToContent": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ",
     "colorMode": {
       "switchToDark": "ಡಾರ್ಕ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ",
       "switchToLight": "ಲೈಟ್ ಮೋಡ್‌ಗೆ ಬದಲಿಸಿ"
@@ -1568,9 +1569,7 @@
         "current": "ಪ್ರಸ್ತುತ",
         "current_desc": "Ally ಯ ಕ್ಲಾಸಿಕ್ ನೋಟ",
         "claude": "Claude",
-        "claude_desc": "ಬೆಚ್ಚಗಿನ, ವಿಶಾಲ ಮತ್ತು ಮೃದು",
-        "carbon": "Carbon",
-        "carbon_desc": "ಚೂಪಾದ, ನಿಖರ ಮತ್ತು ದಟ್ಟ"
+        "claude_desc": "ಬೆಚ್ಚಗಿನ, ವಿಶಾಲ ಮತ್ತು ಮೃದು"
       }
     }
   },

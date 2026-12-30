@@ -35,8 +35,8 @@ only in the database. None of it is in this file, the repo or the PR.
 | Routes | `controller/strategy-targets.controller.ts`; contract in `docs/strategy-agent/api.md` → Target organisations |
 | Agent tool | `target_orgs` in `tools/strategy-tools.service.ts` |
 | Prompts | `ally-be/src/prompts/strategy_agent/target_sorter.txt`, `target_focus.txt`, `target_researcher.txt`; contracts in `prompt-contracts.ts`; 3 rows in `ai-task-registry.constants.ts` |
-| Admin | `pages/Roadmap/strategy/components/targets/`, `pages/Roadmap/strategy/targets.ts`, the research share in `components/SettingsView.tsx`, endpoints in `api/strategyAgent.ts`, types in `types/strategyAgent.ts` |
-| Tests | `ally-be/src/strategy-agent/test/strategy-targets.spec.ts`; `pages/Roadmap/strategy/__tests__/TargetsView.test.tsx`, `targets.test.ts`, and additions to `RoadmapStrategyPage.test.tsx` and `api/__tests__/strategyAgent.test.ts` |
+| Admin | `pages/Roadmap/strategy/components/targets/`, `pages/ProductStrategy/targets.ts`, the research share in `components/SettingsView.tsx`, endpoints in `api/strategyAgent.ts`, types in `types/strategyAgent.ts` |
+| Tests | `ally-be/src/strategy-agent/test/strategy-targets.spec.ts`; `pages/ProductStrategy/__tests__/TargetsView.test.tsx`, `targets.test.ts`, and additions to `RoadmapStrategyPage.test.tsx` and `api/__tests__/strategyAgent.test.ts` |
 
 ## Decisions made while building
 

@@ -9,19 +9,6 @@ import type { BuilderPrdReview } from "@types";
 vi.mock("@components", () => ({ cellTypes: {} }));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tag: ({ children }: any) => <span>{children}</span>,
-  TextArea: ({ id, value, onChange, placeholder }: any) => (
-    <textarea id={id} value={value} onChange={onChange} placeholder={placeholder} />
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 // eslint-disable-next-line import/first
 import { PrdReviewFindings } from "../PrdReviewFindings";
 

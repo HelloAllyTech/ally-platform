@@ -79,6 +79,7 @@
       "collapse": "साइडबार छोटा करें",
       "pin": "साइडबार खुला रखें"
     },
+    "skipToContent": "मुख्य सामग्री पर जाएँ",
     "colorMode": {
       "switchToDark": "डार्क मोड पर जाएँ",
       "switchToLight": "लाइट मोड पर जाएँ"
@@ -1568,9 +1569,7 @@
         "current": "मौजूदा",
         "current_desc": "Ally का क्लासिक रूप",
         "claude": "Claude",
-        "claude_desc": "गर्म, खुला और कोमल",
-        "carbon": "Carbon",
-        "carbon_desc": "तीक्ष्ण, सटीक और सघन"
+        "claude_desc": "गर्म, खुला और कोमल"
       }
     }
   },

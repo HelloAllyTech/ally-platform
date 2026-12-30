@@ -28,26 +28,26 @@ import {
   ROADMAP_READINESS_CRITERIA,
   ROADMAP_SINGLE_IDEA_EFFORTS,
   ROADMAP_SLICES,
-} from '../constants/product-roadmap.constants';
-import { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
-import { OpportunityInterviewTurnResponseDto } from '../dto/roadmap-response.dto';
-import { RoadmapOpportunityBrief } from '../type/roadmap-brief.type';
-import { normaliseOpportunityBrief } from '../util/roadmap-brief.util';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
+import { RoadmapOpportunityEffort } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { OpportunityInterviewTurnResponseDto } from 'src/product-opportunities/dto/roadmap-response.dto';
+import { RoadmapOpportunityBrief } from 'src/product-opportunities/type/roadmap-brief.type';
+import { normaliseOpportunityBrief } from 'src/product-opportunities/util/roadmap-brief.util';
 import {
   gradeQuality,
   isSingleIdeaEffort,
   normaliseSlices,
 } from '../util/roadmap-quality.util';
-import { RoadmapProductGoalRepository } from '../repository/roadmap-taxonomy.repository';
-import { RoadmapStrategyGoalRepository } from '../repository/roadmap-strategy.repository';
-import { RoadmapReadinessTokenService } from './roadmap-readiness-token.service';
-import { RoadmapStrategyContextService } from './roadmap-strategy-context.service';
-import { RoadmapOpportunityService } from './roadmap-opportunity.service';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
+import { RoadmapStrategyGoalRepository } from 'src/product-opportunities/repository/roadmap-strategy.repository';
+import { RoadmapReadinessTokenService } from 'src/product-opportunities/service/roadmap-readiness-token.service';
+import { RoadmapStrategyContextService } from 'src/product-opportunities/service/roadmap-strategy-context.service';
+import { RoadmapOpportunityService } from 'src/product-opportunities/service/roadmap-opportunity.service';
 import { BuilderProductMapService } from 'src/builder/service/builder-product-map.service';
 import {
   COPILOT_SUBMIT_TOOL,
   RoadmapCopilotToolsService,
-} from './roadmap-copilot-tools.service';
+} from 'src/product-opportunities/service/roadmap-copilot-tools.service';
 
 export interface CopilotTurnInput {
   messages: { role: 'admin' | 'agent'; content: string }[];

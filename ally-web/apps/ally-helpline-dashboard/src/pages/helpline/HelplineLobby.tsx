@@ -187,5 +187,3 @@ const ListenerLobby: FC = () => {
     </div>
   );
 };
-
-export default HelplineLobby;

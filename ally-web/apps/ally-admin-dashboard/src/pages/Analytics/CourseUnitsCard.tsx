@@ -57,7 +57,7 @@ interface Datum {
 
 /**
  * One datum per period per series. A missing target is simply absent (never 0):
- * Carbon leaves a gap, which is what "no target set" looks like on the plot.
+ * Legacy leaves a gap, which is what "no target set" looks like on the plot.
  * The average units per learner is not plotted — it is a different quantity
  * (units ÷ learners) and a second value axis would let it float against the bars
  * wherever the scale happens to put it — so it rides in the tooltip, keyed by
@@ -83,7 +83,7 @@ const buildSeries = (points: CourseUnitsPoint[], grain: CourseUnitsGrain) => {
 };
 
 /**
- * One Carbon combo chart: course units and the target as grouped bars, unique
+ * One legacy combo chart: course units and the target as grouped bars, unique
  * learners as a line, all on one value axis (units and learners are both counts,
  * so the line and the bars compare honestly). The average units per learner is
  * in the hover tooltip.

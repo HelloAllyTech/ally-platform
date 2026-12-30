@@ -150,7 +150,7 @@ export const suppressedUsageMonths = (months: UsageLevelMonthView[]): UsageLevel
  * 100%-stacked series: one segment per band per month.
  *
  * Emitted band-by-band in stack order so the stack reads bottom-to-top as rising
- * usage, with the "did not practise" base at the bottom. Carbon assigns stack
+ * usage, with the "did not practise" base at the bottom. Legacy assigns stack
  * order from the order groups first appear in the data.
  */
 export const buildUsageLevelSeries = (

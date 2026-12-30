@@ -2,17 +2,17 @@
  * The corner drawer wears the Good Bots theme (`.ally-v2.ally-gb`: ivory ground, one clay accent,
  * Newsreader, soft corners), the same as the builder home it opens over. Every surface inside it
  * (the shell, About, Plan and credits, Change log) carries both classes so none falls back to the
- * Carbon blue defaults of a bare `.ally-v2`.
+ * Legacy blue defaults of a bare `.ally-v2`.
  *
- * The Plan and credits tab of the corner drawer was first drawn in IBM Carbon (white theme) and IBM Plex
- * Serif; the comments below still name Carbon's type set, which the sizes follow. The credits content is shared with the /account/credits page, which keeps its own Ally
+ * The Plan and credits tab of the corner drawer was first drawn in legacy (white theme) and IBM Plex
+ * Serif; the comments below still name the legacy system's type set, which the sizes follow. The credits content is shared with the /account/credits page, which keeps its own Ally
  * look; here the same markup is re-skinned by scope, so nothing outside the drawer changes.
  *
- * Colours come from the `.ally-v2` tokens, which already hold Carbon's white-theme values (see
+ * Colours come from the `.ally-v2` tokens, which already hold the legacy system's white-theme values (see
  * components/v2/core/tokens.css): --ally-surface-2 = layer-01, --ally-line = border-subtle,
- * --ally-muted = text-secondary, --ally-accent = interactive. The type below follows Carbon's
+ * --ally-muted = text-secondary, --ally-accent = interactive. The type below follows the legacy system's
  * productive type set: label-01, helper-text-01, body-01, heading-03 and a 32px light figure.
- * Spacing is Carbon's 8px grid (8 / 16 / 24 / 32); there are no radii and no shadows.
+ * Spacing is the legacy system's 8px grid (8 / 16 / 24 / 32); there are no radii and no shadows.
  */
 
 /* The top bar wears the same theme, so its logo, breadcrumb and menu take the design system's
@@ -186,7 +186,7 @@
 }
 
 /*
- * The About tab: the same Carbon tokens. A hero on the layer-01 tile, three numbered steps, a
+ * The About tab: the same legacy tokens. A hero on the layer-01 tile, three numbered steps, a
  * two-column grid of feature tiles, and a plain list of roles with 1px rules.
  */
 .corner-about {
@@ -345,7 +345,7 @@
   color: var(--ally-ink);
 }
 
-/* The Change log tab: months as small headings, each update a layer-01 tile with a Carbon tag. */
+/* The Change log tab: months as small headings, each update a layer-01 tile with a legacy tag. */
 .corner-changelog {
   display: flex;
   flex-direction: column;

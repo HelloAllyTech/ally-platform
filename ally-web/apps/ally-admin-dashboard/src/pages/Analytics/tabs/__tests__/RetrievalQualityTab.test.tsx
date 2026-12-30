@@ -125,18 +125,6 @@ vi.mock("@constants", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineNotification: ({ title }: { title: string }) => <div>{title}</div>,
-  SkeletonText: () => <div>loading</div>,
-  Tile: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Table: ({ children }: { children: React.ReactNode }) => <table>{children}</table>,
-  TableHead: ({ children }: { children: React.ReactNode }) => <thead>{children}</thead>,
-  TableBody: ({ children }: { children: React.ReactNode }) => <tbody>{children}</tbody>,
-  TableRow: ({ children, ...rest }: any) => <tr {...rest}>{children}</tr>,
-  TableHeader: ({ children }: { children: React.ReactNode }) => <th>{children}</th>,
-  TableCell: ({ children, ...rest }: any) => <td {...rest}>{children}</td>,
-}));
-
 const { RetrievalQualityTab } = await import("../RetrievalQualityTab");
 
 describe("RetrievalQualityTab", () => {

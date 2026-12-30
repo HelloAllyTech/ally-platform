@@ -1,9 +1,15 @@
 import {
   HttpStatus,
+  Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import {
+  SESClient,
+  SendEmailCommand,
+  SendEmailCommandInput,
+} from '@aws-sdk/client-ses';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppConfigService } from '../../config/config.service';
 import { LoggerService } from '../../logger/logger.service';
@@ -12,6 +18,22 @@ import {
   EMAIL_SEND_FAILED_EVENT,
   EmailSendFailedEvent,
 } from '../../notification/type/email-send-failed.event';
+import {
+  EMAIL_SEND_RECORDER,
+  EmailSendRecorder,
+} from '../type/email-send-recorder';
+
+/**
+ * Refusals that can come from the configuration set rather than the email: it
+ * is missing, paused, or our key may not use it. A plain send may still work.
+ */
+const CONFIGURATION_SET_ERRORS = new Set([
+  'ConfigurationSetDoesNotExist',
+  'ConfigurationSetDoesNotExistException',
+  'ConfigurationSetSendingPausedException',
+  'AccessDenied',
+  'AccessDeniedException',
+]);
 
 /**
  * A send that SES refused or could not be handed to SES at all.
@@ -41,6 +63,9 @@ export class SESService {
   constructor(
     private readonly config: AppConfigService,
     private readonly eventEmitter: EventEmitter2,
+    @Optional()
+    @Inject(EMAIL_SEND_RECORDER)
+    private readonly recorder?: EmailSendRecorder,
   ) {
     const region = config.email.ses.region!;
     const accessKeyId = config.email.ses.accessKeyId!;
@@ -85,7 +110,8 @@ export class SESService {
    *   (a notification about a form someone filled in is answered to them).
    * @param params.maskRecipientsInLog Log `***@domain` instead of the address.
    *   The bot page sets it (its recipients are members of the public); other
-   *   callers keep logging the address until that is decided for them.
+   *   callers keep logging the address until that is decided for them. The
+   *   email log honours it too, and then leaves the subject out.
    */
   async sendEmail(params: {
     from?: string;
@@ -112,27 +138,25 @@ export class SESService {
     const toAddresses = Array.isArray(to) ? to : [to];
 
     try {
-      await this.sesClient.send(
-        new SendEmailCommand({
-          Source: from,
-          Destination: {
-            ToAddresses: toAddresses,
+      const messageId = await this.deliver({
+        Source: from,
+        Destination: {
+          ToAddresses: toAddresses,
+        },
+        ...(replyTo?.length ? { ReplyToAddresses: replyTo } : {}),
+        Message: {
+          Subject: {
+            Data: subject,
+            Charset: 'UTF-8',
           },
-          ...(replyTo?.length ? { ReplyToAddresses: replyTo } : {}),
-          Message: {
-            Subject: {
-              Data: subject,
+          Body: {
+            [isHtml ? 'Html' : 'Text']: {
+              Data: body,
               Charset: 'UTF-8',
             },
-            Body: {
-              [isHtml ? 'Html' : 'Text']: {
-                Data: body,
-                Charset: 'UTF-8',
-              },
-            },
           },
-        }),
-      );
+        },
+      });
 
       this.logger.info(
         `Email sent to ${(maskRecipientsInLog
@@ -140,6 +164,14 @@ export class SESService {
           : toAddresses
         ).join(', ')}`,
       );
+      // Not awaited: the log must not slow a sign-in down, and it never throws.
+      void this.recorder?.record({
+        messageId,
+        recipients: toAddresses,
+        subject,
+        purpose: purpose ?? 'unspecified',
+        maskRecipients: maskRecipientsInLog,
+      });
 
       return true;
     } catch (error) {
@@ -148,6 +180,14 @@ export class SESService {
         `Failed to send email via SES (purpose=${purpose ?? 'unspecified'}, ` +
           `recipients=${toAddresses.length}): ${reason}`,
       );
+      void this.recorder?.record({
+        messageId: null,
+        recipients: toAddresses,
+        subject,
+        purpose: purpose ?? 'unspecified',
+        maskRecipients: maskRecipientsInLog,
+        error: reason,
+      });
 
       if (alertOnFailure) {
         // Emitted rather than calling NotificationService directly: AwsModule is
@@ -173,6 +213,34 @@ export class SESService {
 
       throw new EmailSendFailedException();
     }
+  }
+
+  /**
+   * Hands the email to SES under the configuration set that reports its
+   * delivery. If the set itself is the problem, sends without it: losing the
+   * tracking must never lose the email, which may be someone's sign-in code.
+   */
+  private async deliver(input: SendEmailCommandInput): Promise<string | null> {
+    const configurationSet = this.config.email.ses.configurationSet;
+    if (configurationSet) {
+      try {
+        const sent = await this.sesClient.send(
+          new SendEmailCommand({
+            ...input,
+            ConfigurationSetName: configurationSet,
+          }),
+        );
+        return sent?.MessageId ?? null;
+      } catch (error) {
+        const name = (error as { name?: string } | undefined)?.name ?? '';
+        if (!CONFIGURATION_SET_ERRORS.has(name)) throw error;
+        this.logger.error(
+          `SES refused the configuration set (${name}); sending without delivery tracking`,
+        );
+      }
+    }
+    const sent = await this.sesClient.send(new SendEmailCommand(input));
+    return sent?.MessageId ?? null;
   }
 }
 

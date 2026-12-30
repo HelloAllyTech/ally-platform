@@ -6,11 +6,6 @@ import "@constants";
 
 const h = vi.hoisted(() => ({ config: vi.fn() }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetAllyGuideThreadConfigQuery: (id: string) => h.config(id),

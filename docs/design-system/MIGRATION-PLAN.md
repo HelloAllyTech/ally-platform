@@ -4,6 +4,11 @@ Status: design signed off 2026-12-19 (`DECISIONS.md`, `COMPONENT-MAP.md`, and th
 page). This plan covers every **web** surface: admin, Good Bots, the public bot page and visitor
 pages, helpline, staff and learner screens. Mobile is out of scope.
 
+## Status (2026-12-30)
+
+`libs/ui-shared` and the Carbon packages are deleted. Still to do: `components/v2` and the helpline's
+remaining baseline.
+
 ## Status (2026-12-29)
 
 Phase 6 prep done: the admin guard has no baseline file (the admin paid off its debt), the old Good Bots

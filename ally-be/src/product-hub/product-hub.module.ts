@@ -9,7 +9,7 @@ import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { PromptModule } from 'src/prompt/prompt.module';
 import { PmAgentModule } from 'src/pm-agent/pm-agent.module';
 import { StrategyAgentModule } from 'src/strategy-agent/strategy-agent.module';
-import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { CaptureDictationService } from './capture/capture-dictation.service';
 import { CaptureService } from './capture/capture.service';
 import { CAPTURE_STORE, CaptureStore } from './capture/capture.store';
@@ -131,7 +131,7 @@ import {
   OLD_ROADMAP_LINK,
   OldRoadmapLink,
 } from './opportunities/old-roadmap-link';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import {
   OPPORTUNITY_STORE,
   OpportunityStore,
@@ -299,7 +299,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-23: the Hub agent asks the Analytics Agent totals-only questions.
     AnalyticsAgentModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
-    ProductRoadmapModule,
+    ProductOpportunitiesModule,
     // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
     ProductPlanningModule,
   ],
@@ -337,7 +337,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     OldRoadmapRunService,
     // Chunk 04: capture. The transcriber is the Roadmap mic's own class (stateless; needs only
     // AppConfigService), provided here rather than importing the whole Roadmap module.
-    RoadmapIdeaTranscriptionService,
+    SpeechToTextService,
     { provide: CAPTURE_STORE, useClass: CaptureStore },
     { provide: CAPTURE_UNDERSTANDER, useClass: CaptureUnderstander },
     CaptureService,

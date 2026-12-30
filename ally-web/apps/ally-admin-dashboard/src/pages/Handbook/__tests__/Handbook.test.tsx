@@ -353,7 +353,7 @@ describe("Handbook: Documents table", () => {
       expect(dialog).toHaveTextContent("add it again");
 
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      // Carbon keeps a closed modal in the page and drops its visible state.
+      // Legacy keeps a closed modal in the page and drops its visible state.
       await waitFor(() => expect(document.querySelector(".cds--modal.is-visible")).toBeNull());
       expect(server.count("DELETE", "/api/v1/handbooks/ai/sources/a")).toBe(0);
     });

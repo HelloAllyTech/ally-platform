@@ -10,8 +10,8 @@ import { motionTransition, useReducedMotionPreference } from "../../motion";
 import { hubPath } from "../ProductHub/hubRoutes";
 import { DraftView } from "./drafts/DraftView";
 import { useCanFileIdeas } from "./hooks/useCanFileIdeas";
-import { useRoadmapAccess } from "./hooks/useRoadmapAccess";
-import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
+import { useRoadmapAccess } from "../Opportunity/access/useRoadmapAccess";
+import { useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
 
 /**
  * `/roadmap/new`: New idea (§4.2). An empty draft page, private from the start; the first words

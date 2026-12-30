@@ -6,11 +6,14 @@ import { BuilderEvidenceService } from 'src/builder/service/builder-evidence.ser
 import { PlanSuggestion } from 'src/product-planning/entity/plan-suggestion.entity';
 import { PlanAccessService } from 'src/product-planning/service/plan-access.service';
 import { PlanSettingsService } from 'src/product-planning/service/plan-settings.service';
-import { RoadmapOpportunity } from '../entity/roadmap-opportunity.entity';
-import { PlanAiService, PLANNING_PROMPTS } from './plan-ai.service';
-import { PlanIdeaService } from './plan-idea.service';
-import { PlanSessionStore } from './plan-session.store';
-import { PlanView } from './plan-view.service';
+import { RoadmapOpportunity } from 'src/product-opportunities/entity/roadmap-opportunity.entity';
+import {
+  PlanAiService,
+  PLANNING_PROMPTS,
+} from 'src/product-opportunities/plan/plan-ai.service';
+import { PlanIdeaService } from 'src/product-opportunities/plan/plan-idea.service';
+import { PlanSessionStore } from 'src/product-opportunities/plan/plan-session.store';
+import { PlanView } from 'src/product-opportunities/plan/plan-view.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A dismissed suggestion stays quiet this long (rev 5.2 §B.15). */

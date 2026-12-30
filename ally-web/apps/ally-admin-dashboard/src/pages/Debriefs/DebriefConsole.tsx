@@ -15,5 +15,3 @@ export const DebriefConsole: React.FC = () => {
   if (redirect) return <Navigate to={redirect} replace />;
   return <DebriefsHome />;
 };
-
-export default DebriefConsole;

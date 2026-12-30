@@ -5,10 +5,6 @@ import type { BuilderPrdDocument, BuilderPrdReadiness } from "@types";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
 vi.mock("../../context-citation", () => ({
   CitationChip: ({ code }: any) => <span>[{code}]</span>,
 }));

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Carbon charts draw through d3, which captures requestAnimationFrame at
+// Legacy charts draw through d3, which captures requestAnimationFrame at
 // import time — hoisted stub, same reason the sibling chart tests need one.
 vi.hoisted(() => {
   if (typeof window !== "undefined") {

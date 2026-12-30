@@ -12,8 +12,10 @@ import { LearnController } from 'src/learn/controller/learn.controller';
 import { PromptsController } from 'src/prompt/controller/prompts.controller';
 import { SkillExperimentController } from 'src/skill-experiment/controller/skill-experiment.controller';
 import { BuilderEvalController } from 'src/builder/eval/controller/builder-eval.controller';
-import { RoadmapOpportunityController } from 'src/product-roadmap/controller/roadmap-opportunity.controller';
-import { RoadmapAdminController } from 'src/product-roadmap/controller/roadmap-admin.controller';
+import { RoadmapOpportunityController } from 'src/product-opportunities/controller/roadmap-opportunity.controller';
+import { RoadmapOldBoardController } from 'src/product-roadmap/controller/roadmap-old-board.controller';
+import { RoadmapDictationController } from 'src/product-opportunities/draft/roadmap-dictation.controller';
+import { RoadmapAdminController } from 'src/product-opportunities/controller/roadmap-admin.controller';
 import { RoadmapCollaborationController } from 'src/product-roadmap/controller/roadmap-collaboration.controller';
 import { ManualController } from 'src/product-manual/controller/manual.controller';
 import { UserController } from 'src/user/controller/user.controller';
@@ -196,16 +198,27 @@ const SURFACES: {
   {
     key: FeatureToggleKey.PRODUCT_ROADMAP,
     controller: RoadmapOpportunityController,
+    gated: ['findOne'],
+    open: { createBugReport: 'Report a bug — helpline and mobile apps' },
+  },
+  {
+    key: FeatureToggleKey.PRODUCT_ROADMAP,
+    controller: RoadmapOldBoardController,
     gated: [
       'facets',
       'budget',
       'breadth',
-      'findOne',
       'findBrief',
       'suggestTitle',
       'setAllocation',
     ],
-    open: { createBugReport: 'Report a bug — helpline and mobile apps' },
+    open: {},
+  },
+  {
+    key: FeatureToggleKey.PRODUCT_ROADMAP,
+    controller: RoadmapDictationController,
+    gated: ['dictate'],
+    open: {},
   },
   {
     key: FeatureToggleKey.PRODUCT_ROADMAP,

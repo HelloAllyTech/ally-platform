@@ -33,10 +33,10 @@ module.exports = withDarkMode({
       tertiary: [SERIF, "serif"],
     },
     fontWeight: {
-      // Carbon sets IBM Plex in three weights only — Light 300, Regular 400 and
+      // Legacy sets IBM Plex in three weights only — Light 300, Regular 400 and
       // SemiBold 600 — and styles.css self-hosts exactly those faces. `medium`
       // (500) and the heavier steps are aliased to SemiBold so the ~750 existing
-      // `font-medium`/`font-bold` usages render a Carbon weight with no per-file
+      // `font-medium`/`font-bold` usages render a legacy weight with no per-file
       // edits, the same way `secondary`/`tertiary` were aliased to serif above.
       thin: "300",
       extralight: "300",
@@ -49,10 +49,10 @@ module.exports = withDarkMode({
       black: "600",
     },
     borderRadius: {
-      // Carbon is square: buttons, fields, tiles, modals, notifications and data tables
-      // all had 0 corners (the IBM Carbon look), which is how they used to render
+      // Legacy is square: buttons, fields, tiles, modals, notifications and data tables
+      // all had 0 corners (the legacy look), which is how they used to render
       // here. The scale below squares the ~850 custom surfaces that sat beside them at
-      // 4–8px. `sm` keeps Carbon's 2px for small details (checkbox, popover, tooltip);
+      // 4–8px. `sm` keeps the legacy system's 2px for small details (checkbox, popover, tooltip);
       // `full` keeps pills and circles (tags, toggles, avatars, status dots).
       none: "0",
       sm: "2px",
@@ -90,11 +90,11 @@ module.exports = withDarkMode({
         "ally-float": "0 12px 30px rgba(0,0,0,.2)",
       },
       fontSize: {
-        // Type scale. Kept Carbon-compatible: these px steps already line up
-        // with IBM Carbon's productive type scale (12/14/16/18/24/28/32), so we
+        // Type scale. Kept legacy-compatible: these px steps already line up
+        // with the legacy system's productive type scale (12/14/16/18/24/28/32), so we
         // leave them intact rather than re-snapping every step — that would
         // reflow dense tables/labels across the app for little visual gain. The
-        // Carbon look comes from the serif type family + tokens + component shapes.
+        // Legacy look comes from the serif type family + tokens + component shapes.
         // Custom font sizes used throughout the application
         xs: ["12px", { lineHeight: "16px" }], // Extra small - labels, captions
         sm: ["13px", { lineHeight: "20px" }], // Small - table text, secondary content
@@ -151,9 +151,9 @@ module.exports = withDarkMode({
           DEFAULT: "#D76F4C",
           text: "#B34F2C",
         },
-        // Dropdown and ButtonGroup — the shared ui-shared components' literals, paired
+        // Dropdown and ButtonGroup — the old shared components' literals, paired
         // with the consumer app's config (which keeps the old values). Here they are
-        // Carbon: border-subtle, field-01 and text-helper for the dropdown; the dark
+        // Legacy tokens: border-subtle, field-01 and text-helper for the dropdown; the dark
         // segmented group neutralised onto gray-90 / gray-60 / white / text-primary.
         dropdown: {
           border: "#e0e0e0",
@@ -176,7 +176,7 @@ module.exports = withDarkMode({
           "accent-tint": "#F6E3D8",
           error: "#B3402A",
         },
-        // Badge — the shared ui-shared/lib/badge component's three variants.
+        // Badge — the old shared badge component's three variants.
         // These are the exact literals Badge.tsx hardcoded before W4, lifted
         // into tokens unchanged so this console renders identically; the
         // consumer app defines the same names with its own warm values.
@@ -190,7 +190,7 @@ module.exports = withDarkMode({
         },
         // Primary Colors — Brand Blue (#264D8E), a harmonious ramp anchored on
         // the brand navy at 500/DEFAULT (interactive); 600 is the hover shade,
-        // 700 the active shade. Replaces the former Carbon Blue 60 ramp.
+        // 700 the active shade. Replaces the former legacy Blue 60 ramp.
         primary: {
           DEFAULT: "#264D8E",
           50: "#EBF0FA", // lightest tint
@@ -204,7 +204,7 @@ module.exports = withDarkMode({
           800: "#10213C",
           900: "#0A1424",
         },
-        // Secondary Colors — IBM Carbon Gray (secondary buttons use Gray 80).
+        // Secondary Colors — legacy Gray (secondary buttons use Gray 80).
         secondary: {
           DEFAULT: "#393939",
           50: "#f4f4f4", // gray-10
@@ -218,7 +218,7 @@ module.exports = withDarkMode({
           800: "#262626", // gray-90
           900: "#161616", // gray-100
         },
-        // Destructive/Error Colors — IBM Carbon Red (danger default Red 60).
+        // Destructive/Error Colors — legacy Red (danger default Red 60).
         destructive: {
           DEFAULT: "#da1e28",
           50: "#fff1f1", // red-10
@@ -232,7 +232,7 @@ module.exports = withDarkMode({
           800: "#520408", // red-90
           900: "#2d0709", // red-100
         },
-        // Success/Active Colors — IBM Carbon Green (support-success Green 50).
+        // Success/Active Colors — legacy Green (support-success Green 50).
         success: {
           DEFAULT: "#24a148",
           50: "#defbe6", // green-10
@@ -250,7 +250,7 @@ module.exports = withDarkMode({
           text: "#24a148",
           darkText: "#198038",
         },
-        // Warning Colors — IBM Carbon Yellow (support-warning Yellow 30).
+        // Warning Colors — legacy Yellow (support-warning Yellow 30).
         warning: {
           DEFAULT: "#f1c21b",
           50: "#fcf4d6", // yellow-10
@@ -265,7 +265,7 @@ module.exports = withDarkMode({
           900: "#1c1500", // yellow-100
           text: "#684e00",
         },
-        // Neutral/Gray Colors — IBM Carbon Gray.
+        // Neutral/Gray Colors — legacy Gray.
         neutral: {
           DEFAULT: "#525252",
           50: "#f4f4f4", // gray-10
@@ -286,21 +286,21 @@ module.exports = withDarkMode({
           thumb: "#888888",
           thumbHover: "#555555",
         },
-        // Background Colors — IBM Carbon layer tokens (White theme).
+        // Background Colors — legacy layer tokens (White theme).
         background: {
           DEFAULT: "#ffffff", // background
           secondary: "#f4f4f4", // layer-01 (gray-10)
           tertiary: "#e0e0e0", // layer-02 (gray-20)
         },
-        // Tailwind's default hues, re-pointed at Carbon's palettes (~430 usages, mostly
+        // Tailwind's default hues, re-pointed at the legacy system's palettes (~430 usages, mostly
         // status chips and badges). The map is lightness-fitted per family under the
         // constraint that steps stay strictly increasing (so a `bg-*-100` chip never loses
         // its `border-*-200` edge), and for every family the best fit turned out to be the
-        // same simple rule: Tailwind N00 -> Carbon N0, 50 -> 10, 100 -> Carbon's 10-hover
-        // tint, 950 -> 100. Families without a Carbon twin take the nearest one: amber
-        // joins yellow (Carbon's warning hue), sky is cyan, indigo is blue. Every text-on-
-        // tint pair in use clears 4.5:1; the 500 step is Carbon's 50, too light for text,
-        // so text uses 600 (Carbon's support/error step) and up.
+        // same simple rule: Tailwind N00 -> legacy N0, 50 -> 10, 100 -> the legacy system's 10-hover
+        // tint, 950 -> 100. Families without a legacy twin take the nearest one: amber
+        // joins yellow (the legacy system's warning hue), sky is cyan, indigo is blue. Every text-on-
+        // tint pair in use clears 4.5:1; the 500 step is the legacy system's 50, too light for text,
+        // so text uses 600 (the legacy system's support/error step) and up.
         red: {
           50: "#fff1f1", // red-10
           100: "#ffe0e0", // red-10-hover
@@ -431,7 +431,7 @@ module.exports = withDarkMode({
           900: "#31135e", // purple-90
           950: "#1c0f30", // purple-100
         },
-        // Border Colors — IBM Carbon border tokens.
+        // Border Colors — legacy border tokens.
         border: {
           DEFAULT: "#e0e0e0", // border-subtle (gray-20)
           light: "#e0e0e0",
@@ -440,15 +440,15 @@ module.exports = withDarkMode({
           blue: "#264D8E", // focus / interactive (brand blue)
           amber400: "#FFCA28",
         },
-        // Text colours — Carbon's white-theme text tokens. This group used to be an
+        // Text colours — the legacy system's white-theme text tokens. This group used to be an
         // alpha-black ramp (0.87 … 0.04) carried over from Material UI, whose lighter
         // steps put body text at 1.7–2.7:1 contrast. The steps keep their order but fold
-        // onto Carbon's three readable tokens, each ≥ 4.5:1 on white, so the ~3,000
+        // onto the legacy system's three readable tokens, each ≥ 4.5:1 on white, so the ~3,000
         // existing `text-typography-*` usages re-point with no per-file edits:
         //   900          → text-primary   (gray-100)
         //   800, 700     → text-secondary (gray-70)
         //   600 … 400    → text-helper    (gray-60)
-        // Placeholder and disabled text have their own Carbon tokens (alpha of
+        // Placeholder and disabled text have their own legacy tokens (alpha of
         // gray-100) rather than borrowing a light step. 50–300 stay translucent: they
         // are hairlines and washes, not text.
         typography: {
@@ -466,11 +466,11 @@ module.exports = withDarkMode({
           placeholder: "rgba(22, 22, 22, 0.4)", // text-placeholder
           disabled: "rgba(22, 22, 22, 0.25)", // text-disabled
         },
-        // Tailwind's default `gray` is a blue-tinted slate; Carbon's is neutral. Mapped
+        // Tailwind's default `gray` is a blue-tinted slate; the legacy system's is neutral. Mapped
         // by lightness (not by index, as `neutral` above is) so a `bg-gray-50` →
         // `hover:bg-gray-100` pair still steps: 50/100 are layer-01 and its hover.
-        // Carbon has no pure black: its darkest neutral is gray-100. Re-pointing `black`
-        // keeps text-black at text-primary and makes bg-black/NN scrims Carbon's overlay.
+        // Legacy has no pure black: its darkest neutral is gray-100. Re-pointing `black`
+        // keeps text-black at text-primary and makes bg-black/NN scrims the legacy system's overlay.
         black: "#161616",
         gray: {
           50: "#f4f4f4", // gray-10 (layer-01)

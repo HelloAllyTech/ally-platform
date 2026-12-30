@@ -1,7 +1,7 @@
 import {
   ROADMAP_MULTIPLIER_MAX_BONUS,
   ROADMAP_MULTIPLIER_TARGET_AUTHORS,
-} from '../constants/product-roadmap.constants';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
 
 /**
  * How many distinct colleagues a voter needs to back for the full bonus: the configured cap,

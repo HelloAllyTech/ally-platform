@@ -7,10 +7,6 @@ import type { BuilderBuildRun } from "@types";
 // BugHunter tests), so the barrel is stubbed rather than loaded for real.
 vi.mock("@components", () => ({ cellTypes: {} }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tag: ({ children }: any) => <span>{children}</span>,
-}));
-
 vi.mock("../CollapsibleSection", () => ({
   CollapsibleSection: ({ children, heading, defaultOpen = true }: any) => (
     <div data-heading={heading} data-open={String(defaultOpen)}>

@@ -74,7 +74,7 @@ export const buildRoleplayVolumeBars = (
   ];
 };
 
-/** Carbon series for a categorical bar chart (x = `group`). */
+/** Legacy series for a categorical bar chart (x = `group`). */
 export const buildRoleplayVolumeSeries = (
   bars: RoleplayVolumeBar[],
 ): { group: string; value: number }[] => bars.map(b => ({ group: b.label, value: b.learners }));

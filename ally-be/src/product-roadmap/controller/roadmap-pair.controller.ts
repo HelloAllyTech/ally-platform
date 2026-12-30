@@ -31,8 +31,9 @@ import {
   PairSkipResponseDto,
   VotingPairResponseDto,
 } from '../dto/roadmap-pair.dto';
-import { ROADMAP_PAIRS } from '../constants/product-roadmap.constants';
+import { ROADMAP_PAIRS } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { RoadmapPairService } from '../service/roadmap-pair.service';
+import { OldRoadmapClosed } from 'src/product-opportunities/closed/old-roadmap-closed.guard';
 
 /**
  * The daily pairs' writes: a tapped card in the product-updates email, and the Voting tab's
@@ -51,6 +52,7 @@ import { RoadmapPairService } from '../service/roadmap-pair.service';
 export class RoadmapPairController {
   constructor(private readonly pairs: RoadmapPairService) {}
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
     permissions: [PERMISSIONS.VOTE_PRODUCT_ROADMAP],
   })
@@ -76,6 +78,7 @@ export class RoadmapPairController {
     return this.pairs.nextPair(user.id, new Date(), count);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
     permissions: [PERMISSIONS.VOTE_PRODUCT_ROADMAP],
   })
@@ -96,6 +99,7 @@ export class RoadmapPairController {
     return this.pairs.skip(user.id, pickId);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, {
     permissions: [PERMISSIONS.VOTE_PRODUCT_ROADMAP],
   })

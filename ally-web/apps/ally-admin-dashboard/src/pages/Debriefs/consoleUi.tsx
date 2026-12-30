@@ -4,42 +4,6 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@ally-ui-mono/design-system";
 
-/**
- * Small pieces the Debriefs pages share. Colours are Carbon's (White theme) through the admin's
- * Tailwind tokens; Carbon orange has no Tailwind token, so it is written as the hex.
- */
-
-/** A banner in Carbon's inline-notification style: red = act now, yellow = act soon. */
-export const AlertBanner: React.FC<{
-  kind: "error" | "warning";
-  children: React.ReactNode;
-  action?: React.ReactNode;
-  testId?: string;
-}> = ({ kind, children, action, testId }) => (
-  <div
-    role={kind === "error" ? "alert" : "status"}
-    data-testid={testId}
-    className={[
-      "flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] px-4 py-3 text-sm",
-      kind === "error"
-        ? "border-destructive-500 bg-destructive-50"
-        : "border-warning-200 bg-warning-50",
-    ].join(" ")}
-  >
-    <span
-      aria-hidden="true"
-      className={[
-        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-        kind === "error" ? "bg-destructive-500 text-white" : "bg-warning-200 text-neutral-900",
-      ].join(" ")}
-    >
-      !
-    </span>
-    <div className="min-w-[16rem] flex-1 text-typography-900">{children}</div>
-    {action}
-  </div>
-);
-
 /** The outlined "back" link the PM agent, Settings and session pages open with. */
 /**
  * Back to where the viewer came from. `labelClassName` lets a crowded header
@@ -75,7 +39,7 @@ const TAG: Record<TagTone, string> = {
   flag: "bg-destructive-100 text-destructive-600",
 };
 
-/** A Carbon-coloured tag as a span: cards are links, and a Carbon Tag is a button. */
+/** A legacy-coloured tag as a span: cards are links, and a legacy Tag is a button. */
 export const ConsoleTag: React.FC<{
   tone?: TagTone;
   children: React.ReactNode;

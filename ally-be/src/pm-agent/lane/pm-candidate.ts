@@ -15,7 +15,7 @@ import {
 import { PM_SUBMIT_TOOL } from '../constants/pm-agent-pipeline.constants';
 import { PmCandidate } from '../pipeline/pm-pipeline.types';
 import { PM_METRIC_KEYS, PM_METRIC_UNITS } from '../impact/metric-catalog';
-import { ROADMAP_FILEABLE_EFFORTS } from 'src/product-roadmap/constants/product-roadmap.constants';
+import { ROADMAP_FILEABLE_EFFORTS } from 'src/product-opportunities/constants/product-roadmap.constants';
 
 const str = { type: 'string' };
 const strList = { type: 'array', items: str };

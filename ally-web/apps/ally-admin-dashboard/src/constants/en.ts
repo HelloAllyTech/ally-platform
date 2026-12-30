@@ -103,6 +103,7 @@ export const en = {
       productHub: "Product Hub",
       settings: "Settings",
       logs: "Logs",
+      emailLogs: "Email logs",
     },
     /** Detail / sub pages that have no nav item of their own (breadcrumb + title only). */
     pages: {
@@ -145,6 +146,15 @@ export const en = {
       roleplayLogDetail: "Session",
       todoTask: "Task",
       notFound: "Page not found",
+      // Browser-tab names for the pages outside the shell (StandaloneRouteTitle).
+      signIn: "Sign in",
+      invite: "Invitation",
+      terms: "Terms",
+      privacy: "Privacy",
+      evaluatorSignIn: "Evaluator sign in",
+      evaluatorRecords: "Evaluations",
+      evaluatorRecord: "Evaluation",
+      roleplayPreview: "Roleplay preview",
     },
     palette: {
       open: "Search pages (Ctrl+K)",
@@ -6815,6 +6825,7 @@ export const en = {
   agentChat: {
     chat: {
       placeholder: "Answer, or tell me something I haven't asked about…",
+      messageLabel: "Your message",
       send: "Send",
       stop: "Stop",
       thinking: "Thinking",
@@ -10042,6 +10053,13 @@ export const en = {
     outcomeSave: "Record outcome",
     outcomeRecorded: "Outcome recorded.",
     outcomeFailed: "Couldn't record the outcome.",
+  },
+  /** The old Roadmap once it closed (2026-12-30). */
+  roadmapV2Closed: {
+    title: "The Roadmap has moved to the Product Hub",
+    body: "Ideas, decisions and what we are building are all there now. Nothing was deleted.",
+    next: "Your account doesn't have the Product Hub yet. Ask an admin to turn it on for you.",
+    draft: "The old Roadmap is closed, so this draft can be read but not changed.",
   },
   roadmapV2Tools: {
     tabs: {
@@ -17800,15 +17818,17 @@ export const en = {
       done: "Done",
       titleField: "Title",
       textField: "Idea",
-      save: "Save to my drafts",
+      saveToHub: "Save to the Product Hub",
       saving: "Saving",
       saved: "Saved as",
+      savedToHub: "Saved to the Product Hub.",
+      openHubIdea: "Open the idea",
       openDraft: (code: string) => `Open ${displayCode(code)}`,
       dismiss: "Dismiss",
       dismissed: "Dismissed",
       saveFailed: "The idea wasn't saved. Try again.",
       dismissFailed: "That idea wasn't dismissed. Try again.",
-      needsIdeaRole: "Saving ideas needs the Idea role on the Roadmap.",
+      needsHub: "Saving ideas needs access to the Product Hub.",
       related: "Related pages",
     },
     // Change log

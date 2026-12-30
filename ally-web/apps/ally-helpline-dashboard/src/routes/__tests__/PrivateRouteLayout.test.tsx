@@ -188,13 +188,6 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
-// Mock logger and feature flags
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-  },
-}));
-
 // Mock utils
 vi.mock("@utils", () => ({
   hasCallPermission: vi.fn((permissions: any[]) => true),

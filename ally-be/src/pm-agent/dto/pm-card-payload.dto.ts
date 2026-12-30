@@ -27,7 +27,7 @@ import {
   PmRiskLevel,
 } from '../enum/pm-agent.enum';
 import { metricRefProblems, PmMetricRef } from '../impact/metric-catalog';
-import { ROADMAP_FILEABLE_EFFORTS } from 'src/product-roadmap/constants/product-roadmap.constants';
+import { ROADMAP_FILEABLE_EFFORTS } from 'src/product-opportunities/constants/product-roadmap.constants';
 
 /**
  * The card payload contract (docs/pm-agent.md "Card payload", schemaVersion 1).

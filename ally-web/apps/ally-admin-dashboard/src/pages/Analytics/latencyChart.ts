@@ -272,7 +272,7 @@ const shareOf = (count: number, total: number) => Math.round((1000 * count) / to
 /**
  * Share of each bucket's turns by what spoke first, as a 100%-stacked bar.
  *
- * Emitted group-by-group in stack order (Carbon takes stack order from first
+ * Emitted group-by-group in stack order (legacy takes stack order from first
  * appearance), reading bottom-to-top: the unmasked reply, then the two kinds
  * of masking speech (interim reply, thinking filler), then the unrecorded
  * remainder LAST. "Not recorded" sits on top on purpose — its size is an

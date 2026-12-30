@@ -8,7 +8,7 @@ import { Button, Dialog, Textarea } from "@ally-ui-mono/design-system";
 import { hubErrorMessage } from "@api/productHub";
 import { useSendHubComposerMutation } from "@api/productHubFrontDoor";
 import { type HubIdea, useDeleteHubIdeaMutation } from "@api/productHubIdeas";
-import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
+import { collectBugReportContext } from "@pages/ProductHub/report-bug/bugReportContext";
 
 import { homeCopy } from "../copy";
 import { useStartIdea } from "./IdeaParts";

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { hubClosesOldRoadmap, hubTakesOverOldRoadmap, oldRoadmapTakeover } from "../hubTakeover";
+import {
+  hubClosesOldRoadmap,
+  hubTakesOverOldRoadmap,
+  oldRoadmapClosed,
+  oldRoadmapTakeover,
+} from "../hubTakeover";
 
 describe("the old Roadmap once the Hub is open", () => {
   it("hands over for a Product Hub holder, and changes nothing for anyone else", () => {
@@ -10,9 +15,16 @@ describe("the old Roadmap once the Hub is open", () => {
     expect(hubTakesOverOldRoadmap(undefined)).toBe(false);
   });
 
-  it("closes the old list to Hub holders, except whoever runs the Hub's Settings", () => {
+  it("closes the old list to every Hub holder (12-30), as it had for all but Settings before", () => {
     expect(hubClosesOldRoadmap(["product_hub"])).toBe(true);
-    expect(hubClosesOldRoadmap(["product_hub", "product_hub_settings"])).toBe(false);
+    expect(oldRoadmapClosed.on).toBe(true);
+    expect(hubClosesOldRoadmap(["product_hub", "product_hub_settings"])).toBe(true);
+    oldRoadmapClosed.on = false;
+    try {
+      expect(hubClosesOldRoadmap(["product_hub", "product_hub_settings"])).toBe(false);
+    } finally {
+      oldRoadmapClosed.on = true;
+    }
     expect(hubClosesOldRoadmap(["product_roadmap"])).toBe(false);
     expect(hubClosesOldRoadmap(undefined)).toBe(false);
   });

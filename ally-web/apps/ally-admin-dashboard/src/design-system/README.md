@@ -19,8 +19,7 @@ Screens import the library directly: there are no adapters and no old-name wrapp
 buttons, fields, selects, checkboxes, switches, tags, tooltips, dialogs, loaders, notices,
 skeletons or tabs. Icons are `lucide-react`. Charts come straight from
 `@ally-ui-mono/design-system/charts`; the Analytics screens build their props with the helpers in
-`pages/Analytics/chartProps.ts`. Never import Carbon charts. Screens that still draw old Carbon controls (`libs/ui-shared`) are
-being moved; do not add new uses.
+`pages/Analytics/chartProps.ts`. Never import Carbon charts.
 
 Do not edit the library or the tokens to make your screen work. If the system
 lacks something, ask for it to be added to the library.

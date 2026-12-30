@@ -36,7 +36,7 @@ import { FunnelStage } from "./FunnelBars";
  *
  * The rules that recur here:
  *  - **A null stays null.** The server sends null for a rate over a zero
- *    denominator and for a score below the sample floor. Carbon breaks a line at
+ *    denominator and for a score below the sample floor. Legacy breaks a line at
  *    a null, which is exactly right — a gap reads as missing data, where a zero
  *    reads as a measurement of nothing happening.
  *  - **Shares are computed from counts, once, against a named denominator.** No
@@ -515,18 +515,6 @@ export const buildRankedBarScale = (bars: BarDatum[]): ColorScale =>
     return scale;
   }, {});
 
-/* -------------------------------------------------------------------------- */
-/* Competency map                                                             */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Kept for callers that colour a single unnamed series; the map itself now
- * names each point (see {@link competencyScale}).
- */
-export const COMPETENCY_SCALE: ColorScale = {
-  [TESTING_GROUPS.competency]: PALETTE.blue,
-};
-
 /**
  * A point's name: the rubric skill whose level the y-axis reads, falling back
  * to the competency's own name. The y value IS that skill's level (since
@@ -812,9 +800,6 @@ export const ORG_STATUS_COLOR: Record<OrgStatus, string> = {
   dormant: PALETTE.red,
   "never started": CONTEXT.line,
 };
-
-/** Sparkline values for a row, index-aligned with the shared week axis. */
-export const orgTrendValues = (row: OrgHealthRow): number[] => row.trend;
 
 /**
  * Utilisation as a percentage, or an explicit "no limit set".

@@ -58,7 +58,16 @@ import { toast } from "sonner";
 
 import { setReduceMotionSwitch, __resetReduceMotionForTests } from "../../../motion/roadmapMotion";
 import { DraftView } from "../drafts/DraftView";
-import { __resetDeviceStoreForTests } from "../utils/deviceStore";
+import { __resetDeviceStoreForTests } from "../../Opportunity/utils/deviceStore";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 const checks = (met: number): RoadmapDraftDetail["checks"] =>
   (["who_it_affects", "pain_or_gain", "clear_why", "goal_before_solution", "outcome"] as const).map(
@@ -716,5 +725,14 @@ describe("a draft never loses work (US-09, US-10)", () => {
     });
     expect(mockPatch).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe("once the old Roadmap closed (12-30)", () => {
+  it("shows the draft to read, with nothing to type in or submit", () => {
+    oldRoadmapClosed.on = true;
+    renderDraft();
+    expect(screen.queryAllByRole("textbox").filter(b => !b.hasAttribute("readonly"))).toEqual([]);
+    expect(screen.queryByRole("button", { name: /submit/i })).toBeNull();
   });
 });

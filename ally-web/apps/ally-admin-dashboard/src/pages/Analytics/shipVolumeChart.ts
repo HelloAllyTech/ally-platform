@@ -3,26 +3,10 @@ import { AnalyticsGrain, ShipVolumeResponse, ShipVolumeWeek } from "@types";
 import { ColorScale, PALETTE, stableScale } from "./chartScales";
 
 /**
- * Pure transforms for the ship-volume card. Kept out of the component so the
- * honesty rules they encode — which week is too unfinished to compare, what a
- * missing repo does to every bar, and the fact that churn is an output measure —
- * are unit-testable without a DOM.
- */
-
-/** Windows the chart offers. Mirrors SHIP_VOLUME_WINDOWS on the server. */
-export const SHIP_VOLUME_WINDOWS: { weeks: number; label: string }[] = [
-  { weeks: 12, label: "Last 12 weeks" },
-  { weeks: 26, label: "Last 26 weeks" },
-  { weeks: 52, label: "Last 52 weeks" },
-];
-
-export const DEFAULT_SHIP_VOLUME_WEEKS = 12;
-
-/**
  * A week ready to draw.
  *
  * `label` carries the axis marker for the in-progress week and `plainLabel` does
- * not: Carbon truncates a tick label past 14 characters, so the axis gets a
+ * not: legacy truncates a tick label past 14 characters, so the axis gets a
  * one-character marker whose meaning lives in prose under the chart, while the
  * table and the export — which have room for words — say "in progress".
  */
@@ -37,7 +21,7 @@ export interface ShipVolumeWeekView {
   churnByRepo: Record<string, number>;
 }
 
-/** "30 Aug" — short enough to survive Carbon's 14-character tick truncation. */
+/** "30 Aug" — short enough to survive the legacy system's 14-character tick truncation. */
 export const weekLabel = (weekStart: string): string => {
   const d = new Date(`${weekStart}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return weekStart;

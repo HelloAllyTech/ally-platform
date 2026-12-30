@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 import {
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-} from '../../product-roadmap/enum/roadmap-opportunity.enum';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 /**
  * Label for released work with no owner on it.

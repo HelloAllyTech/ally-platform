@@ -54,41 +54,6 @@ vi.mock("@components", () => ({
   EmptyState: ({ title }: { title: string }) => <div>{title}</div>,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Search: ({ id, labelText, value, onChange, placeholder }: any) => (
-    <input
-      id={id}
-      aria-label={labelText}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-    />
-  ),
-  Select: ({ id, children, value, onChange, labelText }: any) => (
-    <select id={id} aria-label={labelText} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  // `aria-sort` lands on the real header cell, so the stub has to keep it for
-  // the sorting assertions below to mean anything.
-  TableHeader: ({ children, ...rest }: any) => <th {...rest}>{children}</th>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  // Forwards everything: tabIndex, role, aria-label and onKeyDown are the
-  // difference between a row a keyboard user can open and one they cannot, and
-  // a mock that swallowed them would let that regress silently.
-  TableRow: ({ children, ...rest }: any) => <tr {...rest}>{children}</tr>,
-  TableCell: ({ children, ...rest }: any) => <td {...rest}>{children}</td>,
-}));
-
 // Real motion timing isn't what this suite is about; a pass-through keeps the
 // chip counts assertable while preserving the remount-on-change behaviour.
 vi.mock("framer-motion", () => ({

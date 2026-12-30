@@ -111,32 +111,32 @@ vi.mock("react-redux", async orig => ({
   useDispatch: () => vi.fn(),
 }));
 // The old Roadmap's own controls: stand-ins that show they were reused.
-vi.mock("../../Roadmap/components/StageMenu", () => ({
+vi.mock("../../Opportunity/components/StageMenu", () => ({
   StageMenu: () => <span data-testid="old-stage-menu" />,
 }));
-vi.mock("../../Roadmap/components/BuildMenu", () => ({
+vi.mock("../../Opportunity/components/BuildMenu", () => ({
   BuildMenu: () => <span data-testid="old-build-menu" />,
 }));
-vi.mock("../../Roadmap/components/HandoverControls", () => ({
+vi.mock("../../Opportunity/components/HandoverControls", () => ({
   LinkPrControl: () => <span data-testid="old-link-pr" />,
   RemoveBuilderButton: () => <span data-testid="old-remove-builder" />,
   UnlinkPrButton: () => <span data-testid="old-unlink-pr" />,
 }));
-vi.mock("../../Roadmap/components/TransferControls", () => ({
+vi.mock("../../Opportunity/components/TransferControls", () => ({
   TransferMenu: () => <span data-testid="old-transfer" />,
 }));
-vi.mock("../../Roadmap/session/CommentBox", () => ({
+vi.mock("../../Opportunity/session/CommentBox", () => ({
   CommentBox: () => <span data-testid="old-comment-box" />,
   CommentItem: ({ post }: { post: { body: string } }) => <li>{post.body}</li>,
   OpenConversationButton: () => <span data-testid="old-open-conversation" />,
 }));
-vi.mock("../../Roadmap/session/useSessionAnswers", () => ({
+vi.mock("../../Opportunity/session/useSessionAnswers", () => ({
   useSessionAnswers: () => ({ comments: [{ id: "c1", body: "Old Roadmap comment" }] }),
 }));
-vi.mock("../../Roadmap/triage/ReviewActions", () => ({
+vi.mock("../../Opportunity/triage/ReviewActions", () => ({
   MarkReleasedButton: () => <span data-testid="old-mark-released" />,
 }));
-vi.mock("../../Roadmap/utils/copy", () => ({
+vi.mock("../../Opportunity/utils/copy", () => ({
   statusLine: () => "Live since 15 Jun",
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));

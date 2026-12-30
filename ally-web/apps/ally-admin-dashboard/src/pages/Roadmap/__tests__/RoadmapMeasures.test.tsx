@@ -3,7 +3,7 @@ import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROUTES, en } from "@constants";
 import type { RoadmapMetrics } from "@types";
@@ -14,9 +14,9 @@ vi.mock("@api", async importOriginal => ({
   useGetRoadmapMetricsQuery: (...args: unknown[]) => mockMetrics(...args),
 }));
 
-import { RoadmapRoleProvider } from "../RoadmapGate";
+import { RoadmapRoleProvider } from "../../Opportunity/access/RoadmapGate";
 import { RoadmapMeasuresPage } from "../RoadmapMeasuresPage";
-import { roleTabsFor } from "../components/RoadmapAreaNav";
+import { roleTabsFor } from "../../Builder/roadmap/components/RoadmapAreaNav";
 import {
   amberLineMs,
   formatDuration,
@@ -25,6 +25,15 @@ import {
   percentOf,
   queryForRange,
 } from "../utils/measures";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 const copy = en.roadmapV2Measures;
 const DAY = 86_400_000;
@@ -260,7 +269,7 @@ describe("RoadmapMeasuresPage", () => {
   it("keeps the picked range in the URL", () => {
     mockMetrics.mockReturnValue({ isLoading: false, isError: false, data: metrics() });
     renderPage();
-    // A Carbon listbox, not a native <select>: open it, then pick the option by its words.
+    // A legacy listbox, not a native <select>: open it, then pick the option by its words.
     fireEvent.click(screen.getByRole("combobox", { name: copy.rangeLabel }));
     fireEvent.click(screen.getByRole("option", { name: copy.ranges["90"] }));
     expect(screen.getByTestId("where")).toHaveTextContent("/roadmap/measures?range=90");

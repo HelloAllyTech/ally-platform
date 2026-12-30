@@ -37,6 +37,12 @@ import {
   ScoreMeter,
   ParticipantCard,
   CallControls,
+  ListNav,
+  AssistantLine,
+  OptionList,
+  PrimaryAction,
+  Question,
+  ToggleChip,
   RichText,
   ArtifactMarker,
   ArtifactLabelPalette,
@@ -462,6 +468,25 @@ export const DesignSystemTab = () => {
                   value={language}
                   onValueChange={setLanguage}
                   clearLabel="No language"
+                />
+              </Field>
+              <Field label="Empty list (Dropdown: no options shows a short “No options” row; emptyText changes the words)">
+                <Dropdown
+                  aria-label="Empty list"
+                  options={[]}
+                  value=""
+                  onValueChange={() => undefined}
+                  placeholder="Pick a role"
+                />
+              </Field>
+              <Field label="Loading list (Dropdown: loading shows “Loading…” until the options arrive)">
+                <Dropdown
+                  aria-label="Loading list"
+                  options={[]}
+                  value=""
+                  onValueChange={() => undefined}
+                  placeholder="Pick an organization"
+                  loading
                 />
               </Field>
               <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
@@ -1146,6 +1171,85 @@ export const DesignSystemTab = () => {
 
           <Section id="landing-page" title="Landing page (editable)">
             <LandingDemo />
+          </Section>
+
+          <Section id="assistant" title="Assistant screens">
+            <Question
+              eyebrow="Step 2 of 5"
+              title="What is your bot called?"
+              subtitle="You can change it later."
+            >
+              <AssistantLine>I'll read your site first, then suggest a name.</AssistantLine>
+              <OptionList
+                label="Tone"
+                options={[
+                  { id: "warm", label: "Warm and friendly", hint: "Good for most owners" },
+                  { id: "brisk", label: "Brisk and to the point" },
+                ]}
+                onChoose={() => undefined}
+              />
+              <div className="flex flex-wrap gap-ds-2">
+                <ToggleChip selected>Mornings</ToggleChip>
+                <ToggleChip>Evenings</ToggleChip>
+                <ToggleChip outline>Weekends</ToggleChip>
+              </div>
+              <PrimaryAction enterHint="press Enter ↵">Continue</PrimaryAction>
+              <ListNav
+                label="Setup sections"
+                current="about"
+                onSelect={() => undefined}
+                items={[
+                  { id: "about", label: "About", mark: <Tag tone="warning">Needs you</Tag> },
+                  { id: "knowledge", label: "Knowledge" },
+                  { id: "exact", label: "Exact answers", indent: true },
+                ]}
+              />
+              <InlineMessage tone="info" onClose={() => undefined} closeLabel="Dismiss">
+                A message you can dismiss.
+              </InlineMessage>
+            </Question>
+          </Section>
+
+          <Section id="looks" title="Looks and brand override">
+            <p className="ds-type-body-compact text-ds-muted">
+              One system, several looks. Put <code>data-look="good-bots"</code> on a screen's root
+              and every library component draws in the Good Bots look (ivory, clay, Newsreader). A
+              visitor page in its owner's colours puts <code>data-brand</code> on its root and sets{" "}
+              <code>--brand-accent</code> and <code>--brand-on-accent</code> inline.
+            </p>
+            <div className="grid gap-ds-4 md:grid-cols-3">
+              {[
+                { label: "Default look", attrs: {} },
+                { label: "Good Bots look", attrs: { "data-look": "good-bots" } },
+                {
+                  label: "Owner's brand",
+                  attrs: {
+                    "data-brand": "",
+                    style: {
+                      "--brand-accent": "var(--ds-chart-5)",
+                      "--brand-on-accent": "var(--ds-on-accent)",
+                    },
+                  },
+                },
+              ].map(({ label, attrs }) => (
+                <div
+                  key={label}
+                  {...(attrs as object)}
+                  className="flex flex-col gap-ds-3 border border-ds-line bg-ds-paper p-ds-4 text-ds-ink"
+                  data-testid={`look-sample-${label.split(" ")[0].toLowerCase()}`}
+                >
+                  <h3 className="ds-type-h4">{label}</h3>
+                  <Field label="Name">
+                    <Input defaultValue="Asha" />
+                  </Field>
+                  <div className="flex gap-ds-2">
+                    <Button>Save</Button>
+                    <Button variant="secondary">Cancel</Button>
+                  </div>
+                  <InlineMessage tone="success">Saved.</InlineMessage>
+                </div>
+              ))}
+            </div>
           </Section>
 
           <Section id="feedback" title="Feedback and loading">

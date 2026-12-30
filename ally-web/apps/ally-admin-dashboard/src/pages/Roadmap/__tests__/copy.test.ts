@@ -12,7 +12,7 @@ import {
   timelineAnchors,
   timelineLabel,
   whyHereLine,
-} from "../utils/copy";
+} from "../../Opportunity/utils/copy";
 import { stageStrip, stripStageOf } from "../utils/stageStrip";
 
 const ravi: RoadmapPersonRef = { id: 1, name: "Ravi", role: "idea", relation: "author" };

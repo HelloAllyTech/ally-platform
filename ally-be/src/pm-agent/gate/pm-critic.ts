@@ -10,7 +10,7 @@ import {
   PM_PROMPT_CODES,
   PM_TASK_IDS,
 } from '../constants/pm-agent-pipeline.constants';
-import { ROADMAP_READINESS_CRITERIA } from 'src/product-roadmap/constants/product-roadmap.constants';
+import { ROADMAP_READINESS_CRITERIA } from 'src/product-opportunities/constants/product-roadmap.constants';
 import { PmLlmPort, PmLlmTarget } from '../pipeline/pm-agent-llm.service';
 import { PmCandidate, PmEvidenceRef } from '../pipeline/pm-pipeline.types';
 import { checkCandidate } from '../lane/pm-candidate';

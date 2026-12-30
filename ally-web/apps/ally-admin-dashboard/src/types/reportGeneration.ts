@@ -26,14 +26,6 @@ export type ReportData = {
   errorMessage?: string;
 };
 
-export type HistoryItem = {
-  id: number;
-  timestamp: string;
-  language: string;
-  turns: number;
-  reportData: ReportData;
-};
-
 export type ReportConfig = {
   helperAgentPrompt: string;
   languageId: number;

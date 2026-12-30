@@ -8,11 +8,16 @@ import type { BuilderChatMessage, BuilderServerMessage } from "@types";
 import { agoText, newlyMet } from "../drafts/draftUtils";
 import { findQuote } from "../drafts/HighlightedTextBox";
 import { agentNameForTurn } from "../components/Conversation";
-import { dictationErrorState, extensionFor, formatClock, typeInText } from "../hooks/useDictation";
-import { mentionAt, mentionedIds } from "../session/CommentBox";
+import {
+  dictationErrorState,
+  extensionFor,
+  formatClock,
+  typeInText,
+} from "../../ProductHub/dictation/useDictation";
+import { mentionAt, mentionedIds } from "../../Opportunity/session/CommentBox";
 import { commentAnchors, isPlanPost, planStartFeedIndex, serverIdOf } from "../session/sessionFeed";
 import { declineTemplates } from "../triage/DeclineDialog";
-import { leadWhy, orderCandidates } from "../triage/LeadPicker";
+import { leadWhy, orderCandidates } from "../../Opportunity/triage/LeadPicker";
 import { swipeDecision, workingDaysSince } from "../triage/triageUtils";
 import {
   __resetDeviceStoreForTests,
@@ -22,7 +27,7 @@ import {
   deviceSet,
   isOfflineError,
   newIdempotencyKey,
-} from "../utils/deviceStore";
+} from "../../Opportunity/utils/deviceStore";
 
 import type { RoadmapDraftCheck, RoadmapLeadCandidate } from "../../../types/roadmapV2Flow";
 

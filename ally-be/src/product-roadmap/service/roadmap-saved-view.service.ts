@@ -6,11 +6,11 @@ import {
 } from '@nestjs/common';
 import { RoadmapSavedView } from '../entity/roadmap-saved-view.entity';
 import { RoadmapSavedViewRepository } from '../repository/roadmap-saved-view.repository';
-import { RoadmapUserTabOrderRepository } from '../repository/roadmap-content.repository';
+import { RoadmapUserTabOrderRepository } from '../repository/roadmap-user-tab-order.repository';
 import {
   CreateSavedViewDto,
   UpdateSavedViewDto,
-} from '../dto/roadmap-content.dto';
+} from '../dto/roadmap-saved-view.dto';
 
 @Injectable()
 export class RoadmapSavedViewService {

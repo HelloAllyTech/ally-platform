@@ -122,8 +122,8 @@ const PULSE_RING_COLOR: Record<"working" | "error" | "waiting", string> = {
 /**
  * The six-stage bug pipeline (scan -> verify -> fix -> review -> merged ->
  * ship) as a horizontal rail of nodes on a connecting line, in ordinary
- * Carbon light — no dark skin, just Tailwind's semantic palette and the
- * existing Carbon icon set.
+ * Legacy light — no dark skin, just Tailwind's semantic palette and the
+ * existing legacy icon set.
  *
  * Completed stages fill green with a tick, the current stage pulses amber (or
  * red/orange under `variant`), and everything ahead stays a neutral outline.
@@ -139,7 +139,7 @@ const PULSE_RING_COLOR: Record<"working" | "error" | "waiting", string> = {
  * Three things move, and they are three different claims:
  *
  * - **The fill sweeps** when the stage changes — "this moved forward since you
- *   last looked". Longest distance anything here travels, so Carbon's
+ *   last looked". Longest distance anything here travels, so the legacy system's
  *   `slow-01`.
  * - **A node pops** if, and only if, the stage actually advanced — never on
  *   mount, or a page load would spend that meaning on nothing. The pop covers

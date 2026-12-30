@@ -27,15 +27,6 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
 }));
 
-// Mock UI component
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children, label }: any) => (
-    <span data-testid="tooltip" aria-label={label}>
-      {children}
-    </span>
-  ),
-}));
-
 // Mock assets
 vi.mock("@assets", () => ({
   DoubleArrowRight: () => <div data-testid="double-arrow-right" />,

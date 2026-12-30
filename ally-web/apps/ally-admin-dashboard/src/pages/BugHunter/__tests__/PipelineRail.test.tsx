@@ -5,7 +5,7 @@ import { PipelineRail } from "../PipelineRail";
 import { PIPELINE_STAGES } from "../pipelineStage";
 
 describe("PipelineRail", () => {
-  it("renders all six stages as a labelled group, in Carbon light — no dark skin", () => {
+  it("renders all six stages as a labelled group, in legacy light — no dark skin", () => {
     render(<PipelineRail stage="fix" />);
 
     expect(screen.getByRole("group", { name: "Pipeline stage" })).toBeInTheDocument();

@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { RoadmapItemRow, RoadmapPlanWaits } from "@types";
 
 import { PlanWaits } from "../components/PlanWaits";
-import { AuthorQuestionTag } from "../session/AuthorQuestionTag";
-import { whyHereLine } from "../utils/copy";
+import { AuthorQuestionTag } from "../../Opportunity/session/AuthorQuestionTag";
+import { whyHereLine } from "../../Opportunity/utils/copy";
 import { whyRanksLine } from "../utils/whyRanks";
 
 const row = (

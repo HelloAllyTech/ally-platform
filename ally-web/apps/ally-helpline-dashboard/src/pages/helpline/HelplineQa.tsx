@@ -272,5 +272,3 @@ export const HelplineQa: FC = () => {
     </div>
   );
 };
-
-export default HelplineQa;

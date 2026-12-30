@@ -14,9 +14,9 @@ import type { FilterSectionConfig } from "@components/types";
 import { en } from "@constants";
 import type { RoadmapItemRow, RoadmapItemsResponse } from "@types";
 
-import { BottomSheet } from "./BottomSheet";
-import { RoadmapIconButton } from "./RoadmapIconButton";
 import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion";
+import { BottomSheet } from "../../Opportunity/components/BottomSheet";
+import { RoadmapIconButton } from "../../Opportunity/components/RoadmapIconButton";
 import {
   FLAG_FILTER_KEYS,
   FilterChip,
@@ -27,7 +27,7 @@ import {
   filterChips,
   normaliseFilters,
   toItemsQuery,
-} from "../utils/queueState";
+} from "../../Opportunity/utils/queueState";
 
 /** What FilterDropdown edits: one string list per section. Flags and month ride as lists too. */
 type FilterDropdownState = Record<string, string[]>;

@@ -103,15 +103,6 @@ vi.mock("@components/types", () => ({
   ButtonVariant: { PRIMARY: "primary", SECONDARY: "secondary" },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineNotification: ({ title }: { title: string }) => <div role="alert">{title}</div>,
-  TextInput: () => null,
-  NumberInput: () => null,
-  Select: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  SelectItem: () => null,
-  CarbonToggle: () => null,
-}));
-
 vi.mock("@icons", () => ({
   ArrowUp: () => <span />,
   ArrowDown: () => <span />,

@@ -5,16 +5,16 @@ import { useSearchParams } from "react-router-dom";
 import { TabStrip, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetStrategyAgentStateQuery } from "@api";
 
-import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
-import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { QuestionsView } from "./components/QuestionsView";
-import { SettingsView } from "./components/SettingsView";
-import { StrategyView } from "./components/StrategyView";
-import { TargetsView } from "./components/targets/TargetsView";
-import { copy } from "./copy";
 import { useStrategyAccess } from "./hooks/useStrategyAccess";
+import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
+import { RoadmapAreaHeader } from "../../Builder/roadmap/components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../../Builder/roadmap/components/RoadmapBottomBar";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { SettingsView } from "../../ProductStrategy/components/SettingsView";
+import { StrategyView } from "../../ProductStrategy/components/StrategyView";
+import { TargetsView } from "../../ProductStrategy/components/targets/TargetsView";
+import { copy } from "../../ProductStrategy/copy";
 
 export const STATE_POLL_MS = 30_000;
 

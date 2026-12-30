@@ -16,7 +16,7 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
-// Carbon's chart package is heavy and irrelevant here.
+// The legacy system's chart package is heavy and irrelevant here.
 vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   LineChart: () => <div />,
@@ -30,19 +30,6 @@ vi.mock("../../Analytics/chartKit", () => ({
     </div>
   ),
   buildSource: () => ({}),
-}));
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  CarbonDropdown: ({ titleText }: any) => <div>{titleText}</div>,
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableCell: ({ children }: any) => <td>{children}</td>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  TableHeader: ({ children }: any) => <th>{children}</th>,
-  TableRow: ({ children }: any) => <tr>{children}</tr>,
-  Tag: ({ children }: any) => <span>{children}</span>,
 }));
 
 let scoreboardResult: any;

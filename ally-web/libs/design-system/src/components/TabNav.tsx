@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 
 import { cx } from "../lib/cx";
+import { useScrollFade } from "../lib/useScrollFade";
 
 export interface TabNavItem {
   id: string;
@@ -34,6 +35,7 @@ export function TabNav({
   label,
   onNavigate,
 }: TabNavProps) {
+  const fade = useScrollFade<HTMLElement>();
   const link = (it: TabNavItem) => (
     <a
       key={it.id}
@@ -58,7 +60,13 @@ export function TabNav({
     </a>
   );
   return (
-    <nav aria-label={label} className="flex items-center overflow-x-auto border-b border-ds-line">
+    <nav
+      ref={fade.ref}
+      onScroll={fade.onScroll}
+      style={fade.style}
+      aria-label={label}
+      className="flex items-center overflow-x-auto border-b border-ds-line"
+    >
       {items.map(link)}
       {(endItems.length > 0 || trailing) && <span className="min-w-4 flex-1" />}
       {trailing}

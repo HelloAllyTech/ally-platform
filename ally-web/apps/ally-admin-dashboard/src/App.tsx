@@ -15,7 +15,7 @@ const PublicDirectoryByHost = lazy(() =>
   })),
 );
 
-export function App() {
+function App() {
   const { isDark } = useColorMode();
   // A directory owner's own domain serves their collection's page and nothing of the admin app.
   if (isCustomDirectoryHost()) {

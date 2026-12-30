@@ -7,15 +7,15 @@ import {
 import { DataSource } from 'typeorm';
 
 import { RoadmapAllocationService } from '../roadmap-allocation.service';
-import { RoadmapAllocationRepository } from '../../repository/roadmap-allocation.repository';
+import { RoadmapAllocationRepository } from 'src/product-opportunities/repository/roadmap-allocation.repository';
 import { RoadmapVoteGrantRepository } from '../../repository/roadmap-vote-grant.repository';
 import { RoadmapMultiplierService } from '../roadmap-multiplier.service';
-import { RoadmapAllocation } from '../../entity/roadmap-allocation.entity';
-import { RoadmapOpportunity } from '../../entity/roadmap-opportunity.entity';
+import { RoadmapAllocation } from 'src/product-opportunities/entity/roadmap-allocation.entity';
+import { RoadmapOpportunity } from 'src/product-opportunities/entity/roadmap-opportunity.entity';
 import {
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-} from '../../enum/roadmap-opportunity.enum';
+} from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 const OPP_ID = '11111111-1111-1111-1111-111111111111';
 const USER = 7;

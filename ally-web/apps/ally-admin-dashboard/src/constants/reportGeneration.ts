@@ -79,7 +79,7 @@ export enum ReportGenerationStatus {
   FAILED = "FAILED",
 }
 
-// Carbon migration: the accordion no longer takes an MUI `sx` object. The
+// Legacy migration: the accordion no longer takes an MUI `sx` object. The
 // custom Accordion component accepts a className string for its root container
 // instead. This keeps the report-history look (bottom divider only, no shadow,
 // square corners) that the MUI sx previously produced.

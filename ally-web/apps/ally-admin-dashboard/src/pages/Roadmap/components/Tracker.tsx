@@ -8,9 +8,9 @@ import { Button as DsButton, RowButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { RoadmapIdeaStage } from "@types";
 
-import { StageBucket, stageForPick } from "./StageMenu";
 import { useSetRoadmapItemStageMutation } from "../../../api/roadmapV2Flow";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { StageBucket, stageForPick } from "../../Opportunity/components/StageMenu";
 import { StripStep, stageStrip } from "../utils/stageStrip";
 
 /** What the strip needs to set a card's stage by hand: the same pick the stage menu makes. */

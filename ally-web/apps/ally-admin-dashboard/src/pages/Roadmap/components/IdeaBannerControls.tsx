@@ -7,11 +7,11 @@ import { useGetRoadmapProductGoalsQuery, usePatchRoadmapItemMutation } from "@ap
 import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
 
-import { RemoveBuilderButton } from "./HandoverControls";
-import { RoadmapDropdown } from "./RoadmapDropdown";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { LeadPicker } from "../triage/LeadPicker";
-import { useReviewActions } from "../triage/useReviewActions";
+import { RemoveBuilderButton } from "../../Opportunity/components/HandoverControls";
+import { useRoadmapBreakpoint } from "../../Opportunity/hooks/useRoadmapBreakpoint";
+import { LeadPicker } from "../../Opportunity/triage/LeadPicker";
+import { useReviewActions } from "../../Opportunity/triage/useReviewActions";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 
 /** ISO → "12 Mar 2026"; empty for a missing or unparseable date, so the field is left out. */
 export const releaseDateLabel = (iso: string | null | undefined): string => {
@@ -21,7 +21,7 @@ export const releaseDateLabel = (iso: string | null | undefined): string => {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 };
 
-/** A Carbon Dropdown with its label beside it, at the small size the banner uses. */
+/** A legacy Dropdown with its label beside it, at the small size the banner uses. */
 const SelectField: React.FC<{
   id: string;
   label: string;
@@ -46,7 +46,7 @@ const SelectField: React.FC<{
   </div>
 );
 
-/** A fact you can read but not change: a Carbon Tag, "Goal: Actor realism". */
+/** A fact you can read but not change: a legacy Tag, "Goal: Actor realism". */
 const ReadField: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <span className="max-w-full">
     <Tag tone="neutral">

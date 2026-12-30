@@ -7,9 +7,9 @@ import { useUser } from "@hooks";
 
 import { motionTransition, useReducedMotionPreference } from "../../motion";
 import { IdeaView } from "./components/IdeaView";
-import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
-import { useRoadmapRealtime } from "./hooks/useRoadmapRealtime";
-import { storedCode } from "./utils/ideaCode";
+import { storedCode } from "../Opportunity/access/ideaCode";
+import { useRoadmapBreakpoint } from "../Opportunity/hooks/useRoadmapBreakpoint";
+import { useRoadmapRealtime } from "../Opportunity/hooks/useRoadmapRealtime";
 
 /**
  * `/roadmap/i/:code` — one idea's page for the rest of its life (§4.5). On a phone it pushes in

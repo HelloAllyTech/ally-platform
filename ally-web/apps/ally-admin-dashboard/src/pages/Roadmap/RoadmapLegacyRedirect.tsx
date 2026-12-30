@@ -5,7 +5,11 @@ import { Navigate, useLocation } from "react-router-dom";
 import { Skeleton } from "@ally-ui-mono/design-system";
 import { useGetBuilderNowQuery, useGetRoadmapMeRoleQuery } from "@api";
 
-import { LegacyTarget, builderTarget, productRoadmapTarget } from "./utils/redirects";
+import {
+  LegacyTarget,
+  builderTarget,
+  productRoadmapTarget,
+} from "../Builder/roadmap/utils/redirects";
 
 /** `/builder/<id>` that isn't one of Builder's named pages: a session. */
 const BUILDER_PAGES = new Set([

@@ -99,8 +99,8 @@ const ROW_GRID =
  * finished), each a subset of the one behind it, so the visible step between
  * two shades is the drop at that stage.
  *
- * Plain HTML rather than a Carbon chart because the row labels are
- * author-written course titles, which a Carbon labels axis truncates at 14
+ * Plain HTML rather than a legacy chart because the row labels are
+ * author-written course titles, which a legacy labels axis truncates at 14
  * characters. Bar length comes from the counts, which are on screen anyway;
  * the stated percentages are the server's, and a course under the cohort
  * floor shows counts only.

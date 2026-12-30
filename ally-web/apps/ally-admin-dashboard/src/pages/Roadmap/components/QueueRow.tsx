@@ -8,7 +8,6 @@ import type { RoadmapItemRow } from "@types";
 
 import { LeadChip } from "./LeadChip";
 import { LeadControl } from "./LeadControl";
-import { StageMenu } from "./StageMenu";
 import { displayCode } from "../../../constants/ideaCode";
 import {
   haptic,
@@ -16,7 +15,8 @@ import {
   springTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../utils/copy";
+import { StageMenu } from "../../Opportunity/components/StageMenu";
+import { ideaStageOf, shortDate, stageWord, whyHereLine } from "../../Opportunity/utils/copy";
 import { showsRank } from "../utils/stageStrip";
 
 /** The stage's tag tone, matching its banner. */

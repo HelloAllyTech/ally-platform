@@ -1,4 +1,4 @@
-/* Admin hub chrome (Assistants admin, Learning). IBM Plex Serif everywhere (inherited), Carbon type
+/* Admin hub chrome (Assistants admin, Learning). IBM Plex Serif everywhere (inherited), legacy type
    scale and spacing: productive heading-05 for the page, heading-03 for a section, body-01 for
    supporting text. */
 .hub {
@@ -76,7 +76,6 @@
   width: max-content;
   min-width: min(100%, 760px);
 }
-.hub__views-row .cds--content-switcher-btn,
 .hub__views-row [role="tab"] {
   flex: 1 0 auto;
   white-space: nowrap;

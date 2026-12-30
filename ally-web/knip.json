@@ -29,10 +29,6 @@
     "libs/shared": {
       "entry": ["src/index.ts"],
       "project": ["src/**/*.ts"]
-    },
-    "libs/ui-shared": {
-      "entry": ["src/index.ts", "src/test-setup.ts"],
-      "project": ["src/**/*.{ts,tsx}"]
     }
   },
   "paths": {
@@ -62,9 +58,6 @@
     "@store/*": ["apps/ally-admin-dashboard/src/store/*"],
     "@reducer": ["apps/ally-admin-dashboard/src/reducer"],
     "@reducer/*": ["apps/ally-admin-dashboard/src/reducer/*"],
-    "@ui-shared/*": ["libs/ui-shared/src/*"],
-    "@ally-ui-mono/ui-shared/*": ["libs/ui-shared/src/*"],
-    "@ally-ui-mono/ui-shared": ["libs/ui-shared/src/index.ts"],
     "@analytics": ["libs/shared/src/analytics"],
     "@analytics/*": ["libs/shared/src/analytics/*"]
   },

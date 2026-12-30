@@ -223,5 +223,3 @@ export const HelplineTeam: FC = () => {
     </div>
   );
 };
-
-export default HelplineTeam;

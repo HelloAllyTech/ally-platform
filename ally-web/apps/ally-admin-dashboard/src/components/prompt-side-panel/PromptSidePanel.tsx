@@ -35,6 +35,7 @@ import {
   TooltipIcon,
 } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { useLabelledControl } from "@components/form-label";
 import { ButtonVariant } from "@components/types";
 import {
   en,
@@ -141,16 +142,21 @@ interface FieldProps {
 }
 
 /**
- * Single-column field: Carbon-style label (12px, secondary text) stacked
+ * Single-column field: Legacy-style label (12px, secondary text) stacked
  * directly above its control, both full width. Replaces the former 40/60
  * two-column row that wasted horizontal space and truncated long values.
  */
-const Field: React.FC<FieldProps> = ({ label, children }) => (
-  <div className="flex flex-col gap-2">
-    <label className="text-xs tracking-[0.32px] text-neutral-600">{label}</label>
-    <div className="text-base text-neutral-800">{children}</div>
-  </div>
-);
+const Field: React.FC<FieldProps> = ({ label, children }) => {
+  const { htmlFor, control } = useLabelledControl(children);
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={htmlFor} className="text-xs tracking-[0.32px] text-neutral-600">
+        {label}
+      </label>
+      <div className="text-base text-neutral-800">{control}</div>
+    </div>
+  );
+};
 
 /** Auto-save lifecycle surfaced inline in the panel header. */
 type SaveState = "saved" | "unsaved" | "saving" | "error";
@@ -214,7 +220,7 @@ const SaveStatusIndicator: React.FC<{
   );
 };
 
-/** Carbon ghost icon button (square, no radius) for the header actions. */
+/** Legacy ghost icon button (square, no radius) for the header actions. */
 const IconButton: React.FC<{
   title: string;
   onClick: () => void;
@@ -252,7 +258,7 @@ const LlmModelOption: React.FC<{
 );
 
 /**
- * Custom LLM-model picker matching the panel's Carbon fields (gray-10 fill,
+ * Custom LLM-model picker matching the panel's legacy fields (gray-10 fill,
  * bottom border, brand-blue focus underline) instead of a native <select>.
  * The menu is portalled to <body> and positioned by useCreatePortal so the
  * drawer's `overflow-y-auto` can't clip it (see the drawer-tooltip-clip
@@ -1321,7 +1327,7 @@ export const PromptSidePanel: React.FC<PromptSidePanelProps> = ({
             <SkillExperimentNotice promptId={selectedPrompt?.id} />
             {isGated && (
               // A plain div, not an InlineNotification: the notice carries a button,
-              // and Carbon throws on an interactive child in a notification.
+              // and legacy throws on an interactive child in a notification.
               <div
                 role="note"
                 data-testid="prompt-gate-notice"

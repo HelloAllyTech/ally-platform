@@ -106,6 +106,7 @@ const ALL_FEATURE_GATED_KEYS = [
   FeatureToggleKey.AGENT_TEST_CASES,
   FeatureToggleKey.SETTINGS,
   FeatureToggleKey.LOGS,
+  FeatureToggleKey.EMAIL_LOGS,
   FeatureToggleKey.WHATSAPP_BOT,
   FeatureToggleKey.BUG_HUNTER_V2_VERDICTS,
   FeatureToggleKey.ANALYTICS,
@@ -138,7 +139,7 @@ describe("deriveNavigationItems", () => {
     );
   });
 
-  it("shows Roadmap for a user holding only VIEW_PRODUCT_ROADMAP once the Roadmap role resolves", () => {
+  it("shows User Interviews, not the closed Roadmap (12-30), for a holder of only VIEW_PRODUCT_ROADMAP", () => {
     // Deliberately permission-gated rather than feature-toggle-gated, because viewing and
     // voting are meant to reach a wider group than the manage surface. If someone moves the
     // tab into buildSidebarItemFeatureKeyMap, this fails.
@@ -148,11 +149,7 @@ describe("deriveNavigationItems", () => {
       savedOrder: undefined,
       roadmapV2: true,
     });
-    expect(result.map(i => i.id)).toEqual([
-      SIDEBAR_ITEMS.ROADMAP_V2,
-      SIDEBAR_ITEMS.USER_INTERVIEWS,
-    ]);
-    expect(result[0].path).toBe(ROUTES.ROADMAP);
+    expect(result.map(i => i.id)).toEqual([SIDEBAR_ITEMS.USER_INTERVIEWS]);
   });
 
   it("hides Roadmap from a holder of every feature toggle who lacks the permission", () => {
@@ -516,11 +513,11 @@ describe("deriveNavigationItems", () => {
     const ids = (features: string[], savedOrder?: string[]) =>
       deriveNavigationItems({ ...roadmapReader, features, savedOrder }).map(i => i.id);
 
-    it("leaves the menu exactly as it was without the Product Hub toggle", () => {
+    it("drops the closed Roadmap, and only it, without the Product Hub toggle (12-30)", () => {
       const features = [...DEFAULT_TAB_KEYS, FeatureToggleKey.PRODUCT_ROADMAP];
-      expect(ids(features)).toEqual([SIDEBAR_ITEMS.ROADMAP_V2, SIDEBAR_ITEMS.USER_INTERVIEWS]);
+      expect(ids(features)).toEqual([SIDEBAR_ITEMS.USER_INTERVIEWS]);
       const saved = [SIDEBAR_ITEMS.USER_INTERVIEWS, SIDEBAR_ITEMS.ROADMAP_V2];
-      expect(ids(features, saved)).toEqual(saved);
+      expect(ids(features, saved)).toEqual([SIDEBAR_ITEMS.USER_INTERVIEWS]);
     });
 
     it("shows the Hub in Roadmap's place to a holder of the toggle", () => {
@@ -883,7 +880,7 @@ describe("sections", () => {
     expect(labelsOf("product")).toEqual(
       expect.arrayContaining(["Product Hub", "Bug Hunter", "Ally Console"]),
     );
-    expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs"]);
+    expect(labelsOf("settings-logs")).toEqual(["Settings", "Logs", "Email logs"]);
   });
 
   it("lands a default user on Roleplays: the first section's first tab", () => {

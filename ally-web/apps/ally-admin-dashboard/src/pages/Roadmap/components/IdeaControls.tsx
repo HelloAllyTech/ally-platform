@@ -9,13 +9,13 @@ import { usePatchRoadmapItemMutation } from "@api";
 import { ROUTES, en } from "@constants";
 import type { RoadmapItemDetail } from "@types";
 
-import { BuildMenu } from "./BuildMenu";
-import { BuildModeControl, buildModeOf } from "./BuildModeControl";
 import { ShipActions } from "./ReleaseDialog";
 import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { IdeaFlowAction, hasIdeaFlowAction } from "../triage/ReviewActions";
-import { quietLine } from "../utils/copy";
-import { PRIMARY_ACTIONS_BUILT, primaryActionFor } from "../utils/primaryAction";
+import { BuildMenu } from "../../Opportunity/components/BuildMenu";
+import { BuildModeControl, buildModeOf } from "../../Opportunity/components/BuildModeControl";
+import { IdeaFlowAction, hasIdeaFlowAction } from "../../Opportunity/triage/ReviewActions";
+import { quietLine } from "../../Opportunity/utils/copy";
+import { PRIMARY_ACTIONS_BUILT, primaryActionFor } from "../../Opportunity/utils/primaryAction";
 import { showsRank } from "../utils/stageStrip";
 
 /** An absolute link to an idea, for Copy link. Built from the app's own base, so /admin works. */

@@ -171,7 +171,7 @@ vi.mock("@api/productHubPieces", () => ({
 }));
 // The shared mic: a button that "hears" fixed words, and records the transport it was given.
 const mic = vi.hoisted(() => ({ transport: null as unknown }));
-vi.mock("@pages/Roadmap/components/DictationButton", () => ({
+vi.mock("@pages/ProductHub/dictation/DictationButton", () => ({
   DictationButton: ({
     onText,
     transport,

@@ -14,18 +14,22 @@ import {
   useReviewRoadmapItemMutation,
   useSetRoadmapItemStageMutation,
 } from "../../../api/roadmapV2Flow";
-import { BuildMenu } from "../../Roadmap/components/BuildMenu";
+import { BuildMenu } from "../../Opportunity/components/BuildMenu";
 import {
   LinkPrControl,
   RemoveBuilderButton,
   UnlinkPrButton,
-} from "../../Roadmap/components/HandoverControls";
-import { StageMenu } from "../../Roadmap/components/StageMenu";
-import { TransferMenu } from "../../Roadmap/components/TransferControls";
-import { CommentBox, CommentItem, OpenConversationButton } from "../../Roadmap/session/CommentBox";
-import { useSessionAnswers } from "../../Roadmap/session/useSessionAnswers";
-import { MarkReleasedButton } from "../../Roadmap/triage/ReviewActions";
-import { statusLine } from "../../Roadmap/utils/copy";
+} from "../../Opportunity/components/HandoverControls";
+import { StageMenu } from "../../Opportunity/components/StageMenu";
+import { TransferMenu } from "../../Opportunity/components/TransferControls";
+import {
+  CommentBox,
+  CommentItem,
+  OpenConversationButton,
+} from "../../Opportunity/session/CommentBox";
+import { useSessionAnswers } from "../../Opportunity/session/useSessionAnswers";
+import { MarkReleasedButton } from "../../Opportunity/triage/ReviewActions";
+import { statusLine } from "../../Opportunity/utils/copy";
 import { decisionCardCopy as dc, liveCopy, parityCopy as p, shortDate } from "../copy";
 import { NotPursuingDialog, OpportunityMenu, copyLink } from "./OpportunityHubBorn";
 import { OpportunityOrder } from "./OpportunityOrder";

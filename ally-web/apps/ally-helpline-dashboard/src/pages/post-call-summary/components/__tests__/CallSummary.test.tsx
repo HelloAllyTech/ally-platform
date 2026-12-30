@@ -248,7 +248,7 @@ vi.mock("@pages/calls/components/custom-fields/CustomFieldValuesPanel", () => ({
 }));
 
 // Mock heavy unmocked deps that previously caused 4GB OOM in this file:
-// - framer-motion / @ally-ui-mono/ui-shared cascade into large module graphs
+// - framer-motion and shared libraries cascade into large module graphs
 // - The sibling barrel `from "."` (in CallSummary.tsx) creates a circular load path
 // - With useFakeTimers active, an unstable hook return + missing mocks can trigger
 //   an infinite render loop until heap exhaustion.
@@ -264,19 +264,6 @@ vi.mock("framer-motion", () => ({
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
-}));
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  DropdownField: (props: any) => <select {...props} />,
-  // Carbon Loading replaces MUI CircularProgress. Expose it with role
-  // "progressbar" so the loading-state test can keep querying by role.
-  Loading: () => <div role="progressbar" />,
-  Tooltip: ({ children, align, label }: any) => (
-    <span data-testid="tooltip" data-align={align} data-label={label}>
-      {children}
-    </span>
-  ),
 }));
 
 // --------------------- Tests --------------------- //

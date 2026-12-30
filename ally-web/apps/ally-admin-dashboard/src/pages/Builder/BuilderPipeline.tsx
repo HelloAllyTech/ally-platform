@@ -30,7 +30,7 @@ import {
 } from "./pipelineFormat";
 import { BUILDER_RUN_STATUS_TAG_TYPE } from "../../motion/builderMotion";
 
-// Builder's tag colours (Carbon names) in the design system's words.
+// Builder's tag colours (legacy names) in the design system's words.
 const TAG_TONE: Record<string, TagTone> = {
   green: "success",
   red: "danger",
@@ -46,7 +46,7 @@ const WINDOW_OPTIONS = [7, 30, 90] as const;
 /**
  * The model-versus-tools bar.
  *
- * Deliberately two divs rather than a Carbon chart: it is one ratio per row
+ * Deliberately two divs rather than a legacy chart: it is one ratio per row
  * inside a table cell, and a chart component there costs a render pass and a
  * legend to say what "62%" already says. The exact figures sit beside it
  * because a bar is for scanning and the number is for quoting.

@@ -10,11 +10,11 @@ import { en } from "@constants";
  * Rows of controls on the Debriefs pages never wrap by accident (Gopi, 2026-11-13). A header,
  * toolbar, filter bar or tab row keeps its priority items on one line and puts the rest behind
  * "More"; a title truncates with its full text in a tooltip; keyboard hints live in a tooltip.
- * Below Carbon's lg breakpoint (1056px) a header may split, on purpose, into a title row and an
+ * Below the legacy system's lg breakpoint (1056px) a header may split, on purpose, into a title row and an
  * action row. Card content (meta lines, chips, text) still wraps naturally.
  *
- * The breakpoint is Carbon's 1056px, written `min-[1056px]:` / `max-[1055px]:`: Tailwind's own
- * `lg:` here is 1024px. A Carbon OverflowMenuItem needs `!hidden`, since Carbon's
+ * The breakpoint is the legacy system's 1056px, written `min-[1056px]:` / `max-[1055px]:`: Tailwind's own
+ * `lg:` here is 1024px. A legacy OverflowMenuItem needs `!hidden`, since the legacy system's
  * `display: flex` on the option otherwise wins.
  */
 

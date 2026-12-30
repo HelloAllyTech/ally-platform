@@ -11,15 +11,6 @@ vi.mock("@api", () => ({
   useRemoveAdminTenantsMutation: vi.fn(),
 }));
 
-// Mock @ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ fallbackText, alt }: any) => (
-    <div data-testid="custom-image" title={alt}>
-      {fallbackText}
-    </div>
-  ),
-}));
-
 // Mock the shared Button (avoids loading the whole @components barrel and its
 // transitive @api usage in this unit test).
 vi.mock("@components", () => ({

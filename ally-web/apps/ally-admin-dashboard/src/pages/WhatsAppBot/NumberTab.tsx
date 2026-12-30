@@ -280,7 +280,7 @@ export const ConnectWhatsAppFlow: React.FC<{ chatbotId?: string; onClose: () => 
           flow is too cramped in the side sheet it opens in, whatever the screen width. */}
       <div className="flex flex-col gap-6">
         <SetupSteps current={step === "done" ? "test" : step} />
-        <div className="min-w-0 flex flex-col gap-4 [&_.cds--inline-notification]:max-w-full [&_.cds--inline-notification]:min-w-0">
+        <div className="min-w-0 flex flex-col gap-4">
           {step === "details" && <DetailsStep onReady={() => setHasDetails(true)} />}
           {step === "connect" && (
             <ConnectStep chatbotId={chatbotId} onConnected={id => setCreatedId(id)} />

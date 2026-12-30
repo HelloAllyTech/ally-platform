@@ -249,11 +249,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
   flex-direction: column;
   gap: 4px;
 }
-.ally-iv__firstwin-list .cds--btn {
-  max-width: 100%;
-  white-space: normal;
-  text-align: left;
-}
 .ally-iv__firstwin-own {
   display: flex;
   align-items: flex-end;

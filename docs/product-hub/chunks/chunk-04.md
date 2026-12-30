@@ -9,10 +9,10 @@
 **Read first:** `docs/product-hub/CONTEXT.md` (rules 1–3, 8 and 9 above all); `docs/product-hub/plan.md`;
 `docs/product-hub/notes/CHUNK-01-NOTES.md` <!-- docs-path-lint: planned --> (types, the matrix,
 Settings reads) and `CHUNK-02-NOTES.md` <!-- docs-path-lint: planned --> (the shell, `hubRoutes.ts`,
-`copy.ts`); `ally-be/src/product-roadmap/draft/roadmap-dictation.service.ts` and
-`ally-be/src/product-roadmap/service/roadmap-idea-transcription.service.ts` (speech to text);
-`ally-web/apps/ally-admin-dashboard/src/pages/Roadmap/hooks/useDictation.ts` and
-`components/DictationButton.tsx` (the mic); `ally-be/docs/adding-a-prompt.md`. Design canvas
+`copy.ts`); `ally-be/src/product-opportunities/draft/roadmap-dictation.service.ts` and
+`ally-be/src/speech-to-text/speech-to-text.service.ts` (speech to text);
+`ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/dictation/useDictation.ts` and
+`DictationButton.tsx` beside it (the mic); `ally-be/docs/adding-a-prompt.md`. Design canvas
 (artifact `82c9089a-…`): boards **Home** (`Main.dc.html`) and **Home · phone** (`HomeMobile.dc.html`).
 
 ## Goal
@@ -61,7 +61,7 @@ filtered by state. Interviews come later (chunks 05–06, on the Strategy Agent 
    - start a Not started idea's interview later, from its page.
 4. **Speaking.** The mic reuses the admin dashboard's existing speech to text: the Roadmap's
    `useDictation` hook and `DictationButton`, sent to a Hub route that reuses
-   `RoadmapIdeaTranscriptionService` (OpenAI transcription, in memory only). No new provider. The Hub
+   `SpeechToTextService` (OpenAI transcription, in memory only). No new provider. The Hub
    route records `llm_usage` under `product_hub_dictation` and needs only `PRODUCT_HUB`, not a Roadmap
    role. The words land in the box, editable, and are never sent on their own. The shared hook and
    button keep their current behaviour, pinned by their existing tests plus one for the new option.

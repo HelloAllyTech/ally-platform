@@ -190,5 +190,3 @@ export const TrackOverview: FC = () => {
     </div>
   );
 };
-
-export default TrackOverview;

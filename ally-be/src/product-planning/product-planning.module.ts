@@ -12,7 +12,7 @@ import { PlanEventService } from './service/plan-event.service';
 import { PlanSpendService } from './service/plan-spend.service';
 import { PlanNotificationService } from './service/plan-notification.service';
 import { PlanSettingsService } from './service/plan-settings.service';
-import { RoadmapNotificationService } from 'src/product-roadmap/service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { RoadmapRoleService } from './service/roadmap-role.service';
 import { PlanCeilingService } from './service/plan-ceiling.service';
 import { RoadmapInboxService } from './service/roadmap-inbox.service';
@@ -41,9 +41,9 @@ const ENTITIES = TypeOrmModule.forFeature([
  * planning settings, and the check and outcome-review tables.
  *
  * DEPENDS ON NOTHING BUT ENTITIES. Builder and the roadmap both write here, so
- * this module must never import BuilderModule or ProductRoadmapModule — that
+ * this module must never import BuilderModule or ProductOpportunitiesModule — that
  * would close a cycle. The plan FLOW (filing, leads, checks, outcomes) lives in
- * `product-roadmap/plan/`, inside ProductRoadmapModule, which may depend on
+ * `product-opportunities/plan/`, inside ProductOpportunitiesModule, which may depend on
  * Builder. BuilderSettings is read as a bare entity for the same reason;
  * FeatureToggleService comes from the global AuthorizationModule.
  */

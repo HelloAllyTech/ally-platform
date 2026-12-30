@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * day a token changes. This guard fails on any raw value in a Hub source file.
  *
  * Use instead: `text-typography-900/700/500`, `bg-background-secondary`, `border-border-light`,
- * the Carbon-mapped families (`primary-500`, `success-500`, `warning-50`, `destructive-500`,
+ * the legacy-mapped families (`primary-500`, `success-500`, `warning-50`, `destructive-500`,
  * `gray-200`…), the type scale (`text-xs/sm/base/md/lg/xl/2xl/3xl`), `fill`/`stroke="currentColor"`
  * with a text class for icons, and `theme(colors.primary.500)` inside an arbitrary shadow. Black
  * elevation shadows (`rgba(0,0,0,…)`) are allowed: they are theme-neutral.

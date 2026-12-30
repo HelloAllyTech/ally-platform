@@ -3,10 +3,6 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  Tooltip: ({ label, children }: any) => <span aria-label={label}>{children}</span>,
-}));
 vi.mock("@assets", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   TooltipIcon: () => <span>?</span>,

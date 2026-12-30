@@ -3,7 +3,7 @@ import {
   ItemLinkSource,
   ItemLinkState,
   ItemReleaseState,
-} from '../../product-roadmap/enum/item-release.enum';
+} from '../../product-opportunities/enum/item-release.enum';
 import {
   ReleasePolicyBreakerEvent,
   ReleasePolicyComparison,
@@ -12,8 +12,8 @@ import {
   ReleasePolicyMode,
   ReleasePolicyOrigin,
   ReleasePolicyOutcome,
-} from '../../product-roadmap/enum/release-policy.enum';
-import { RELEASE_POLICY_SERVICES } from '../../product-roadmap/constants/release-policy.constants';
+} from '../../product-opportunities/enum/release-policy.enum';
+import { RELEASE_POLICY_SERVICES } from '../../product-opportunities/constants/release-policy.constants';
 import {
   NO_RELEASE_SERVICE,
   RELEASE_SERVICE_KEYS,
@@ -147,7 +147,7 @@ import {
 import {
   RoadmapOpportunitySource,
   RoadmapReviewState,
-} from '../../product-roadmap/enum/roadmap-opportunity.enum';
+} from '../../product-opportunities/enum/roadmap-opportunity.enum';
 import {
   FhsAssessmentStatus,
   FhsBenchmarkStatus,

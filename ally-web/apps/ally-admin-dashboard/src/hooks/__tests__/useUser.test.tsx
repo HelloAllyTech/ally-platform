@@ -52,17 +52,6 @@ const {
   })),
 }));
 
-// Mock the logger
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
-    debug: vi.fn(),
-  },
-  FEATURE_FLAGS_MAP: {},
-}));
-
 // Mock the baseAPI first
 vi.mock("@api/baseApi", () => ({
   baseAPI: {
@@ -482,31 +471,31 @@ describe("useUser", () => {
       // Production 2026-12-02: signed in (the saved flag every route reads) but Redux
       // `isAuthenticated` false, because only the login screen's checkAuth sets it. The role was
       // never asked for, so an Owner had no Roadmap or User Interviews in the sidebar.
-      it("shows Roadmap for a signed-in Owner even when Redux isAuthenticated is false", () => {
+      it("shows User Interviews (the Roadmap itself closed 12-30) for a signed-in Owner even when Redux isAuthenticated is false", () => {
         localStorage.setItem(LOCAL_STORAGE_KEYS.ADMIN_IS_AUTHENTICATED, "true");
         answerRole("owner");
 
         const ids = navIds(roadmapStore(false));
 
         expect(mockGetRoadmapMeRole).toHaveBeenLastCalledWith(undefined, { skip: false });
-        expect(ids).toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+        expect(ids).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
         expect(ids).toContain(SIDEBAR_ITEMS.USER_INTERVIEWS);
       });
 
-      it("does not ask for the role, or show Roadmap, when not signed in", () => {
+      it("does not ask for the role, or show User Interviews, when not signed in", () => {
         answerRole("owner");
 
         const ids = navIds(roadmapStore(true));
 
         expect(mockGetRoadmapMeRole).toHaveBeenLastCalledWith(undefined, { skip: true });
-        expect(ids).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+        expect(ids).not.toContain(SIDEBAR_ITEMS.USER_INTERVIEWS);
       });
 
-      it("hides Roadmap when the role is none", () => {
+      it("hides User Interviews when the role is none", () => {
         localStorage.setItem(LOCAL_STORAGE_KEYS.ADMIN_IS_AUTHENTICATED, "true");
         answerRole("none");
 
-        expect(navIds(roadmapStore(true))).not.toContain(SIDEBAR_ITEMS.ROADMAP_V2);
+        expect(navIds(roadmapStore(true))).not.toContain(SIDEBAR_ITEMS.USER_INTERVIEWS);
       });
     });
 

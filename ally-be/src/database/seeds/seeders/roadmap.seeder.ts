@@ -1,8 +1,8 @@
 import { DataSource } from 'typeorm';
-import { RoadmapOpportunity } from '../../../product-roadmap/entity/roadmap-opportunity.entity';
-import { RoadmapAllocation } from '../../../product-roadmap/entity/roadmap-allocation.entity';
-import { RoadmapOpportunityComment } from '../../../product-roadmap/entity/roadmap-opportunity-comment.entity';
-import { RoadmapInterviewNote } from '../../../product-roadmap/entity/roadmap-interview-note.entity';
+import { RoadmapOpportunity } from '../../../product-opportunities/entity/roadmap-opportunity.entity';
+import { RoadmapAllocation } from '../../../product-opportunities/entity/roadmap-allocation.entity';
+import { RoadmapOpportunityComment } from '../../../product-opportunities/entity/roadmap-opportunity-comment.entity';
+import { RoadmapInterviewNote } from '../../../product-opportunities/entity/roadmap-interview-note.entity';
 import { RoadmapSavedView } from '../../../product-roadmap/entity/roadmap-saved-view.entity';
 import { RoadmapUserTabOrder } from '../../../product-roadmap/entity/roadmap-user-tab-order.entity';
 import { RoadmapVoteGrant } from '../../../product-roadmap/entity/roadmap-vote-grant.entity';
@@ -10,16 +10,16 @@ import { RoadmapVoteGrantRepository } from '../../../product-roadmap/repository/
 import {
   RoadmapOpportunityStage,
   RoadmapOpportunityType,
-} from '../../../product-roadmap/enum/roadmap-opportunity.enum';
+} from '../../../product-opportunities/enum/roadmap-opportunity.enum';
 import {
   ROADMAP_VOTE_GRANT_DAILY,
   ROADMAP_VOTE_GRANT_EXPIRY_DAYS,
   ROADMAP_VOTE_GRANT_MONTHLY,
-} from '../../../product-roadmap/constants/product-roadmap.constants';
+} from '../../../product-opportunities/constants/product-roadmap.constants';
 import {
   currentDayKey,
   currentPeriodKey,
-} from '../../../product-roadmap/util/roadmap-period.util';
+} from '../../../product-opportunities/util/roadmap-period.util';
 import { getRepo, log, upsert } from '../helpers';
 
 interface OpportunityFixture {
@@ -156,7 +156,7 @@ function periodKey(monthsAgo: number): string {
  * spend, and the honest way to do that is to seed the grants a real account would have accrued
  * rather than to weaken the trigger.
  *
- * Shape mirrors what RoadmapVoteGrantSchedulerRegistrationService would have issued: this
+ * Shape mirrors what the retired vote-grant jobs would have issued: this
  * month's monthly grant plus one daily grant per day, each backdated to the day it represents
  * and expiring 30 days after that. Idempotent through `upsert` on the ledger's own natural key
  * (userId, source, grantKey) — the same key the unique index and the scheduler's ON CONFLICT

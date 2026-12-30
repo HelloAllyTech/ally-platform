@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { queueReportedBug } from 'src/bug-hunter-approvals/util/queue-reported-bug';
-import { repoForSurface } from 'src/product-roadmap/util/bug-report-brief.util';
+import { repoForSurface } from 'src/bug-hunter/util/bug-report-brief.util';
 
 export interface OldBugsReport {
   /** What went to Bug Hunter, or would. */

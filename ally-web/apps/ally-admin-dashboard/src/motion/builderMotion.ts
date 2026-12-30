@@ -1,7 +1,7 @@
 /**
  * Builder's motion vocabulary, defined once.
  *
- * Two Carbon easing families, used for different jobs and not interchangeably:
+ * Two legacy easing families, used for different jobs and not interchangeably:
  *
  *  - **productive** — status changing, a row settling, a value updating. Fast
  *    and unremarkable; the user should register the change, not the motion.
@@ -70,7 +70,7 @@ export const staggerDelayMs = (index: number): number => {
 /**
  * Status colours, defined once so the session list and the session header
  * cannot drift into saying the same state two different ways. The type is
- * Carbon's own Tag union rather than `string`, which is what stops a typo'd
+ * The legacy system's own Tag union rather than `string`, which is what stops a typo'd
  * colour reaching the DOM as an unstyled tag.
  */
 export type BuilderTagType = "blue" | "teal" | "purple" | "magenta" | "green" | "red" | "cool-gray";
@@ -110,45 +110,4 @@ export const BUILDER_OUTCOME_TAG_TYPE: Record<string, BuilderTagType> = {
   open: "purple",
   failed: "red",
   cancelled: "cool-gray",
-};
-
-/**
- * The agent's visible state. This drives the avatar, the header line and
- * which (if any) motion is running — one enum so those three can never
- * disagree about what the agent is doing.
- */
-export type BuilderAgentState =
-  | "idle"
-  | "listening"
-  | "thinking"
-  | "researching"
-  | "coding"
-  | "testing"
-  | "verifying"
-  | "waitingForYou"
-  | "celebrating"
-  | "stopped";
-
-/**
- * Copy for each state, in the agent's voice: first person, present tense,
- * specific. "Thinking…" is a spinner with a label; "Working out what to ask
- * next" tells the admin what the pause is for.
- *
- * `animated: false` states are the honest-idle ones — the agent is not doing
- * anything, and the interface says so by holding still.
- */
-export const BUILDER_AGENT_STATE_COPY: Record<
-  BuilderAgentState,
-  { label: string; animated: boolean }
-> = {
-  idle: { label: "Ready when you are", animated: false },
-  listening: { label: "Reading your answer", animated: true },
-  thinking: { label: "Working out what to ask next", animated: true },
-  researching: { label: "Looking through the codebase", animated: true },
-  coding: { label: "Writing code", animated: true },
-  testing: { label: "Running tests", animated: true },
-  verifying: { label: "Checking its own work", animated: true },
-  waitingForYou: { label: "Waiting on your answer", animated: false },
-  celebrating: { label: "Pull requests are open", animated: true },
-  stopped: { label: "Stopped", animated: false },
 };

@@ -69,11 +69,6 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-// Mock FEATURE_FLAGS_MAP from ui-shared (used in Header)
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  FEATURE_FLAGS_MAP: { SCRIBE_REVIEW_FLAG: false },
-}));
-
 const mockUseUser = vi.fn(() => ({
   availableChatTypes: [CallType.WEBRTC_CHAT, CallType.MICROPHONE_CHAT],
 }));

@@ -17,7 +17,7 @@ export interface SkillCutGridCell {
 /**
  * A skill × cut grid of 1–4 levels, darker = higher.
  *
- * Plain HTML rather than a Carbon heatmap because the row labels are the full
+ * Plain HTML rather than a legacy heatmap because the row labels are the full
  * rubric skill names ("Assessment of harm and developing a response plan"),
  * which a chart axis would truncate at 14 characters, and because every cell
  * carries its value as text — colour is the overview, the number is the

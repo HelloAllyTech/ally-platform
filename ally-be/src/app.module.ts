@@ -58,6 +58,7 @@ import { ScenarioSessionReviewModule } from './scenario-session-review/scenario-
 import { ScribeSessionReviewModule } from './scribe-session-review/scribe-session-review.module';
 import { BadgeModule } from './badge/badge.module';
 import { CommunityModule } from './community/community.module';
+import { EmailLogModule } from './email-log/email-log.module';
 import { EngagementReminderModule } from './engagement-reminder/engagement-reminder.module';
 import { CourseReminderModule } from './course-reminder/course-reminder.module';
 import { LearnerTourModule } from './learner-tour/learner-tour.module';
@@ -93,6 +94,7 @@ import { BlogModule } from './blog/blog.module';
 import { LandingPageModule } from './landing-page/landing-page.module';
 import { LabModule } from './lab/lab.module';
 import { SkillExperimentModule } from './skill-experiment/skill-experiment.module';
+import { ProductOpportunitiesModule } from './product-opportunities/product-opportunities.module';
 import { ProductRoadmapModule } from './product-roadmap/product-roadmap.module';
 import { RoadmapPairsModule } from './product-roadmap/roadmap-pairs.module';
 import { ProductPlanningModule } from './product-planning/product-planning.module';
@@ -211,6 +213,7 @@ import { ShelfModule } from './shelf/shelf.module';
     LandingPageModule,
     LabModule,
     SkillExperimentModule,
+    ProductOpportunitiesModule,
     ProductRoadmapModule,
     RoadmapPairsModule,
     ProductManualModule,
@@ -229,6 +232,7 @@ import { ShelfModule } from './shelf/shelf.module';
     UxSignalsModule,
     FoundationalSkillsModule,
     MobileReleasesModule,
+    EmailLogModule,
     HelplineModule,
     DebriefFeedbackModule,
   ],

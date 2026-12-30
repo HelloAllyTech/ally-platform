@@ -4,15 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { BuilderBuildRun, BuilderMilestone, BuilderPullRequest } from "@types";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tag: ({ children }: any) => <span>{children}</span>,
-  // `kind` is surfaced so the one primary action can be told from the rest.
-  Button: ({ children, onClick, disabled, kind, title }: any) => (
-    <button onClick={onClick} disabled={disabled} data-kind={kind} title={title}>
-      {children}
-    </button>
-  ),
-}));
 vi.mock("../IssueRail", () => ({ IssueRail: () => <span>IssueRail</span> }));
 
 // eslint-disable-next-line import/first

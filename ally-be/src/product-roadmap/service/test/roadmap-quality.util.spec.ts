@@ -1,7 +1,7 @@
 import {
   ROADMAP_QUALITY_DIMENSIONS,
   ROADMAP_QUALITY_PASS_SCORE,
-} from '../../constants/product-roadmap.constants';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
 import {
   gradeQuality,
   isSingleIdeaEffort,

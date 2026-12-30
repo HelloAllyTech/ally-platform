@@ -358,7 +358,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
 
   /**
    * One shared readout instead of a tooltip per cell. A grouping can render up
-   * to 365 cells inside a horizontal scroller, and the shared Carbon tooltip is
+   * to 365 cells inside a horizontal scroller, and the shared legacy tooltip is
    * not portaled — that many would both cost a lot and get clipped by the
    * scroll container.
    */

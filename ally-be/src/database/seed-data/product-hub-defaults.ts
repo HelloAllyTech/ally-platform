@@ -87,7 +87,7 @@ interface SeedCriterion {
 
 /**
  * Version 1 of each piece's criteria. The Opportunity case's eight are the Idea agent's checks
- * (`ROADMAP_READINESS_CRITERIA` in src/product-roadmap/constants/product-roadmap.constants.ts),
+ * (`ROADMAP_READINESS_CRITERIA` in src/product-opportunities/constants/product-roadmap.constants.ts),
  * with the same ids, copied here rather than imported because a merged migration must not move
  * when that constant changes.
  */

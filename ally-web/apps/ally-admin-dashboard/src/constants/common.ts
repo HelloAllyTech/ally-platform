@@ -1526,6 +1526,10 @@ export const ApiEndpoints = {
     LIST: "/v1/roleplay-session-logs",
     BY_ID: (id: string) => `/v1/roleplay-session-logs/${id}`,
   },
+  EMAIL_LOGS: {
+    LIST: "/v1/email-logs",
+    BY_ID: (id: string) => `/v1/email-logs/${id}`,
+  },
   AWS_LOGS: {
     LIST: "/v1/aws-logs",
     STREAMS: "/v1/aws-logs/streams",
@@ -1727,6 +1731,7 @@ export const ApiEndpoints = {
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
     /** 12-29: the shelf of three one-page PRDs, and the metrics they are bets on. */
     SHELF: "/v1/product-hub/shelf",
+    SHELF_MORE: "/v1/product-hub/shelf/more",
     SHELF_CHANGE_DECIDE: (id: string) =>
       `/v1/product-hub/shelf/changes/${encodeURIComponent(id)}/decide`,
     SHELF_PRD: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}`,
@@ -2059,6 +2064,7 @@ export const ROUTES = {
   ROLEPLAY_SESSION_LOG_DETAIL: (id: string | number) => `/roleplay-session-logs/${id}`,
   SETTINGS: "/settings",
   LOGS: "/logs",
+  EMAIL_LOGS: "/email-logs",
   MOBILE_RELEASES: "/mobile-releases",
   /** The assistants area (A1): its own space, out of Ally admin's navigation. */
   WHATSAPP_BOT: "/assistants",
@@ -2095,7 +2101,6 @@ export const ROUTES = {
   // Fully public, no-login gallery of the centralised design-system components.
   DESIGN_SYSTEM: "/design-system",
   /** The old public gallery's address; it now redirects to DESIGN_SYSTEM. */
-  DESIGN_SYSTEM_LEGACY: "/designsystem",
   BLOG: "/blog",
   /** Landing pages: the list, and one page open in the editor. */
   LANDING_PAGES: "/landing-pages",

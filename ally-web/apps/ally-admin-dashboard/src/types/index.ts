@@ -21,6 +21,7 @@ export * from "./dynamicI18n";
 export * from "./tooltip";
 export * from "./roleplaySessionLogs";
 export * from "./awsLogs";
+export * from "./emailLogs";
 export * from "./mobileReleases";
 export * from "./appVersion";
 export * from "./tracks";

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * Carbon charts draw through d3, which captures `requestAnimationFrame` at import
+ * Legacy charts draw through d3, which captures `requestAnimationFrame` at import
  * time and then reaches into SVG geometry jsdom does not implement. Hoisted stub,
  * for the same reason the sibling chart-render test hoists one: a `beforeAll`
  * runs after d3 has already taken its copy.

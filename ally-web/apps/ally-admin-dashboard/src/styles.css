@@ -78,12 +78,7 @@
     font-size: 20px;
     line-height: 30px;
   }
-  /* Carbon's field labels and helper lines are 12px; on a phone they read at 14px. */
-  .hub-sans :is(.cds--label, .cds--form__helper-text, .cds--form-requirement) {
-    font-size: 14px;
-    line-height: 20px;
-  }
-  /* Text with no size class (a document's body, Carbon's own controls) reads at 16px too. */
+  /* Text with no size class (a document's body) reads at 16px too. */
   .hub-sans [data-testid="hub-page"] {
     font-size: 16px;
   }
@@ -106,7 +101,7 @@
    the console rendered in San Francisco / Segoe UI. Sonner appends its <style> to <head> at
    runtime — after this stylesheet — so each rule here carries `html` for the extra
    specificity it needs to win in a production build. Title and action weights follow
-   Carbon's notification title (heading-compact-01, SemiBold). */
+   the legacy system's notification title (heading-compact-01, SemiBold). */
 html [data-sonner-toaster] {
   font-family: var(--ds-font-serif);
 }
@@ -119,12 +114,12 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
 @layer base {
   /* Serif everywhere. The app is serif-only (the design system's Source Serif 4): this sets the
      base font for all unstyled elements so nothing falls back to a system
-     sans-serif stack, and forces Carbon Charts' SVG <text> nodes serif too
+     sans-serif stack, and forces the legacy charts' SVG <text> nodes serif too
      (chart text is rendered as SVG and won't inherit the body font otherwise). */
   html,
   body {
     font-family: var(--ds-font-serif);
-    /* Carbon text-primary. carbon-serif.scss turns off Carbon's own body rule, so text
+    /* The text-primary colour. The old design system turned off its own body rule, so text
        with no colour class fell back to the browser's pure black. */
     color: theme("textColor.typography.900");
   }
@@ -248,19 +243,6 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
   }
 }
 
-/* Carbon's inline/actionable notifications are a fixed 18rem on small
- * screens. Inside a card, a two-up tile or a padded panel on a phone that is
- * wider than the space they sit in, so an error state pushes the page
- * sideways. On phones they fill whatever width they are given instead. */
-@media (max-width: 767px) {
-  /* :root lifts specificity over Carbon's own rule, whatever the load order. */
-  :root .cds--inline-notification,
-  :root .cds--actionable-notification {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-}
-
 /* ── Idea capture (global mic-and-bulb) ─────────────────────────────────────────────────────── */
 .idea-aurora {
   position: absolute;
@@ -373,13 +355,15 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
 }
 
 /* ---------------------------------------------------------------------------------------
-   Dark mode — the top-bar switch puts `dark` (and Carbon's `cds--g100` zone) on <html>.
+   Dark mode — the top-bar switch puts `dark` on <html>.
    Tailwind colour classes re-theme through the variables in dark-mode.tailwind.js; this
    block only covers what isn't a Tailwind class.
    --------------------------------------------------------------------------------------- */
-html.dark,
-html.dark body {
-  background-color: #161616;
+@media not print {
+  html.dark,
+  html.dark body {
+    background-color: #161616;
+  }
 }
 
 /* Custom SVGs (the "Ally" wordmark and other brand marks) hard-code brand navy, which almost

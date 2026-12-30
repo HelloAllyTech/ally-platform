@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { LlmUsageService } from 'src/analytics/service/llm-usage.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
-import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { TrackItemType } from '../type/track.type';
 import { TrackEnrollmentService } from './track-enrollment.service';
 
@@ -33,7 +33,7 @@ const coded = (status: HttpStatus, code: string, message: string) =>
 export class TrackJournalDictationService {
   constructor(
     private readonly trackEnrollmentService: TrackEnrollmentService,
-    private readonly transcription: RoadmapIdeaTranscriptionService,
+    private readonly transcription: SpeechToTextService,
     private readonly llmUsage: LlmUsageService,
   ) {}
 

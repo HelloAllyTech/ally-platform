@@ -1,4 +1,4 @@
-import { displayIdeaCode } from '../util/item-release.util';
+import { displayIdeaCode } from 'src/product-opportunities/util/item-release.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -37,38 +37,45 @@ import {
   ROADMAP_FILEABLE_EFFORTS,
   ROADMAP_LIMITS,
   ROADMAP_SLICES,
-} from '../constants/product-roadmap.constants';
-import { CreateOpportunityDto } from '../dto/roadmap-opportunity.dto';
-import { RoadmapOpportunityEffort } from '../enum/roadmap-opportunity.enum';
-import { RoadmapAiService } from '../service/roadmap-ai.service';
+} from 'src/product-opportunities/constants/product-roadmap.constants';
+import { CreateOpportunityDto } from 'src/product-opportunities/dto/roadmap-opportunity.dto';
+import { RoadmapOpportunityEffort } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
+import { RoadmapAiService } from 'src/product-opportunities/service/roadmap-ai.service';
 import { RoadmapAllocationService } from '../service/roadmap-allocation.service';
-import { RoadmapBuilderService } from '../service/roadmap-builder.service';
-import { RoadmapCommentService } from '../service/roadmap-comment.service';
+import { RoadmapBuilderService } from 'src/product-opportunities/service/roadmap-builder.service';
+import { RoadmapCommentService } from 'src/product-opportunities/service/roadmap-comment.service';
 import { RoadmapCopilotService } from '../service/roadmap-copilot.service';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
-import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
-import { RoadmapReadinessTokenService } from '../service/roadmap-readiness-token.service';
-import { normaliseOpportunityCode } from '../util/item-release.util';
-import { currentPeriodKey } from '../util/roadmap-period.util';
-import { IDEA_WRAP_UP_REPLY } from '../plan/plan-idea.service';
-import { PlanSession, PlanSessionStore } from '../plan/plan-session.store';
-import { PlanStageService } from '../plan/plan-stage.service';
-import { pendingTransfers } from '../transfer/roadmap-transfer.read';
-import type { TransferView } from '../transfer/roadmap-transfer.types';
-import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
-import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
-import type { ItemDetail } from '../item/roadmap-item.types';
-import type { ShownStage } from 'src/product-planning/util/plan-stage.util';
-import type { RoadmapOpportunityBrief } from '../type/roadmap-brief.type';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
+import { RoadmapOpportunityService } from 'src/product-opportunities/service/roadmap-opportunity.service';
+import { RoadmapReadinessTokenService } from 'src/product-opportunities/service/roadmap-readiness-token.service';
+import { currentPeriodKey } from 'src/product-opportunities/util/roadmap-period.util';
+import { IDEA_WRAP_UP_REPLY } from 'src/product-opportunities/plan/plan-idea.service';
+import {
+  PlanSession,
+  PlanSessionStore,
+} from 'src/product-opportunities/plan/plan-session.store';
+import { PlanStageService } from 'src/product-opportunities/plan/plan-stage.service';
+import { pendingTransfers } from 'src/product-opportunities/transfer/roadmap-transfer.read';
+import type { TransferView } from 'src/product-opportunities/transfer/roadmap-transfer.types';
+import { RoadmapItemLookupService } from 'src/product-opportunities/item/roadmap-item-lookup.service';
+import { RoadmapItemReadService } from 'src/product-opportunities/item/roadmap-item-read.service';
+import {
+  RoadmapSimilarIdeasService,
+  SimilarIdea,
+} from 'src/product-opportunities/item/roadmap-similar-ideas.service';
+import type { ItemDetail } from 'src/product-opportunities/item/roadmap-item.types';
+import type { RoadmapOpportunityBrief } from 'src/product-opportunities/type/roadmap-brief.type';
 import {
   Readiness,
   ReadinessSummary,
   readinessSummary,
-} from '../util/roadmap-readiness.util';
+} from 'src/product-opportunities/util/roadmap-readiness.util';
 import {
   normaliseFilingInterview,
   normaliseOpportunityBrief,
-} from '../util/roadmap-brief.util';
+} from 'src/product-opportunities/util/roadmap-brief.util';
+import { firstLine } from 'src/product-opportunities/util/roadmap-first-line.util';
+import { RoadmapDraftAccessService } from 'src/product-opportunities/draft/roadmap-draft-access.service';
 import {
   composeDescription,
   DraftCheck,
@@ -79,7 +86,6 @@ import {
   draftProposal,
   DraftProposal,
   draftReadiness,
-  firstLine,
   QuotableAnswer,
   submitBlock,
   verifiedEvidence,
@@ -87,8 +93,6 @@ import {
 
 const COPILOT_SPEND_TASK = 'roadmap-opportunity-copilot';
 const IDEA_STAGE = { planStage: 'idea' } as const;
-/** Similar ideas shown on the draft page (§4.2). */
-const SIMILAR_MAX = 2;
 /** Fewer characters than this is not enough to look for duplicates of. */
 const SIMILAR_MIN_CHARS = 15;
 const UNIQUE_VIOLATION = '23505';
@@ -199,14 +203,6 @@ export interface DraftRow {
   pendingTransfer?: TransferView;
 }
 
-export interface SimilarIdea {
-  code: string;
-  title: string;
-  shownStage: ShownStage;
-  votes: number;
-  reason: string;
-}
-
 interface Goal {
   id: string;
   name: string;
@@ -253,6 +249,8 @@ export class RoadmapDraftService {
     private readonly broadcast: RoadmapNotificationService,
     private readonly lookup: RoadmapItemLookupService,
     private readonly reader: RoadmapItemReadService,
+    private readonly access: RoadmapDraftAccessService,
+    private readonly similarIdeas: RoadmapSimilarIdeasService,
   ) {}
 
   // ── Create, list, read ─────────────────────────────────────────────────────
@@ -373,40 +371,8 @@ export class RoadmapDraftService {
   /** A draft's page: anyone on the Roadmap may read it; only its author may change it. */
   async detail(userId: number, code: string): Promise<DraftDetail> {
     await this.assertCanRead(userId);
-    const draft = await this.readableDraft(code);
+    const draft = await this.access.readableDraft(code);
     return this.render(draft, userId);
-  }
-
-  /**
-   * Make `toUserId` the draft's author: an accepted hand-over or claim (`RoadmapTransferService`).
-   * One person works on a draft at a time, its author; the previous one keeps reading it.
-   * Compare-and-set on the author, so a draft whose author changed meanwhile is left alone (false).
-   * Each change of hands is kept in `authorClaims`. The caller checks it is still a draft.
-   */
-  async transferAuthor(
-    sessionId: string,
-    fromUserId: number,
-    toUserId: number,
-  ): Promise<boolean> {
-    const at = new Date().toISOString();
-    const result = await this.dataSource.query(
-      `UPDATE "builder_sessions"
-          SET "createdBy" = $2, "updatedBy" = $2, "updatedAt" = now()
-        WHERE id = $1 AND "createdBy" = $3
-        RETURNING id`,
-      [sessionId, toUserId, fromUserId],
-    );
-    const rows = Array.isArray(result?.[0]) ? result[0] : result;
-    if (!rows?.length) return false;
-    const draft = await this.store.get(sessionId);
-    await this.store.patchPlan(sessionId, {
-      authorClaims: [
-        ...(draft.plan?.authorClaims ?? []),
-        { fromUserId, toUserId, at },
-      ],
-      lastActiveAt: at,
-    });
-    return true;
   }
 
   // ── Autosave and the draft's life ──────────────────────────────────────────
@@ -499,7 +465,7 @@ export class RoadmapDraftService {
 
   /** Discard a draft for good (also what the page does with a draft left empty). */
   async discard(userId: number, code: string): Promise<void> {
-    const draft = await this.ownDraft(userId, code);
+    const draft = await this.access.ownDraft(userId, code);
     await this.store.repository.delete({ id: draft.id });
   }
 
@@ -510,7 +476,7 @@ export class RoadmapDraftService {
    * being submitted right now cannot be archived out from under its filing.
    */
   async archive(userId: number, code: string): Promise<DraftDetail> {
-    const draft = await this.ownDraft(userId, code);
+    const draft = await this.access.ownDraft(userId, code);
     if (draft.plan?.filingAt || draft.plan?.opportunityId) {
       throw coded(
         HttpStatus.CONFLICT,
@@ -530,7 +496,7 @@ export class RoadmapDraftService {
   }
 
   async restore(userId: number, code: string): Promise<DraftDetail> {
-    const draft = await this.ownDraft(userId, code);
+    const draft = await this.access.ownDraft(userId, code);
     if (draft.archivedAt) {
       await this.store.update(draft.id, { archivedAt: null });
       await this.store.patchPlan(draft.id, {
@@ -898,37 +864,11 @@ export class RoadmapDraftService {
     userId: number,
     code: string,
   ): Promise<{ matches: SimilarIdea[] }> {
-    const draft = await this.ownDraft(userId, code);
+    const draft = await this.access.ownDraft(userId, code);
     const text = (draft.plan.draftText ?? '').trim();
     if (text.length < SIMILAR_MIN_CHARS) return { matches: [] };
     const goal = await this.goalOf(draft);
-    return this.similarTo(userId, text, goal?.name, null);
-  }
-
-  /** Shared with triage (GET /items/:code/similar): duplicates of a text, as queue rows. */
-  async similarTo(
-    userId: number,
-    text: string,
-    productGoal: string | undefined,
-    excludeId: string | null,
-  ): Promise<{ matches: SimilarIdea[] }> {
-    const found = await this.roadmapAi.findDuplicates(text, productGoal);
-    const matches = (found?.matches ?? []).filter((m) => m.id !== excludeId);
-    const rows = await this.reader.rowsFor(
-      userId,
-      matches.map((m) => m.id),
-    );
-    const reasons = new Map(matches.map((m) => [m.id, m.reason]));
-    const idByCode = await this.codesOf(matches.map((m) => m.id));
-    return {
-      matches: rows.slice(0, SIMILAR_MAX).map((row) => ({
-        code: row.code,
-        title: row.title,
-        shownStage: row.shownStage,
-        votes: row.votes,
-        reason: reasons.get(idByCode.get(row.code) ?? '') ?? '',
-      })),
-    };
+    return this.similarIdeas.similarTo(userId, text, goal?.name, null);
   }
 
   /**
@@ -1323,44 +1263,6 @@ export class RoadmapDraftService {
     return rows?.[0]?.id ? { id: String(rows[0].id) } : null;
   }
 
-  // ── Shared with dictation ──────────────────────────────────────────────────
-
-  /** The caller's own unsubmitted draft by code, or 404. Exported for dictation. */
-  async ownDraft(userId: number, code: string): Promise<PlanSession> {
-    const key = normaliseOpportunityCode(code ?? '') ?? '';
-    if (!key) throw new NotFoundException('Draft not found');
-    const row = (await this.store.repository
-      .createQueryBuilder('s')
-      .addSelect('s.plan')
-      .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
-      .andWhere(`s.plan->>'code' = :code`, { code: key })
-      .getOne()) as PlanSession | null;
-    if (
-      !row ||
-      row.createdBy !== userId ||
-      row.visibility !== BuilderSessionVisibility.PRIVATE
-    ) {
-      throw new NotFoundException('Draft not found');
-    }
-    return { ...row, plan: row.plan ?? {} } as PlanSession;
-  }
-
-  /** Any draft by code, whoever wrote it (drafts are shared), or 404. */
-  async readableDraft(code: string): Promise<PlanSession> {
-    const key = normaliseOpportunityCode(code ?? '') ?? '';
-    if (!key) throw new NotFoundException('Draft not found');
-    const row = (await this.store.repository
-      .createQueryBuilder('s')
-      .addSelect('s.plan')
-      .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
-      .andWhere(`s.plan->>'code' = :code`, { code: key })
-      .getOne()) as PlanSession | null;
-    if (!row || row.visibility !== BuilderSessionVisibility.PRIVATE) {
-      throw new NotFoundException('Draft not found');
-    }
-    return { ...row, plan: row.plan ?? {} } as PlanSession;
-  }
-
   /** Display names by user id; unknown ids are simply absent. */
   private async userNames(ids: number[]): Promise<Map<number, string>> {
     const unique = [
@@ -1396,7 +1298,7 @@ export class RoadmapDraftService {
     userId: number,
     code: string,
   ): Promise<PlanSession> {
-    const draft = await this.ownDraft(userId, code);
+    const draft = await this.access.ownDraft(userId, code);
     await this.assertCanDraft(userId);
     if (draft.archivedAt) {
       throw coded(
@@ -1517,15 +1419,6 @@ export class RoadmapDraftService {
       [userId],
     );
     return Number(row?.n ?? 0) === 0;
-  }
-
-  private async codesOf(ids: string[]): Promise<Map<string, string>> {
-    if (!ids.length) return new Map();
-    const rows: { id: string; code: string }[] = await this.dataSource.query(
-      `SELECT id, code FROM "roadmap_opportunities" WHERE id = ANY($1)`,
-      [ids],
-    );
-    return new Map(rows.map((r) => [r.code, r.id]));
   }
 
   private async ideaMessages(sessionId: string): Promise<BuilderMessage[]> {

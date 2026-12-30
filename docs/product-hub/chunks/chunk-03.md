@@ -5,7 +5,7 @@
 > idea**. Runs stored before HP10 keep `note` rows; the review screen shows them under the new names.
 
 **Read first:** `docs/product-hub/CONTEXT.md`; `docs/product-hub/plan.md`; `docs/product-hub/notes/CHUNK-01-NOTES.md` <!-- docs-path-lint: planned -->;
-`ally-be/src/product-roadmap/entity/roadmap-opportunity.entity.ts`, `roadmap-idea-draft.entity.ts`,
+`ally-be/src/product-opportunities/entity/roadmap-opportunity.entity.ts`, `roadmap-idea-draft.entity.ts`,
 `roadmap-interview-note.entity.ts`; the plan gates in `ally-be/src/product-roadmap/plan/`
 (`plan-gate.dto.ts`, `plan-readiness.service.ts`); `ally-be/src/product-planning/enum/product-planning.enum.ts`
 (`PlanStage`); how Builder stores a session's technical design; `ally-be/docs/adding-a-prompt.md`.

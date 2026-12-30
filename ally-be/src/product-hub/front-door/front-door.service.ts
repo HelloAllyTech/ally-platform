@@ -18,7 +18,7 @@ import {
 } from 'src/prompt/contracts';
 import { PromptSharedService } from 'src/prompt/service/prompt-shared.service';
 import { HubModelsService, pickHubModel } from '../hub-models';
-import type { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
+import type { ReporterContextDto } from 'src/product-opportunities/dto/roadmap-opportunity.dto';
 import { CaptureService } from '../capture/capture.service';
 import {
   cleanWords,

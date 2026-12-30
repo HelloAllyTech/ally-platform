@@ -8,7 +8,9 @@ metric's own value, never the model's; Z is one of the metrics sent; B moves the
 that metric should. Then the critic, a model from another family than the writer's,
 says whether the change is believable, whether the objection is really the strongest
 one and is answered, whether Ally already has it, and whether it is something Ally
-said it won't do. A PRD that fails is written again once, or dropped with the reason.
+said it won't do. A PRD it doubts is written again once. What it still doubts is shown
+with the PRD, for the product owner to weigh; only work Ally won't do or already has is
+dropped (12-30). A person's own page still has to pass (`page_check.py`).
 """
 
 from __future__ import annotations
@@ -160,9 +162,9 @@ ONE_PAGE_FIX = (
 )
 
 CRITIC_SYSTEM = """\
-You are the critic. Another writer's one-page product proposal reaches a busy product \
-owner only if it survives you. Look for the reason it is wrong. You are not asked to \
-be kind, and not asked to refuse.
+You are the critic. Another writer's one-page product proposal goes to a busy product \
+owner, with what you say beside it. Look for the reason it is wrong. You are not asked \
+to be kind, and not asked to refuse.
 
 Answer each check with one of:
 - yes: it holds.
@@ -193,7 +195,8 @@ for an A/B test; then a before and after is enough when it looks at the people t
 change reaches and says what else could explain a move. Fix when it can be made to. No \
 when nothing could.
 5. against: the id of the statement in `wontDo` that this plainly breaks, or none. The \
-same area or the same words are not enough.
+same area or the same words are not enough. A fix or feature that every organisation \
+gets is not custom work for one, even when one organisation showed the need.
 
 For every fix or no, the evidence is one or two plain sentences saying what is wrong, \
 so the writer can fix it. For a yes, one short sentence on why it holds. Readers of \
