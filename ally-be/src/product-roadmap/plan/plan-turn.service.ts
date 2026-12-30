@@ -9,7 +9,7 @@ import { BuilderDecisionService } from 'src/builder/service/builder-decision.ser
 import { LoggerService } from 'src/logger/logger.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 
 /** The longest message the planner sends the planning agent in one go. */
 export const PLANNER_MESSAGE_MAX = 4000;

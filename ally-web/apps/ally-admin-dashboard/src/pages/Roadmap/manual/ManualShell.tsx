@@ -57,6 +57,13 @@ const splitTransition = (reduced: boolean) =>
 const chord = (event: KeyboardEvent, key: string) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === key;
 
+/** A dialog (the library's, modal or alert) is open above the page: Escape belongs to it. */
+const modalOpen = () =>
+  typeof document !== "undefined" &&
+  !!document.querySelector(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+  );
+
 const toolbarButton =
   "inline-flex h-8 items-center gap-1.5 px-2.5 text-sm text-typography-800 hover:bg-neutral-100 aria-pressed:bg-neutral-900 aria-pressed:text-white";
 
@@ -165,7 +172,8 @@ export const ManualShell: React.FC<{ slug: string | null }> = ({ slug }) => {
         event.key === "Escape" &&
         !event.defaultPrevented &&
         modeRef.current === "split" &&
-        !overlayRef.current
+        !overlayRef.current &&
+        !modalOpen()
       ) {
         setMode("read");
       }

@@ -1,10 +1,10 @@
 import type { ModuleRef } from '@nestjs/core';
 import type { DataSource } from 'typeorm';
-import { RoadmapNotificationKind } from '../../product-planning/enum/product-planning.enum';
+import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
 import {
   RoadmapOpportunitySource,
   RoadmapReviewState,
-} from '../enum/roadmap-opportunity.enum';
+} from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 
 /**
  * Every non-draft door lands an idea in review (US-11): `reviewState = 'pending'` (shown as
