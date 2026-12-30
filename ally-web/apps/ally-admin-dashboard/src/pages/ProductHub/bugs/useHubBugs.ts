@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { useGetBugFindingsQuery } from "@api/bugHunter";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 
 import { canDecideBugs, canSeeHubBugs } from "./bugModel";
 import {

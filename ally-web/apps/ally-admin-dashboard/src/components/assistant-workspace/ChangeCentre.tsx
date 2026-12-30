@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, Skeleton, Tabs } from "@ally-ui-mono/design-system";
 import {
   useApplyAssistantWaitingChangesMutation,
   useDiscardAssistantWaitingChangeMutation,
@@ -11,7 +12,6 @@ import {
   useRestoreAssistantChangeMutation,
   useUndoAssistantChangeMutation,
 } from "@api";
-import { Button, Segmented, Skeleton } from "@components/v2";
 import type {
   AssistantChangeHistoryRow,
   AssistantCopilotActionLogEntry,
@@ -176,16 +176,17 @@ export const HistoryTimeline: React.FC<{
 
   return (
     <div className="ally-ws__history" data-testid="history-timeline">
-      <Segmented<Source>
+      <Tabs
+        variant="segmented"
         label={H.filter.label}
         value={source}
-        onChange={setSource}
-        options={[
-          { id: "all", label: H.filter.all },
-          { id: "form", label: H.filter.form },
-          { id: "copilot", label: H.filter.copilot },
-          { id: "knowledge", label: H.filter.knowledge },
-          { id: "allBots", label: A.filter },
+        onValueChange={value => setSource(value as Source)}
+        items={[
+          { value: "all", label: H.filter.all, content: null },
+          { value: "form", label: H.filter.form, content: null },
+          { value: "copilot", label: H.filter.copilot, content: null },
+          { value: "knowledge", label: H.filter.knowledge, content: null },
+          { value: "allBots", label: A.filter, content: null },
         ]}
       />
       {problem && (
@@ -400,13 +401,14 @@ export const ChangeCentre: React.FC<{
   return (
     <div className="ally-ws__centre" data-testid="change-centre">
       {live && (
-        <Segmented<"history" | "waiting">
+        <Tabs
+          variant="segmented"
           label={WS.head.history}
           value={tab}
-          onChange={setTab}
-          options={[
-            { id: "history", label: H.title },
-            { id: "waiting", label: W.title },
+          onValueChange={value => setTab(value as "history" | "waiting")}
+          items={[
+            { value: "history", label: H.title, content: null },
+            { value: "waiting", label: W.title, content: null },
           ]}
         />
       )}

@@ -1,4 +1,3 @@
-import { RoadmapOpportunityStage } from '../enum/roadmap-opportunity.enum';
 import { TIME } from 'src/common/constants/time.constants';
 
 /**
@@ -8,35 +7,9 @@ import { TIME } from 'src/common/constants/time.constants';
  */
 
 /**
- * Vote grant tuning — replaces the old flat VOTES_PER_MONTH cap with three independently
- * expiring credit streams instead of one number that resets on the 1st:
- *
- *  - ROADMAP_VOTE_GRANT_MONTHLY new votes on the 1st of every UTC calendar month
- *  - ROADMAP_VOTE_GRANT_DAILY   new votes every UTC calendar day
- *  - each grant spendable for ROADMAP_VOTE_GRANT_EXPIRY_DAYS days from issuance, then it lapses
- *    unused — there is no rollover, and no way to "save up" past 30 days
- *
- * No longer issued: the daily and monthly jobs stopped when the old Roadmap closed (12-30). The
- * ledger's rows stay. Spent FIFO-by-expiry by RoadmapAllocationService, and validated as a backstop by
- * roadmap_enforce_vote_grant_balance() (migration 1962100000000). See RoadmapVoteGrant's
- * docblock for the full ledger shape.
+ * How many days back an idea's vote breadth looks. Voting closed with the old Roadmap
+ * (2026-12-30); the ranking query still reads the votes already cast.
  */
-export const ROADMAP_VOTE_GRANT_MONTHLY = 50;
-export const ROADMAP_VOTE_GRANT_DAILY = 5;
-export const ROADMAP_VOTE_GRANT_EXPIRY_DAYS = 30;
-
-/**
- * Breadth multiplier — a vote is worth 1.0 to 1.0 + MAX_BONUS of a vote, by how many DIFFERENT
- * colleagues the voter has backed inside a rolling window. Own opportunities earn nothing.
- *
- *   multiplier = 1 + MAX_BONUS * min(1, qualifying / target)
- *   target     = min(TARGET_AUTHORS, distinct other authors with a votable opportunity), at least 1
- *
- * TARGET_AUTHORS is a cap, not a fixed goal: with few colleagues filing, a flat 8 would be
- * unreachable. All three are product-tunable; nothing else reads them.
- */
-export const ROADMAP_MULTIPLIER_MAX_BONUS = 0.3;
-export const ROADMAP_MULTIPLIER_TARGET_AUTHORS = 8;
 export const ROADMAP_MULTIPLIER_WINDOW_DAYS = 14;
 
 /**
@@ -236,19 +209,6 @@ export const ROADMAP_RANK = {
    */
   BULK_ASSESS_LIMIT: 25,
 } as const;
-
-/**
- * The stages that make up THE QUEUE — the working pipeline.
- *
- * A single list: everything still in play, ordered by total votes. Released and archived are out
- * because they are records rather than work. This drives both the queue's stage filter and the
- * queue-rank window (see QUEUE_RANK_SQL), so the ranked population and the filtered population
- * cannot drift apart.
- */
-export const ROADMAP_QUEUE_STAGES = [
-  RoadmapOpportunityStage.NEW,
-  RoadmapOpportunityStage.PRIORITISED,
-] as const;
 
 export const ROADMAP_LIST_DEFAULTS = {
   LIMIT: 50,
@@ -465,9 +425,6 @@ export const ROADMAP_QUALITY_DIMENSIONS = [
 export type RoadmapQualityDimensionId =
   (typeof ROADMAP_QUALITY_DIMENSIONS)[number]['id'];
 
-/** The anchored scale: 0 absent · 1 vague · 2 adequate · 3 specific · 4 specific and evidenced. */
-export const ROADMAP_QUALITY_SCALE_MAX = 4;
-
 /**
  * The score an idea needs to go to the board. Every dimension at 3 ("specific") is 75; every
  * dimension at 2 ("adequate") is 50; specific everywhere with only the author's own
@@ -483,9 +440,6 @@ export const ROADMAP_QUALITY_PASS_SCORE = 65;
  * quality score.)
  */
 export const ROADMAP_SINGLE_IDEA_EFFORTS = ['s', 'm', 'l'] as const;
-
-/** One interview may hand over between MIN and MAX slices of a too-big (or two-ideas-in-one) idea. */
-export const ROADMAP_SLICES = { MIN: 2, MAX: 5 } as const;
 
 /**
  * The sizes an opportunity may be filed at: all of them. An opportunity does not have to be
@@ -566,18 +520,6 @@ export const ROADMAP_READINESS_TOKEN_KEY_LABEL = 'roadmap-readiness-token-v1';
 export const ROADMAP_READINESS_REQUIRE_TOKEN = false;
 
 /**
- * Marker raised by roadmap_enforce_vote_grant_balance(). The trigger's SQLSTATE is P0001,
- * which every RAISE EXCEPTION in the database shares, so the service keys off this prefix to
- * distinguish a balance breach from an unrelated failure. Changing it requires changing
- * migration 1962100000000 too.
- */
-export const ROADMAP_VOTE_BALANCE_EXCEEDED_MARKER =
-  'ROADMAP_VOTE_BALANCE_EXCEEDED';
-
-/** Advisory-lock namespace for serialising a user's allocation writes within a period. */
-export const ROADMAP_ALLOCATION_LOCK_NAMESPACE = 'roadmap:allocation';
-
-/**
  * The opportunity owner picker's options, by email.
  *
  * Owning an opportunity is a named product-leadership responsibility, not a permission — the four
@@ -602,19 +544,3 @@ export const ROADMAP_OWNER_EMAILS: readonly string[] = [
   'gopikrishnan.sasikumar@helloally.ai',
   'shehbaz.sayed+admin@helloally.ai',
 ] as const;
-
-/**
- * The daily pairs in the product-updates email (RoadmapPairService).
- *
- * PER_DAY — pairs in each person's email. Three is enough to be worth opening and few enough to
- * answer in under a minute.
- * PICK_WINDOW_DAYS — how long a pair's cards still count when tapped. Long enough for someone
- * back from a week off to catch up; past it the card still opens but the tap is not counted, so
- * a months-old email cannot quietly move today's ranking.
- */
-export const ROADMAP_PAIRS = {
-  PER_DAY: 3,
-  PICK_WINDOW_DAYS: 14,
-  /** Most pairs the Prioritize board asks for at once (a laptop shows five rows). */
-  BOARD_MAX: 5,
-} as const;

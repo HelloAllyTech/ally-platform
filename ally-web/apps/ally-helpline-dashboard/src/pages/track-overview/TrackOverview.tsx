@@ -12,9 +12,11 @@ import {
   useLazyGetNextTrackItemQuery,
   useSetTrackLanguageMutation,
 } from "@api";
-import { ROUTES, buildTrackItemRoute } from "@constants";
+import { ROUTES, buildCourseChatRoute, buildTrackItemRoute } from "@constants";
+import { useCourseChatAccess } from "@hooks";
 import { TrackDetailItem, TrackItemStatus } from "@types";
 
+import { ChatCourseBanner } from "./components/ChatCourseBanner";
 import { CourseLanguagePicker } from "./components/CourseLanguagePicker";
 import { SectionMilestone } from "./components/SectionMilestone";
 import { TrackProgressDrawer } from "./components/TrackProgressDrawer";
@@ -44,6 +46,9 @@ export const TrackOverview: FC = () => {
   const [enrollTrack] = useEnrollTrackMutation();
   const [getNextItem] = useLazyGetNextTrackItemQuery();
   const [setTrackLanguage] = useSetTrackLanguageMutation();
+
+  // The same course as a chat, where the learner's organisation has chat courses.
+  const { hasChat } = useCourseChatAccess();
 
   // Enrollments created before the web sent a language have none saved, so
   // the overview reads in the app language while the player — which only
@@ -155,6 +160,10 @@ export const TrackOverview: FC = () => {
         enrolled={track.enrolled}
         onPreferredLanguageChange={setPreferredLanguage}
       />
+
+      {hasChat(trackId) && (
+        <ChatCourseBanner onOpen={() => navigate(buildCourseChatRoute(trackId))} />
+      )}
 
       {isProgressDrawerOpen && (
         <TrackProgressDrawer

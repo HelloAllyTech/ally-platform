@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
+import { Tabs } from "@ally-ui-mono/design-system";
 import { AssistantCopilotPanel } from "@components/assistant-copilot";
-import { Segmented } from "@components/v2";
 import type { AssistantCopilotRequest } from "@types";
 
 import { ChangeCentre } from "./ChangeCentre";
@@ -32,15 +32,21 @@ export const HomeCopilotPanel: React.FC<{
     if (request) setTab("copilot");
   }, [request]);
   return (
-    <div className="ally-v2 ally-gb ally-ws__home" data-testid="home-copilot-panel">
+    <div
+      className="ally-v2 ally-gb ally-ws__home"
+      data-look="good-bots"
+      data-testid="home-copilot-panel"
+    >
       {header}
-      <Segmented<"copilot" | "history">
+      {/* The two panes stay below (the copilot's chat must stay mounted), so the tabs hold none. */}
+      <Tabs
+        variant="segmented"
         label={WS.home.tabs}
         value={tab}
-        onChange={setTab}
-        options={[
-          { id: "copilot", label: WS.panes.copilot },
-          { id: "history", label: WS.history.title },
+        onValueChange={value => setTab(value as "copilot" | "history")}
+        items={[
+          { value: "copilot", label: WS.panes.copilot, content: null },
+          { value: "history", label: WS.history.title, content: null },
         ]}
       />
       <div hidden={tab !== "copilot"} className="ally-ws__home-pane">

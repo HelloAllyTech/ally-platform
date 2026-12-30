@@ -1,5 +1,6 @@
 import React from "react";
 
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -337,8 +338,10 @@ describe("Words, not stored values (TE1 Stop 1 fix)", () => {
     );
     expect(container.textContent).not.toContain("documents_only");
     expect(screen.getByText(A.modeHelp.documents_only)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "How it answers: Only its knowledge" }));
-    fireEvent.click(screen.getByRole("option", { name: "Its knowledge, then general knowledge" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "How it answers" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Its knowledge, then general knowledge" }),
+    );
     await waitFor(() => expect(save).toHaveBeenCalledWith("documents_and_general", "v1", false));
   });
 

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useChoosePagesMutation, useGetFoundPagesQuery, useUndoPagesMutation } from "@api";
-import { Button, Chip, Input, PrimaryButton, Toast } from "@components/v2";
+import { Chip, Input, PrimaryButton, Toast } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { SHORTCUTS, choiceFrom, leftOutBy, pagesIn } from "./pageChoice";

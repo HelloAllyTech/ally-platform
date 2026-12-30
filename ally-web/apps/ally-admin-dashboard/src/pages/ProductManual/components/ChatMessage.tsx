@@ -8,13 +8,13 @@ import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { MarkdownBody } from "./MarkdownBody";
+import { ThinkingLine } from "./ThinkingLine";
 import {
   fadeUpVariants,
   motionTransition,
   popVariants,
   useReducedMotionPreference,
 } from "../../../motion/index";
-import { ThinkingLine } from "../../Roadmap/drafts/DraftConversation";
 import { useManualHref } from "../hooks/useManualData";
 import { ManualChatEdit, ManualChatMessage, activityText } from "../utils/chatState";
 

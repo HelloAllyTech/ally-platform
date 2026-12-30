@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   useDecideShelfSuggestionMutation,
   useGetStaffShelfPartsQuery,
@@ -9,7 +10,7 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Button, Input, Notice, PrimaryButton, Toast } from "@components/v2";
+import { Notice, PrimaryButton, Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -89,7 +90,9 @@ export const ShelfPartsPanel: React.FC = () => {
               <td>{statusText(p)}</td>
               <td>
                 {p.status === "awaiting_review" && (
-                  <Button onClick={() => run(() => signOff(p.id).unwrap())}>{T.signOff}</Button>
+                  <Button variant="secondary" onClick={() => run(() => signOff(p.id).unwrap())}>
+                    {T.signOff}
+                  </Button>
                 )}
                 {p.status !== "retired" && (
                   <Button variant="ghost" onClick={() => run(() => retire(p.id).unwrap())}>
@@ -130,7 +133,10 @@ export const ShelfSuggestionsPanel: React.FC = () => {
           <PrimaryButton onClick={() => decide({ id: s.id, accept: true, needsClinician: true })}>
             {T.acceptClinician}
           </PrimaryButton>
-          <Button onClick={() => decide({ id: s.id, accept: true, needsClinician: false })}>
+          <Button
+            variant="secondary"
+            onClick={() => decide({ id: s.id, accept: true, needsClinician: false })}
+          >
             {T.accept}
           </Button>
           <Button

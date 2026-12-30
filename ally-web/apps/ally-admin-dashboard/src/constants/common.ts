@@ -426,9 +426,6 @@ export const ApiEndpoints = {
     UPDATE: (id: string) => `/v1/product-updates/${id}`,
   },
   PRODUCT_ROADMAP: {
-    OPPORTUNITIES: "/v1/product-roadmap/opportunities",
-    /** A one-line title suggested from an idea's text, for the Title box to prefill. */
-    TITLE_SUGGESTION: "/v1/product-roadmap/title-suggestion",
     /**
      * The same route helpline and mobile file a bug on. Not `/opportunities` with
      * type=bug: this one captures the reporter's screen/device context for triage and
@@ -438,81 +435,31 @@ export const ApiEndpoints = {
     BUG_REPORTS: "/v1/product-roadmap/bug-reports",
     BUG_REPORTS_MINE: "/v1/product-roadmap/bug-reports/mine",
     OPPORTUNITY_BY_ID: (id: string) => `/v1/product-roadmap/opportunities/${id}`,
-    OPPORTUNITY_SPLIT: (id: string) => `/v1/product-roadmap/opportunities/${id}/split`,
-    OPPORTUNITY_MERGE: "/v1/product-roadmap/opportunities/merge",
-    /**
-     * Presigns one reference-image upload. NOT under `/opportunities/:id`: the drawer uploads
-     * before the opportunity exists, and the image is attached by the create or update call
-     * that follows.
-     */
-    REFERENCE_IMAGE_UPLOAD_URL: "/v1/product-roadmap/reference-images/upload-url",
-    OPPORTUNITY_COMMENTS: (id: string) => `/v1/product-roadmap/opportunities/${id}/comments`,
-    OPPORTUNITY_VOTERS: (id: string) => `/v1/product-roadmap/opportunities/${id}/voters`,
-    /** The copilot's brief, as filed. Fetched by the drawer only when `hasBrief` is true. */
-    OPPORTUNITY_BRIEF: (id: string) => `/v1/product-roadmap/opportunities/${id}/brief`,
-    COMMENT_BY_ID: (id: string) => `/v1/product-roadmap/comments/${id}`,
-    BOARD: "/v1/product-roadmap/board",
-    BOARD_LANE: "/v1/product-roadmap/board/lane",
-    ALLOCATIONS: "/v1/product-roadmap/allocations",
-    VOTE_BUDGET: "/v1/product-roadmap/me/vote-budget",
-    MY_BREADTH: "/v1/product-roadmap/me/breadth",
-    BREADTH_EVERYONE: "/v1/product-roadmap/breadth",
-    FACETS: "/v1/product-roadmap/facets",
     PRODUCT_GOALS: "/v1/product-roadmap/product-goals",
     PRODUCT_GOAL_BY_ID: (id: string) => `/v1/product-roadmap/product-goals/${id}`,
-    PRODUCT_GOALS_ORDER: "/v1/product-roadmap/product-goals/order",
     PRODUCT_GOALS_USAGE: "/v1/product-roadmap/product-goals/usage",
     // Product STRATEGY goals — the outcomes the composite rank scores against. A different
     // concept from PRODUCT_GOALS above, which is the one-per-opportunity filing category.
     STRATEGY_GOALS: "/v1/product-roadmap/strategy-goals",
     STRATEGY_GOAL_BY_ID: (id: string) => `/v1/product-roadmap/strategy-goals/${id}`,
-    STRATEGY_GOALS_ORDER: "/v1/product-roadmap/strategy-goals/order",
     STRATEGY_GOALS_ASSESS_MISSING: "/v1/product-roadmap/strategy-goals/assess-missing",
     RANK_WEIGHTS: "/v1/product-roadmap/rank-weights",
-    /** The Vision & strategy page the opportunity copilot reads on every turn. */
-    STRATEGY_CONTEXT: "/v1/product-roadmap/strategy-context",
-    OPPORTUNITY_GOAL_IMPACT: (id: string) => `/v1/product-roadmap/opportunities/${id}/goal-impact`,
     OWNERS: "/v1/product-roadmap/opportunity-owners",
-    OWNERS_ELIGIBLE: "/v1/product-roadmap/opportunity-owners/eligible",
-    OWNER_BY_ID: (id: string) => `/v1/product-roadmap/opportunity-owners/${id}`,
-    OWNERS_ORDER: "/v1/product-roadmap/opportunity-owners/order",
-    OWNERS_USAGE: "/v1/product-roadmap/opportunity-owners/usage",
-    IDEA_DRAFTS: "/v1/product-roadmap/idea-drafts",
-    IDEA_DRAFT_BY_ID: (id: string) => `/v1/product-roadmap/idea-drafts/${id}`,
-    IDEA_TRANSCRIBE: "/v1/product-roadmap/idea-drafts/transcribe",
     INTERVIEW_NOTES: "/v1/product-roadmap/interview-notes",
     INTERVIEW_NOTE_BY_ID: (id: string) => `/v1/product-roadmap/interview-notes/${id}`,
     VIEWS: "/v1/product-roadmap/views",
-    VIEW_BY_ID: (id: string) => `/v1/product-roadmap/views/${id}`,
-    VIEW_PIN: (id: string) => `/v1/product-roadmap/views/${id}/pin`,
-    VIEW_TAB_ORDER: "/v1/product-roadmap/views/tab-order",
-    AI_READINESS_CRITERIA: "/v1/product-roadmap/ai/readiness/criteria",
-    AI_DUPLICATES: "/v1/product-roadmap/ai/duplicates",
-    AI_CLASSIFY: "/v1/product-roadmap/ai/classify",
-    AI_SUMMARISE: "/v1/product-roadmap/ai/summarise",
-    /**
-     * One turn of the opportunity copilot, as Server-Sent Events — research progress, then the
-     * turn. Stateless: the whole conversation and the previous brief go with each call.
-     */
-    AI_OPPORTUNITY_INTERVIEW_STREAM: "/v1/product-roadmap/ai/opportunity-interview/stream",
     /**
      * Open or resume the Builder session for an opportunity. Replaced
      * AI_GENERATE_CLAUDE_PROMPT, whose output a human pasted into a terminal by hand.
      */
     BUILDER_SESSION: (opportunityId: string) =>
       `/v1/product-roadmap/opportunities/${opportunityId}/builder-session`,
-    ADMIN_REINDEX: "/v1/product-roadmap/admin/reindex",
   },
   /**
    * Roadmap v2's idea flow (P3 contract): New idea and drafts, dictation, the Owner's review and
    * lead, and the answers and comments on a shared plan session.
    */
   ROADMAP_V2_FLOW: {
-    DRAFTS: "/v1/roadmap/drafts",
-    DRAFT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}`,
-    DRAFT_RESTORE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/restore`,
-    /** The author puts their own draft away; nothing archives a draft on a timer. */
-    DRAFT_ARCHIVE: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/archive`,
     /** Ask to move a card's builder / a draft's author: a hand-over, by its holder, at once. */
     ITEM_TRANSFER: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/transfer`,
     DRAFT_TRANSFER: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/transfer`,
@@ -521,37 +468,13 @@ export const ApiEndpoints = {
       `/v1/roadmap/transfers/${encodeURIComponent(id)}/${decision}`,
     /** Everyone with the Idea role or above, for the hand-over picker. */
     PEOPLE: "/v1/roadmap/people",
-    DRAFT_TURN: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/turn`,
-    DRAFT_REOPEN_CHECK: (code: string, checkId: string) =>
-      `/v1/roadmap/drafts/${encodeURIComponent(code)}/checks/${encodeURIComponent(checkId)}/reopen`,
-    DRAFT_SPLIT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/split`,
-    DRAFT_IDEA_CAP: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/idea-cap`,
-    DRAFT_SIMILAR: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/similar`,
-    DRAFT_ADD_TO: (code: string, target: string) =>
-      `/v1/roadmap/drafts/${encodeURIComponent(code)}/add-to/${encodeURIComponent(target)}`,
-    DRAFT_SUBMIT: (code: string) => `/v1/roadmap/drafts/${encodeURIComponent(code)}/submit`,
     DICTATION: "/v1/roadmap/dictation",
     REVIEW: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/review`,
-    REVIEW_BATCH: "/v1/roadmap/items/review:batch",
-    REVIEW_UNDO: "/v1/roadmap/items/review:undo",
     LEAD: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/lead`,
-    LEAD_SUGGESTIONS: (code: string) =>
-      `/v1/roadmap/items/${encodeURIComponent(code)}/lead-suggestions`,
-    ITEM_SIMILAR: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/similar`,
-    START_PLANNING: (code: string) =>
-      `/v1/roadmap/items/${encodeURIComponent(code)}/start-planning`,
-    TAKE_PLANNING: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/take-planning`,
-    RELEASE_PLANNING: (code: string) =>
-      `/v1/roadmap/items/${encodeURIComponent(code)}/release-planning`,
-    ASK_OWNER_TO_PLAN: (code: string) =>
-      `/v1/roadmap/items/${encodeURIComponent(code)}/ask-owner-to-plan`,
     OPEN_CONVERSATION: (code: string) =>
       `/v1/roadmap/items/${encodeURIComponent(code)}/conversation`,
-    CLOSE_PLAN: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/close-plan`,
-    REOPEN_PLAN: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/reopen-plan`,
     CLOSE_READINESS: (code: string) =>
       `/v1/roadmap/items/${encodeURIComponent(code)}/close-readiness`,
-    PLAN_MESSAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-message`,
     PLAN_STATE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/plan-state`,
     ITEM_CHECKS_RUN: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/checks/run`,
     ITEM_FINDING: (code: string, kind: string, findingId: string) =>
@@ -559,11 +482,6 @@ export const ApiEndpoints = {
     SUCCESS_MEASURE: (code: string) =>
       `/v1/roadmap/items/${encodeURIComponent(code)}/success-measure`,
     CEILING: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/ceiling`,
-    TAKE_OVER_PLANNING: (code: string) =>
-      `/v1/roadmap/items/${encodeURIComponent(code)}/take-over-planning`,
-    PLAN_CHECKS_RUN: (sessionId: string) =>
-      `/v1/product-roadmap/plans/${encodeURIComponent(sessionId)}/checks/run`,
-    BUILD_MODE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/build-mode`,
     MARK_RELEASED: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/mark-released`,
     /** The card's stage menu: set the stage by hand, or null for Auto. */
     SET_STAGE: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/stage`,
@@ -588,7 +506,6 @@ export const ApiEndpoints = {
       `/v1/roadmap/items/${encodeURIComponent(code)}/external-build`,
     ROLES: "/v1/roadmap/roles",
     ROLE: (userId: number) => `/v1/roadmap/roles/${userId}`,
-    RELEASE_PLAN: "/v1/roadmap/release/plan",
     RELEASE: "/v1/roadmap/release",
     RELEASE_RESUME: "/v1/roadmap/release/resume",
   },
@@ -596,32 +513,9 @@ export const ApiEndpoints = {
     ME_ROLE: "/v1/roadmap/me/role",
     ITEMS: "/v1/roadmap/items",
     ITEM: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}`,
-    ITEM_READ: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/read`,
-    ITEM_WATCH: (code: string) => `/v1/roadmap/items/${encodeURIComponent(code)}/watch`,
     SEARCH: "/v1/roadmap/search",
     /** US-40: the one notice store; `?view=needs-you` is what waits on you (the badge). */
     NOTIFICATIONS: "/v1/roadmap/notifications",
-    NOTIFICATIONS_READ: "/v1/roadmap/notifications/read",
-  },
-  /** Roadmap v2 P8: the Owner's Measures. 404 while the flag is off, 403 for anyone but an Owner. */
-  ROADMAP_V2_MEASURES: {
-    METRICS: "/v1/roadmap/metrics",
-  },
-  /** The daily email's "which should we build first?" pairs. */
-  ROADMAP_PAIRS: {
-    /** Record (or change) the caller's pick in one pair. */
-    PICK: (pickId: string) => `/v1/roadmap/pairs/${encodeURIComponent(pickId)}/pick`,
-    /** The pair the Voting tab shows now: today's first unanswered one, else a new one. */
-    NEXT: "/v1/roadmap/pairs/next",
-    /** Pass on a pair without choosing. */
-    SKIP: (pickId: string) => `/v1/roadmap/pairs/${encodeURIComponent(pickId)}/skip`,
-    /**
-     * What every pick URL ends with, for the quiet-403 list: the pick page says in its own words
-     * that a pair sent to someone else can't count.
-     */
-    PICK_SUFFIX: "/pick",
-    /** Same for skipping a pair. */
-    SKIP_SUFFIX: "/skip",
   },
   AI_LAB: {
     SKILLS: "/v1/lab/skills",
@@ -1713,8 +1607,6 @@ export const ApiEndpoints = {
     ADMIN_PROPOSAL_DISMISS: (id: string) =>
       `/v1/product-manual/admin/proposals/${encodeURIComponent(id)}/dismiss`,
   },
-  // The Handbook (ally-be `src/handbook`): `/v1/handbooks/:slug/*`, gated by the `handbook` toggle.
-  // No route accepts or returns a filename: a document is a numbered label.
   // The Product Hub's Settings (ally-be `src/product-hub`), every route behind `product_hub`.
   PRODUCT_HUB: {
     // 12-15 (HP11): the product owners' decisions and the draft PRD.
@@ -1967,43 +1859,6 @@ export const ApiEndpoints = {
     VOICE_PREVIEW: (voiceId: string) =>
       `/v1/roleplay-lab/voices/${encodeURIComponent(voiceId)}/preview`,
   },
-  HANDBOOK: {
-    OVERVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/overview`,
-    SOURCES: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources`,
-    PRESIGN: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/sources/presign`,
-    SOURCE: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}`,
-    CONFIRM: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/confirm`,
-    RETRY: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/sources/${encodeURIComponent(id)}/retry`,
-    // Part 2: the update engine, versions, the outline, reader flags and settings.
-    PREVIEW: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/preview`,
-    RUN_UPDATE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/updates/run`,
-    RUN: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}`,
-    RESUME: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/resume`,
-    CANCEL: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/runs/${encodeURIComponent(id)}/cancel`,
-    VERSIONS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/versions`,
-    VERSION: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}`,
-    RESTORE: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/versions/${encodeURIComponent(id)}/restore`,
-    VISIBILITY: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/visibility`,
-    OUTLINE: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/outline`,
-    CHAPTER: (slug: string, nodeId: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(nodeId)}`,
-    NODE_HIDDEN: (slug: string, nodeId: string, hidden: boolean) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/${hidden ? "hide" : "unhide"}`,
-    GRADE: (slug: string, nodeId: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/nodes/${encodeURIComponent(nodeId)}/grade`,
-    FLAGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/flags`,
-    FLAG: (slug: string, id: string) =>
-      `/v1/handbooks/${encodeURIComponent(slug)}/flags/${encodeURIComponent(id)}`,
-    SETTINGS: (slug: string) => `/v1/handbooks/${encodeURIComponent(slug)}/settings`,
-  },
 };
 
 export const ROUTES = {
@@ -2178,9 +2033,6 @@ export const ROUTES = {
   // `?view=` (library · insights · settings), `?collection=`, `?chunk=` and `?document=` open
   // their sheets; `?sheet=new|bulk` the add flows.
   CONTEXT_LIBRARY: "/context-library",
-  // The Handbook (`handbook` toggle): the staff screen for the public handbook. `?tab=` picks the
-  // tab (overview · documents · handbook · versions · settings). The slug is the book's own, `ai` today.
-  HANDBOOK: "/book/ai",
   // Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays by voice.
   ROLEPLAY_LAB: "/roleplay-lab",
   // Connect Claude Code: one key for every Ally tool set you hold (profile menu).
@@ -2348,6 +2200,8 @@ export const TAG_TYPES = {
   COMPONENT_LIBRARY: "componentLibrary",
   // Course discussion moderation. Also registered in baseApi.ts's `tagTypes`.
   COURSE_DISCUSSION: "courseDiscussion",
+  // Who has chat courses. Also registered in baseApi.ts's `tagTypes`.
+  COURSE_CHAT_SETTINGS: "courseChatSettings",
   BLOGS: "blogs",
   // Landing pages. Also registered in baseApi.ts's `tagTypes`.
   LANDING_PAGES: "landingPages",
@@ -2382,7 +2236,6 @@ export const TAG_TYPES = {
   PRODUCT_ROADMAP_COMMENTS: "productRoadmapComments",
   PRODUCT_ROADMAP_VOTERS: "productRoadmapVoters",
   PRODUCT_ROADMAP_INTERVIEWS: "productRoadmapInterviews",
-  PRODUCT_ROADMAP_IDEA_DRAFTS: "productRoadmapIdeaDrafts",
   PRODUCT_ROADMAP_SAVED_VIEWS: "productRoadmapSavedViews",
   PRODUCT_ROADMAP_VIEW_ORDER: "productRoadmapViewOrder",
   // Roadmap v2 (also registered in baseApi.ts's `tagTypes`).
@@ -2501,7 +2354,6 @@ export const TAG_TYPES = {
   NOTIFICATIONS: "notifications",
   // The Voting tab's current pair; answering or skipping invalidates it. Also registered in
   // baseApi.ts's `tagTypes` — an unregistered tag is silently ignored.
-  ROADMAP_PAIR_NEXT: "roadmapPairNext",
   // Public roadmap cards (Settings → Roadmap). Also registered in baseApi.ts's
   // `tagTypes` — an unregistered tag is silently ignored.
   PUBLIC_ROADMAP: "publicRoadmap",
@@ -2522,14 +2374,6 @@ export const TAG_TYPES = {
   PRODUCT_MANUAL_STATE: "productManualState",
   PRODUCT_MANUAL_CONVERSATIONS: "productManualConversations",
   PRODUCT_MANUAL_ADMIN: "productManualAdmin",
-  // The Handbook (staff screen). Also registered in baseApi.ts's `tagTypes`.
-  HANDBOOK_OVERVIEW: "handbookOverview",
-  HANDBOOK_SOURCES: "handbookSources",
-  HANDBOOK_RUN: "handbookRun",
-  HANDBOOK_VERSIONS: "handbookVersions",
-  HANDBOOK_OUTLINE: "handbookOutline",
-  HANDBOOK_FLAGS: "handbookFlags",
-  HANDBOOK_SETTINGS: "handbookSettings",
   // Roleplay Lab's catalog, runs, Claude Code keys and each roleplay's voice. Also registered in
   // baseApi.ts's `tagTypes`.
   ROLEPLAY_LAB_ROLEPLAYS: "roleplayLabRoleplays",

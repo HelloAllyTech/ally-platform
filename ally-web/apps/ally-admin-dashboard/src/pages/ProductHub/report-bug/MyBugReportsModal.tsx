@@ -4,7 +4,7 @@ import { Dialog, Skeleton } from "@ally-ui-mono/design-system";
 import { useGetMyRoadmapBugReportsQuery } from "@api";
 import { en } from "@constants";
 
-import { shortDate } from "../../Roadmap/utils/copy";
+import { shortDate } from "../../Opportunity/utils/copy";
 
 interface MyBugReportsModalProps {
   open: boolean;

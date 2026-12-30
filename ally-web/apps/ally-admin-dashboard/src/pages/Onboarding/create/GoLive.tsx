@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAcceptSafetyTermsMutation,
   useConfirmSessionConsentMutation,
@@ -18,7 +19,6 @@ import {
   sectionOfItem,
   useWorkspaceShell,
 } from "@components/assistant-workspace";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY, GO_LIVE_ACCESS_COPY } from "./copy";
 import { PurposeInput } from "./Fields";
@@ -149,8 +149,7 @@ const OpenSection: React.FC<{ item: { item: GoLiveItem; done: boolean } }> = ({ 
     <>
       {" "}
       <Button
-        variant="bare"
-        className="ally-link"
+        variant="link"
         onClick={() => shell.openScreen(section)}
         data-testid={`golive-open-${section}`}
       >

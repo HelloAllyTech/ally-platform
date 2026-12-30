@@ -10,7 +10,7 @@ import {
   OrgToggle,
 } from "@constants";
 
-import { oldRoadmapClosed } from "./hubTakeover";
+import { holdsProductHub } from "./hubTakeover";
 import { hasFeature } from "./permissions";
 
 /** The sidebar's sections, in display order. Item membership is `NavigationItem.section`. */
@@ -208,7 +208,6 @@ const buildNavigationItems = (): NavigationItem[] => {
       section: "product",
     },
     { id: S.ALLY_GUIDE, label: l.allyConsole, path: ROUTES.ALLY_CONSOLE, section: "product" },
-    { id: S.HANDBOOK, label: l.handbook, path: ROUTES.HANDBOOK, section: "product" },
     // Settings & Logs
     { id: S.SETTINGS, label: l.settings, path: ROUTES.SETTINGS, section: "settings-logs" },
     { id: S.LOGS, label: l.logs, path: ROUTES.LOGS, section: "settings-logs" },
@@ -577,7 +576,7 @@ export const deriveNavigationItems = ({
             // place below.
             return (
               roadmapV2 &&
-              (!oldRoadmapClosed.on || hasFeature(features, FeatureToggleKey.PRODUCT_HUB)) &&
+              holdsProductHub(features) &&
               permissions!.includes(Permissions.VIEW_PRODUCT_ROADMAP) &&
               hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP)
             );

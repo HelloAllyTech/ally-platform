@@ -175,6 +175,28 @@ describe("looks and the brand override", () => {
     });
   }
 
+  it("the Good Bots look keeps controls at the 44px touch target, in either density", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const head = css.slice(
+      css.indexOf('[data-look="good-bots"]'),
+      css.indexOf("--ds-paper", css.indexOf('[data-look="good-bots"]')),
+    );
+    expect(head).toContain('[data-look="good-bots"][data-density="compact"]');
+    expect(css).toMatch(
+      /\[data-look="good-bots"\][^{]*\{[^}]*--ds-control-height: var\(--ds-touch-target\)/,
+    );
+  });
+
+  it("the Good Bots look draws buttons like the old ones: ink primary, outlined danger", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="primary"\][^{]*\{[^}]*background: var\(--ds-ink\);[^}]*color: var\(--ds-surface\)/,
+    );
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="danger"\] \{[^}]*background: var\(--ds-surface\);[^}]*color: var\(--ds-danger\)/,
+    );
+  });
+
   it("a look only overrides tokens that exist", () => {
     const names = new Set(tokens.color.tokens.map((x: { name: string }) => x.name));
     for (const x of look.tokens) expect(names.has(x.name), x.name).toBe(true);

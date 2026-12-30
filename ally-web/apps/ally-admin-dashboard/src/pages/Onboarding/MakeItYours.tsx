@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 
+import { Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   ColourPicker,
   ImageSlot,
-  Input,
   PhonePreview,
   PrimaryButton,
   Question,
   Segmented,
-  Textarea,
   Toast,
   useEnterToSubmit,
 } from "@components/v2";

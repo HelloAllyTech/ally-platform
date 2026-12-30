@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from "rea
 
 import { useDispatch } from "react-redux";
 
+import { Button, InlineMessage, Skeleton, Spinner } from "@ally-ui-mono/design-system";
 import {
   useAnswerAssistantCopilotConfirmationMutation,
   useLazyGetAssistantInterviewQuery,
@@ -23,7 +24,6 @@ import {
 } from "@components/agent-chat";
 import { IV as INTERVIEW_COPY } from "@components/assistant-interview/copy";
 import { openCards } from "@components/assistant-interview/openCards";
-import { Button, Loading, Notice, Skeleton } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as actions } from "@reducer/assistantCopilotReducer";
@@ -476,15 +476,24 @@ export const AssistantCopilotPanel: React.FC<AssistantCopilotPanelProps> = props
     return fallback ? (
       <>{fallback}</>
     ) : (
-      <div className="ally-copilot__busy" aria-busy="true" aria-label={S.loading}>
-        <Skeleton />
-        <Skeleton width="85%" />
-        <Skeleton width="60%" />
+      <div
+        className="ally-copilot__busy"
+        data-look="good-bots"
+        aria-busy="true"
+        aria-label={S.loading}
+      >
+        <Skeleton lines={3} />
       </div>
     );
   }
   if (threadQuery.isError || !thread) {
-    return fallback ? <>{fallback}</> : <Notice kind="error" title={S.loadFailed} />;
+    return fallback ? (
+      <>{fallback}</>
+    ) : (
+      <div data-look="good-bots">
+        <InlineMessage tone="danger">{S.loadFailed}</InlineMessage>
+      </div>
+    );
   }
   if (!thread.enabled) return <>{fallback ?? null}</>;
   return <AssistantCopilotThreadView {...props} thread={thread} refetch={threadQuery.refetch} />;
@@ -972,7 +981,12 @@ const AssistantCopilotThreadView: React.FC<
   );
 
   return (
-    <section className="ally-copilot" aria-label={S.title} data-testid="assistant-copilot">
+    <section
+      className="ally-copilot"
+      data-look="good-bots"
+      aria-label={S.title}
+      data-testid="assistant-copilot"
+    >
       {/* TE1 UI (11 Dec): no "Copilot" heading here; the panel's own title (and the section's
           name for screen readers) already say it. */}
       <div className="ally-copilot__head">
@@ -980,7 +994,7 @@ const AssistantCopilotThreadView: React.FC<
         <div className="ally-copilot__tools">
           <Button
             variant="ghost"
-            className="ally-copilot__tool"
+            size="sm"
             disabled={catchUpState.isFetching}
             onClick={() =>
               void loadCatchUp(chatbotId)
@@ -994,7 +1008,7 @@ const AssistantCopilotThreadView: React.FC<
           {!readOnly && (
             <Button
               variant="ghost"
-              className="ally-copilot__tool"
+              size="sm"
               disabled={busy}
               data-testid="copilot-check"
               onClick={() => void stream.send(S.check.message, { context, learn, mode: "check" })}
@@ -1005,7 +1019,11 @@ const AssistantCopilotThreadView: React.FC<
         </div>
       </div>
 
-      {notice && <Notice kind="warning" title={notice} onClose={() => setNotice(null)} />}
+      {notice && (
+        <InlineMessage tone="warning" onClose={() => setNotice(null)} closeLabel={en.common.close}>
+          {notice}
+        </InlineMessage>
+      )}
 
       <div
         ref={attachLog}
@@ -1034,7 +1052,8 @@ const AssistantCopilotThreadView: React.FC<
                   <Button
                     key={text}
                     variant="secondary"
-                    className="ally-chat__btn"
+                    size="sm"
+                    wrap
                     disabled={busy}
                     onClick={() => send(text)}
                   >
@@ -1127,16 +1146,25 @@ const AssistantCopilotThreadView: React.FC<
         <>
           {isStreaming && (
             <div className="ally-copilot__status" data-testid="copilot-status">
-              <Loading label={activityLabel(stream.activity)} />
+              <Spinner label={activityLabel(stream.activity)} showLabel />
             </div>
           )}
           {knowledge.progress && (
             <div className="ally-copilot__status" data-testid="copilot-adding">
-              <Loading label={S.attach[knowledge.progress.step](knowledge.progress.title)} />
+              <Spinner
+                label={S.attach[knowledge.progress.step](knowledge.progress.title)}
+                showLabel
+              />
             </div>
           )}
           {knowledge.error && (
-            <Notice kind="error" title={knowledge.error} onClose={knowledge.clearError} />
+            <InlineMessage
+              tone="danger"
+              onClose={knowledge.clearError}
+              closeLabel={en.common.close}
+            >
+              {knowledge.error}
+            </InlineMessage>
           )}
           <ChatComposer
             onSend={sendFromBox}

@@ -28,7 +28,11 @@ export const LandingStart: React.FC<{
   const G = LANDING.gallery;
   const [example, setExample] = useState(0);
   return (
-    <div className="ally-v2 ally-gb ally-flow ally-landing" data-testid="assistants-landing">
+    <div
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-flow ally-landing"
+      data-testid="assistants-landing"
+    >
       <header className="ally-flow__top ally-landing__top">
         <GoodBotsWordmark data-testid="assistants-login-wordmark" />
         <Button

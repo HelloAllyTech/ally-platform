@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeSavesContext } from "../../../pages/AssistantHome/useHomeField";
@@ -97,17 +98,17 @@ describe("SearchPanel", () => {
     expect(book.search.refetch).toHaveBeenCalled();
   });
 
-  // The v2 Select is a listbox button: open it, then click the option.
-  const pick = (label: RegExp, option: string | RegExp) => {
-    fireEvent.click(screen.getByRole("button", { name: label }));
-    fireEvent.click(screen.getByRole("option", { name: option }));
+  // A library dropdown is a combobox: open it, then click the option.
+  const pick = async (label: RegExp, option: string | RegExp) => {
+    await userEvent.click(screen.getByRole("combobox", { name: label }));
+    await userEvent.click(await screen.findByRole("option", { name: option }));
   };
 
-  it("sends the chapter, source and status filters", () => {
+  it("sends the chapter, source and status filters", async () => {
     renderSearch();
-    pick(/^Chapter/, "Volunteering");
-    pick(/^Source/, /Volunteer guide/);
-    pick(/^Status/, "Waiting");
+    await pick(/^Chapter/, "Volunteering");
+    await pick(/^Source/, /Volunteer guide/);
+    await pick(/^Status/, "Waiting");
     search("shifts");
     expect(book.searchArgs.at(-1)).toEqual({
       id: BOT,

@@ -2,9 +2,10 @@ import React, { useRef, useState } from "react";
 
 import { ArrowLeft, ArrowRight, Files, Globe, LayoutTemplate, MessageSquare } from "lucide-react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
-import { Button, Input, PrimaryButton } from "@components/v2";
+import { Input, PrimaryButton } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { BUILD_COPY } from "./copy";
@@ -23,7 +24,7 @@ type View = "choose" | "template" | "library" | "website" | "documents";
 
 /** Back to the choices: the same arrow and place on every sub-view. */
 const Back: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <Button variant="ghost" className="ally-create__back" onClick={onClick}>
+  <Button variant="ghost" onClick={onClick}>
     <ArrowLeft size={16} aria-hidden="true" />
     {S.back}
   </Button>
@@ -155,7 +156,7 @@ export const StartPanel: React.FC<{
             {S.addressLabel}
           </label>
           <div className="ally-readfirst__row">
-            <Input
+            <DsInput
               id="build-start-address"
               inputMode="url"
               placeholder={S.addressPlaceholder}

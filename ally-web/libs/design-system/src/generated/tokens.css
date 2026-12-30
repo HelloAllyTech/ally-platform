@@ -169,8 +169,9 @@
   }
 }
 
-/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
-[data-look="good-bots"] {
+/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. In dark the look uses the system dark palette, accent included (blue), as the Good Bots screens always have. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
+[data-look="good-bots"],
+[data-look="good-bots"][data-density="compact"] {
   --ds-paper: #faf9f5;
   --ds-surface: #ffffff;
   --ds-sunken: #f0eee6;
@@ -193,6 +194,7 @@
   --ds-danger-bg: #f9e3e1;
   --ds-on-danger: #ffffff;
   --ds-font-serif: "Newsreader", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
+  --ds-control-height: var(--ds-touch-target);
 }
 
 @media not print {
@@ -207,12 +209,12 @@
     --ds-ink: #f1ece3;
     --ds-ink-2: #cfc7ba;
     --ds-muted: #a89f90;
-    --ds-accent: #e8a07f;
-    --ds-accent-hover: #f0b79c;
-    --ds-accent-text: #e8a07f;
-    --ds-accent-text-hover: #f0b79c;
-    --ds-accent-soft: #3a2a21;
-    --ds-on-accent: #2a1308;
+    --ds-accent: #8fb0ea;
+    --ds-accent-hover: #a9c2f0;
+    --ds-accent-text: #8fb0ea;
+    --ds-accent-text-hover: #a9c2f0;
+    --ds-accent-soft: #25314a;
+    --ds-on-accent: #0f1726;
     --ds-success: #7fd19a;
     --ds-success-bg: #1d2e23;
     --ds-warning: #f0c36a;
@@ -221,6 +223,49 @@
     --ds-danger-bg: #3a1f1d;
     --ds-on-danger: #2a0f0d;
   }
+}
+/* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
+   danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
+   visitor page's brand (data-brand) inside a look keeps its accent primary. */
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"]) {
+  font-weight: 500;
+}
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="md"],
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="lg"] {
+  font-size: 15px;
+}
+[data-look="good-bots"] button[data-variant]:active {
+  transform: none;
+}
+[data-look="good-bots"] button[data-variant]:disabled {
+  opacity: 0.45;
+}
+[data-look="good-bots"] button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
+}
+[data-look="good-bots"] button[data-variant="primary"],
+[data-look="good-bots"] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"] {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+[data-look="good-bots"] button[data-variant="danger"] {
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
+}
+[data-look="good-bots"] button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
+  opacity: 1;
+}
+[data-look="good-bots"] button[data-variant="ghost"] {
+  color: var(--ds-ink-2);
 }
 
 /* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */

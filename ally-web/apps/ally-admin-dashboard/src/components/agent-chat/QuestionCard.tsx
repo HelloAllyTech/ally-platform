@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { Button as DsButton, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AgentQuestionEvent, AgentQuestionOption, AgentStructuredAnswer } from "@types";
 
-import { Button, Input, Textarea } from "../v2";
+import { Button, Input } from "../v2";
 
 import "./agentChat.css";
 
@@ -347,7 +348,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderCustomEntry = (onAdd: () => void) => (
     <div className="ally-chat__custom">
-      <Input
+      <DsInput
         id={`agent-chat-custom-${question.id}`}
         type="text"
         aria-label={strings.addCustom}
@@ -362,14 +363,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           }
         }}
       />
-      <Button
+      <DsButton
         variant="secondary"
-        className="ally-chat__btn"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
       >
         {strings.add}
-      </Button>
+      </DsButton>
     </div>
   );
 
@@ -403,14 +403,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           ? ` · ${strings.minSelectionsHint(minSelections)}`
           : ""}
       </span>
-      <Button
-        variant="primary"
-        className="ally-chat__btn"
-        disabled={disabled || !canConfirmMulti}
-        onClick={confirmMulti}
-      >
+      <DsButton variant="primary" disabled={disabled || !canConfirmMulti} onClick={confirmMulti}>
         {strings.confirmSelection}
-      </Button>
+      </DsButton>
     </div>
   );
 
@@ -467,14 +462,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {strings.enterHint}
           </p>
           <div className="ally-chat__end">
-            <Button
+            <DsButton
               variant="primary"
-              className="ally-chat__btn"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
             >
               {strings.submitAnswer}
-            </Button>
+            </DsButton>
           </div>
         </div>
       );
@@ -503,14 +497,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {answersOnClick ? (
             question.allowNone && (
               <div>
-                <Button
-                  variant="ghost"
-                  className="ally-chat__btn"
-                  disabled={disabled}
-                  onClick={submitNone}
-                >
+                <DsButton variant="ghost" disabled={disabled} onClick={submitNone}>
                   {strings.noneOfThese}
-                </Button>
+                </DsButton>
               </div>
             )
           ) : (
@@ -594,14 +583,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               );
             })}
             {question.allowNone && (
-              <Button
-                variant="ghost"
-                className="ally-chat__btn"
-                disabled={disabled}
-                onClick={submitNone}
-              >
+              <DsButton variant="ghost" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
-              </Button>
+              </DsButton>
             )}
           </div>
           {question.allowCustom && !answerOutside && renderCustomEntry(submitSingleCustom)}
@@ -702,18 +686,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         {!answered && !disabled && (canUseRecommendation || onHelpDecide) && (
           <div className="ally-chat__more">
             {canUseRecommendation && (
-              <Button variant="secondary" className="ally-chat__btn" onClick={submitRecommended}>
+              <DsButton variant="secondary" onClick={submitRecommended}>
                 {strings.useRecommendation}
-              </Button>
+              </DsButton>
             )}
             {onHelpDecide && !(setupStep && options.length > 0) && !guidedStep && (
-              <Button
-                variant="ghost"
-                className="ally-chat__btn"
-                onClick={() => onHelpDecide(question)}
-              >
+              <DsButton variant="ghost" onClick={() => onHelpDecide(question)}>
                 {strings.helpDecide}
-              </Button>
+              </DsButton>
             )}
           </div>
         )}

@@ -22,7 +22,7 @@ const s = vi.hoisted(() => ({
   socket: [] as boolean[],
 }));
 
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("@api", async importOriginal => ({
@@ -54,9 +54,6 @@ vi.mock("@api", async importOriginal => ({
 }));
 vi.mock("../../../hooks/useStrategyAgentSocket", () => ({
   useStrategyAgentSocket: (on: boolean) => s.socket.push(on),
-}));
-vi.mock("@pages/Roadmap/strategy/components/QuestionsView", () => ({
-  QuestionsView: () => <div data-testid="view-questions" />,
 }));
 vi.mock("@pages/ProductStrategy/components/StrategyView", () => ({
   StrategyView: ({ isOwner }: { isOwner: boolean }) => (

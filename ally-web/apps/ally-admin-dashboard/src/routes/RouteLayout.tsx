@@ -34,24 +34,10 @@ import {
   LandingPageEditor,
   LandingPages,
   AILab,
-  RoadmapDraftsPage,
-  RoadmapVotingPage,
   RoadmapAgentPage,
-  RoadmapBugsRoute,
   RoadmapFrame,
   RoadmapGate,
-  RoadmapNewIdeaPage,
-  RoadmapIdeaPage,
-  RoadmapLegacyRedirect,
-  OldIdeaRoute,
-  RoadmapHomeRoute,
-  RoadmapSuggestedRoute,
-  RoadmapPickPage,
-  RoadmapQueuePage,
-  ProductUpdatesRoute,
   RoadmapSettingsPage,
-  RoadmapMeasuresPage,
-  UserInterviewsRoute,
   Settings,
   Logs,
   EmailLogs,
@@ -106,10 +92,14 @@ import { ALLY_MCP_PERMISSIONS } from "../pages/ConnectClaudeCode/connectSnippets
 import { Demos } from "../pages/Demos";
 import { OrLearning } from "../pages/Learning/OrLearning";
 import { NewAssistantSession, OnboardingStart } from "../pages/Onboarding";
+import { OldIdeaRoute } from "../pages/Opportunity/oldLinks/OldIdeaRoute";
+import {
+  OldManualRedirect,
+  OldRoadmapRedirect,
+  ProductUpdatesRoute,
+} from "../pages/Opportunity/oldLinks/OldRoadmapRoutes";
+import { RoadmapLegacyRedirect } from "../pages/Opportunity/oldLinks/RoadmapLegacyRedirect";
 import { hubPath } from "../pages/ProductHub/hubRoutes";
-import { ManualHubRedirect } from "../pages/Roadmap/manual/ManualHubRedirect";
-import { ManualRouteFallback } from "../pages/Roadmap/manual/ManualRouteFallback";
-import { StrategyRouteFallback } from "../pages/Roadmap/strategy/StrategyRouteFallback";
 
 /**
  * The Debrief console opens with the Analytics toggle or the clinical
@@ -165,22 +155,6 @@ const Analytics = lazy(() =>
   import("../pages/Analytics/Analytics").then(module => ({ default: module.Analytics })),
 );
 
-// Lazy-loaded: the Product Manual (Roadmap → Product Manual) carries markdown, the chat and, behind
-// a second split, the xyflow map — none of which the other Roadmap pages need.
-const RoadmapManualPage = lazy(() =>
-  import("../pages/Roadmap/manual/RoadmapManualPage").then(module => ({
-    default: module.RoadmapManualPage,
-  })),
-);
-
-// Lazy-loaded: Roadmap → Strategy carries the question cards, the document with its history and
-// diffs, and markdown, none of which the other Roadmap pages need.
-const RoadmapStrategyPage = lazy(() =>
-  import("../pages/Roadmap/strategy/RoadmapStrategyRoute").then(module => ({
-    default: module.RoadmapStrategyRoute,
-  })),
-);
-
 // Lazy-loaded (kept out of the eager @pages barrel): the Context Library is a large page that
 // only admins with its toggle ever open.
 const ContextLibrary = lazy(() =>
@@ -201,10 +175,6 @@ const CourseLab = lazy(() =>
 );
 const RoleplayLab = lazy(() =>
   import("../pages/RoleplayLab/RoleplayLab").then(module => ({ default: module.RoleplayLab })),
-);
-// Lazy-loaded: the Handbook staff screen (`handbook` toggle) is opened by a handful of people.
-const Handbook = lazy(() =>
-  import("../pages/Handbook/Handbook").then(module => ({ default: module.Handbook })),
 );
 // Lazy-loaded: To-do (`staff_todo` toggle) is a staff screen, switched on per person.
 const StaffTodo = lazy(() =>
@@ -345,10 +315,7 @@ export const RouteLayout: React.FC = () => {
             </PrivateLayout>
           }
         />
-        {/* A card from the daily email's pairs, full screen: no sidebar, no Roadmap frame. Signed
-            out, PrivateLayout draws the login screen at this same URL, and signing in leaves them
-            here, so the pick records then. Not behind the Roadmap role gate: picking needs the
-            vote permission, which the server checks too. */}
+        {/* A card from an old daily email's pairs: picking closed with the old Roadmap. */}
         <Route
           path={ROUTES.ROADMAP_PICK(":pickId", ":opportunityId")}
           element={
@@ -356,9 +323,7 @@ export const RouteLayout: React.FC = () => {
               isPreview={true}
               requiredPermissions={[Permissions.VOTE_PRODUCT_ROADMAP]}
             >
-              <RoadmapHomeRoute>
-                <RoadmapPickPage />
-              </RoadmapHomeRoute>
+              <OldRoadmapRedirect to={hubPath.roadmap()} />
             </PrivateLayout>
           }
         />
@@ -780,11 +745,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapHomeRoute>
-                      <RoadmapQueuePage />
-                    </RoadmapHomeRoute>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.roadmap()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -798,11 +759,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapHomeRoute to={hubPath.home()}>
-                      <RoadmapDraftsPage />
-                    </RoadmapHomeRoute>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.home()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -818,11 +775,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapHomeRoute>
-                      <RoadmapVotingPage />
-                    </RoadmapHomeRoute>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.roadmap()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -836,11 +789,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapHomeRoute to={hubPath.home()}>
-                      <RoadmapNewIdeaPage />
-                    </RoadmapHomeRoute>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.home()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -854,11 +803,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <OldIdeaRoute>
-                      <RoadmapIdeaPage />
-                    </OldIdeaRoute>
-                  </RoadmapFrame>
+                  <OldIdeaRoute />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -910,11 +855,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapHomeRoute>
-                      <RoadmapMeasuresPage />
-                    </RoadmapHomeRoute>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.roadmap()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -929,14 +870,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  {/* A Product Hub holder lands on the Hub's Manual (chunk 10j). */}
-                  <ManualHubRedirect>
-                    <RoadmapFrame>
-                      <Suspense fallback={<ManualRouteFallback />}>
-                        <RoadmapManualPage />
-                      </Suspense>
-                    </RoadmapFrame>
-                  </ManualHubRedirect>
+                  <OldManualRedirect />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -950,13 +884,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <ManualHubRedirect>
-                    <RoadmapFrame>
-                      <Suspense fallback={<ManualRouteFallback />}>
-                        <RoadmapManualPage />
-                      </Suspense>
-                    </RoadmapFrame>
-                  </ManualHubRedirect>
+                  <OldManualRedirect />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -972,11 +900,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <Suspense fallback={<StrategyRouteFallback />}>
-                      <RoadmapStrategyPage />
-                    </Suspense>
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.strategy()} keepQuery />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -990,8 +914,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  {/* Product Hub holders go to the Hub's Bugs (chunk 10l); everyone else, as before. */}
-                  <RoadmapBugsRoute />
+                  <OldRoadmapRedirect to={hubPath.bugs()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -1005,8 +928,7 @@ export const RouteLayout: React.FC = () => {
                 requiredFeature={FeatureToggleKey.PRODUCT_ROADMAP}
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  {/* A Product Hub holder lands on the Hub's Interviews (chunk 10e). */}
-                  <UserInterviewsRoute />
+                  <OldRoadmapRedirect to={hubPath.interviews()} />
                 </RoadmapGate>
               </PrivateLayout>
             }
@@ -1079,15 +1001,6 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
-          {/* The Handbook: documents in, a public handbook out. Its own toggle, nothing else. */}
-          <Route
-            path={ROUTES.HANDBOOK}
-            element={
-              <PrivateLayout requiredFeature={FeatureToggleKey.HANDBOOK}>
-                <Handbook />
-              </PrivateLayout>
-            }
-          />
           {/* The Product Hub: its own per-user toggle and nothing else (Dark, owner-only while it is
               built). Its pages route inside it (pages/ProductHub/ProductHub.tsx). */}
           <Route
@@ -1149,9 +1062,7 @@ export const RouteLayout: React.FC = () => {
                 fullBleed
               >
                 <RoadmapGate fallback={<NotFound />}>
-                  <RoadmapFrame>
-                    <RoadmapSuggestedRoute />
-                  </RoadmapFrame>
+                  <OldRoadmapRedirect to={hubPath.pmAgent()} keepQuery />
                 </RoadmapGate>
               </PrivateLayout>
             }

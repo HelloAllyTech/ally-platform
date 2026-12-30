@@ -1,6 +1,13 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Button, HelpTip, Input, Select, Switch, Textarea } from "@components/v2";
+import {
+  Button,
+  Dropdown,
+  HelpPopover,
+  Input,
+  Switch,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import type { AssistantConfigField } from "@types";
 
 import { WS } from "./copy";
@@ -21,7 +28,7 @@ const F = WS.form;
 const H = WS.held;
 
 /** A help tooltip for a non-obvious control (ally-web convention). */
-export const Help: React.FC<{ text: string }> = ({ text }) => <HelpTip label={text} />;
+export const Help: React.FC<{ text: string }> = ({ text }) => <HelpPopover>{text}</HelpPopover>;
 
 /** What a save said back, as the field needs it. */
 export type SaveOutcome =
@@ -163,14 +170,12 @@ export const RegistryField: React.FC<{
     }));
     if (!choices.includes(text)) options.unshift({ value: text, label: text || F.empty });
     control = (
-      <Select
-        label={field.label}
-        showLabel={false}
+      <Dropdown
+        aria-label={field.label}
         value={text}
         options={options}
         disabled={disabled}
-        describedBy={describedBy}
-        onChange={next => {
+        onValueChange={next => {
           setText(next);
           void commit(next);
         }}
@@ -182,7 +187,7 @@ export const RegistryField: React.FC<{
         label={field.label}
         checked={text === "true"}
         disabled={disabled}
-        onChange={checked => {
+        onCheckedChange={checked => {
           const next = checked ? "true" : "false";
           setText(next);
           void commit(next);
@@ -216,7 +221,7 @@ export const RegistryField: React.FC<{
       <Textarea
         id={id}
         ref={box}
-        className={` ally-ws__area${kind === "json" ? " ally-ws__area--code" : ""}`}
+        mono={kind === "json"}
         value={text}
         rows={kind === "json" ? 5 : kind === "lines" ? 3 : 4}
         disabled={disabled}

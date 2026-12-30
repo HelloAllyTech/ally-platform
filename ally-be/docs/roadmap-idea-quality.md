@@ -5,9 +5,9 @@ page) has judged it good enough. This page defines "good enough", says why, and 
 enforces it. It is the spec the interview prompt, the checks, the score and the filing gate all follow.
 
 Code: `ally-be/src/product-opportunities/constants/product-roadmap.constants.ts` (the numbers),
-`ally-be/src/product-roadmap/util/roadmap-quality.util.ts` (the scoring),
 the `roadmap_opportunity_copilot` prompt (how the agent interviews; live text in the Skills Store),
-`ally-be/src/product-roadmap/draft/roadmap-draft.util.ts` (`submitBlock`, the draft-side gate).
+The interview, the scoring and the draft-side gate were deleted with the old Roadmap on 2026-12-30;
+new ideas go through the Product Hub. What is left here is the readiness checklist the PM Agent still uses.
 
 ## 1. What a good idea is
 

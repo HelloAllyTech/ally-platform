@@ -45,9 +45,7 @@ describe("root eslint config: react-hooks rules", () => {
     );
 
     expect(messages.map(m => m.ruleId)).toContain("react-hooks/rules-of-hooks");
-  }, // ESLint's one-time flat-config/plugin-resolution cost (the other two // Being the first real lintText() call in the file, this one pays
-  // tests reuse the already-loaded engine). Under the full monorepo
-  // suite's parallel load that cost alone exceeded the default 5000ms.
+  }, // suite's parallel load that cost alone exceeded the default 5000ms. // tests reuse the already-loaded engine). Under the full monorepo // ESLint's one-time flat-config/plugin-resolution cost (the other two // Being the first real lintText() call in the file, this one pays
   30000);
 
   it("enforces react-hooks/exhaustive-deps", async () => {

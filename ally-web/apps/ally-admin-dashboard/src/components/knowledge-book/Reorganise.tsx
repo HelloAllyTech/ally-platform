@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useApplyBookRegroupMutation,
   useDiscardBookRegroupMutation,
@@ -9,7 +10,6 @@ import {
   useUndoBookRegroupMutation,
 } from "@api";
 import type { BookRegroup, BookRegroupAnswer } from "@api";
-import { Button } from "@components/v2";
 
 import { fill, plural } from "./copy";
 import { errorMessage } from "./hooks";

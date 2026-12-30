@@ -2,9 +2,10 @@ import React, { useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
+import { Button, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
@@ -72,7 +73,7 @@ const FieldInput: React.FC<{
           onChange={e => onChange(e.target.value)}
         />
       ) : (
-        <Input
+        <DsInput
           id={id}
           value={typeof value === "string" ? value : ""}
           onChange={e => onChange(e.target.value)}
@@ -113,7 +114,7 @@ export const TemplateCatalog: React.FC<{
           if (!lacking) onApply(chosen, answers);
         }}
       >
-        <Button variant="ghost" className="ally-create__back" onClick={() => setChosen(null)}>
+        <Button variant="ghost" onClick={() => setChosen(null)}>
           <ArrowLeft size={16} aria-hidden="true" />
           {T.back}
         </Button>
@@ -144,7 +145,7 @@ export const TemplateCatalog: React.FC<{
           </p>
         )}
         <div className="ally-create__actions">
-          <Button type="submit" variant="primary" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? T.applying : T.apply}
           </Button>
         </div>
@@ -154,7 +155,7 @@ export const TemplateCatalog: React.FC<{
 
   return (
     <div className="ally-build__templates ally-create" data-testid="template-catalog">
-      <Button variant="ghost" className="ally-create__back" onClick={onBack}>
+      <Button variant="ghost" onClick={onBack}>
         <ArrowLeft size={16} aria-hidden="true" />
         {BUILD_COPY.start.back}
       </Button>

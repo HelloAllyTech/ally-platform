@@ -199,6 +199,13 @@ export const ApiEndpoints = {
     ANNOTATION_ATTEMPTS: (itemId: string) => `/v1/learn/tracks/items/${itemId}/annotation-attempts`,
   },
   // Ally guide: the guided course experience at /journey/:trackId.
+  /** Chat courses: who has them, the conversation's place, and typed questions. */
+  COURSE_CHAT: {
+    ACCESS: "/v1/course-chat/access",
+    THREAD: (trackId: string) => `/v1/course-chat/tracks/${trackId}/thread`,
+    PLACE: (trackId: string) => `/v1/course-chat/tracks/${trackId}/place`,
+    MESSAGES: (trackId: string) => `/v1/course-chat/tracks/${trackId}/messages`,
+  },
   GUIDE: {
     /** No login: is the guided experience on for this course. */
     AVAILABILITY: (trackId: string) => `/v1/guide/public/availability/${trackId}`,

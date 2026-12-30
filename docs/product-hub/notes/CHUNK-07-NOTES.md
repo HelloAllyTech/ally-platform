@@ -50,7 +50,7 @@ chunk 07 added there, so it carries over:
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/home/IdeaInterview.tsx` | The question card gained **Pass to…** (a link beside Skip; a yellow "asked before" strip with the button when `current.passFirst`), and new sections: `Passed` (cards out with someone, "With X · ago"), `SentBack` (a card sent back to the owner, answered through the Needs you endpoints, with Not sure and "Pass to someone else"), `Stuck` ("Asked twice, still open", a Pass to… per check), and "Answered by X" in Earlier |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/needs-you/PassPanels.tsx` | `PassPanel` (people grouped Suggested / Everyone else, tags, whether their answer counts, a note) and `SendBackPanel`; reused by the idea page and Needs you |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/ProductHub.tsx` | Needs you route now renders `NeedsYouPage`; the header gets `needsYouCount` from `useGetHubNeedsYouCountQuery` (polled every 2 min) |
-| `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/HubPages.tsx` | The Needs you empty placeholder was removed |
+| `HubPages.tsx` (deleted 2026-12-30) | The Needs you empty placeholder was removed |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/copy.ts` | `needsYouCopy`, including `needsYouCopy.idea` (the idea page's passing strings) |
 | `ally-web/apps/ally-admin-dashboard/src/api/productHubInterview.ts` | `passed`, `stuck`, `current.passFirst`, `answeredBy` on the interview view |
 | `ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/__tests__/interview.test.tsx` | "passing (chunk 07)" tests; mocks `@api/productHubNeedsYou` |

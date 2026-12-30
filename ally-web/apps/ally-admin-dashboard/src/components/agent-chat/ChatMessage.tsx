@@ -3,6 +3,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import {
   AgentChatMessage,
@@ -14,7 +15,7 @@ import {
 import { AgentAnswerPayload, QuestionCard } from "./QuestionCard";
 import { citationMarkdownComponents, linkCitations } from "../context-citation";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
-import { Button, Loading, Notice } from "../v2";
+import { Loading, Notice } from "../v2";
 
 import "./agentChat.css";
 
@@ -189,7 +190,6 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 {finding.suggestedAction && onSendSuggestion && (
                   <Button
                     variant="secondary"
-                    className="ally-chat__btn"
                     disabled={disabled}
                     onClick={() =>
                       onSendSuggestion(strings.applyFindingMessage(finding.note, finding.itemId))
@@ -208,12 +208,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div className="ally-chat__error">
           <Notice kind="error" title={message.error} />
           {canRetry && (
-            <Button
-              variant="secondary"
-              className="ally-chat__btn"
-              disabled={disabled}
-              onClick={onRetry}
-            >
+            <Button variant="secondary" disabled={disabled} onClick={onRetry}>
               {strings.retry}
             </Button>
           )}
@@ -224,9 +219,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div role="group" className="ally-chat__actions" aria-label={strings.suggestedActionsLabel}>
           {actions.map((action, index) => (
             <Button
-              key={`${action.label}-${index}`}
               variant="secondary"
-              className="ally-chat__btn"
+              key={`${action.label}-${index}`}
               disabled={disabled}
               onClick={() => onSendSuggestion(action.message)}
             >
