@@ -252,3 +252,4 @@ export {
   type ArtifactSwatch,
   type SwatchTokens,
 } from "./components/artifact/artifactSwatches";
+export { SkipLink, type SkipLinkProps } from "./components/SkipLink";

@@ -51,7 +51,7 @@
  *
  * THE ADMIN CONSOLE IS NOT AFFECTED. It has its own tailwind.config.js with
  * literal font families and its own styles.css, which defines none of these
- * variables. Keep it that way: a shared ui-shared component must name a token,
+ * variables. Keep it that way: a shared component must name a token,
  * never a hex, so it can resolve to Carbon blue there and clay here.
  *
  * THE ACCENT IS NOT THE TEXT COLOUR. --color-primary-* is Ally Blue: links,
@@ -274,94 +274,97 @@
    * ground, neutral/secondary ramps turned over, tints become washes, fills (primary-400 and
    * up) stay put so a button keeps its white label.
    */
-  html.dark {
-    /* The gray ramp turned over: light steps become grounds, dark steps become ink. */
-    --color-gray-50: 24 23 20;
-    --color-gray-100: 32 30 26;
-    --color-gray-200: 48 45 39;
-    --color-gray-300: 61 57 48;
-    --color-gray-400: 94 87 76;
-    --color-gray-500: 150 142 126;
-    --color-gray-600: 188 180 164;
-    --color-gray-700: 214 209 197;
-    --color-gray-800: 230 227 218;
-    --color-gray-900: 245 244 238;
-    --color-gray-950: 250 249 245;
+  /* Not on paper: a saved dark choice prints with the light palette. */
+  @media not print {
+    html.dark {
+      /* The gray ramp turned over: light steps become grounds, dark steps become ink. */
+      --color-gray-50: 24 23 20;
+      --color-gray-100: 32 30 26;
+      --color-gray-200: 48 45 39;
+      --color-gray-300: 61 57 48;
+      --color-gray-400: 94 87 76;
+      --color-gray-500: 150 142 126;
+      --color-gray-600: 188 180 164;
+      --color-gray-700: 214 209 197;
+      --color-gray-800: 230 227 218;
+      --color-gray-900: 245 244 238;
+      --color-gray-950: 250 249 245;
 
-    --color-background-DEFAULT: 24 23 20;
-    --color-background-secondary: 32 30 26;
-    --color-background-tertiary: 43 41 35;
-    --color-background-raised: 36 34 30;
+      --color-background-DEFAULT: 24 23 20;
+      --color-background-secondary: 32 30 26;
+      --color-background-tertiary: 43 41 35;
+      --color-background-raised: 36 34 30;
 
-    --color-border-DEFAULT: 58 55 48;
-    --color-border-light: 48 45 39;
-    --color-border-medium: 76 72 63;
-    --color-border-dark: 112 106 94;
+      --color-border-DEFAULT: 58 55 48;
+      --color-border-light: 48 45 39;
+      --color-border-medium: 76 72 63;
+      --color-border-dark: 112 106 94;
 
-    --color-typography-Default: rgba(244, 241, 232, 0.92);
-    --color-typography-50: rgba(244, 241, 232, 0.05);
-    --color-typography-100: rgba(244, 241, 232, 0.09);
-    --color-typography-200: rgba(244, 241, 232, 0.13);
-    --color-typography-300: rgba(244, 241, 232, 0.18);
-    --color-typography-400: rgba(244, 241, 232, 0.28);
-    --color-typography-500: rgba(244, 241, 232, 0.54);
-    --color-typography-600: rgba(244, 241, 232, 0.6);
-    --color-typography-700: rgba(244, 241, 232, 0.7);
-    --color-typography-800: rgba(244, 241, 232, 0.8);
-    --color-typography-900: rgba(244, 241, 232, 0.92);
+      --color-typography-Default: rgba(244, 241, 232, 0.92);
+      --color-typography-50: rgba(244, 241, 232, 0.05);
+      --color-typography-100: rgba(244, 241, 232, 0.09);
+      --color-typography-200: rgba(244, 241, 232, 0.13);
+      --color-typography-300: rgba(244, 241, 232, 0.18);
+      --color-typography-400: rgba(244, 241, 232, 0.28);
+      --color-typography-500: rgba(244, 241, 232, 0.54);
+      --color-typography-600: rgba(244, 241, 232, 0.6);
+      --color-typography-700: rgba(244, 241, 232, 0.7);
+      --color-typography-800: rgba(244, 241, 232, 0.8);
+      --color-typography-900: rgba(244, 241, 232, 0.92);
 
-    --color-secondary-DEFAULT: 214 209 197;
-    --color-secondary-50: 41 38 31;
-    --color-secondary-100: 52 48 42;
-    --color-secondary-200: 71 66 57;
-    --color-secondary-300: 94 87 76;
-    --color-secondary-400: 120 112 98;
-    --color-secondary-500: 150 142 126;
-    --color-secondary-600: 188 180 164;
-    --color-secondary-700: 216 210 197;
-    --color-secondary-800: 234 231 222;
-    --color-secondary-900: 245 244 238;
+      --color-secondary-DEFAULT: 214 209 197;
+      --color-secondary-50: 41 38 31;
+      --color-secondary-100: 52 48 42;
+      --color-secondary-200: 71 66 57;
+      --color-secondary-300: 94 87 76;
+      --color-secondary-400: 120 112 98;
+      --color-secondary-500: 150 142 126;
+      --color-secondary-600: 188 180 164;
+      --color-secondary-700: 216 210 197;
+      --color-secondary-800: 234 231 222;
+      --color-secondary-900: 245 244 238;
 
-    --color-neutral-DEFAULT: 181 175 161;
-    --color-neutral-50: 41 38 31;
-    --color-neutral-100: 52 48 42;
-    --color-neutral-200: 61 57 48;
-    --color-neutral-300: 86 80 69;
-    --color-neutral-400: 110 102 86;
-    --color-neutral-500: 146 139 124;
-    --color-neutral-600: 181 175 161;
-    --color-neutral-700: 214 209 197;
-    --color-neutral-800: 230 227 218;
-    --color-neutral-900: 245 244 238;
+      --color-neutral-DEFAULT: 181 175 161;
+      --color-neutral-50: 41 38 31;
+      --color-neutral-100: 52 48 42;
+      --color-neutral-200: 61 57 48;
+      --color-neutral-300: 86 80 69;
+      --color-neutral-400: 110 102 86;
+      --color-neutral-500: 146 139 124;
+      --color-neutral-600: 181 175 161;
+      --color-neutral-700: 214 209 197;
+      --color-neutral-800: 230 227 218;
+      --color-neutral-900: 245 244 238;
 
-    /* Ally Blue tints become navy washes; 400 and up are fills and stay. */
-    --color-primary-50: 20 36 63;
-    --color-primary-100: 26 47 82;
-    --color-primary-200: 33 59 102;
-    --color-primary-300: 47 82 145;
-    --color-text-primary-DEFAULT: 126 162 221;
-    --color-text-primary-400: 126 162 221;
-    --color-text-primary-500: 126 162 221;
-    --color-text-primary-600: 174 197 234;
-    --color-text-primary-700: 174 197 234;
-    --color-text-primary-800: 215 226 244;
-    --color-text-primary-900: 235 240 250;
+      /* Ally Blue tints become navy washes; 400 and up are fills and stay. */
+      --color-primary-50: 20 36 63;
+      --color-primary-100: 26 47 82;
+      --color-primary-200: 33 59 102;
+      --color-primary-300: 47 82 145;
+      --color-text-primary-DEFAULT: 126 162 221;
+      --color-text-primary-400: 126 162 221;
+      --color-text-primary-500: 126 162 221;
+      --color-text-primary-600: 174 197 234;
+      --color-text-primary-700: 174 197 234;
+      --color-text-primary-800: 215 226 244;
+      --color-text-primary-900: 235 240 250;
 
-    /* The AI clay: washes for tints, light clay where it is text. */
-    --color-ai-50: 52 34 28;
-    --color-ai-100: 66 42 34;
-    --color-ai-200: 90 56 44;
-    --color-ai-700: 221 159 137;
-    --color-ai-800: 230 191 175;
-    --color-ai-900: 240 218 208;
+      /* The AI clay: washes for tints, light clay where it is text. */
+      --color-ai-50: 52 34 28;
+      --color-ai-100: 66 42 34;
+      --color-ai-200: 90 56 44;
+      --color-ai-700: 221 159 137;
+      --color-ai-800: 230 191 175;
+      --color-ai-900: 240 218 208;
 
-    --color-tone-sage: 140 184 148;
-    --color-tone-ochre: 214 170 96;
-    --color-tone-alarm: 230 128 116;
+      --color-tone-sage: 140 184 148;
+      --color-tone-ochre: 214 170 96;
+      --color-tone-alarm: 230 128 116;
 
-    --color-scrollbar-track: 36 34 30;
-    --color-scrollbar-thumb: 94 87 76;
-    --color-scrollbar-thumbHover: 120 112 98;
+      --color-scrollbar-track: 36 34 30;
+      --color-scrollbar-thumb: 94 87 76;
+      --color-scrollbar-thumbHover: 120 112 98;
+    }
   }
 }
 

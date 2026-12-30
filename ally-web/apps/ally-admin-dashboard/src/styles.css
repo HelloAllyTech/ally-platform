@@ -359,9 +359,11 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
    Tailwind colour classes re-theme through the variables in dark-mode.tailwind.js; this
    block only covers what isn't a Tailwind class.
    --------------------------------------------------------------------------------------- */
-html.dark,
-html.dark body {
-  background-color: #161616;
+@media not print {
+  html.dark,
+  html.dark body {
+    background-color: #161616;
+  }
 }
 
 /* Custom SVGs (the "Ally" wordmark and other brand marks) hard-code brand navy, which almost

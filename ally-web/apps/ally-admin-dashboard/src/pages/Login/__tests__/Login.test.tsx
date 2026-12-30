@@ -260,13 +260,6 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-// Mock @ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AllyLogo: (props: any) => <svg role="img" aria-label="Ally" {...props} />,
-  // The landing page's sort: a stand-in (TemplateGallery's own tests drive the real dropdown).
-  CarbonDropdown: ({ id }: any) => <div data-testid={`dropdown-${id}`} />,
-}));
-
 vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
   ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   GoogleSignInButton: ({ onSuccess, onError, text = "Continue with Google" }: any) => (

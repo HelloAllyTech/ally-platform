@@ -17,7 +17,6 @@ export default {
     join(projectRoot, "./src/components/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "./src/pages/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "./src/layouts/**/*.{js,jsx,ts,tsx}"),
-    join(projectRoot, "../../libs/ui-shared/src/**/*.{js,jsx,ts,tsx}"),
     join(projectRoot, "../../libs/design-system/src/**/*.{ts,tsx}"),
   ],
   prefix: "",
@@ -78,7 +77,7 @@ export default {
         /*
          * `white` is BONE, not #FFF.
          *
-         * 273 call sites in this app and ui-shared say bg-white / text-white,
+         * 273 call sites in this app and the old shared library say bg-white / text-white,
          * and on a warm cream ground pure white reads as a cold hole punched in
          * the page. Claude's system has no #FFF: its lightest surface is bone.
          * Overriding the core colour here retints every one of those call sites
@@ -86,7 +85,7 @@ export default {
          * clay button, where bone is the correct on-accent colour anyway.
          *
          * This does not reach the admin console: it has its own
-         * tailwind.config.js, so a shared ui-shared component compiled for
+         * tailwind.config.js, so a shared component compiled for
          * admin still resolves bg-white to #FFF there and bone here. That split
          * is the whole mechanism this migration rests on — a shared component
          * must name a token, never a hex.
@@ -96,7 +95,7 @@ export default {
         /*
          * `gray` is the WARM ramp, not Tailwind's stock cold one.
          *
-         * 139 call sites in this app and 35 in ui-shared reach for bg-gray-200,
+         * 139 call sites in this app and 35 in the old shared library reach for bg-gray-200,
          * border-gray-200, text-gray-500 and friends alongside the token
          * scales. Those resolve to Tailwind's defaults (#e5e7eb, #f3f4f6,
          * #6b7280 …), which are blue-biased and read as cold patches on a warm
@@ -107,7 +106,7 @@ export default {
          * Redefining the scale here retints all of them at once. Steps keep
          * Tailwind's lightness rhythm so existing pairings (gray-200 border on
          * gray-50 fill) hold their contrast. The admin console has its own
-         * config and keeps stock Tailwind grey, so a shared ui-shared component
+         * config and keeps stock Tailwind grey, so a shared component
          * still renders cold there and warm here.
          *
          * The steps are variables (index.css) so the ramp turns over under html.dark with the rest.
@@ -229,7 +228,7 @@ export default {
         },
         /*
          * Badge — paired with the same token names in the admin console's
-         * config, where they hold the literals ui-shared/lib/badge used to
+         * config, where they hold the literals the old shared badge used to
          * hardcode. Same component, two identities, resolved at build time per
          * app. This is the pattern every remaining shared literal should take.
          */
@@ -243,7 +242,7 @@ export default {
         },
         /*
          * Dropdown and ButtonGroup — paired with the admin console's config like
-         * `badge` above. These hold the literals ui-shared hardcoded until now, so
+         * `badge` above. These hold the literals the old shared library hardcoded until now, so
          * this app renders exactly as before; admin resolves the same names to
          * Carbon values.
          */

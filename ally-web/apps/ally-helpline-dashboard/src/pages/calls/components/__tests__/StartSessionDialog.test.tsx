@@ -15,11 +15,6 @@ vi.mock("@hooks", () => ({
   useUser: () => ({}),
 }));
 
-// Mock ui-shared to avoid fetching google-sign-in-button
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  FEATURE_FLAGS_MAP: {},
-}));
-
 // Mock ConfirmationDialog and Session icon
 vi.mock("@components", () => ({
   ConfirmationDialog: ({

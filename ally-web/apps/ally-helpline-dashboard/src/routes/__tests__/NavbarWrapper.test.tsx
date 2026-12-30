@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { isPathExcluded } from "@utils"; // 💡 Import isPathExcluded for mocking
 
+import { MainRegion } from "../components/MainLandmark";
 import NavbarWrapper from "../components/NavbarWrapper";
 
 // Mock the useUser hook
@@ -383,5 +384,46 @@ describe("NavbarWrapper", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.getByTestId("nav-sidebar")).toHaveAttribute("data-is-open", "false");
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("draws the page in one main region, with a skip link before the navigation", () => {
+    mockUseUser.mockReturnValue({
+      user: { id: 1, name: "Test User" },
+      checkAuth: vi.fn(),
+    });
+    (isPathExcluded as any).mockReturnValue(false);
+    const { container } = renderWithProviders(
+      <NavbarWrapper>
+        <div>Test Content</div>
+      </NavbarWrapper>,
+    );
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("id", "main-content");
+    expect(main).toContainElement(screen.getByText("Test Content"));
+    const skip = screen.getByRole("link", { name: "Skip to main content" });
+    expect(skip).toHaveAttribute("href", "#main-content");
+    expect(
+      skip.compareDocumentPosition(screen.getByTestId("nav-sidebar")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+  });
+
+  it("adds no second main region or skip link when it sits inside one", () => {
+    mockUseUser.mockReturnValue({
+      user: { id: 1, name: "Test User" },
+      checkAuth: vi.fn(),
+    });
+    (isPathExcluded as any).mockReturnValue(false);
+    const { container } = renderWithProviders(
+      <MainRegion>
+        <NavbarWrapper>
+          <div>Test Content</div>
+        </NavbarWrapper>
+      </MainRegion>,
+    );
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Skip to main content" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("navbar-content-region").tagName).toBe("DIV");
   });
 });

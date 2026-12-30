@@ -79,14 +79,6 @@ vi.mock("@utils", () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled, ...rest }: any) => (
-    <button type="button" onClick={onClick} disabled={disabled} data-testid={rest["data-testid"]}>
-      {children}
-    </button>
-  ),
-}));
-
 vi.mock("../RoleplaySessionLogPanel", () => ({
   RoleplaySessionLogPanel: () => <div data-testid="session-log-panel" />,
 }));

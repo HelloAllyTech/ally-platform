@@ -12,10 +12,6 @@ const mockRefetch = vi.fn();
 const mockStart = vi.fn();
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Loading: () => <span />,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
 // The @constants barrel reads cellTypes from @components at load time.
 vi.mock("@components", () => ({
   cellTypes: new Proxy({}, { get: (_t, key) => String(key) }),

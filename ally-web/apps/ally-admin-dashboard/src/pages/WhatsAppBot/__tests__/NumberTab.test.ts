@@ -5,7 +5,6 @@ import { WaBusinessNumber, WaBusinessNumberStatus } from "@types";
 vi.mock("@api", () => ({}));
 vi.mock("@components", () => ({}));
 vi.mock("@components/types", () => ({ ButtonVariant: {} }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({}));
 vi.mock("../shared", () => ({}));
 vi.mock("@constants", () => ({
   en: {

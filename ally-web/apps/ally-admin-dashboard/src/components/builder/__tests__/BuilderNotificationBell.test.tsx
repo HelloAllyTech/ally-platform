@@ -13,14 +13,6 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-}));
-
 const markAllRead = vi.fn(() => ({ unwrap: () => Promise.resolve({ ok: true }) }));
 let queryResult: {
   data: { notifications: BuilderNotification[]; unread: number } | undefined;

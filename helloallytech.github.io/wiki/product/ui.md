@@ -44,7 +44,7 @@ language with 40% longer labels.
    a control that 403s.
 6. **Reuse the component before you invent one.** New one-off components are a maintenance
    tax and a consistency leak; extend the shared library
-   ([ally-web](../repos/ally-web.md) `libs/ui-shared/`) instead.
+   ([ally-web](../repos/ally-web.md) `libs/design-system/`) instead.
 7. **Consistency across surfaces beats local optimisation.** The same concept (a session, a
    review, a badge) should be named and shaped the same way on web, admin, and
    [mobile](../repos/ally-mobile.md). Divergence is a decision, not an accident.
@@ -146,7 +146,7 @@ language with 40% longer labels.
 ## Ally-specific notes
 
 - Web apps and the shared library live in [ally-web](../repos/ally-web.md); the admin and
-  helpline dashboards are separate apps with a shared `libs/ui-shared/`.
+  helpline dashboards are separate apps with a shared `libs/design-system/`.
 - The mobile app ([ally-mobile](../repos/ally-mobile.md)) mirrors many of the same concepts —
   reviews, simulations, achievements, leaderboards — and should mirror the naming too.
 - Real-time surfaces (voice sessions, live feedback) are driven by Socket.IO and LiveKit; the

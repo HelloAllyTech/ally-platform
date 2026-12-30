@@ -38,10 +38,6 @@ vi.mock("@assets", () => ({
   Eye: () => <span data-testid="eye-icon" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <span data-testid="tooltip">{children}</span>,
-}));
-
 vi.mock("@components", () => ({
   AutosaveIndicator: () => null,
   PublishBlockers: ({ blockers }: any) => (

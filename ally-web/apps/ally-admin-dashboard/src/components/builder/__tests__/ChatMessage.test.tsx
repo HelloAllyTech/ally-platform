@@ -8,22 +8,6 @@ vi.mock("react-markdown", () => ({
 }));
 vi.mock("remark-gfm", () => ({ default: () => undefined }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Checkbox: () => <input type="checkbox" />,
-  FilterableMultiSelect: () => <div />,
-  InlineLoading: ({ description }: any) => <div>{description}</div>,
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  TextArea: ({ labelText }: any) => <textarea aria-label={labelText} />,
-  TextInput: ({ labelText }: any) => <input aria-label={labelText} />,
-  Tile: ({ children, className }: any) => <div className={className}>{children}</div>,
-}));
-
 // eslint-disable-next-line import/first
 import { ChatMessage } from "../ChatMessage";
 

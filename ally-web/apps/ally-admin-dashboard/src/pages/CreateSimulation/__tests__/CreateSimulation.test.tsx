@@ -147,11 +147,6 @@ vi.mock("../../../components/memories/memoriesMappingStatus", () => ({
   useIsMappingMemories: () => mapping.inFlight,
 }));
 
-// Mock components
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineLoading: () => <span data-testid="inline-loading" />,
-}));
-
 vi.mock("@assets", () => ({
   ArrowDown: () => <span data-testid="arrow-down" />,
   DoubleArrowRight: () => <span data-testid="double-arrow-right" />,

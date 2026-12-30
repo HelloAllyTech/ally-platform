@@ -8,13 +8,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import CommentCard from "../CommentCard";
 import { formatRelativeTime } from "@src/utils";
 
-// Mock ui-shared
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  CustomImage: ({ src, alt, className }: any) => (
-    <img src={src} alt={alt} className={className} data-testid="custom-image" />
-  ),
-}));
-
 vi.mock("@assets", () => ({
   AccountCircle: ({ className }: any) => <div data-testid="account-circle" className={className} />,
   Smiley: ({ className }: any) => <div data-testid="smiley-icon" className={className} />,

@@ -4,17 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // See BuildView.budget.test.tsx for why the barrel and the design system are
 // stubbed rather than loaded.
 vi.mock("@components", () => ({ cellTypes: {} }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  ActionableNotification: ({ title }: any) => <div>{title}</div>,
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tile: ({ children }: any) => <div>{children}</div>,
-}));
-
 // The feed is stubbed to record what it was HANDED, so the chain's filtering of
 // status-restating lines can be read off it. Loading the real module pulls in
 // the API layer, so its count is stubbed too: every event is an update here.

@@ -46,38 +46,6 @@ vi.mock("../home/AnswerFirst", () => ({
     <div data-testid="round">{batch.map(b => b.text).join(" | ")}</div>
   ),
 }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({
-    children,
-    kind: _kind,
-    size: _size,
-    ...rest
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: string; size?: string }) => (
-    <button type="button" {...rest}>
-      {children}
-    </button>
-  ),
-  Modal: ({
-    open,
-    children,
-    primaryButtonText,
-    onRequestSubmit,
-  }: {
-    open: boolean;
-    children: React.ReactNode;
-    primaryButtonText: string;
-    onRequestSubmit: () => void;
-  }) =>
-    open ? (
-      <div role="dialog">
-        {children}
-        <button type="button" onClick={onRequestSubmit}>
-          {primaryButtonText}
-        </button>
-      </div>
-    ) : null,
-}));
-
 const { IdeaDraft, draftLines, draftSections, hasDraft } = await import("../home/IdeaDraft");
 
 const row = (over: Record<string, unknown> = {}) => ({

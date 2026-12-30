@@ -36,10 +36,6 @@ vi.mock("../GenerateImageModal", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("../../button", () => ({
   Button: ({ children, variant: _variant, ...props }: any) => (
     <button {...props}>{children}</button>

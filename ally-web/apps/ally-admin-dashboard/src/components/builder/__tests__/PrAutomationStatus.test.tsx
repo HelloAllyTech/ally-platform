@@ -4,10 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { BuilderPullRequest } from "@types";
 
 vi.mock("@components", () => ({ cellTypes: {} }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tag: ({ children }: any) => <span>{children}</span>,
-}));
-
 // eslint-disable-next-line import/first
 import { AutomationBudgetLine } from "../PrAutomationStatus";
 

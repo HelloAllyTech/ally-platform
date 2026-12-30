@@ -62,38 +62,6 @@ vi.mock("../BugFindingDrawer", () => ({
   BugFindingDrawer: ({ id }: { id: string }) => <div data-testid="drawer">{id}</div>,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Search: ({ id, labelText, value, onChange, placeholder }: any) => (
-    <input
-      id={id}
-      aria-label={labelText}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-    />
-  ),
-  Select: ({ id, children, value, onChange, labelText }: any) => (
-    <select id={id} aria-label={labelText} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  TableHeader: ({ children, ...rest }: any) => <th {...rest}>{children}</th>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  // Forwards everything: tabIndex, role, aria-label and onKeyDown are the
-  // difference between a row a keyboard user can open and one they cannot.
-  TableRow: ({ children, ...rest }: any) => <tr {...rest}>{children}</tr>,
-  TableCell: ({ children, ...rest }: any) => <td {...rest}>{children}</td>,
-}));
-
 vi.mock("framer-motion", () => ({
   motion: { span: ({ children, ...props }: any) => <span {...props}>{children}</span> },
   useReducedMotion: () => false,

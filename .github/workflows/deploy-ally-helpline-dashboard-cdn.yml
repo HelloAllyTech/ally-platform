@@ -277,39 +277,6 @@ jobs:
           npx vitest run src/pages
           echo ":white_check_mark: Group 3 tests passed" >> $GITHUB_STEP_SUMMARY
 
-  test-ui-shared:
-    needs:
-      - prepare-env
-      - changes
-      - i18n-sync
-    if: needs.prepare-env.outputs.should_deploy == 'true' && needs.changes.outputs.dashboard == 'true'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    env:
-      NX_NO_CLOUD: true
-      NX_SKIP_NX_CACHE: true
-      NX_CLOUD_ACCESS_TOKEN: ""
-      NX_DAEMON: false
-      CI: true
-      NODE_OPTIONS: --max-old-space-size=6144
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: ally-web/package-lock.json
-      - name: Install Dependencies
-        run: npm ci --legacy-peer-deps
-      - name: Run UI Shared Tests
-        run: |
-          echo ":test_tube: Running ui-shared tests..." >> $GITHUB_STEP_SUMMARY
-          npx nx test ui-shared
-          echo ":white_check_mark: ui-shared tests passed" >> $GITHUB_STEP_SUMMARY
 
   deploy:
     needs:
@@ -319,7 +286,6 @@ jobs:
       - test-api-utils
       - test-components
       - test-pages
-      - test-ui-shared
     if: needs.prepare-env.outputs.should_deploy == 'true' && needs.changes.outputs.dashboard == 'true'
     runs-on: ubuntu-22.04
     env:

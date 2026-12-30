@@ -3,26 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BuilderDecision } from "@types";
 
-vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const React = await import("react");
-  return {
-    Button: ({ children, onClick, disabled }: any) => (
-      <button onClick={onClick} disabled={disabled}>
-        {children}
-      </button>
-    ),
-    Tag: ({ children }: any) => <span>{children}</span>,
-    Tile: ({ children, className, ...rest }: any) => (
-      <div className={className} data-testid={rest["data-testid"]}>
-        {children}
-      </div>
-    ),
-    TextArea: React.forwardRef(({ labelText, hideLabel, ...rest }: any, ref: any) => (
-      <textarea ref={ref} aria-label={labelText} {...rest} />
-    )),
-  };
-});
-
 // eslint-disable-next-line import/first
 import { DecisionCard } from "../DecisionCard";
 

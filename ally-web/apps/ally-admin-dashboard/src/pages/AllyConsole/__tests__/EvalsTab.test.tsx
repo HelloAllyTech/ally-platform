@@ -5,12 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
-
 // Each panel has its own suite; here they only need to say which one is showing.
 vi.mock("../EvaluatorPanel", () => ({
   EvaluatorPanel: () => <div data-testid="evaluator-panel" />,

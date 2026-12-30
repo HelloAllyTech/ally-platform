@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { cx } from "../lib/cx";
+import { useScrollFade } from "../lib/useScrollFade";
 
 export interface TabStripItem {
   value: string;
@@ -38,6 +39,7 @@ export function TabStrip({
   idPrefix,
 }: TabStripProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  const fade = useScrollFade<HTMLDivElement>();
   const pill = variant === "pill";
   const enabled = items.filter(i => !i.disabled);
   const stopValue = items.some(i => i.value === value && !i.disabled) ? value : enabled[0]?.value;
@@ -60,6 +62,9 @@ export function TabStrip({
 
   return (
     <div
+      ref={fade.ref}
+      onScroll={fade.onScroll}
+      style={fade.style}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}

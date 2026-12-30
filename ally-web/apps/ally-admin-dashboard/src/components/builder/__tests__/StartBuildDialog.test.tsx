@@ -7,46 +7,6 @@ import type { BuilderPrdReadiness, BuilderRepoCommand } from "@types";
 // BugHunter tests), so the barrel is stubbed rather than loaded for real.
 vi.mock("@components", () => ({ cellTypes: {} }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  ComposedModal: ({ open, children }: any) => (open ? <div>{children}</div> : null),
-  ModalBody: ({ children }: any) => <div>{children}</div>,
-  InlineNotification: ({ title, subtitle, children }: any) => (
-    <div>
-      <p>{title}</p>
-      {subtitle && <p>{subtitle}</p>}
-      {children}
-    </div>
-  ),
-  FilterableMultiSelect: ({ items, selectedItems, onChange, invalid, invalidText }: any) => (
-    <div>
-      {invalid && <p>{invalidText}</p>}
-      {items.map((item: BuilderRepoCommand) => {
-        const checked = selectedItems.some((s: BuilderRepoCommand) => s.repo === item.repo);
-        return (
-          <label key={item.repo}>
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={() => {
-                const next = checked
-                  ? selectedItems.filter((s: BuilderRepoCommand) => s.repo !== item.repo)
-                  : [...selectedItems, item];
-                onChange({ selectedItems: next });
-              }}
-            />
-            {item.repo}
-          </label>
-        );
-      })}
-    </div>
-  ),
-}));
-
 const repos: BuilderRepoCommand[] = [
   {
     repo: "ally-be",

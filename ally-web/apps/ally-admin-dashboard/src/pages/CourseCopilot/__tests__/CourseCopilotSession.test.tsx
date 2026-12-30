@@ -4,17 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en, LOCAL_STORAGE_KEYS } from "@constants";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled, "aria-label": ariaLabel }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
-      {children}
-    </button>
-  ),
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Tooltip: ({ children, label }: any) => <span data-tooltip={label}>{children}</span>,
-}));
-
 // `@constants` reaches `@store`, which reads `baseAPI.reducerPath` at module load — undefined while
 // `@api` is mocked below. A stub store keeps it out.
 vi.mock("@store", () => ({
