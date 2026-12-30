@@ -1,7 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
-import { RootState } from "@store";
-
 export interface AvailableEvent {
   id: string;
   name: string;
@@ -30,8 +28,5 @@ const eventsSlice = createSlice({
 });
 
 export const { setAvailableEvents, clearAvailableEvents } = eventsSlice.actions;
-
-// Selectors
-export const selectAvailableEvents = (state: RootState) => state.events.availableEvents;
 
 export default eventsSlice;

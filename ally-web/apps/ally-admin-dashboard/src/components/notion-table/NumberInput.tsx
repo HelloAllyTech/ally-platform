@@ -111,5 +111,3 @@ export const NumberInput: React.FC<NumberInputProps> = ({
     </div>
   );
 };
-
-export default NumberInput;

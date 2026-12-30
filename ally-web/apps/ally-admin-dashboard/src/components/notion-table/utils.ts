@@ -1,7 +1,3 @@
-export function shortId() {
-  return "_" + Math.random().toString(36).substr(2, 9);
-}
-
 export const cellTypes = {
   editableText: "editableText",
   dropdown: "dropdown",

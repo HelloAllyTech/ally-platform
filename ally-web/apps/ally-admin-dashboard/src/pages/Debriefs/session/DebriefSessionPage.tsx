@@ -513,5 +513,3 @@ export const DebriefSessionPage: React.FC = () => {
     </div>
   );
 };
-
-export default DebriefSessionPage;

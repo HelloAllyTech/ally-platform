@@ -507,5 +507,3 @@ export const HelplineMonitor: FC = () => {
     </div>
   );
 };
-
-export default HelplineMonitor;

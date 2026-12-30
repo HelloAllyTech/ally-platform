@@ -36,5 +36,3 @@ export const ColorModeToggle: React.FC = () => {
     </TooltipProvider>
   );
 };
-
-export default ColorModeToggle;

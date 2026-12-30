@@ -135,10 +135,3 @@ export interface BotPageView {
   /** Every automatic start card, uncapped: what the owner can choose from. */
   startCardOptions?: StartCard[];
 }
-
-/** A bot page conversation's pre-chat answers, as stored on it. */
-export interface BotPageIntake {
-  completedAt: string;
-  answers: { id: string; label: string; type: string; value: string }[];
-  consents: { id: string; text: string; acceptedAt: string }[];
-}

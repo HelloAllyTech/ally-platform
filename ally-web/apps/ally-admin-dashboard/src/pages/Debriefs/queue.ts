@@ -1,9 +1,4 @@
-import {
-  DebriefHomeCategoryParam,
-  DebriefSessionListItem,
-  DebriefSessionsPage,
-  DebriefSessionsQuery,
-} from "@types";
+import { DebriefHomeCategoryParam, DebriefSessionListItem, DebriefSessionsQuery } from "@types";
 
 /**
  * The Debriefs home's categories, in the order the switcher shows them. "Escalated to you" shows
@@ -34,16 +29,6 @@ export const CATEGORY_PARAM: Record<HomeCategory, DebriefHomeCategoryParam> = {
   agreement: "agreement_sample",
 };
 
-/** A category's count from ally-be's `counts` (null when the viewer can't see it). */
-export const categoryCount = (
-  counts: DebriefSessionsPage["counts"] | undefined,
-  cat: HomeCategory,
-): number | null => {
-  if (!counts) return null;
-  if (cat === "agreement") return counts.agreementSample ?? null;
-  return counts[cat];
-};
-
 /** The home's filter row, as ally-be's `sessions` query takes it. Empty means "all". */
 export const FILTER_KEYS = [
   "tenantId",
@@ -54,43 +39,6 @@ export const FILTER_KEYS = [
   "cost",
 ] as const;
 export type HomeFilters = Pick<DebriefSessionsQuery, (typeof FILTER_KEYS)[number]>;
-
-/**
- * Which categories this viewer gets. "Below the bar" is a hint of the checks' result, so only the
- * Ally team and the owner (`team`) get it: the clinical advisor gives their verdict blind (spec Q3).
- */
-export const categoriesFor = (opts: {
-  escalations: boolean;
-  verdict?: boolean;
-  team?: boolean;
-}): HomeCategory[] =>
-  HOME_CATEGORIES.filter(
-    c =>
-      (c !== "escalated" || opts.escalations) &&
-      (c !== "agreement" || !!opts.verdict) &&
-      (c !== "below" || opts.team !== false),
-  );
-
-/**
- * Whether this viewer is blind to the checks' result until their verdict (spec Q3): anyone who is
- * neither on the Ally team nor the owner, as ally-be decides it (`isBlindToChecks`).
- */
-export const blindToChecks = (access: { team: boolean; owner: boolean }): boolean =>
-  !access.team && !access.owner;
-
-/**
- * The note over a queue, true to the order ally-be sends it for this viewer, or null where there
- * is no queue to describe. A viewer blind to the checks never reads "below the bar": ally-be gives
- * being below the bar no place in their queue.
- */
-export const queueNoteFor = (
-  cat: HomeCategory,
-  blind: boolean,
-  notes: { team: string; blind: Record<string, string> },
-): string | null => {
-  if (cat !== "needs" && cat !== "escalated") return null;
-  return blind ? (notes.blind[cat] ?? null) : notes.team;
-};
 
 /**
  * The home's state lives in the URL, so a link (and Back) opens exactly there and the session
@@ -133,18 +81,6 @@ export const sessionsQuery = (cat: HomeCategory, filters: HomeFilters): DebriefS
   category: CATEGORY_PARAM[cat],
   ...filters,
 });
-
-/**
- * Queue order (build notes item 1), as ally-be sends it: rank 0 urgent → 1 other flags → 2 below
- * the bar → 3 the rest, the longest wait first within a rank. Kept here so the order the home
- * shows never depends on the transport.
- */
-export const queueOrder = (items: SessionItem[]): SessionItem[] =>
-  [...items].sort(
-    (a, b) =>
-      a.rank - b.rank ||
-      (a.waitingSince ?? a.createdAt).localeCompare(b.waitingSince ?? b.createdAt),
-  );
 
 const dayKey = (iso: string) => {
   const d = new Date(iso);

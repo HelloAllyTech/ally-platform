@@ -6,7 +6,7 @@ import {
   ReactNode,
 } from "react";
 
-import { UseFormRegister, UseFormReturn, FieldErrors } from "react-hook-form";
+import { UseFormRegister, FieldErrors } from "react-hook-form";
 
 export interface PopupButtonProps {
   label: string;
@@ -149,11 +149,6 @@ export interface VerticalStepperProps {
   disabled?: boolean;
 }
 
-// Sidebar
-export interface SidebarProps {
-  expanded: boolean;
-}
-
 // Demographics Section Types
 export interface FormFieldConfig {
   id: string;
@@ -161,25 +156,6 @@ export interface FormFieldConfig {
   placeholder?: string;
   type: "text" | "select";
   options?: Array<{ value: string; label: string }>;
-}
-
-export interface FieldGroupType {
-  title?: string;
-  fields: FormFieldConfig[];
-}
-
-export interface DemographicsSectionProps {
-  formMethods: UseFormReturn<any>;
-}
-
-export interface FieldGroupProps {
-  group: FieldGroupType;
-  formMethods: UseFormReturn<any>;
-}
-
-export interface FormFieldProps {
-  config: FormFieldConfig;
-  formMethods: UseFormReturn<any>;
 }
 
 export interface NavigationItem {
@@ -195,15 +171,6 @@ export interface FilterValues {
   organizations: string[];
   roles: string[];
   statuses: string[];
-}
-
-export interface FilterDropdownProps {
-  isOpen: boolean;
-  onClose: () => void;
-  organizations: string[];
-  onApplyFilters: (filters: FilterValues) => void;
-  anchorRect?: DOMRect | null;
-  currentFilters: FilterValues;
 }
 
 export interface TabItem {

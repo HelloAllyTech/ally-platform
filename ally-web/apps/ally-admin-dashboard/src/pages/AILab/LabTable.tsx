@@ -6,8 +6,4 @@
  * re-export (rather than rewriting six import sites) so the AI Lab tabs are untouched and the
  * refactor cannot change their behaviour.
  */
-export {
-  EntityTable as LabTable,
-  type EntityTableColumn as LabTableColumn,
-  type EntityTableAction,
-} from "@components";
+export { EntityTable as LabTable, type EntityTableColumn as LabTableColumn } from "@components";

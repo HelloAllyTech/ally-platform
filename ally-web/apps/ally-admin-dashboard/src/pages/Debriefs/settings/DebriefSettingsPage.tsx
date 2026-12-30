@@ -420,5 +420,3 @@ export const DebriefSettingsPage: React.FC = () => {
     </div>
   );
 };
-
-export default DebriefSettingsPage;

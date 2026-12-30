@@ -155,5 +155,3 @@ export const PmAgentPage: React.FC = () => {
     </div>
   );
 };
-
-export default PmAgentPage;

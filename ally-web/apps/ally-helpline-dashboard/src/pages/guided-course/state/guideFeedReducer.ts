@@ -779,9 +779,6 @@ export const lastAllyMessage = (state: GuideFeedState): MessageEntry | null => {
   return null;
 };
 
-export const isStreaming = (state: GuideFeedState): boolean =>
-  state.entries.some(e => isMessage(e) && e.status === "streaming");
-
 /**
  * What Retry should send again after a failed turn: the learner's message
  * from that turn, whether or not the server had stored it yet.

@@ -28,10 +28,8 @@ export const plannerFallbackLabel = from(() => en.debriefs.metrics.codeLabels.pl
 export const hardFailLabel = from(() => en.debriefs.hardFails);
 export const stepName = from(() => en.debriefs.run.stepNames);
 export const recipeLabel = from(() => en.debriefs.metrics.filters.recipes);
-export const levelLabel = from(() => en.debriefs.metrics.filters.levels);
 export const agentName = from(() => en.debriefs.metrics.agents.registry.names);
 export const settingName = from(() => en.debriefs.settings.names);
-export const forecastMetricLabel = from(() => en.debriefs.pmAgent.forecastMetrics);
 export const promptName = from(() => en.debriefs.pmAgent.promptNames);
 export const gateMeasureLabel = from(() => en.debriefs.gateMeasures);
 

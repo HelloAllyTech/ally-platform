@@ -7,17 +7,6 @@ import {
 import { ArticleContent, ArticleExperience } from "@types";
 
 /**
- * The article's presentation — reading experience, cover photo and key
- * takeaways — kept apart from the body and its questions, which
- * `trackFormUtils` already owns. Pure functions only, shared by the editor,
- * the save path and publish validation so the three agree.
- */
-
-/** The experience the learner gets; anything unset reads as Classic. */
-export const articleExperienceOf = (article?: Pick<ArticleContent, "experience">) =>
-  article?.experience ?? ArticleExperience.CLASSIC;
-
-/**
  * Cards mode starts a new card at each top-level `<h2>`. Without one the
  * whole article is a single card, which is worth telling the author.
  */

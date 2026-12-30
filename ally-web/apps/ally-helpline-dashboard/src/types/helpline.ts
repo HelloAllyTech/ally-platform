@@ -512,13 +512,6 @@ export interface UpdateTeamMemberBody {
  */
 export type HelplineAck<T = Record<string, unknown>> = { ok: boolean; error?: string } & Partial<T>;
 
-export interface SendMessagePayload {
-  chatId: string;
-  clientMessageId: string;
-  content: string;
-  suggestion?: { messageId: number; index: number };
-}
-
 export interface TransferEventPayload {
   chatId: string;
   toListenerId?: number | null;

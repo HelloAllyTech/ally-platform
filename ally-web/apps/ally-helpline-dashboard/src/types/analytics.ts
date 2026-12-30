@@ -1,13 +1,5 @@
 import { AnalyticsType } from "@constants";
 
-export enum CalendarMode {
-  DAY = "day",
-  WEEK = "week",
-  MONTH = "month",
-  YEAR = "year",
-  ALL = "all",
-}
-
 export interface GetDashboardUrlResponse {
   url: string;
 }

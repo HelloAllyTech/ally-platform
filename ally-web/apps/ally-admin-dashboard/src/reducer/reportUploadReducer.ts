@@ -180,13 +180,4 @@ export const selectUploadsInProgress = createSelector([selectUploads], uploads =
   ),
 );
 
-/** All in-progress uploads across all scenarios (for simulation list disable-edit logic) */
-export const selectAllUploadsInProgress = createSelector([selectAllUploads], uploads =>
-  uploads.filter(
-    u =>
-      u.status === ReportGenerationStatus.IN_PROGRESS ||
-      u.status === ReportGenerationStatus.STARTED,
-  ),
-);
-
 export default reportUploadSlice;

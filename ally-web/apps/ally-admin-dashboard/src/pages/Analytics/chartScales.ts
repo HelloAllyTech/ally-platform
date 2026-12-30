@@ -104,16 +104,6 @@ export const NOTE_MODE_SCALE: ColorScale = {
 };
 
 /**
- * Data provenance: live pipeline runs vs backfilled history. Live is the
- * subject, history is context (§9.2 emphasise + isolate).
- */
-export const SOURCE_SCALE: ColorScale = {
-  Live: PALETTE.blue,
-  Historical: CONTEXT.line,
-  Unknown: CONTEXT.faint,
-};
-
-/**
  * Error severity, ordered minor → critical with rising saturation. Used by BOTH
  * the stacked severity chart and the evidence-table tags, so one severity has
  * one colour on the whole page (there used to be four different maps).
@@ -129,18 +119,6 @@ export const SEVERITY_SCALE: ColorScale = {
 export const severityTagStyle = (severity: string) => {
   const color = SEVERITY_SCALE[severity.toLowerCase()] ?? CONTEXT.line;
   return { color, borderColor: color, backgroundColor: `${color}1a` };
-};
-
-/**
- * Root-cause families: LLM causes cool, STT causes warm. Grouped by family so
- * the reader sees two camps without reading the caption (§8.3 grouped data →
- * similar colours).
- */
-export const ROOT_CAUSE_SCALE: ColorScale = {
-  "LLM: off-topic": PALETTE.blue,
-  "LLM: incoherent": PALETTE.purple,
-  "STT: garbled input": PALETTE.orange,
-  "STT: error": PALETTE.darkRed,
 };
 
 /**

@@ -83,5 +83,3 @@ export const Providers: React.FC = () => {
     </div>
   );
 };
-
-export default Providers;

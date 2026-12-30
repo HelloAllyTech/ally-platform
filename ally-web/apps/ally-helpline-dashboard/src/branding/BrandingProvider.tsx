@@ -74,5 +74,3 @@ export const BrandingProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   return <BrandingContext.Provider value={value}>{children}</BrandingContext.Provider>;
 };
-
-export default BrandingProvider;

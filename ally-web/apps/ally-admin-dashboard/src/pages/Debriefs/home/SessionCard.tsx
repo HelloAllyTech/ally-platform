@@ -4,29 +4,14 @@ import { Link } from "react-router-dom";
 
 import { shortId } from "@components/ally-guide/allyGuideFormat";
 import { en } from "@constants";
-import { DebriefRunStatus } from "@types";
 
 import { languageLabel } from "../consoleLabels";
 import { score } from "../consoleTable";
-import { ConsoleTag, TagTone } from "../consoleUi";
+import { ConsoleTag } from "../consoleUi";
 import { SessionItem } from "../queue";
 
 /** Judge scores under this read in orange (the bar the judge holds debriefs to). */
 export const JUDGE_BAR = 8;
-
-/** The status a card or the session header leads with, and its colour. */
-export const statusOf = (s: {
-  status: DebriefRunStatus;
-  needsPerson?: boolean;
-  belowBar?: boolean;
-}): { label: string; tone: TagTone } => {
-  const h = en.debriefs.home;
-  if (s.status === "needs_person" || s.needsPerson)
-    return { label: h.status.needs, tone: "warning" };
-  if (s.status === "below_bar" || s.belowBar) return { label: h.status.below, tone: "neutral" };
-  if (s.status === "published") return { label: en.debriefs.status.published, tone: "success" };
-  return { label: en.debriefs.status[s.status] ?? s.status, tone: "neutral" };
-};
 
 export const scenarioTitle = (title: string | null | undefined, sessionId: string) =>
   title || en.debriefs.home.untitled(shortId(sessionId));

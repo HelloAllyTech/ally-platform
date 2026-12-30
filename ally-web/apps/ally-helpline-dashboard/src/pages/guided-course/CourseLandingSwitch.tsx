@@ -41,5 +41,3 @@ export const CourseLandingSwitch: FC = () => {
   const search = params.toString();
   return <Navigate to={`${buildJourneyRoute(trackId)}${search ? `?${search}` : ""}`} replace />;
 };
-
-export default CourseLandingSwitch;

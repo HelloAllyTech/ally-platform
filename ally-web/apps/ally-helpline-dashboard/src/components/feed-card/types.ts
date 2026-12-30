@@ -9,11 +9,6 @@ export interface FeedScenario {
   coverVideoUrl?: string;
 }
 
-export interface ScribeSession {
-  duration: number;
-  createdAt: string;
-}
-
 export interface FeedUser {
   name: string;
   profileImage?: string;
@@ -31,11 +26,6 @@ export interface FeedItem {
   commentsCount: number;
   reactions: Reactions;
   user: FeedUser;
-}
-
-export interface FeedApiResponse {
-  data: FeedItem[];
-  count: number;
 }
 
 export interface Comment {
