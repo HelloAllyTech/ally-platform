@@ -559,6 +559,31 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'chat-course',
+    name: 'Chat course (a course taken as a conversation)',
+    whatItIs:
+      'The same course taken as one conversation with Ally instead of the step-by-step player. ' +
+      'The learner app drives it through the ordinary learner course routes, so locking, pass ' +
+      "marks, attempt limits and progress stay the course's own. src/course-chat keeps only the " +
+      "learner's place and what they asked, and answers questions from learner-safe text of the " +
+      'part they are on. Off by default, turned on per organisation and course by platform admins.',
+    reuseWhen:
+      'A request wants a course shown as a chat, a question box about the current course part, ' +
+      'or a per-organisation, per-course switch for a learner course experience. Extend this ' +
+      'rather than adding a second chat player or a second place store.',
+    extendVia:
+      "A new part type: a step component in the learner app's pages/course-chat. What Ally may " +
+      'read to answer: learnerSafeItemText. Who has it: the course_chat global setting.',
+    modules: ['ally-be:src/course-chat'],
+    keywords: [
+      'chat course',
+      'course chat',
+      'conversational course',
+      'course as a conversation',
+      'ask ally',
+    ],
+  },
+  {
     id: 'course-discussions',
     name: 'Course discussions',
     whatItIs: 'Per-lesson discussion threads inside a course.',
