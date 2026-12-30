@@ -37,8 +37,8 @@ vi.mock("@src/api", () => ({
     .mockReturnValue([vi.fn(), { isSuccess: false, isLoading: false, data: null }]),
 }));
 // Mock AddComment icon
-vi.mock("@ally-ui-mono/ui-shared/assets", () => ({
-  AddComment: ({ className }: any) => <div data-testid="add-comment-icon" className={className} />,
+vi.mock("@src/assets/icons/add-comment.svg?react", () => ({
+  default: ({ className }: any) => <div data-testid="add-comment-icon" className={className} />,
 }));
 
 // Mock CommentAdditionDialog

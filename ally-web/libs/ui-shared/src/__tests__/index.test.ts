@@ -4,6 +4,6 @@ import * as pkg from "../index";
 
 describe("ui-shared index exports", () => {
   it("exports expected components", () => {
-    expect(pkg.Pagination).toBeDefined();
+    expect(pkg.RichTextRenderer).toBeDefined();
   });
 });

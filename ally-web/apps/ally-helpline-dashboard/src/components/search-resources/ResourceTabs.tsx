@@ -1,7 +1,7 @@
 import { FC, useMemo } from "react";
 
 import { TabStrip } from "@ally-ui-mono/design-system";
-import { Resource } from "@ally-ui-mono/ui-shared/types";
+import type { Resource } from "@src/types/search";
 
 export interface ResourceTabsProps {
   resources: Resource[];
