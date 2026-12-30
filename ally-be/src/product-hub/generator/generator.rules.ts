@@ -370,6 +370,9 @@ export function withOldIdeasInTurn<
   return [...rest, ...old.filter((n) => n.waitsForTurn === turn)];
 }
 
+/** The IST day of `at`, YYYY-MM-DD. */
+export const istDateOf = (at: Date): string => istParts(at).date;
+
 /** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
 export function istDayStartOf(at: Date): Date {
   return new Date(

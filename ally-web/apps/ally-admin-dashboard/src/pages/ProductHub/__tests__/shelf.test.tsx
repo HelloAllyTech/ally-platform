@@ -1,6 +1,6 @@
 import React from "react";
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +34,7 @@ beforeEach(() => {
   ownerApi.shelfError.current = undefined;
 });
 
-describe("the shelf of three (12-29)", () => {
+describe("the shelf", () => {
   it("shows yeses and pay-offs as two numbers, once something was decided (12-30)", () => {
     const record = { approved: 4, decided: 9, judged: 0, paidOff: 0, cantTell: 0 };
     const show = (r: object | null) => {
@@ -104,7 +104,7 @@ describe("the shelf of three (12-29)", () => {
     expect(screen.getByText(/not measured yet, should go up by 31 Mar 2027/)).toBeTruthy();
   });
 
-  it("a person's PRD is one of the three; someone who can't decide gets no link to a 404", () => {
+  it("a person's PRD is among them; someone who can't decide gets no link to a 404", () => {
     ownerApi.shelf.current = shelfFixture({ items: [personItem] });
     const { unmount } = open();
     expect(screen.getByText("From Ravi")).toBeTruthy();
@@ -117,18 +117,46 @@ describe("the shelf of three (12-29)", () => {
   });
 
   it.each([
-    ["full", "The next PRD is written after one of these is decided."],
-    ["writing", "The next PRD is being written now."],
-    ["soon", "The next PRD will be written in a few minutes."],
-    ["looking", "The agent is looking for the next problem worth solving."],
+    ["full", "All of today's PRDs are here. More are written as you decide."],
+    ["writing", "More PRDs are being written now. They appear here in a few minutes."],
+    ["soon", "More PRDs will be here in a few minutes."],
+    ["looking", "The agent is looking for more problems worth solving."],
     ["day_done", "The agent has written all it can today. It carries on tomorrow."],
-    ["budget_spent", "This month's budget is spent, so the next PRD waits until next month."],
+    ["budget_spent", "This month's budget is spent, so no more PRDs are written until next month."],
     ["off", "The agent is off, so no new PRDs are coming."],
   ] as const)("says what happens next: %s", (next, line) => {
     ownerApi.shelf.current = shelfFixture({ items: [], next });
     open();
     expect(screen.getByText("No PRD is waiting for a decision.")).toBeTruthy();
     expect(screen.getByTestId("hub-shelf-next").textContent).toBe(line);
+  });
+
+  it("shows what the critic doubts on the card, so it is weighed and not hidden", () => {
+    ownerApi.shelf.current = shelfFixture({
+      items: [agentItem(1, { doubt: "The jump to 60% is a guess." }), agentItem(2)],
+    });
+    open();
+    expect(screen.getAllByText("Weakest point")).toHaveLength(1);
+    expect(screen.getByText("The jump to 60% is a guess.")).toBeTruthy();
+  });
+
+  it("writes more when the product owner asks, and only when more can be written", async () => {
+    ownerApi.shelf.current = shelfFixture({ next: "full" });
+    const { unmount } = open();
+    fireEvent.click(screen.getByRole("button", { name: "Write 5 more" }));
+    await waitFor(() => expect(ownerApi.more).toHaveBeenCalledTimes(1));
+    unmount();
+    for (const over of [
+      { next: "full", canDecide: false },
+      { next: "budget_spent" },
+      { next: "off" },
+      { next: "day_done" },
+    ] as const) {
+      ownerApi.shelf.current = shelfFixture(over);
+      const shown = open();
+      expect(screen.queryByRole("button", { name: "Write 5 more" })).toBeNull();
+      shown.unmount();
+    }
   });
 
   it("lists what was sent back and then failed, with the comment and a plain reason", () => {

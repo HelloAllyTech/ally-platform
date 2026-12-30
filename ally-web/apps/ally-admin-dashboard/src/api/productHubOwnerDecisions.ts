@@ -159,10 +159,15 @@ const P = ApiEndpoints.PRODUCT_HUB;
 
 export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
   endpoints: builder => ({
-    /** 12-29: the PRDs waiting for a decision, three at most. Off until there is a metric. */
+    /** 12-29: the PRDs waiting for a decision. Off until there is a metric. */
     getHubShelf: builder.query<HubShelf, void>({
       query: () => ({ url: P.SHELF, method: HttpMethod.GET }),
       providesTags: all,
+    }),
+    /** 12-30: write more PRDs today. Answers with the new list. */
+    moreHubPrds: builder.mutation<HubShelf, void>({
+      query: () => ({ url: P.SHELF_MORE, method: HttpMethod.POST }),
+      invalidatesTags: all,
     }),
     /** 12-30: approve a change to an approved PRD's bet, or keep the old bet. */
     decideHubBetChange: builder.mutation<unknown, { id: string; yes: boolean; comment?: string }>({
@@ -294,6 +299,7 @@ export const productHubOwnerDecisionsApi = baseAPI.injectEndpoints({
 export const {
   useGetHubShelfQuery,
   useDecideHubBetChangeMutation,
+  useMoreHubPrdsMutation,
   useSendBackHubOwnerDecisionMutation,
   useGetHubMyDecisionsQuery,
   useGetHubOwnerDecidedQuery,

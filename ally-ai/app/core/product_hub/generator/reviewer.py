@@ -858,15 +858,6 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             out.update(retry(key, fault))
         return out
 
-    def doubted(verdict: Dict[str, Any]) -> Dict[str, Any]:
-        said = " ".join(verdict["critic_asked"])
-        return {
-            **verdict,
-            "passed": False,
-            "failed": [CRITIC],
-            "reason": f"the critic said no: {said}",
-        }
-
     def settle(state: ReviewState) -> Dict[str, Any]:
         """Which version goes on; a refused one may still be asked about."""
         key, draft, why = state["key"], state["draft"], state.get("why")
@@ -888,21 +879,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 )
             )
             if not helped:
-                draft, verdict, reread = first["draft"], old, verdict or {}
-                if old["passed"] and old.get("doubted"):
-                    # Falling back is for a good draft, not one the critic doubted. A
-                    # rewrite nobody read is not a no: it is tried again another day.
-                    unread = not why and str(reread.get("reason")).startswith(UNREAD)
-                    verdict = reread if unread else doubted(old)
+                draft, verdict = first["draft"], old
         elif why:
             verdict, empty = {"passed": False, "reason": why}, empty_answers(draft)
-        elif verdict["passed"] and verdict.get("doubted"):
-            # No rewrite came of it: its call failed, or the one try went elsewhere.
-            verdict = (
-                {"passed": False, "reason": f"{UNREAD} (the rewrite failed)"}
-                if state.get("fault")
-                else doubted(verdict)
-            )
         if verdict["passed"]:
             passed = {"retries": {key: True}} if helped else {}
             return {"draft": draft, "verdict": verdict, "asks": False, **passed}
@@ -1238,18 +1217,17 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             run.step(f"critic:{key}", out.status, started, reason=why)
             return {"passed": False, "reason": reason}
 
-        # After its one rewrite, a bet the critic still doubts is not worth reading.
-        said = read_critique(out.value, wont_do, last=bool(asked))
+        # Its doubts are shown, never a reason to hide the PRD: the product owner
+        # weighs them (12-30). Only work we won't do, or already have, is dropped.
+        said = read_critique(out.value, wont_do, last=False)
         if said.broken:
             refusal = {
                 "failed": [WONT_DO],
                 "reason": f"we said we won't do this: \u201c{said.broken}\u201d",
             }
-        elif said.stops:
-            why = " ".join(
-                said.words[k] or f"The critic said no to {k}." for k in said.stops
-            )
-            refusal = {"failed": [CRITIC], "reason": f"the critic said no: {why}"}
+        elif said.answers["not_built"] == "no":
+            why = said.words["not_built"] or "the critic found it in the product."
+            refusal = {"failed": [CRITIC], "reason": f"Ally already has this: {why}"}
         else:
             refusal = None
         run.step(
@@ -1265,8 +1243,12 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         return {
             **verdict,
             "critic_asked": said.wants,
-            "doubted": said.answers["believable"] != "yes",
-            "critic": {"model": out.model, **said.kept, "open": said.wants},
+            "critic": {
+                "model": out.model,
+                **said.kept,
+                "open": said.wants,
+                "doubted": said.answers["believable"] != "yes" or bool(said.stops),
+            },
         }
 
     def report(state: SubagentState) -> Dict[str, Any]:

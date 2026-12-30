@@ -519,6 +519,8 @@ class CriticOut(_Camel):
     checkable: str = ""
     #: What it still wanted better after the one rewrite: the product owner sees it.
     open: List[str] = Field(default_factory=list)
+    #: It doubts the bet itself, so the PRD is shown after the ones it believes.
+    doubted: bool = False
 
 
 class OnePageOut(_Camel):
