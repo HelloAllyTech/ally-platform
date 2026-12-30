@@ -9,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunCheckupMutation,
 } from "@api";
-import { GapCard } from "@components/v2";
+import { GapCard } from "@components/good-bots";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY, fill } from "../../Onboarding/copy";
