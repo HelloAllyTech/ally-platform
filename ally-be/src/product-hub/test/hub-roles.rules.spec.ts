@@ -41,11 +41,37 @@ describe('Hub roles and jobs (12-25)', () => {
 
   it('has the agreed jobs, with the idea owner and leader fixed on builds', () => {
     const defs = jobDefs(['a', 'b', 'c', 'd', 'e']);
-    expect(defs).toHaveLength(11);
+    expect(defs).toHaveLength(12);
     expect(defs.find((d) => d.key === 'told_build')).toMatchObject({
       key: 'told_build',
       locked: ['idea_owner', 'opportunity_leader'],
     });
+  });
+
+  it('12-30: the Roadmap is updated as before until Settings names who does', () => {
+    const facts = { ideaOwnerId: 7, leaderUserId: 8 };
+    const role = { id: 'r', name: 'Builders', userIds: [5, 6] };
+    const pick: [string, JobHolder[]] = [
+      'pick_leader',
+      [{ kind: 'person', userId: 1 }],
+    ];
+    expect(new HubJobs([role], new Map([pick])).ids('update_roadmap', facts))
+      // The leader, the idea's owner, and whoever picks leaders.
+      .toEqual([8, 7, 1]);
+    const named = new HubJobs(
+      [role],
+      new Map([
+        pick,
+        [
+          'update_roadmap',
+          [
+            { kind: 'auto', auto: 'opportunity_leader' },
+            { kind: 'role', roleId: 'r' },
+          ] as JobHolder[],
+        ],
+      ]),
+    );
+    expect(named.ids('update_roadmap', facts)).toEqual([8, 5, 6]);
   });
 
   it('asks the first who has not been asked and can open the Hub', () => {

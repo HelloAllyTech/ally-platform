@@ -40,6 +40,9 @@ const h = vi.hoisted(() => ({
     lastImport: null,
     canSeeContacts: false,
   },
+  removed: { current: [] as unknown[] },
+  remove: vi.fn((_: unknown) => ({ unwrap: () => Promise.resolve({ editId: "e1" }) })),
+  restore: vi.fn((_: unknown) => ({ unwrap: () => Promise.resolve({ editId: "e2" }) })),
   mutation: () => [vi.fn(() => ({ unwrap: () => Promise.resolve({}) })), { isLoading: false }],
 }));
 
@@ -69,6 +72,9 @@ vi.mock("@api", () => ({
   useRefreshStrategyAgentMutation: h.mutation,
   useEditStrategySectionMutation: h.mutation,
   useCommentStrategySectionMutation: h.mutation,
+  useGetRemovedStrategyStatementsQuery: () => ({ data: h.removed.current }),
+  useRemoveStrategyStatementMutation: () => [h.remove, { isLoading: false }],
+  useRestoreStrategyStatementMutation: () => [h.restore, { isLoading: false }],
   useUpdateStrategyAgentSettingsMutation: h.mutation,
   useGetStrategyAgentSettingsQuery: () => ({
     data: h.settings.current,
@@ -195,6 +201,38 @@ describe("Roadmap → Strategy views by who is looking (GET /me)", () => {
     expect(within(aspiration).getByText(copy.document.changedTag)).toBeInTheDocument();
     expect(within(aspiration).getByText("Made the aspiration measurable.")).toBeInTheDocument();
     expect(h.markSeen).toHaveBeenCalledWith({ version: 3 });
+  });
+
+  it("lets the owner take a statement out, after asking, and put one back", async () => {
+    h.me.current = { canRead: true, isOwner: true };
+    h.removed.current = [
+      {
+        id: "gone",
+        sectionKey: "aspiration",
+        statement: "An older aim.",
+        status: "decided",
+        removedAt: "2026-12-29T00:00:00.000Z",
+      },
+    ];
+    renderPage("/roadmap/strategy?view=strategy");
+    await userEvent.click(screen.getAllByRole("button", { name: /^Remove:/ })[0]);
+    // Nothing goes before the person says so.
+    expect(h.remove).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog", { name: copy.document.removeTitle });
+    await userEvent.click(within(dialog).getByRole("button", { name: copy.document.remove }));
+    expect(h.remove).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText(copy.removed.heading(1)));
+    await userEvent.click(screen.getByRole("button", { name: /^Put back: An older aim/ }));
+    expect(h.restore).toHaveBeenCalledWith({ elementId: "gone" });
+  });
+
+  it("shows a reader what was removed, with nothing to press", () => {
+    h.me.current = { canRead: true, isOwner: false };
+    renderPage();
+    expect(screen.getByText("An older aim.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Remove|Put back)/ })).toBeNull();
+    h.removed.current = [];
   });
 
   it("explains an empty feed while the agent is still reading the product", () => {

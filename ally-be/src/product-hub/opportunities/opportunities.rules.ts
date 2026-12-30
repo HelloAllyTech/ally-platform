@@ -105,6 +105,10 @@ export interface LeaderDecider {
   /** The first of them (null when Settings names nobody who can be found). */
   userId: number | null;
   reason: DeciderReason;
+  /** Who changes it on the Roadmap besides its leader (Settings' `update_roadmap`, and deciders). */
+  updaterIds: number[];
+  /** 12-30: the product owners among them: their own change to a bet needs nobody's yes. */
+  ownerIds?: number[];
 }
 
 /** Who picks an Opportunity's leader: Settings › People, "Picks an opportunity's leader". */
@@ -117,6 +121,11 @@ export function leaderDecider(
     userIds: people.map((p) => p.userId),
     userId: people[0]?.userId ?? null,
     reason: people[0]?.auto === 'idea_owner' ? 'idea_owner' : 'person',
+    updaterIds: [
+      ...jobs.people('update_roadmap', facts),
+      ...jobs.people('decide_opportunity', facts),
+    ].map((p) => p.userId),
+    ownerIds: jobs.people('decide_opportunity', facts).map((p) => p.userId),
   };
 }
 
@@ -125,6 +134,18 @@ export const mayChooseLeader = (
   userId: number,
   decider: LeaderDecider,
 ): boolean => decider.userIds.includes(userId);
+
+/**
+ * 12-29 (owner): whether this person may change it on the Roadmap. Everyone else on staff reads it
+ * and comments.
+ */
+export const mayUpdateRoadmap = (
+  userId: number,
+  decider: LeaderDecider,
+  leaderUserId: number | null | undefined,
+): boolean =>
+  (leaderUserId != null && userId === leaderUserId) ||
+  decider.updaterIds.includes(userId);
 
 // ── The case, its evidence and who shaped it ─────────────────────────────────────
 
@@ -476,7 +497,7 @@ function sectionLines(doc: HubDocument, heading: string): string[] {
 
 const stateLine = (doc: HubDocument): string =>
   doc.state === 'locked' && doc.lockedAt
-    ? `Locked ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
+    ? `Agreed ${day(doc.lockedAt)} · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`
     : `Open · ${doc.met} of ${doc.total} checks met · criteria version ${doc.criteriaVersion}`;
 
 /** Markdown for download and Claude Code. Every line is Hub content assembled in code. */

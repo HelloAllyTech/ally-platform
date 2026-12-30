@@ -61,7 +61,7 @@ describe("the capture control", () => {
     const onChange = vi.fn();
     render(<CaptureKinds value="note" onChange={onChange} />);
     const radios = screen.getAllByRole("radio");
-    expect(radios.map(r => r.textContent)).toEqual(["Note", "Opportunity", "Question", "Bug"]);
+    expect(radios.map(r => r.textContent)).toEqual(["Note", "PRD", "Question", "Bug"]);
     expect(screen.getByRole("radio", { name: "Note" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radiogroup", { name: "What are you sharing?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
@@ -207,7 +207,7 @@ describe("a note opened", () => {
     api.move.mockReturnValue({ unwrap: () => Promise.resolve({ code: "OPP-0001" }) });
     renderAt();
     fireEvent.click(screen.getByRole("button", { name: "Move to Roadmap" }));
-    expect(screen.getByText(/straight to To build as OPP-0001/)).toBeTruthy();
+    expect(screen.getByText(/straight to Approved as OPP-0001/)).toBeTruthy();
     expect(api.move).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Move" }));
     await waitFor(() => expect(api.move).toHaveBeenCalledWith({ id: "n1", leaderUserId: 3 }));
@@ -295,7 +295,7 @@ describe("a note opened", () => {
     renderAt();
     const text = screen.getByTestId("note-journey").textContent;
     expect(text).toMatch(/couldn't back up everything it said/);
-    expect(text).toMatch(/there's already an opportunity for it/);
+    expect(text).toMatch(/there's already a PRD for it/);
     expect(text).toMatch(/couldn't finish it/);
     expect(text).not.toMatch(/a_newer_kind|try again/);
   });
@@ -356,7 +356,7 @@ describe("a note opened", () => {
     );
   });
 
-  it("follows it to release, with a link to the Opportunity and nothing left to come", () => {
+  it("follows it to release, with a link to the PRD and nothing left to come", () => {
     api.note.current = note({
       mine: false,
       authorName: "Asha",
@@ -404,7 +404,7 @@ describe("a note opened", () => {
     [{ who: "you", name: null }, /You're asked in Decisions whether to report it/],
     [{ who: "writer", name: "Asha" }, /Asha is asked whether to report it/],
     [{ who: "owners", name: null }, /A product owner is asked whether to report it/],
-    [undefined, /report it as a bug from Home/],
+    [undefined, /report it as a bug from Ideas/],
   ])("a note that looks like a bug says who is asked, with no buttons (%o)", (bugAsked, next) => {
     api.note.current = note({ journey: { ...journey("bug", [{ kind: "bug" }]), bugAsked } });
     renderAt();

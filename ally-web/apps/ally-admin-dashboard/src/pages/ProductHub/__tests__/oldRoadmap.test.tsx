@@ -147,7 +147,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
   pieces: [
     {
       key: "case",
-      name: "Opportunity case",
+      name: "PRD case",
       requirement: "required",
       criteria: [
         {
@@ -249,13 +249,13 @@ describe("Old Roadmap: before any check", () => {
 });
 
 describe("Old Roadmap: a finished check", () => {
-  it("shows counts by landing, the list, the picked item's pieces with quotes, and its cost", () => {
+  it("shows counts by landing, the list, the picked item's sections with quotes, and its cost", () => {
     withRun();
     render(<OldRoadmap canEdit />);
 
     const counts = screen.getByTestId("old-roadmap-counts");
     expect(within(counts).getByText("items checked").previousSibling).toHaveTextContent("5");
-    expect(within(counts).getByText("become Opportunities").previousSibling).toHaveTextContent("1");
+    expect(within(counts).getByText("become PRDs").previousSibling).toHaveTextContent("1");
     expect(within(counts).getByText("1 left out")).toBeInTheDocument();
 
     const list = screen.getByRole("list", { name: "Old Roadmap items" });
@@ -359,7 +359,7 @@ describe("Old Roadmap: a finished check", () => {
 });
 
 describe("Old Roadmap: built or released work", () => {
-  it("shows it as an Opportunity that isn't graded, and the owner can still move it", async () => {
+  it("shows it as a PRD that isn't graded, and the owner can still move it", async () => {
     const built = {
       landing: "opportunity",
       effectiveLanding: "opportunity",
@@ -464,7 +464,7 @@ describe("Old Roadmap: helpers", () => {
     ).toBe("was Prioritised · 1 of 3 met");
   });
 
-  it("calls a piece not started, met, or part met", () => {
+  it("calls a section not started, met, or part met", () => {
     const piece = (verdicts: (string | null)[]) =>
       ({
         key: "p",
@@ -473,7 +473,7 @@ describe("Old Roadmap: helpers", () => {
         criteria: verdicts.map((verdict, i) => ({ key: `c${i}`, verdict })),
       }) as never;
     expect(pieceStatus(piece(["missing", null])).text).toBe("Not started");
-    expect(pieceStatus(piece(["met", "met"])).text).toBe("Met · would lock");
+    expect(pieceStatus(piece(["met", "met"])).text).toBe("Met · would be agreed");
     expect(pieceStatus(piece(["met", "partly_met", "missing"])).text).toBe("1 of 3 met");
   });
 });

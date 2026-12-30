@@ -25,6 +25,29 @@ const STOP_REASONS: Record<string, AgentStopReason> = {
 const openAiEffort = (effort: AgentEffort): 'low' | 'medium' | 'high' =>
   effort === 'low' || effort === 'medium' ? effort : 'high';
 
+/**
+ * From gpt-5.1 on, Chat Completions refuses function tools with any effort but "none" (400;
+ * checked 29 Dec 2026 on gpt-5.4, gpt-5.4-mini, gpt-6-luna and gpt-6.1-terra), and gpt-6's own
+ * default is not "none". gpt-5 and the o-series refuse "none".
+ */
+const TOOLS_NEED_NO_REASONING = /^(gpt-5\.\d|gpt-[6-9])/;
+
+const reasoningEffortOf = (
+  request: AgentStreamRequest,
+  direct: boolean,
+): { reasoning_effort?: 'none' | 'low' | 'medium' | 'high' } => {
+  if (!isOpenAiReasoningModel(request.model)) return {};
+  if (
+    direct &&
+    request.tools?.length &&
+    TOOLS_NEED_NO_REASONING.test(request.model.trim().toLowerCase())
+  )
+    return { reasoning_effort: 'none' };
+  return request.effort
+    ? { reasoning_effort: openAiEffort(request.effort) }
+    : {};
+};
+
 /** Accumulator for a tool call arriving in fragments across stream deltas. */
 interface PartialToolCall {
   id: string;
@@ -115,9 +138,7 @@ export class OpenAiAgentProvider implements IAgentLlmProvider {
           : {}),
         // The route's effort is the latency lever on a reasoning model: left
         // unset, gpt-5 reasons at medium, too slow for a live conversation.
-        ...(request.effort && isOpenAiReasoningModel(request.model)
-          ? { reasoning_effort: openAiEffort(request.effort) }
-          : {}),
+        ...reasoningEffortOf(request, !this.compatible),
         // A real API-enforced JSON mode; nothing to fall back on in the prompt.
         ...(request.outputSchema
           ? {

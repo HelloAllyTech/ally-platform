@@ -29,6 +29,7 @@ import {
   PmAgentRunStepRepository,
 } from '../repository/pm-agent.repositories';
 import { istDayStart, nextRunAt } from '../util/ist.util';
+import { PmAgentTakeoverService } from './pm-agent-takeover.service';
 import { PmAgentBudgetService } from './pm-agent-budget.service';
 import { PmAgentPresenterService } from './pm-agent-presenter.service';
 import {
@@ -43,6 +44,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const STOP_REASON_TEXT: Record<string, string> = {
   [PmAgentState.DISABLED]: 'The PM Agent is switched off.',
+  [PmAgentState.REPLACED]: 'The Product Hub agent does its work now.',
   [PmAgentState.QUEUE_FULL]:
     'The queue is full: its ideas awaiting review on the Roadmap and its open questions take every slot. The agent pauses until some are reviewed or answered.',
   [PmAgentState.BUDGET_EXHAUSTED]:
@@ -71,6 +73,7 @@ export class PmAgentStateService {
     private readonly runTrigger: PmAgentRunTrigger,
     @Optional() private readonly impact?: PmAgentImpactService,
     @Optional() private readonly lessons?: PmAgentLessonsService,
+    @Optional() private readonly takeover?: PmAgentTakeoverService,
   ) {}
 
   /**
@@ -87,10 +90,18 @@ export class PmAgentStateService {
     spentUsd: number;
     reservedUsd: number;
     monthlyBudgetUsd: number;
+    /** 12-30: what the budget for every agent leaves; absent: no such budget. */
+    sharedRoomUsd?: number;
+    /** 12-30: the Hub agent does its work. */
+    takenOver?: boolean;
   }): PmAgentState {
     if (!input.settings.enabled) return PmAgentState.DISABLED;
     if (input.running) return PmAgentState.RUNNING;
-    if (input.spentUsd + input.reservedUsd >= input.monthlyBudgetUsd) {
+    if (input.takenOver) return PmAgentState.REPLACED;
+    if (
+      input.spentUsd + input.reservedUsd >= input.monthlyBudgetUsd ||
+      (input.sharedRoomUsd ?? Infinity) <= 0
+    ) {
       return PmAgentState.BUDGET_EXHAUSTED;
     }
     if (input.occupied >= input.settings.queueCap) {
@@ -102,16 +113,27 @@ export class PmAgentStateService {
 
   async getState(now: Date = new Date()): Promise<PmStateResponse> {
     const settings = await this.settingsService.get();
-    const [open, occupied, needsYou, running, last, spend, reservedUsd] =
-      await Promise.all([
-        this.cards.countOpen(),
-        this.cards.countQueueOccupancy(),
-        this.cards.countNeedsYou(),
-        this.runs.findRunning(),
-        this.runs.findLast(),
-        this.budget.spentThisMonthUsd(now),
-        this.runs.openReservationsUsd(),
-      ]);
+    const [
+      open,
+      occupied,
+      needsYou,
+      running,
+      last,
+      spend,
+      reservedUsd,
+      sharedRoomUsd,
+      takenOver,
+    ] = await Promise.all([
+      this.cards.countOpen(),
+      this.cards.countQueueOccupancy(),
+      this.cards.countNeedsYou(),
+      this.runs.findRunning(),
+      this.runs.findLast(),
+      this.budget.spentThisMonthUsd(now),
+      this.runs.openReservationsUsd(),
+      this.budget.sharedRoomUsd(now),
+      this.takeover?.active() ?? false,
+    ]);
     const monthlyBudgetUsd = Number(settings.monthlyBudgetUsd);
     const agentState = PmAgentStateService.deriveState({
       settings,
@@ -120,6 +142,8 @@ export class PmAgentStateService {
       spentUsd: spend.spentUsd,
       reservedUsd,
       monthlyBudgetUsd,
+      sharedRoomUsd,
+      takenOver,
     });
     const stopReason =
       agentState === PmAgentState.IDLE && last?.stopReason
@@ -136,7 +160,7 @@ export class PmAgentStateService {
       },
       queue: { open, occupied, cap: settings.queueCap, needsYou },
       ...(last ? { lastRun: PmAgentStateService.runResponse(last) } : {}),
-      ...(settings.enabled
+      ...(settings.enabled && !takenOver
         ? { nextRunAt: nextRunAt(settings.runHourIst, now).toISOString() }
         : {}),
       autoBuildPaused: settings.autoBuildPaused,
@@ -193,6 +217,9 @@ export class PmAgentStateService {
     const state = await this.getState();
     if (state.agentState === PmAgentState.DISABLED) {
       return { runId: null, started: false, reason: 'disabled' };
+    }
+    if (state.agentState === PmAgentState.REPLACED) {
+      return { runId: null, started: false, reason: 'replaced' };
     }
     if (state.agentState === PmAgentState.RUNNING) {
       return { runId: null, started: false, reason: 'already_running' };

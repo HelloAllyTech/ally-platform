@@ -154,8 +154,8 @@ export class DecisionRulesService {
         definitions: input.definitions
           ? cleanDefinitions(input.definitions)
           : row.definitions,
-        manual: cleanChecks(input.manual, homes, 'Manual opportunities'),
-        notes: cleanChecks(input.notes, homes, 'Agent opportunities'),
+        manual: cleanChecks(input.manual, homes, 'Manual PRDs'),
+        notes: cleanChecks(input.notes, homes, 'Agent PRDs'),
       }));
       const before = await this.checks(m, [
         ...row.manualSets.map((s) => s.criteriaSetId),

@@ -35,6 +35,15 @@ const FIXED_JOBS = {
     group: 'decides',
     autos: ['idea_owner', 'opportunity_leader'],
   },
+  /**
+   * 12-29 (owner): who changes what is on the Roadmap: its stage, details, archive, and sending it
+   * to be built. Its leader always may. Choosing its leader is `pick_leader`.
+   */
+  update_roadmap: {
+    group: 'decides',
+    autos: ['idea_owner', 'opportunity_leader'],
+    locked: ['opportunity_leader'],
+  },
   reopen_piece: {
     group: 'decides',
     autos: ['idea_owner', 'opportunity_leader', 'answerers'],
@@ -65,6 +74,7 @@ const fixed = (key: FixedJob): JobDef => ({ key, ...FIXED_JOBS[key] });
 export const jobDefs = (pieceKeys: readonly string[]): JobDef[] => [
   fixed('decide_opportunity'),
   fixed('pick_leader'),
+  fixed('update_roadmap'),
   fixed('reopen_piece'),
   fixed('own_agent_ideas'),
   ...pieceKeys.map((k) => ({
@@ -154,9 +164,25 @@ export class HubJobs {
     return check.askUserId == null ? [] : [Number(check.askUserId)];
   }
 
-  /** A piece nobody has set up yet: its idea's owner, then whoever decides opportunities. */
+  /**
+   * A piece nobody has set up yet: its idea's owner, then whoever decides opportunities. The
+   * Roadmap, until Settings says who updates it: as before 12-29, the idea's owner, its leader and
+   * whoever picks leaders.
+   */
   holdersOf(job: string): readonly JobHolder[] {
     const saved = this.holders.get(job);
+    if (!saved?.length && job === 'update_roadmap') {
+      const autos: JobHolder[] = [
+        { kind: 'auto', auto: 'opportunity_leader' },
+        { kind: 'auto', auto: 'idea_owner' },
+      ];
+      return [
+        ...autos,
+        ...(this.holders.get('pick_leader') ?? []).filter(
+          (h) => !autos.some((a) => sameHolder(a, h)),
+        ),
+      ];
+    }
     if (saved?.length || !job.startsWith(ANSWERS)) return saved ?? [];
     return [
       { kind: 'auto', auto: 'idea_owner' },

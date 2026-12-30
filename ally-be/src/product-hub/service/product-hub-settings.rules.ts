@@ -89,11 +89,11 @@ export function cleanCriteria(
   carriedTags: ReadonlySet<string> = new Set(),
 ): CleanCriterion[] {
   if (!Array.isArray(input) || input.length === 0) {
-    fail('A piece needs at least one check.');
+    fail('A section needs at least one check.');
   }
   if (input.length > PRODUCT_HUB_LIMITS.CRITERIA_PER_SET_MAX) {
     fail(
-      `A piece can have at most ${PRODUCT_HUB_LIMITS.CRITERIA_PER_SET_MAX} checks.`,
+      `A section can have at most ${PRODUCT_HUB_LIMITS.CRITERIA_PER_SET_MAX} checks.`,
     );
   }
   const used = new Set<string>();
@@ -141,7 +141,7 @@ export function cleanCriteria(
   });
   if (!out.some((c) => c.required)) {
     fail(
-      'At least one check must be required, or the piece would lock with nothing established.',
+      'At least one check must be required, or the section would be agreed with nothing established.',
     );
   }
   return out;
@@ -212,7 +212,7 @@ export function cleanMatrix(
     const type = types.get(cell.typeId);
     const piece = pieces.get(cell.pieceId);
     if (!type || !piece)
-      fail('The matrix names a type or piece that no longer exists.');
+      fail('The matrix names a type or section that no longer exists.');
     if (!PRODUCT_HUB_REQUIREMENTS.includes(cell.requirement)) {
       fail(`Unknown value for ${type!.name} × ${piece!.name}.`);
     }
@@ -237,7 +237,7 @@ export function cleanMatrix(
       !stored.some((c) => c.typeId === type.id && c.requirement === 'required')
     ) {
       fail(
-        `${type.name} needs at least one required piece, or its ideas would become Opportunities with nothing locked.`,
+        `${type.name} needs at least one required section, or its ideas would become PRDs with nothing agreed.`,
       );
     }
   }

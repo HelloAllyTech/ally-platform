@@ -16,13 +16,17 @@ const s = vi.hoisted(() => ({
   manual: true,
   roadmapRole: true,
   strategy: false,
+  prds: 1,
 }));
 
 // Recent chats (revamp R1) reads ideas and the Roadmap: its own suite covers it.
 // The badge's shared count reads what waits; here the server's count stands for it.
 const sees = vi.hoisted(() => ({ settings: true }));
 vi.mock("../settings/access", () => ({ useSeesSettings: () => sees.settings }));
-vi.mock("../needs-you/useDecisionsTotal", () => ({ useDecisionsTotal: (n: number) => n }));
+vi.mock("../needs-you/useDecisionsTotal", () => ({
+  useDecisionsTotal: (n: number) => n,
+  usePrdWaitingCount: () => s.prds,
+}));
 vi.mock("@api/productHubOwnerDecisions", async () =>
   (await import("./ownerDecisionsMock")).module(),
 );
@@ -81,7 +85,9 @@ const { ProductHub } = await import("../ProductHub");
 const { HubTabs } = await import("../HubTabs");
 
 beforeEach(() => {
+  sees.settings = true;
   Object.assign(s, {
+    prds: 1,
     strategy: false,
     userId: null,
     interviews: true,
@@ -121,9 +127,9 @@ const lit = () =>
     .map(a => a.textContent);
 
 describe("the Hub's tabs (12-15)", () => {
-  it("is Home, Decisions, Roadmap and Bugs with their counts, then Settings", () => {
+  it("is Ideas, Decisions and Roadmap, then Settings, which counts the bugs that wait (12-30)", () => {
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Ideas", "Decisions4", "Roadmap", "Settings3"]);
     expect(within(tabs()).getByLabelText("4 waiting on you").textContent).toBe("4");
     expect(screen.getByTestId("hub-bugs-waiting").textContent).toBe("3");
     // 12-22: no updates bell beside Settings; the row holds only its sections.
@@ -135,36 +141,36 @@ describe("the Hub's tabs (12-15)", () => {
   it("keeps Interviews, Updates, Manual and Strategy out of the tabs (they are in Tools)", () => {
     s.strategy = true;
     tabsAt("/product-hub/strategy");
-    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3", "Settings"]);
+    expect(names()).toEqual(["Ideas", "Decisions4", "Roadmap", "Settings3"]);
     expect(screen.queryByTestId("mid-strategy")).toBeNull();
   });
 
   it("has no Settings for someone who looks after no tab and can open no tool (12-25)", () => {
     sees.settings = false;
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Bugs3"]);
+    expect(names()).toEqual(["Ideas", "Decisions4", "Roadmap"]);
     sees.settings = true;
   });
 
-  it("has no Bugs tab without the old Bugs tab's gate", () => {
+  it("counts no bugs on Settings without the old Bugs tab's gate", () => {
     s.bugs = false;
     tabsAt("/product-hub");
-    expect(names()).toEqual(["Home", "Decisions4", "Roadmap", "Settings"]);
+    expect(names()).toEqual(["Ideas", "Decisions4", "Roadmap", "Settings"]);
   });
 
   it.each([
-    ["/product-hub", ["Home"]],
-    ["/product-hub/ideas/i-1", ["Home"]],
+    ["/product-hub", ["Ideas"]],
+    ["/product-hub/ideas/i-1", ["Ideas"]],
     ["/product-hub/roadmap", ["Roadmap"]],
     ["/product-hub/roadmap/OPP-1", ["Roadmap"]],
-    ["/product-hub/bugs", ["Bugs3"]],
-    ["/product-hub/settings/old-roadmap", ["Settings"]],
+    ["/product-hub/bugs", ["Settings3"]],
+    ["/product-hub/settings/old-roadmap", ["Settings3"]],
   ])("lights the tab of %s", (path, want) => {
     tabsAt(path);
     expect(lit()).toEqual(want);
   });
 
-  it("shows Needs you's lists as a second row on its page, each where ally-be counts it", () => {
+  it("shows a list opened from elsewhere beside PRDs and Questions, only while it is open", () => {
     tabsAt("/product-hub/needs-you?show=edits", {
       count: 4,
       questions: 1,
@@ -177,7 +183,7 @@ describe("the Hub's tabs (12-15)", () => {
       within(row)
         .getAllByRole("link")
         .map(a => a.textContent),
-    ).toEqual(["Questions1", "Edits to review2", "Replies & mentions", "Ready for next step1"]);
+    ).toEqual(["PRDs1", "Questions3", "Edits to review2"]);
     expect(lit()).toEqual(["Decisions4", "Edits to review2"]);
     expect(
       within(row)
@@ -186,10 +192,28 @@ describe("the Hub's tabs (12-15)", () => {
     ).toBe("/product-hub/needs-you?show=edits");
   });
 
-  it("shows no second row on the Decisions list itself: it is one list with a kind filter (HP11)", () => {
-    tabsAt("/product-hub/needs-you");
-    expect(screen.queryByTestId("hub-needs-tabs")).toBeNull();
-    expect(lit()).toEqual(["Decisions4"]);
+  it.each([
+    ["/product-hub/needs-you", "Questions3"],
+    ["/product-hub/needs-you?q=1", "Questions3"],
+    ["/product-hub/needs-you/leader/OPP-1", "Questions3"],
+    ["/product-hub/needs-you/prds", "PRDs1"],
+    ["/product-hub/needs-you/drafts/d1", "PRDs1"],
+    ["/product-hub/needs-you/decide/o1", "PRDs1"],
+  ])("Decisions is PRDs and Questions, two places (12-30): %s", (path, want) => {
+    tabsAt(path);
+    const row = within(screen.getByTestId("hub-needs-tabs"));
+    expect(row.getAllByRole("link").map(a => a.textContent)).toEqual(["PRDs1", "Questions3"]);
+    expect(lit()).toEqual(["Decisions4", want]);
+  });
+
+  it("opens Decisions on PRDs, or on Questions when only questions wait", () => {
+    const { unmount } = tabsAt("/product-hub");
+    const to = () => screen.getByRole("link", { name: /^Decisions/ }).getAttribute("href");
+    expect(to()).toBe("/product-hub/needs-you/prds");
+    unmount();
+    s.prds = 0;
+    tabsAt("/product-hub");
+    expect(to()).toBe("/product-hub/needs-you");
   });
 
   it("sits under the page top in the Hub, with no left panel", () => {
@@ -209,13 +233,7 @@ describe("the Hub's tabs in the new design system", () => {
     );
     const nav = screen.getByRole("navigation", { name: /./ });
     const links = within(nav).getAllByRole("link");
-    expect(links.map(a => a.textContent)).toEqual([
-      "Home",
-      "Decisions4",
-      "Roadmap",
-      "Bugs3",
-      "Settings",
-    ]);
+    expect(links.map(a => a.textContent)).toEqual(["Ideas", "Decisions4", "Roadmap", "Settings3"]);
     expect(
       links.filter(a => a.getAttribute("aria-current") === "page").map(a => a.textContent),
     ).toEqual(["Roadmap"]);

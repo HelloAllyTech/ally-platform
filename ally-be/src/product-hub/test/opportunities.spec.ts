@@ -680,7 +680,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           '',
           '## Opportunity case',
           '',
-          'Locked 2026-12-03 · 1 of 2 checks met · criteria version 2',
+          'Agreed 2026-12-03 · 1 of 2 checks met · criteria version 2',
           '',
           '### Names the user group it affects',
           '',
@@ -866,7 +866,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
       expect(withdrawn.map((n) => [n.userId, n.questionId])).toEqual([
         [OTHER, 'q-other'],
       ]);
-      expect(withdrawn[0].text).toContain('became an Opportunity (OPP-0142)');
+      expect(withdrawn[0].text).toContain('became a PRD (OPP-0142)');
     });
 
     it('withdraws a card still out on a piece once it locks, before any Opportunity (audit #6)', async () => {
@@ -944,7 +944,7 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
         'returned',
       ]);
       expect(w.notifications.slice(-1)[0].text).toBe(
-        'Your idea "Quiz scores for funder reports" is an Opportunity again (OPP-0142).',
+        'Your idea "Quiz scores for funder reports" is a PRD again (OPP-0142).',
       );
     });
 
@@ -1799,6 +1799,36 @@ describe('Opportunities, the Roadmap feed and documents (chunk 08)', () => {
           ).toBe('building');
           expect((await service.detail(OUTSIDER, 'OPP-0142')).can.edit).toBe(
             false,
+          );
+        });
+
+        it('12-30: with builders named, its idea’s owner reads and comments, and builders change it', async () => {
+          holders = [ME, OTHER, PO, OUTSIDER];
+          oppStore.leader = defaultLeaderSettings({
+            pick_leader: [PO_ROLE],
+            update_roadmap: [
+              { kind: 'auto', auto: 'opportunity_leader' },
+              { kind: 'person', userId: OTHER },
+            ],
+          });
+          for (const call of [
+            () => life.setStage(ME, 'OPP-0142', 'accepted'),
+            () => life.notPursuing(ME, 'OPP-0142', 'No'),
+            () => life.archive(ME, 'OPP-0142'),
+            () => life.patch(ME, 'OPP-0142', { size: 's' }),
+            () => service.chooseLeader(ME, 'OPP-0142', ME),
+            // A builder moves it, but does not choose who builds it.
+            () => service.chooseLeader(OTHER, 'OPP-0142', OTHER),
+          ])
+            await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+          expect((await service.detail(ME, 'OPP-0142')).can.edit).toBe(false);
+          await life.comment(ME, 'OPP-0142', 'I would start with Hindi.', []);
+          expect(
+            (await life.setStage(OTHER, 'OPP-0142', 'building')).stage,
+          ).toBe('building');
+          // Whoever decides opportunities always can.
+          expect((await life.setStage(PO, 'OPP-0142', 'to_build')).stage).toBe(
+            'to_build',
           );
         });
 

@@ -76,7 +76,10 @@ describe('ranking service (12-28)', () => {
     { id: '1', title: 'Old', summary: '', accepted: false, reason: 'No.' },
   ];
 
-  function world(rows: ToRank[], opts: { enabled?: boolean } = {}) {
+  function world(
+    rows: ToRank[],
+    opts: { enabled?: boolean; bets?: object } = {},
+  ) {
     const asks: RankAsk[] = [];
     const saved = new Map<string, Rank>();
     const answer = (i: { id: string; title: string }): RankAnswer => ({
@@ -119,6 +122,7 @@ describe('ranking service (12-28)', () => {
           ],
         }),
       } as never,
+      opts.bets as never,
     );
     return { service, asks, saved, decisions };
   }
@@ -138,6 +142,23 @@ describe('ranking service (12-28)', () => {
     w.decisions.unshift({ ...past[0], id: '2', accepted: true });
     expect(await w.service.refresh()).toBe(2);
     expect(w.asks).toHaveLength(3);
+  });
+
+  it('judges again when what was accepted turns out not to pay off', async () => {
+    const results: object[] = [];
+    const w = world([row('a')], { bets: { past: async () => results } });
+    w.decisions.unshift({ ...past[0], id: '3', opportunityId: 'o3' });
+    expect(await w.service.refresh()).toBe(1);
+    expect(w.asks[0].decisions[0]).not.toHaveProperty('result');
+    results.push({
+      opportunityId: 'o3',
+      result: 'no',
+      happened: 'It did not move.',
+    });
+    expect(await w.service.refresh()).toBe(1);
+    expect(w.asks[1].decisions[0].result).toBe(
+      'It did not pay off. It did not move.',
+    );
   });
 
   it('keeps the place of one the model could not judge, and asks again next time', async () => {

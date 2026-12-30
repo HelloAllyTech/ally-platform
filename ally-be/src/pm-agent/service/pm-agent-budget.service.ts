@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { computeServiceCostUsd } from 'src/analytics/constants/llm-pricing.constants';
+import { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import { LlmTask } from 'src/learn/enum/llm-task.enum';
 import { PM_UNPRICED_MODEL_USD } from '../constants/pm-agent-pipeline.constants';
 import { istMonthStart } from '../util/ist.util';
@@ -19,7 +20,19 @@ import { istMonthStart } from '../util/ist.util';
  */
 @Injectable()
 export class PmAgentBudgetService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    /** 12-30: the one budget for every agent (absent in older specs: none). */
+    @Optional() private readonly agents?: AgentsBudgetService,
+  ) {}
+
+  /**
+   * What the budget for every agent leaves this one, on top of its own limit. Its work is all
+   * background, so it stops while there is still money to write PRDs. Infinity: no such budget.
+   */
+  async sharedRoomUsd(now: Date = new Date()): Promise<number> {
+    return (await this.agents?.room('background', now)) ?? Infinity;
+  }
 
   async spentThisMonthUsd(
     now: Date = new Date(),
@@ -105,10 +118,12 @@ export class PmAgentBudgetService {
     monthlyBudgetUsd: number,
     committedUsd: number,
     divisor: number,
+    sharedRoomUsd: number = Infinity,
   ): number {
     const cap = Math.min(
       monthlyBudgetUsd - committedUsd,
       monthlyBudgetUsd / divisor,
+      sharedRoomUsd,
     );
     return Number(Math.max(0, cap).toFixed(4));
   }

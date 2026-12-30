@@ -161,6 +161,9 @@ export class PmRunPipeline {
         options.trigger !== PmRunTrigger.SCHEDULED,
       );
     }
+    if (await store.takenOver?.()) {
+      return skip('replaced', PmStopReason.REPLACED, false);
+    }
     if (await store.findRunning()) {
       return { runId: null, started: false, reason: 'already_running' };
     }
@@ -176,6 +179,7 @@ export class PmRunPipeline {
       monthly,
       committed,
       PM_PIPELINE.RUN_BUDGET_DIVISOR,
+      await store.sharedRoomUsd?.(now),
     );
     if (runCapUsd < PM_PIPELINE.MIN_RUN_BUDGET_USD) {
       // Cap-full: exit before any paid call. Nothing is reserved or spent.

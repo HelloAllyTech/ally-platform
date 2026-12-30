@@ -65,7 +65,7 @@ export function bugCard(
       {
         key: REPORT_BUG,
         label: 'Report bug',
-        consequence: 'It goes to Bug Hunter, like Report a bug on Home.',
+        consequence: 'It goes to Bug Hunter, like Report a bug on Ideas.',
       },
       {
         key: NOT_A_BUG,

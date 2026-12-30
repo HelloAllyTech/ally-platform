@@ -51,7 +51,8 @@ CONTEXT_TOOLS = {"opportunities_search"}
 SIZING_SOURCES = {"analytics"}
 #: What Ally already has (`lookup.py`): a draft may cite it, but it counts for nothing
 #: toward the bar and never reopens a rejected theme (ally-be's gate: the same).
-CONTEXT_SOURCES = {"codebase"}
+#: `watch_list`: what someone outside Ally did, which shows no need of Ally's users.
+CONTEXT_SOURCES = {"codebase", "watch_list"}
 #: Read by `lookup.py` just before a draft, never by the theme researcher.
 LOOKUP_TOOL = "hub_gen_codebase"
 #: Never offered to a model, whatever the token allows.

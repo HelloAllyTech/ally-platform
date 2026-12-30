@@ -136,6 +136,17 @@ export class ProductHubGeneratedDraft {
   @Column({ type: 'jsonb', nullable: true })
   rank?: Record<string, unknown> | null;
 
+  /** 12-29: the page the product owner reads first: the bet, its objection, how it is checked. */
+  @Column({ type: 'jsonb', nullable: true })
+  onePage?: Record<string, unknown> | null;
+
+  /** 12-29: when it was sent to be written again, and what the product owner said (if they did). */
+  @Column({ type: 'timestamptz', nullable: true })
+  againAt?: Date | null;
+
+  @Column({ type: 'varchar', length: 2000, nullable: true })
+  againComment?: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

@@ -1201,11 +1201,11 @@ export function triggerLabel(input: {
   pieceLabels: string[];
   allLocked: boolean;
 }): string {
-  if (input.allLocked) return 'all sections locked';
+  if (input.allLocked) return 'all sections agreed';
   const what = input.pieceLabels.join(' and ') || 'A section';
   return input.trigger === 'relocked'
-    ? `${what} locked again`
-    : `${what} locked`;
+    ? `${what} agreed again`
+    : `${what} agreed`;
 }
 
 /**

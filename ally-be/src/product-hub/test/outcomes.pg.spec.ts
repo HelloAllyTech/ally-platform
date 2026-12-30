@@ -3,6 +3,7 @@ import { DataSource, type QueryRunner } from 'typeorm';
 import { DecisionCardStore } from '../decision-cards/decision-cards.store';
 import { OpportunityStore } from '../opportunities/opportunities.store';
 import type { OutcomeFigure } from '../outcomes/outcomes.constants';
+import { BetResultStore } from '../outcomes/bet-result.store';
 import { outcomeCard } from '../outcomes/outcomes.rules';
 import { OutcomeStore } from '../outcomes/outcomes.store';
 
@@ -112,6 +113,20 @@ describePg('Outcomes, in Postgres (12-25)', () => {
       );
     return { id: o.id as string, code };
   };
+  const PAGE = (
+    by: string,
+    metricId = '00000000-0000-4000-8000-000000000001',
+  ) => ({
+    bet: { build: 'a shed', who: 'gardeners', metricId, from: 40, to: 55, by },
+    metric: { id: metricId, name: 'Beds planted', unit: '%', direction: 'up' },
+    check: { kind: 'before_after' },
+  });
+  const onDraft = (id: string, page: object) =>
+    q.query(
+      `UPDATE "product_hub_generated_drafts" SET "onePage" = $2::jsonb WHERE "opportunityId" = $1`,
+      [id, JSON.stringify(page)],
+    );
+  const isoDay = (d: Date) => d.toISOString().slice(0, 10);
   const set = (id: string, column: string, value: unknown) =>
     q.query(
       `UPDATE "product_hub_opportunities" SET "${column}" = $2 WHERE "id" = $1`,
@@ -134,6 +149,79 @@ describePg('Outcomes, in Postgres (12-25)', () => {
     expect(facts?.figureBefore?.value).toBe('exports: 1');
     // The query is for the figure after, not for a page.
     expect(facts?.figureBefore).not.toHaveProperty('sql');
+  });
+
+  it('waits for the day the bet named, and needs no figure of its own', async () => {
+    const due = await opportunity();
+    await onDraft(due.id, PAGE(isoDay(ago(2))));
+    const early = await opportunity();
+    await onDraft(early.id, PAGE(isoDay(ago(-9))));
+    expect(await store.toCapture(due.id)).toBeNull();
+    await store.openDue(CUTOFF, NOW);
+    expect(await openOf(early.code)).toBeUndefined();
+    expect(await openOf(due.code)).toMatchObject({
+      opportunityId: due.id,
+      page: { bet: { to: 55 } },
+    });
+  });
+
+  it('asks about a person’s own PRD by the page they sent, and only that', async () => {
+    const o = await opportunity({ proposed: false });
+    const [{ ideaId }] = await q.query(
+      `SELECT "ideaId" FROM "product_hub_opportunities" WHERE "id" = $1`,
+      [o.id],
+    );
+    const [p] = await q.query(
+      `INSERT INTO "product_hub_idea_pages" ("ideaId", "prdVersion", "onePage", "capUsd", "status", "passed")
+       VALUES ($1, 1, $2::jsonb, 1, 'done', true) RETURNING "id"`,
+      [ideaId, JSON.stringify(PAGE(isoDay(ago(2))))],
+    );
+    await q.query(
+      `INSERT INTO "product_hub_owner_decisions"
+         ("ideaId", "round", "submittedBy", "submittedAt", "ideaPageId", "status", "decidedAt", "decidedBy", "assignee")
+       VALUES ($1, 1, $2, now(), $3, 'accepted', now(), $2, 'person')`,
+      [ideaId, user, p.id],
+    );
+    const results = new BetResultStore(db);
+    expect(await results.bets(o.id)).toMatchObject([
+      { code: o.code, page: { bet: { to: 55 } }, answer: null },
+    ]);
+    const was = await results.decided();
+    expect(was.approved).toBeGreaterThanOrEqual(1);
+    await store.openDue(CUTOFF, NOW);
+    const c = (await openOf(o.code))!;
+    expect(c.page).toMatchObject({ bet: { to: 55 } });
+    // "Too early" says nothing until it isn't asked again.
+    await store.ask(c.id, [], [user], NOW);
+    await store.settle(c.id, 'too_early', 'Wait.', user, NOW);
+    expect((await results.bets(o.id))[0]).toMatchObject({ answer: null });
+  });
+
+  it('reads each metric’s days, a correction in place of what it corrects', async () => {
+    const [m] = await q.query(
+      `INSERT INTO "product_hub_metrics" ("name") VALUES ('Beds planted') RETURNING "id"`,
+    );
+    for (const [value, on, at] of [
+      [40, '2026-12-01', '2026-12-01'],
+      [50, '2026-12-20', '2026-12-20'],
+      [47, '2026-12-20', '2026-12-21'],
+    ])
+      await q.query(
+        `INSERT INTO "product_hub_metric_values" ("metricId", "value", "measuredOn", "createdAt")
+         VALUES ($1, $2, $3, $4)`,
+        [m.id, value, on, at],
+      );
+    const results = new BetResultStore(db);
+    expect((await results.days([m.id])).get(m.id)).toEqual([
+      { value: 40, measuredOn: '2026-12-01' },
+      { value: 47, measuredOn: '2026-12-20' },
+    ]);
+    expect((await results.days([])).size).toBe(0);
+    const o = await opportunity();
+    await onDraft(o.id, PAGE('2026-12-10', m.id));
+    expect((await results.bets()).some((b) => b.code === o.code)).toBe(true);
+    await set(o.id, 'notPursuingAt', NOW);
+    expect((await results.bets()).some((b) => b.code === o.code)).toBe(false);
   });
 
   it('asks about a proposal four weeks after release, once', async () => {

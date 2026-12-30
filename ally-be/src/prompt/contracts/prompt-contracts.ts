@@ -1345,6 +1345,20 @@ export const PRODUCT_HUB_OPPORTUNITY_CHAT = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/shelf_answer.txt */
+export const PRODUCT_HUB_SHELF_ANSWER = definePrompt(
+  'product_hub_shelf_answer',
+  { proposal: 'required', question: 'required', earlier: 'optional' },
+  {
+    name: 'Product Hub: answer a question about a PRD',
+    description:
+      "12-29: the product owner asks about a PRD waiting for their decision. Answers in a few plain sentences from the proposal and its sources alone, and says so when they don't hold the answer. Changes nothing.",
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',

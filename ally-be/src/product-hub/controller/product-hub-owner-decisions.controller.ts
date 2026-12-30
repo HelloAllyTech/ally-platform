@@ -23,7 +23,9 @@ import {
   ProductHubOwnerAcceptDto,
   ProductHubOwnerNotNowDto,
   ProductHubOwnerRejectDto,
+  ProductHubOwnerSendBackDto,
 } from '../dto/product-hub-owner-decisions.dto';
+import { ProductHubIdeaPageDto } from '../dto/product-hub-shelf.dto';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
 
 type AuthedRequest = { user: { id: number } };
@@ -93,6 +95,20 @@ export class ProductHubOwnerDecisionsController {
     return this.decisions.reject(req.user.id, id, dto);
   }
 
+  @Post('owner-decisions/:id/send-back')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Send a Hub agent PRD back with a comment: it is written again and comes back',
+  })
+  sendBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubOwnerSendBackDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisions.sendBack(req.user.id, id, dto.comment);
+  }
+
   @Post('owner-decisions/:id/not-now')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -128,10 +144,24 @@ export class ProductHubOwnerDecisionsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Send it again after a rejection, once the reopened interview is settled (creator only)',
+      'Send it to the product owners, once settled and (with a metric) every check passed (creator only)',
   })
   sendAgain(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.decisions.sendAgain(req.user.id, id);
+  }
+
+  @Post('ideas/:id/page')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary:
+      'Change the one page of your own PRD and check it again; with no edit it is written again from the interview',
+  })
+  checkPage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ProductHubIdeaPageDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.decisions.checkPage(req.user.id, id, dto.edit ?? null);
   }
 
   @Get('ideas/:id/draft')

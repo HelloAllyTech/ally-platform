@@ -476,7 +476,7 @@ describe('the next piece this idea needs', () => {
       expect(view.betDecisions).toEqual([]);
       // Nothing for an agent to start: the interview doesn't pretend there is.
       await expect(service.start(ME, IDEA)).rejects.toThrow(
-        'Every piece the agents interview is locked or waiting',
+        'Every section the agents interview is agreed or waiting',
       );
     });
   });

@@ -9,7 +9,7 @@ import { loadHubJobs } from '../roles/hub-roles.store';
 /**
  * 12-25, against real Postgres: carrying today's settings over to roles, and every edit the People
  * page makes. All of it in one transaction that is rolled back. Runs only when
- * `PRODUCT_HUB_TEST_DB` names a migrated database; skipped in CI.
+ * `PRODUCT_HUB_TEST_DB` names a migrated database, as CI does.
  */
 const URL = process.env.PRODUCT_HUB_TEST_DB;
 const describePg = URL ? describe : describe.skip;
@@ -100,7 +100,7 @@ describePg('Settings › People, in Postgres (12-25)', () => {
     });
     expect(v.roles).toHaveLength(2);
     expect(v.roles[1].userIds).toEqual([ids[3]]);
-    expect(v.jobs).toHaveLength(11);
+    expect(v.jobs).toHaveLength(12);
     const jobs = await loadHubJobs(qr);
     for (const j of v.jobs) expect(jobs.covered(j.key)).toBe(true);
     expect(jobs.ids('told_build')).toEqual([ids[2]]);

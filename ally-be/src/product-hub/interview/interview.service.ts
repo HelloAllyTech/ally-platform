@@ -1048,9 +1048,7 @@ export class InterviewService {
     const pieces = await this.interviewPieces(userId, idea.id);
     const opportunityCase = pieces.find((p) => agentOf(p) === 'idea');
     if (!opportunityCase) {
-      return refuse(
-        'This idea has no Opportunity case yet. Pick a type first.',
-      );
+      return refuse('This idea has no PRD case yet. Pick a type first.');
     }
     const [questions, conflicts, decisions, takeBacks] = await Promise.all([
       this.store.questions(idea.id),
@@ -1080,8 +1078,8 @@ export class InterviewService {
       }
       return refuse(
         opportunityCase.state === 'locked'
-          ? 'Every piece the agents interview is locked or waiting. There is nothing left to ask.'
-          : 'The Opportunity case is locked. There is nothing left to ask.',
+          ? 'Every section the agents interview is agreed or waiting. There is nothing left to ask.'
+          : 'The PRD case is agreed. There is nothing left to ask.',
       );
     }
     const agent = agentOf(piece) as InterviewAgent;

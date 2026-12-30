@@ -20,7 +20,14 @@ import {
 import { ProductHubInterviewController } from './controller/product-hub-interview.controller';
 import { ProductHubDraftNotesController } from './controller/product-hub-draft-notes.controller';
 import { ProductHubNotesController } from './controller/product-hub-notes.controller';
+import { HubBetResultsService } from './outcomes/bet-result.service';
+import { BET_RESULT_STORE, BetResultStore } from './outcomes/bet-result.store';
 import { HubOutcomesService } from './outcomes/outcomes.service';
+import { HubReleaseAskService } from './outcomes/release-ask.service';
+import {
+  RELEASE_ASK_STORE,
+  ReleaseAskStore,
+} from './outcomes/release-ask.store';
 import { OUTCOME_STORE, OutcomeStore } from './outcomes/outcomes.store';
 import { NoteMoveService } from './notes/note-move.service';
 import { NOTE_MOVE_STORE, NoteMoveStore } from './notes/note-move.store';
@@ -168,6 +175,32 @@ import { GENERATOR_WEB, GeneratorWebSearch } from './generator/generator-web';
 import { HubGeneratorService } from './generator/generator.service';
 import { RANKING_AI, RankingAiClient } from './ranking/ranking-ai.client';
 import { HubRankingService } from './ranking/ranking.service';
+import { ProductHubShelfController } from './controller/product-hub-shelf.controller';
+import { ProductHubWatchListController } from './controller/product-hub-watch-list.controller';
+import { CostReportService } from 'src/billing/service/cost-report.service';
+import { HubMetricReadingsService } from './shelf/metric-readings.service';
+import {
+  METRIC_READINGS_STORE,
+  MetricReadingsStore,
+} from './shelf/metric-readings.store';
+import { HubMetricsService } from './shelf/metrics.service';
+import { WATCH_SEARCH, WatchSearch } from './watch-list/watch-search';
+import { HubWatchListService } from './watch-list/watch.service';
+import { WATCH_STORE, WatchStore } from './watch-list/watch.store';
+import { METRICS_STORE, MetricsStore } from './shelf/metrics.store';
+import { LlmShelfAnswerer, SHELF_ANSWERER } from './shelf/shelf-answerer';
+import { HubShelfService } from './shelf/shelf.service';
+import { HubPageChangesService } from './shelf/page-changes.service';
+import { PAGE_CHANGE_STORE, PageChangeStore } from './shelf/page-changes.store';
+import { SHELF_STORE, ShelfStore } from './shelf/shelf.store';
+import { HubIdeaPageService } from './shelf/idea-page.service';
+import { IDEA_PAGE_STORE, IdeaPageStore } from './shelf/idea-page.store';
+import { PAGE_CHECK_AI, PageCheckAiClient } from './shelf/page-check-ai.client';
+import { QuestionBudgetService } from './question-budget/question-budget.service';
+import {
+  QUESTION_BUDGET_STORE,
+  QuestionBudgetStore,
+} from './question-budget/question-budget.store';
 import { RANKING_STORE, RankingStore } from './ranking/ranking.store';
 import { AgentLessonsService } from './generator/agent-lessons.service';
 import {
@@ -191,6 +224,9 @@ import { ShippedConnector } from './generator/connectors/shipped.connector';
 import { DraftAnswersConnector } from './generator/connectors/draft-answers.connector';
 import { HubQuestionsConnector } from './generator/connectors/hub-questions.connector';
 import { QualityJudgesConnector } from './generator/connectors/quality-judges.connector';
+import { AiCostsConnector } from './generator/connectors/ai-costs.connector';
+import { UnusedCodeConnector } from './generator/connectors/unused-code.connector';
+import { WatchListConnector } from './generator/connectors/watch-list.connector';
 import { OrgUsageConnector } from './generator/connectors/org-usage.connector';
 import { StrategyQuestionsConnector } from './generator/connectors/strategy-questions.connector';
 import { HUB_SIGNAL_CONNECTORS } from './generator/signal-connectors';
@@ -285,6 +321,8 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     ProductHubFrontDoorController,
     ProductHubGeneratorController,
     ProductHubAgentLessonsController,
+    ProductHubShelfController,
+    ProductHubWatchListController,
   ],
   providers: [
     HubPrivacyFence,
@@ -359,7 +397,12 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubBugQuestionsService,
     // 12-25: what became of accepted proposals: figures, and "Did this solve the problem?".
     { provide: OUTCOME_STORE, useClass: OutcomeStore },
+    { provide: BET_RESULT_STORE, useClass: BetResultStore },
+    HubBetResultsService,
     HubOutcomesService,
+    // 12-30: "Is it live?", once a PRD's code has merged.
+    { provide: RELEASE_ASK_STORE, useClass: ReleaseAskStore },
+    HubReleaseAskService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },
@@ -389,6 +432,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: INTERVIEW_WRITER, useClass: LlmInterviewWriter },
     PrdDocumentService,
     { provide: OWNER_DECISION_STORE, useClass: OwnerDecisionStore },
+    // 12-29: at most ten questions a day for whoever decides, across every agent and person.
+    { provide: QUESTION_BUDGET_STORE, useClass: QuestionBudgetStore },
+    QuestionBudgetService,
     { provide: DECISION_CARD_STORE, useClass: DecisionCardStore },
     DecisionCardsService,
     StrategyDecisionBridge,
@@ -396,6 +442,25 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     { provide: RANKING_STORE, useClass: RankingStore },
     { provide: RANKING_AI, useClass: RankingAiClient },
     HubRankingService,
+    // 12-29: the shelf of three one-page PRDs, and the metrics they are bets on.
+    { provide: METRICS_STORE, useClass: MetricsStore },
+    { provide: METRIC_READINGS_STORE, useClass: MetricReadingsStore },
+    // Needs only the database; the billing module would bring its whole graph.
+    CostReportService,
+    HubMetricReadingsService,
+    HubMetricsService,
+    { provide: WATCH_STORE, useClass: WatchStore },
+    { provide: WATCH_SEARCH, useClass: WatchSearch },
+    HubWatchListService,
+    { provide: SHELF_STORE, useClass: ShelfStore },
+    { provide: IDEA_PAGE_STORE, useClass: IdeaPageStore },
+    { provide: PAGE_CHECK_AI, useClass: PageCheckAiClient },
+    HubIdeaPageService,
+    { provide: SHELF_ANSWERER, useClass: LlmShelfAnswerer },
+    HubShelfService,
+    // 12-30: a changed bet goes back to the product owner.
+    { provide: PAGE_CHANGE_STORE, useClass: PageChangeStore },
+    HubPageChangesService,
     OwnerDecisionsService,
     { provide: OWNER_DECISION_HOOK, useExisting: OwnerDecisionsService },
     { provide: PRD_DOCUMENT_HOOK, useExisting: PrdDocumentService },
@@ -411,6 +476,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     HubQuestionsConnector,
     QualityJudgesConnector,
     OrgUsageConnector,
+    AiCostsConnector,
+    UnusedCodeConnector,
+    WatchListConnector,
     {
       provide: HUB_SIGNAL_CONNECTORS,
       useFactory: (...connectors: unknown[]) => connectors,
@@ -421,6 +489,9 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
         HubQuestionsConnector,
         QualityJudgesConnector,
         OrgUsageConnector,
+        AiCostsConnector,
+        UnusedCodeConnector,
+        WatchListConnector,
       ],
     },
     HubGeneratorService,
