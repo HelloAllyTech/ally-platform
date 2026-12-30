@@ -106,6 +106,22 @@ describe("design system tokens", () => {
     });
   }
 
+  it("prints with the light values: the dark theme only applies outside print", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const start = css.indexOf("@media not print {");
+    expect(start).toBeGreaterThan(-1);
+    const end = css.indexOf("\n}\n", start);
+    const block = css.slice(start, end);
+    expect(block).toContain("html.dark");
+    expect(block).toContain('[data-theme="dark"]');
+    expect(block).toContain(
+      `--ds-paper: ${tokens.color.tokens.find((t: any) => t.name === "paper").value.dark}`,
+    );
+    // Nothing outside that block switches to the dark theme.
+    const rest = css.slice(0, start) + css.slice(end);
+    expect(rest).not.toMatch(/html\.dark|data-theme="dark"/);
+  });
+
   it("collapses every duration under prefers-reduced-motion", () => {
     const css = readFileSync(join(GEN, "tokens.css"), "utf8");
     const block = css.slice(css.indexOf("prefers-reduced-motion"));
