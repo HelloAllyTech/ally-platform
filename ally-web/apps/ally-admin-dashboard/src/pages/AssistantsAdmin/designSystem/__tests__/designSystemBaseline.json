@@ -22,7 +22,5 @@
   "pages/Onboarding/BrandPreview.tsx": 1,
   "pages/Onboarding/create/turnedOn.css": 6,
   "pages/Onboarding/draftTest.css": 11,
-  "pages/Onboarding/flow/flow.css": 1,
-  "botPage/look/look.css": 7,
-  "botPage/page.css": 35
+  "pages/Onboarding/flow/flow.css": 1
 }
