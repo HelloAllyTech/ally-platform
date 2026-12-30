@@ -40,10 +40,10 @@ beforeEach(() => {
 describe("channel toggle", () => {
   it("is a labelled radio group with Chat page chosen first", () => {
     render(<DraftTestPane draftId="d1" view={view} />);
-    const group = screen.getByRole("radiogroup", { name: C.label });
-    const radios = within(group).getAllByRole("radio");
+    const group = screen.getByRole("tablist", { name: C.label });
+    const radios = within(group).getAllByRole("tab");
     expect(radios.map(r => r.textContent)).toEqual(["Chat page", "WhatsApp", "Chat bubble"]);
-    expect(radios[0].getAttribute("aria-checked")).toBe("true");
+    expect(radios[0].getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("draft-test-transcript").className).toContain("ally-dt__list--page");
     expect(screen.queryByTestId("draft-test-strip")).toBeNull();
   });
@@ -63,20 +63,20 @@ describe("channel toggle", () => {
     await screen.findByText("Ten dollars.");
     const request = JSON.stringify(h.run.mock.calls[0][0]);
 
-    fireEvent.click(screen.getByRole("radio", { name: C.whatsapp }));
+    fireEvent.click(screen.getByRole("tab", { name: C.whatsapp }));
     const list = screen.getByTestId("draft-test-transcript");
     expect(list.className).toContain("ally-dt__list--whatsapp");
     expect(screen.getByTestId("draft-test-strip").textContent).toContain(C.whatsappStrip);
     expect(screen.getByText("Ten dollars.")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("radio", { name: C.widget }));
+    fireEvent.click(screen.getByRole("tab", { name: C.widget }));
     expect(list.className).toContain("ally-dt__list--widget");
     expect(screen.getByTestId("draft-test-strip").textContent).toContain(C.widgetStrip);
     expect(screen.getByText("Ten dollars.")).toBeTruthy();
     expect(list.querySelectorAll("li").length).toBe(2);
 
     // The same question asked while WhatsApp is on goes out as the same request.
-    fireEvent.click(screen.getByRole("radio", { name: C.whatsapp }));
+    fireEvent.click(screen.getByRole("tab", { name: C.whatsapp }));
     fireEvent.change(screen.getByLabelText(T.inputLabel), { target: { value: "Fees?" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: T.send }));
@@ -87,7 +87,7 @@ describe("channel toggle", () => {
     expect(second.id).toBe(JSON.parse(request).id);
     expect(second.history.map((m: { role: string }) => m.role)).toEqual(["user", "assistant"]);
 
-    fireEvent.click(screen.getByRole("radio", { name: C.page }));
+    fireEvent.click(screen.getByRole("tab", { name: C.page }));
     expect(screen.queryByTestId("draft-test-strip")).toBeNull();
   });
 });

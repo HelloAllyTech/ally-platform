@@ -4,10 +4,11 @@ import {
   Input,
   PrimaryAction,
   Question,
+  TabStrip,
   Textarea,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
-import { ColourPicker, ImageSlot, PhonePreview, Segmented, Toast } from "@components/v2";
+import { ColourPicker, ImageSlot, PhonePreview, Toast } from "@components/v2";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";
@@ -167,12 +168,14 @@ export const MakeItYoursScreen: React.FC<{
           <span className="ally-field__label" id="make-tone">
             {COPY.make.tone}
           </span>
-          <Segmented
+          <TabStrip
+            variant="pill"
+            size="sm"
             label={COPY.make.tone}
             value={tone}
-            options={TONES.map(t => ({ id: t.id, label: t.label }))}
-            onChange={id => {
-              setTone(id);
+            items={TONES.map(t => ({ value: t.id, label: t.label }))}
+            onValueChange={id => {
+              setTone(id as typeof tone);
               const value = TONES.find(t => t.id === id)!.value;
               if (value !== draft.tone)
                 void onPatch("draft", [{ op: "replace", path: "/tone", value }]);
