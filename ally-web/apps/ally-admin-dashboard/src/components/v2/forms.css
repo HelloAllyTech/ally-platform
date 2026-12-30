@@ -1,7 +1,6 @@
 /* v2 form controls (chunk 5b): Select, Combobox, Switch, StatusPill, Skeleton, DatePicker. */
 
 .ally-select,
-.ally-combobox,
 .ally-datepicker {
   position: relative;
   display: flex;
@@ -35,8 +34,7 @@
   outline: none;
   box-shadow: 0 0 0 4px var(--ally-accent-soft);
 }
-.ally-select__button[aria-invalid="true"],
-.ally-combobox__input[aria-invalid="true"] {
+.ally-select__button[aria-invalid="true"] {
   border-color: var(--ally-danger);
 }
 .ally-select__button:disabled {
@@ -100,21 +98,8 @@
   color: var(--ally-muted);
   font-size: 14px;
 }
-.ally-combobox__box {
-  position: relative;
-}
-.ally-combobox__icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ally-faint);
-  pointer-events: none;
-}
+
 /* Room for the search icon: more specific than .ally-input's own padding. */
-.ally-combobox__box .ally-combobox__input {
-  padding-left: 40px;
-}
 
 /* Switch */
 .ally-switch-row {
@@ -177,39 +162,6 @@
 }
 
 /* Status pills */
-.ally-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--ally-radius-pill);
-  font: 500 13px/1.4 var(--ally-font-ui);
-  white-space: nowrap;
-}
-.ally-status-pill::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.ally-status-pill--new {
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-}
-.ally-status-pill--active {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
-}
-.ally-status-pill--done {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
-}
-.ally-status-pill--stopped,
-.ally-status-pill--neutral {
-  background: var(--ally-sunken);
-  color: var(--ally-muted);
-}
 
 /* Skeleton */
 .ally-skeleton {

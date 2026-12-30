@@ -1,9 +1,7 @@
 {
   "components/v2/Cards.tsx": 1,
-  "components/v2/LookPickers.tsx": 4,
   "components/v2/core/core.css": 7,
   "components/v2/forms.css": 3,
-  "components/v2/pickers.css": 2,
   "components/v2/v2.css": 8,
   "components/assistant-workspace/sections/ExactAnswersScreen.css": 2,
   "components/assistant-workspace/sections/GapsScreen.css": 2,
