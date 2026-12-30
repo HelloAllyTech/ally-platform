@@ -5,10 +5,10 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AddComment } from "@ally-ui-mono/ui-shared/assets";
 import { ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@constants/analyticsEvents";
 import { useAnalytics } from "@hooks";
 import { useCreateCommentMutation } from "@src/api";
+import AddComment from "@src/assets/icons/add-comment.svg?react";
 import CommentAdditionDialog from "@src/components/comment-addition-dialog/CommentAdditionDialog";
 import CommentThread from "@src/components/comment-thread/CommentThread";
 import { useClickOutside } from "@src/hooks";

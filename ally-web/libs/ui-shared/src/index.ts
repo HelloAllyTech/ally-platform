@@ -1,14 +1,6 @@
-import { CustomImage } from "./lib/custom-image";
-import Pagination from "./lib/pagination";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import { SimulationPage } from "./lib/simulation";
 
-// Central design system: JS token constants. Apps import these from
-// `@ally-ui-mono/ui-shared`.
-export { carbonTokens } from "./tokens";
-export type { CarbonTokens } from "./tokens";
-
-export type { Resource } from "./types";
 export type {
   SimulationTranslations,
   TurnIndicatorTranslations,
@@ -31,4 +23,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export { CustomImage, Pagination, SimulationPage, RichTextRenderer };
+export { SimulationPage, RichTextRenderer };
