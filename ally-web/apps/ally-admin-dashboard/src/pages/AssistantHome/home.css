@@ -777,9 +777,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-[data-testid="knows-sources"] .ally-home__docs li .ally-btn,
-[data-testid="knows-sources"] .ally-home__docs li button[data-variant] {
+[data-testid="knows-sources"] .ally-home__docs li .ally-btn {
   min-height: 36px;
+}
+/* A library button has a fixed height (44px in the Good Bots look), so the dense row sets it. */
+[data-testid="knows-sources"] .ally-home__docs li button[data-variant] {
+  height: 36px;
 }
 .ally-home__skeleton-card {
   background: var(--ally-surface-2);
