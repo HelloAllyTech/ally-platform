@@ -8,7 +8,7 @@ import { en } from "@constants";
 import type { RoadmapItemDetail, RoadmapItemPatch } from "@types";
 
 import { RemoveBuilderButton } from "./HandoverControls";
-import { RoadmapDropdown } from "./RoadmapDropdown";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { LeadPicker } from "../triage/LeadPicker";
 import { useReviewActions } from "../triage/useReviewActions";

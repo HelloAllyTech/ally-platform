@@ -42,13 +42,13 @@ import {
   useSubmitRoadmapDraftMutation,
 } from "../../../api/roadmapV2Flow";
 import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
+import { DictationButton } from "../../ProductHub/dictation/DictationButton";
+import { typeInText } from "../../ProductHub/dictation/useDictation";
 import { BottomSheet } from "../components/BottomSheet";
 import { DockedColumn } from "../components/ComposerDock";
-import { DictationButton } from "../components/DictationButton";
 import { RoadmapDialog } from "../components/RoadmapDialog";
-import { RoadmapDropdown } from "../components/RoadmapDropdown";
 import { TransferMenu, TransferPending } from "../components/TransferControls";
-import { typeInText } from "../hooks/useDictation";
 import { DRAFT_TEXT_MAX, useDraftAutosave } from "../hooks/useDraftAutosave";
 import { useOutbox } from "../hooks/useOutbox";
 import { RoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";

@@ -32,11 +32,17 @@ export interface ShelfStorePort {
   peopleWaiting(): Promise<number>;
   /** Researched problems not written yet. */
   backlog(): Promise<number>;
-  /** Runs that wrote PRDs since `since`. */
+  /** PRDs tried since `since`, whatever became of them. */
   writesSince(since: Date): Promise<number>;
+  /** Looks for new problems since `since`. */
+  looksSince(since: Date): Promise<number>;
+  /** How many PRDs to keep waiting on `day` (IST, YYYY-MM-DD): more when someone asked that day. */
+  places(day: string): Promise<number>;
+  askForPlaces(day: string, places: number): Promise<void>;
   /**
    * Proposals from before the shelf (no one page) go back in line to be written again through its
-   * checks; their waiting decision is withdrawn. Nothing is deleted. Returns how many.
+   * checks; their waiting decision is withdrawn. So do those hidden because the critic doubted
+   * them, which it no longer does (12-30). Nothing is deleted. Returns how many.
    */
   recheckOld(): Promise<number>;
   /** One the product owner sent back: written next, with their comment. In the decision's `m`. */
@@ -113,13 +119,40 @@ export class ShelfStore implements ShelfStorePort {
 
   async writesSince(since: Date) {
     const [row] = await this.db.query(
-      `SELECT count(*)::int AS "n" FROM "product_hub_generation_runs"
+      `SELECT COALESCE(sum(COALESCE(("inputCounts"->>'candidates')::int, 1)), 0)::int AS "n"
+         FROM "product_hub_generation_runs"
         WHERE "trigger" = 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1
           -- ally-ai was down: nothing was written, so it takes nothing from the day.
           AND "stopReason" IS DISTINCT FROM 'start_failed'`,
       [since],
     );
     return Number(row?.n ?? 0);
+  }
+
+  async looksSince(since: Date) {
+    const [row] = await this.db.query(
+      `SELECT count(*)::int AS "n" FROM "product_hub_generation_runs"
+        WHERE "trigger" <> 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1`,
+      [since],
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  async places(day: string) {
+    const [row] = await this.db.query(
+      `SELECT "shelfPlaces" AS "n" FROM "product_hub_settings"
+        WHERE "id" = 1 AND "shelfPlacesOn" = $1::date`,
+      [day],
+    );
+    return Math.max(SHELF.PLACES, Number(row?.n ?? 0));
+  }
+
+  async askForPlaces(day: string, places: number) {
+    await this.db.query(
+      `UPDATE "product_hub_settings" SET "shelfPlaces" = $2, "shelfPlacesOn" = $1::date
+        WHERE "id" = 1`,
+      [day, Math.min(SHELF.PLACES_MAX, places)],
+    );
   }
 
   async recheckOld() {
@@ -145,7 +178,16 @@ export class ShelfStore implements ShelfStorePort {
             RETURNING "id"`,
         ),
       );
-      return rows.length;
+      const doubted = rowsOf<{ id: string }>(
+        await m.query(
+          `UPDATE "product_hub_generated_drafts"
+              SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
+                  "draftRunId" = NULL, "dropReason" = NULL, "againAt" = now(), "updatedAt" = now()
+            WHERE "state" = 'dropped' AND "dropReason" LIKE 'the critic said no:%'
+            RETURNING "id"`,
+        ),
+      );
+      return rows.length + doubted.length;
     });
   }
 

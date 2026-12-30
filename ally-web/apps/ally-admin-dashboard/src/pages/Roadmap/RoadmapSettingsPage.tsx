@@ -31,11 +31,8 @@ import { AgentEmbedContext } from "../Builder/agentEmbed";
 import { BuilderSettings } from "../Builder/BuilderSettings";
 import { RoadmapAreaHeader } from "./components/RoadmapAreaHeader";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
-import { RoadmapDropdown } from "./components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
-import { ProductGoalsManager } from "./settings/ProductGoalsManager";
 import { RoadmapBuildersManager } from "./settings/RoadmapBuildersManager";
-import { StrategyRankingManager } from "./settings/StrategyRankingManager";
 import { shortDate } from "./utils/copy";
 import { canSeeSettings } from "./utils/redirects";
 import {
@@ -44,6 +41,9 @@ import {
   patchFromForm,
   windowIsValid,
 } from "./utils/settingsForm";
+import { RoadmapDropdown } from "../ProductHub/components/RoadmapDropdown";
+import { ProductGoalsManager } from "../ProductStrategy/settings/ProductGoalsManager";
+import { StrategyRankingManager } from "../ProductStrategy/settings/StrategyRankingManager";
 
 const t = () => en.roadmapV2Tools.settings;
 

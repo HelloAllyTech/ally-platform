@@ -14,6 +14,7 @@ import { LoggerService } from 'src/logger/logger.service';
 import {
   dailyRunCapUsd,
   hubAgentSettings,
+  istDateOf,
   istDayStartOf,
   monthSpentUsd,
   runBudget,
@@ -25,6 +26,10 @@ import {
   type GeneratorStorePort,
 } from '../generator/generator.store';
 import { prdSectionsText } from '../generator/mini-prd.rules';
+import {
+  GENERATED_DRAFT_DECISIONS,
+  type GeneratedDraftDecisionPort,
+} from '../owner-decisions/owner-decisions.hook';
 import {
   OWNER_DECISION_STORE,
   type OwnerDecisionListRow,
@@ -50,6 +55,12 @@ import { SHELF_STORE, type ShelfStorePort } from './shelf.store';
 
 const NOT_FOUND = 'That PRD does not exist.';
 const DECIDED = 'It is no longer waiting for you.';
+/** Why no more can be written now. */
+const CANT_WRITE = {
+  off: 'The Hub agent is off. Switch it on in Settings › Agent first.',
+  budget_spent: "This month's budget is spent.",
+  day_done: 'The agent has tried all it can today. Ask again tomorrow.',
+};
 const DAY_MS = 24 * 60 * 60_000;
 
 /** What fills the next free place. */
@@ -63,9 +74,10 @@ export type ShelfNext =
   | 'budget_spent';
 
 /**
- * 12-29 (owner): the shelf. Three PRDs at most wait for the product owner: the first three sent, people's
- * own shown first, then the agent's strongest; the next is written after each decision. Everyone in the Hub sees it; only
- * a product owner decides, edits or asks.
+ * 12-30 (owner): the shelf. At least ten PRDs wait for the product owner, and more when asked for:
+ * people's own first, then the agent's strongest, then those the critic doubts. The next are written
+ * after each decision. Everyone in the Hub sees it; only a product owner decides, edits, asks or
+ * wants more.
  */
 @Injectable()
 export class HubShelfService {
@@ -94,6 +106,10 @@ export class HubShelfService {
     private readonly changes?: Pick<PageChangeStorePort, 'waiting'>,
     /** 12-30: the one budget for every agent (absent in older specs: the Hub's own). */
     @Optional() private readonly agents?: AgentsBudgetService,
+    /** More were asked for (absent in older specs). */
+    @Optional()
+    @Inject(GENERATED_DRAFT_DECISIONS)
+    private readonly generated?: Pick<GeneratedDraftDecisionPort, 'placeFree'>,
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
@@ -120,28 +136,29 @@ export class HubShelfService {
       supportedAt: r.supportedAt ?? null,
       submittedAt: r.submittedAt,
     });
-    // The places go to those sent first, so a new one takes the next free place and never pushes off
-    // one already shown (the agent writes no more while a person's waits for a place).
     // Changes to approved PRDs go first, whatever else waits: someone is building it now.
-    const changed = ((await this.changes?.waiting()) ?? []).slice(
-      0,
-      SHELF.PLACES,
-    );
-    const shown = [];
-    for (const r of rows.sort((a, b) => +a.submittedAt - +b.submittedAt)) {
-      if (shown.length + changed.length >= SHELF.PLACES) break;
-      const d =
-        r.origin === 'agent'
-          ? await this.drafts.draft(r.generatedDraftId!)
-          : null;
+    const changed = (await this.changes?.waiting()) ?? [];
+    const shown = (
+      await Promise.all(
+        rows.map(async (r) => ({
+          r,
+          d:
+            r.origin === 'agent'
+              ? await this.drafts.draft(r.generatedDraftId!)
+              : null,
+        })),
+      )
+    )
       // One from before the shelf is on its way back through the checks.
-      if (r.origin === 'agent' && !d?.onePage) continue;
-      shown.push({ r, d });
-    }
-    // In their places: people's own first, then the strongest.
+      .filter(({ r, d }) => r.origin !== 'agent' || d?.onePage);
+    // People's own first, then the strongest, and those the critic doubts last.
+    const doubted = (d: GeneratedDraftRow | null) =>
+      Number(!!d?.onePage?.critic?.doubted);
     shown.sort(
       (a, b) =>
-        Number(!!a.d) - Number(!!b.d) || byStrength(place(a.r), place(b.r)),
+        Number(!!a.d) - Number(!!b.d) ||
+        doubted(a.d) - doubted(b.d) ||
+        byStrength(place(a.r), place(b.r)),
     );
     const back = changed.map((c) => ({
       kind: 'change' as const,
@@ -197,18 +214,21 @@ export class HubShelfService {
         metric: p.metric,
         effort: p.effort.size,
         check: p.check.kind,
+        /** What the critic doubts most, to weigh before opening it. */
+        doubt: p.critic?.open[0] ?? null,
         since: r.submittedAt,
         sentBackWith: d.againComment ?? null,
         /** Sent back with an approval, so it covers what was read. */
         version: draftVersion(d),
       });
     }
+    const places = await this.store.places(istDateOf(now));
     return {
       on: true as const,
       canDecide,
-      places: SHELF.PLACES,
+      places,
       items: [...back, ...items],
-      next: await this.next(back.length + items.length, now),
+      next: await this.next(back.length + items.length, places, now),
       record: (await this.bets?.record(now)) ?? null,
       fellOut: await this.store.fellOut(
         new Date(now.getTime() - SHELF.FELL_OUT_DAYS * DAY_MS),
@@ -216,8 +236,36 @@ export class HubShelfService {
     };
   }
 
-  private async next(filled: number, now: Date): Promise<ShelfNext> {
-    if (filled >= SHELF.PLACES) return 'full';
+  /** 12-30 (owner): more of them today, on top of those already waiting or on their way. */
+  async more(userId: number, now = new Date()) {
+    await this.assertOwner(userId);
+    const s = await this.shelf(userId, now);
+    if (!s.on) throw new ConflictException('There is no metric yet.');
+    if (s.next === 'off' || s.next === 'budget_spent' || s.next === 'day_done')
+      throw new ConflictException(CANT_WRITE[s.next]);
+    await this.store.askForPlaces(
+      istDateOf(now),
+      Math.max(s.places, s.items.length) + SHELF.MORE,
+    );
+    this.generated?.placeFree?.(true);
+    this.logger.info(`[PRODUCT_HUB_SHELF] more asked by=${userId}`);
+    return this.shelf(userId, now);
+  }
+
+  private async assertOwner(userId: number) {
+    if (
+      !(await this.decisions.ownerIds()).includes(userId) ||
+      !(await this.toggles.hasToggle(userId, FeatureToggleKey.PRODUCT_HUB))
+    )
+      throw new ForbiddenException('Only the product owner can do this.');
+  }
+
+  private async next(
+    filled: number,
+    places: number,
+    now: Date,
+  ): Promise<ShelfNext> {
+    if (filled >= places) return 'full';
     const s = hubAgentSettings(await this.drafts.settingsRaw());
     if (!s.enabled) return 'off';
     const run = await this.drafts.runningRun();
@@ -322,11 +370,7 @@ export class HubShelfService {
     userId: number,
     draftId: string,
   ): Promise<GeneratedDraftRow> {
-    if (
-      !(await this.decisions.ownerIds()).includes(userId) ||
-      !(await this.toggles.hasToggle(userId, FeatureToggleKey.PRODUCT_HUB))
-    )
-      throw new ForbiddenException('Only the product owner can do this.');
+    await this.assertOwner(userId);
     const d = await this.drafts.draft(draftId);
     if (!d?.onePage) throw new NotFoundException(NOT_FOUND);
     if (d.state !== 'with_owner') throw new ConflictException(DECIDED);

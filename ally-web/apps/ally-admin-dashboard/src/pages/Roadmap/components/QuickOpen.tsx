@@ -13,8 +13,8 @@ import type { RoadmapItemRow } from "@types";
 import { RoadmapIconButton } from "./RoadmapIconButton";
 import { displayCode } from "../../../constants/ideaCode";
 import { dialogVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { useDebouncedValue } from "../../ProductManual/hooks/useDebouncedValue";
 import { useCanFileIdeas } from "../hooks/useCanFileIdeas";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { ideaStageWord } from "../utils/copy";
 
 type Entry =

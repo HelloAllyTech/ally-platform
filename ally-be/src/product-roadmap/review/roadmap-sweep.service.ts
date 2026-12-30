@@ -9,7 +9,7 @@ import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.se
 import { globalCapabilities } from 'src/product-planning/util/roadmap-role.util';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
 import type { ItemRow } from '../item/roadmap-item.types';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import {
   isSweepCandidate,
   SWEEP_MAX_VOTERS,

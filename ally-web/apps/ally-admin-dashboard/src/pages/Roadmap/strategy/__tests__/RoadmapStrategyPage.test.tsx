@@ -7,7 +7,12 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { documentOf, questionOf, settingsOf, stateOf } from "./fixtures";
+import {
+  documentOf,
+  questionOf,
+  settingsOf,
+  stateOf,
+} from "../../../ProductStrategy/__tests__/fixtures";
 
 const h = vi.hoisted(() => ({
   me: { current: { canRead: true, isOwner: false } as unknown },
@@ -101,7 +106,7 @@ vi.mock("../../../../hooks/useStrategyAgentSocket", () => ({ useStrategyAgentSoc
 vi.mock("../../components/RoadmapAreaHeader", () => ({ RoadmapAreaHeader: () => null }));
 vi.mock("../../components/RoadmapBottomBar", () => ({ RoadmapBottomBar: () => null }));
 
-import { copy } from "../copy";
+import { copy } from "../../../ProductStrategy/copy";
 import { RoadmapStrategyPage, viewsFor } from "../RoadmapStrategyPage";
 
 const renderPage = (path = "/roadmap/strategy") => {

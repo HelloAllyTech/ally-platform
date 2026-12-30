@@ -16,33 +16,33 @@ import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { ROUTES, TAG_TYPES, en } from "@constants";
 
 import "../../../components/v2/core/tokens.css";
-import "./manual.css";
-import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { BottomSheet } from "../components/BottomSheet";
-import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
-import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { AdminDrawer } from "./components/AdminDrawer";
-import { ChangeLogPanel } from "./components/ChangeLogPanel";
-import { ChatPanel } from "./components/ChatPanel";
-import { ManualHome } from "./components/ManualHome";
-import { MapPanel } from "./components/MapPanel";
+import "../../ProductManual/manual.css";
 import { PageSkeleton, PageView } from "./components/PageView";
-import { SearchPalette } from "./components/SearchPalette";
+import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { AdminDrawer } from "../../ProductManual/components/AdminDrawer";
+import { ChangeLogPanel } from "../../ProductManual/components/ChangeLogPanel";
+import { ChatPanel } from "../../ProductManual/components/ChatPanel";
+import { ManualHome } from "../../ProductManual/components/ManualHome";
+import { MapPanel } from "../../ProductManual/components/MapPanel";
+import { SearchPalette } from "../../ProductManual/components/SearchPalette";
 import {
   MANUAL_RUN_POLL_MS,
   MANUAL_STATE_POLL_MS,
   StateBanner,
   StateFooter,
-} from "./components/StateBanner";
-import { ManualMessage } from "./components/StateViews";
-import { TreeRail } from "./components/TreeRail";
-import { useManualChatStream } from "./hooks/useManualChatStream";
-import { ManualDataContext, usePageVisible } from "./hooks/useManualData";
-import { useRecentPages } from "./hooks/useRecentPages";
+} from "../../ProductManual/components/StateBanner";
+import { ManualMessage } from "../../ProductManual/components/StateViews";
+import { TreeRail } from "../../ProductManual/components/TreeRail";
+import { useManualChatStream } from "../../ProductManual/hooks/useManualChatStream";
+import { ManualDataContext, usePageVisible } from "../../ProductManual/hooks/useManualData";
+import { useRecentPages } from "../../ProductManual/hooks/useRecentPages";
+import { BottomSheet } from "../components/BottomSheet";
+import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
+import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
+import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 
-import type { ManualChatServerEvent } from "./utils/chatState";
+import type { ManualChatServerEvent } from "../../ProductManual/utils/chatState";
 
 export type ManualMode = "read" | "split";
 export type ManualView = "reader" | "map";
@@ -57,9 +57,12 @@ const splitTransition = (reduced: boolean) =>
 const chord = (event: KeyboardEvent, key: string) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === key;
 
-/** A Carbon modal is showing above the page: Escape belongs to it. */
+/** A dialog (the library's, modal or alert) is open above the page: Escape belongs to it. */
 const modalOpen = () =>
-  typeof document !== "undefined" && !!document.querySelector(".cds--modal.is-visible");
+  typeof document !== "undefined" &&
+  !!document.querySelector(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+  );
 
 const toolbarButton =
   "inline-flex h-8 items-center gap-1.5 px-2.5 text-sm text-typography-800 hover:bg-neutral-100 aria-pressed:bg-neutral-900 aria-pressed:text-white";

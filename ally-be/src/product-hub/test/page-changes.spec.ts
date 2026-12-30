@@ -203,7 +203,7 @@ describe('Asking for a change, and deciding it (12-30)', () => {
       submittedAt: at(n),
     });
     const service = new HubShelfService(
-      { fellOut: async () => [] } as never,
+      { fellOut: async () => [], places: async () => 5 } as never,
       {} as never,
       {
         ownerIds: async () => [PO],
@@ -221,6 +221,8 @@ describe('Asking for a change, and deciding it (12-30)', () => {
       'Change 2',
       'Change 4',
       'Person 1',
+      'Person 3',
+      'Person 5',
     ]);
     expect(s.next).toBe('full');
     expect(s.items[0]).toMatchObject({

@@ -120,8 +120,20 @@ describePg('The shelf, in Postgres (12-29)', () => {
     const fresh = await draft('with_owner', page);
     const freshDecision = await decision(fresh);
     const accepted = await draft('accepted', null);
-    expect(await shelf.recheckOld()).toBeGreaterThanOrEqual(2);
-    for (const id of [old, asking])
+    const [doubted, built] = [
+      await draft('dropped', null),
+      await draft('dropped', null),
+    ];
+    await q.query(
+      `UPDATE "product_hub_generated_drafts" SET "dropReason" = CASE WHEN "id" = $1
+         THEN 'the critic said no: a guess' ELSE 'Ally already has this: x' END WHERE "id" IN ($1, $2)`,
+      [doubted, built],
+    );
+    expect(await shelf.recheckOld()).toBeGreaterThanOrEqual(3);
+    expect((await row('product_hub_generated_drafts', built)).state).toBe(
+      'dropped',
+    );
+    for (const id of [old, asking, doubted])
       expect(await row('product_hub_generated_drafts', id)).toMatchObject({
         state: 'candidate',
         reaction: null,
@@ -362,8 +374,26 @@ describePg('The shelf, in Postgres (12-29)', () => {
     await run('candidate');
     expect(await shelf.peopleWaiting()).toBe(people);
     expect(await shelf.backlog()).toBe(before + 1);
-    expect(await shelf.writesSince(new Date(Date.now() - 60_000))).toBe(
-      writes + 1,
+    const minute = new Date(Date.now() - 60_000);
+    expect(await shelf.writesSince(minute)).toBe(writes + 1);
+    // One run writes several: each counts.
+    const several = await run('candidate');
+    await q.query(
+      `UPDATE "product_hub_generation_runs" SET "inputCounts" = '{"candidates": 5}' WHERE "id" = $1`,
+      [several],
     );
+    expect(await shelf.writesSince(minute)).toBe(writes + 6);
+    const looks = await shelf.looksSince(minute);
+    await run('daily_min');
+    expect(await shelf.looksSince(minute)).toBe(looks + 1);
+  });
+
+  it('keeps ten waiting, and more only on the day someone asked', async () => {
+    expect(await shelf.places('2026-12-30')).toBe(10);
+    await shelf.askForPlaces('2026-12-30', 15);
+    expect(await shelf.places('2026-12-30')).toBe(15);
+    expect(await shelf.places('2026-12-31')).toBe(10);
+    await shelf.askForPlaces('2026-12-31', 500);
+    expect(await shelf.places('2026-12-31')).toBe(50);
   });
 });

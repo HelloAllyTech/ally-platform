@@ -11,8 +11,8 @@
 Settings reads) and `CHUNK-02-NOTES.md` <!-- docs-path-lint: planned --> (the shell, `hubRoutes.ts`,
 `copy.ts`); `ally-be/src/product-roadmap/draft/roadmap-dictation.service.ts` and
 `ally-be/src/speech-to-text/speech-to-text.service.ts` (speech to text);
-`ally-web/apps/ally-admin-dashboard/src/pages/Roadmap/hooks/useDictation.ts` and
-`components/DictationButton.tsx` (the mic); `ally-be/docs/adding-a-prompt.md`. Design canvas
+`ally-web/apps/ally-admin-dashboard/src/pages/ProductHub/dictation/useDictation.ts` and
+`DictationButton.tsx` beside it (the mic); `ally-be/docs/adding-a-prompt.md`. Design canvas
 (artifact `82c9089a-…`): boards **Home** (`Main.dc.html`) and **Home · phone** (`HomeMobile.dc.html`).
 
 ## Goal

@@ -1,8 +1,11 @@
 import React from "react";
 
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
-import { Tag } from "@ally-ui-mono/design-system";
+import { Button, Tag } from "@ally-ui-mono/design-system";
+import { hubErrorMessage } from "@api/productHub";
+import { useMoreHubPrdsMutation } from "@api/productHubOwnerDecisions";
 import type { HubShelf, HubShelfItem } from "@api/productHubShelf";
 
 import { shortDate } from "../copy";
@@ -70,6 +73,11 @@ const ShelfCard: React.FC<{ item: PrdItem; canDecide: boolean }> = ({ item, canD
             </div>
           </>
         )}
+        {agent && item.doubt && (
+          <Fact label={c.doubt}>
+            <span className="line-clamp-3">{item.doubt}</span>
+          </Fact>
+        )}
         <Fact label={c.waiting}>{c.since(shortDate(item.since) ?? "")}</Fact>
       </dl>
       {to ? (
@@ -125,6 +133,26 @@ const SentBack: React.FC<{
   </section>
 );
 
+/** Nothing more can be written in these states, and the line beside it says why. */
+const CANT_WRITE = ["off", "day_done", "budget_spent"];
+
+const MorePrds: React.FC = () => {
+  const [more, asking] = useMoreHubPrdsMutation();
+  const ask = async () => {
+    try {
+      await more().unwrap();
+      toast.success(c.moreAsked);
+    } catch (e) {
+      toast.error(hubErrorMessage(e, c.moreFailed));
+    }
+  };
+  return (
+    <Button variant="secondary" loading={asking.isLoading} onClick={() => void ask()}>
+      {c.more}
+    </Button>
+  );
+};
+
 /** Two numbers, side by side and never blended: many yeses can hide PRDs that moved nothing. */
 const ShelfRecord: React.FC<{ record: NonNullable<HubShelf["record"]> }> = ({ record: r }) => (
   <dl
@@ -143,7 +171,7 @@ const ShelfRecord: React.FC<{ record: NonNullable<HubShelf["record"]> }> = ({ re
 );
 
 /**
- * 12-29 (owner): the PRDs waiting for a decision, three at most, under
+ * 12-30 (owner): the PRDs waiting for a decision, at least ten, and more on request, under
  * Decisions › PRDs. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
  * happens next, and the PRDs that were sent back and are not here again yet.
  */
@@ -186,11 +214,14 @@ export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
           {c.empty}
         </p>
       )}
-      {shelf.next && (
-        <p role="status" data-testid="hub-shelf-next" className="m-0 text-sm text-typography-700">
-          {c.next[shelf.next]}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {shelf.next && (
+          <p role="status" data-testid="hub-shelf-next" className="m-0 text-sm text-typography-700">
+            {c.next[shelf.next]}
+          </p>
+        )}
+        {shelf.canDecide && shelf.next && !CANT_WRITE.includes(shelf.next) && <MorePrds />}
+      </div>
       {!!shelf.record?.decided && <ShelfRecord record={shelf.record} />}
       {asked.length > 0 && (
         <SentBack items={asked} words={c.sentBackWaiting} testId="hub-shelf-sent-back-waiting" />

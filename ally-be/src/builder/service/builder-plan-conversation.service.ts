@@ -14,7 +14,7 @@ import {
 import { PlanEventService } from 'src/product-planning/service/plan-event.service';
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { RoadmapIdeaNoticeService } from 'src/product-planning/service/roadmap-idea-notice.service';
-import { RoadmapNotificationService } from 'src/product-roadmap/service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import {
   roleAtLeast,

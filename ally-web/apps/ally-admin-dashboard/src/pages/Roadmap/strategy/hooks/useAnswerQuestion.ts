@@ -8,7 +8,7 @@ import { TAG_TYPES } from "@constants";
 import type { StrategyAnswerBody } from "@types";
 import { getErrorMessage } from "@utils";
 
-import { copy } from "../copy";
+import { copy } from "../../../ProductStrategy/copy";
 
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => {
   const next = { ...record };

@@ -67,7 +67,7 @@ export interface GeneratedDraftDecisionPort {
     o: { generatedDraftId: string; decidedBy: number; comment: string },
   ): Promise<void>;
   /** 12-29: a place came free on the shelf (after any decision commits). */
-  placeFree?(): void;
+  placeFree?(now?: boolean): void;
 }
 
 export const GENERATED_DRAFT_DECISIONS = Symbol('GENERATED_DRAFT_DECISIONS');
