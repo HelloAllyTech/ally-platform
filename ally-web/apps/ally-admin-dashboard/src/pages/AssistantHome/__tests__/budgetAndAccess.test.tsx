@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -208,15 +209,16 @@ describe("Budget and sharing", () => {
       h.budget = { ...BUDGET, setAsideUsd: 50, sharing: SHARING };
     });
 
-    it("shows the pool, each invited person's share and the per-visitor cap", () => {
+    it("shows the pool, each invited person's share and the per-visitor cap", async () => {
       render(<BudgetLimits {...props()} />);
       expect(screen.getByLabelText("Kept for everyone else (pool)")).toHaveValue("20");
       expect(screen.getByTestId("sharing-share")).toHaveTextContent(
         "Each invited person's share: $4.00 (10 people). It changes as soon as you add or remove someone.",
       );
       expect(screen.getByLabelText("Limit per visitor (optional)")).toHaveValue("0.5");
-      expect(screen.getByRole("button", { name: /^Per: a day/ })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: /^Per:/ }));
+      const period = screen.getByRole("combobox", { name: "Per" });
+      expect(period).toHaveTextContent("a day");
+      await userEvent.click(period);
       expect(screen.getByRole("option", { name: "a day" })).toBeInTheDocument();
       expect(screen.getByRole("option", { name: "a month" })).toBeInTheDocument();
       expect(screen.queryByTestId("sharing-locked")).toBeNull();
@@ -292,8 +294,8 @@ describe("Budget and sharing", () => {
       fireEvent.change(screen.getByLabelText("Limit per visitor (optional)"), {
         target: { value: "" },
       });
-      fireEvent.click(screen.getByRole("button", { name: /^Per:/ }));
-      fireEvent.click(screen.getByRole("option", { name: "a month" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Per" }));
+      await userEvent.click(await screen.findByRole("option", { name: "a month" }));
       fireEvent.click(screen.getByRole("button", { name: "Save sharing" }));
       await waitFor(() =>
         expect(h.sharing).toHaveBeenCalledWith({

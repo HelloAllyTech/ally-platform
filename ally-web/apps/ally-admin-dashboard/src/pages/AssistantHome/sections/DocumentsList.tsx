@@ -1,15 +1,14 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 
 import axios from "axios";
 import { useSelector } from "react-redux";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, FilePicker } from "@ally-ui-mono/design-system";
 import {
   useCreateChatbotDocumentUploadUrlMutation,
   useCreatePrivateChatbotDocumentMutation,
   useGetKbDocumentsQuery,
 } from "@api";
-import { Input } from "@components/v2";
 import type { RootState } from "@store";
 import { KbCorpus } from "@types";
 import type { HomeDocument } from "@types";
@@ -105,7 +104,6 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
   canEdit,
 }) => {
   const list = useHomeList(botId, "documents");
-  const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [createUploadUrl] = useCreateChatbotDocumentUploadUrlMutation();
@@ -147,7 +145,6 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
       setUploadError(uploadErrorText(failure, t.failed));
     } finally {
       setUploading(null);
-      if (input.current) input.current.value = "";
     }
   };
 
@@ -194,26 +191,15 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
       {canEdit && (
         <>
           <div className="ally-btn-row">
-            <Input
-              ref={input}
-              type="file"
+            <FilePicker
+              label={t.upload}
               accept={ACCEPT}
-              className="ally-sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={event => {
-                const file = event.target.files?.[0];
+              disabled={Boolean(uploading)}
+              data-testid="documents-file"
+              onFiles={([file]) => {
                 if (file) void upload(file);
               }}
             />
-            <Button
-              variant="secondary"
-              type="button"
-              disabled={Boolean(uploading)}
-              onClick={() => input.current?.click()}
-            >
-              {t.upload}
-            </Button>
             <span className="ally-small" aria-live="polite">
               {uploading ? fill(t.uploading, { name: uploading }) : t.uploadHint}
             </span>

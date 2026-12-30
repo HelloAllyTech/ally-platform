@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Textarea } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAnswerLaterMutation,
   useAddAnswerRowsMutation,
@@ -8,7 +8,6 @@ import {
   usePreviewAnswerRowsMutation,
 } from "@api";
 import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";
@@ -198,12 +197,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   const id = `answer-${answer.key}`;
   if (!open) {
     return (
-      <Button
-        variant="bare"
-        type="button"
-        className="ally-link ally-answers__link"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="link" type="button" onClick={() => setOpen(true)}>
         {C.answerNow}
       </Button>
     );
@@ -297,12 +291,7 @@ export const YourAnswers: React.FC<{
                 <p className="ally-answers__became ally-answers__became--warn">
                   {becameLine(notTurned)}{" "}
                   {canEdit && (
-                    <Button
-                      variant="bare"
-                      type="button"
-                      className="ally-link ally-answers__link"
-                      onClick={() => go("knowledge", "lists")}
-                    >
+                    <Button variant="link" type="button" onClick={() => go("knowledge", "lists")}>
                       {C.became.addNow}
                     </Button>
                   )}
@@ -311,12 +300,7 @@ export const YourAnswers: React.FC<{
               {canEdit && a.rows && <RowsOffer botId={botId} answer={a} />}
               {canEdit && !text && writtenHere(a) && <AnswerNow botId={botId} answer={a} />}
               {canEdit && !notTurned && (text || !writtenHere(a)) && (
-                <Button
-                  variant="bare"
-                  type="button"
-                  className="ally-link ally-answers__link"
-                  onClick={() => go(place.section, place.part)}
-                >
+                <Button variant="link" type="button" onClick={() => go(place.section, place.part)}>
                   {text ? C.change : C.answerNow}
                 </Button>
               )}

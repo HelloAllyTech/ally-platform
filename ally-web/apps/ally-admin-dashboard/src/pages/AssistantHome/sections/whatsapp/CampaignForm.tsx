@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, DateField, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateCampaignMutation,
   useDeleteCampaignMutation,
@@ -12,12 +12,9 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { DatePicker, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
-import { HOME } from "../../copy";
 import { WA_C } from "../../copy/waC";
-import { formatDate, todayIn } from "../../userLists/format";
 
 const t = WA_C.form;
 
@@ -116,73 +113,72 @@ export const CampaignForm: React.FC<{
       <fieldset className="ally-home__stack">
         <legend className="ally-home__strong">{t.audienceTitle}</legend>
         <p className="ally-field__hint">{t.audienceHint}</p>
-        <Select
-          label={t.tags}
-          value={audience.tags?.[0] ?? ""}
-          options={[
-            { value: "", label: t.everyone },
-            ...(tags ?? []).map(x => ({ value: x.tag, label: `${x.tag} (${x.count})` })),
-          ]}
-          onChange={value =>
-            setAudience(a => {
-              const next = { ...a };
-              if (value) next.tags = [value];
-              else delete next.tags;
-              return next;
-            })
-          }
-        />
-        <Select
-          label={t.list}
-          value={audience.listEntries?.collectionKey ?? ""}
-          options={[
-            { value: "", label: t.anyList },
-            ...(lists ?? []).map(l => ({ value: l.key, label: l.name })),
-          ]}
-          onChange={value =>
-            setAudience(a => {
-              const next = { ...a };
-              if (value) next.listEntries = { collectionKey: value };
-              else delete next.listEntries;
-              return next;
-            })
-          }
-        />
-        {audience.listEntries && statusValues.length > 0 && (
-          <Select
-            label={t.statuses}
-            value={audience.listEntries.statuses?.[0] ?? ""}
+        <Field label={t.tags}>
+          <Dropdown
+            value={audience.tags?.[0] ?? ""}
             options={[
-              { value: "", label: t.anyList },
-              ...statusValues.map(s => ({ value: s, label: s })),
+              { value: "", label: t.everyone },
+              ...(tags ?? []).map(x => ({ value: x.tag, label: `${x.tag} (${x.count})` })),
             ]}
-            onChange={value =>
-              setAudience(a => ({
-                ...a,
-                listEntries: {
-                  ...a.listEntries!,
-                  ...(value ? { statuses: [value] } : { statuses: undefined }),
-                },
-              }))
+            onValueChange={value =>
+              setAudience(a => {
+                const next = { ...a };
+                if (value) next.tags = [value];
+                else delete next.tags;
+                return next;
+              })
             }
           />
+        </Field>
+        <Field label={t.list}>
+          <Dropdown
+            value={audience.listEntries?.collectionKey ?? ""}
+            options={[
+              { value: "", label: t.anyList },
+              ...(lists ?? []).map(l => ({ value: l.key, label: l.name })),
+            ]}
+            onValueChange={value =>
+              setAudience(a => {
+                const next = { ...a };
+                if (value) next.listEntries = { collectionKey: value };
+                else delete next.listEntries;
+                return next;
+              })
+            }
+          />
+        </Field>
+        {audience.listEntries && statusValues.length > 0 && (
+          <Field label={t.statuses}>
+            <Dropdown
+              value={audience.listEntries.statuses?.[0] ?? ""}
+              options={[
+                { value: "", label: t.anyList },
+                ...statusValues.map(s => ({ value: s, label: s })),
+              ]}
+              onValueChange={value =>
+                setAudience(a => ({
+                  ...a,
+                  listEntries: {
+                    ...a.listEntries!,
+                    ...(value ? { statuses: [value] } : { statuses: undefined }),
+                  },
+                }))
+              }
+            />
+          </Field>
         )}
         {audience.listEntries && (
-          <div className="ally-field">
-            <DatePicker
-              label={t.startsOn}
+          <Field label={t.startsOn}>
+            <DateField
               value={audience.listEntries.startsOn ?? ""}
-              onChange={value =>
+              onValueChange={value =>
                 setAudience(a => ({
                   ...a,
                   listEntries: { ...a.listEntries!, startsOn: value || undefined },
                 }))
               }
-              labels={HOME.userLists.picker}
-              format={formatDate}
-              today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
             />
-          </div>
+          </Field>
         )}
         <label className="ally-field">
           <span>{t.lastChat}</span>
@@ -216,16 +212,17 @@ export const CampaignForm: React.FC<{
             {t.noTemplates}
           </p>
         ) : (
-          <Select
-            label={t.template}
-            value={templateKey}
-            placeholder={t.chooseTemplate}
-            options={marketing.map(x => ({
-              value: `${x.name}|${x.language}`,
-              label: `${x.name} (${x.language})`,
-            }))}
-            onChange={setTemplateKey}
-          />
+          <Field label={t.template}>
+            <Dropdown
+              value={templateKey}
+              placeholder={t.chooseTemplate}
+              options={marketing.map(x => ({
+                value: `${x.name}|${x.language}`,
+                label: `${x.name} (${x.language})`,
+              }))}
+              onValueChange={setTemplateKey}
+            />
+          </Field>
         )}
         {chosen && (
           <blockquote className="ally-small" data-testid="wa-campaign-body">
@@ -237,17 +234,18 @@ export const CampaignForm: React.FC<{
           const source = sourceOf(value);
           return (
             <div key={n} className="ally-home__row">
-              <Select
-                label={`${t.fillPrefix} {{${n}}} ${t.fillSuffix}`}
-                value={source}
-                options={SOURCES.map(s => ({ value: s, label: t.sources[s] }))}
-                onChange={next =>
-                  setVariable(
-                    n,
-                    next === "text" ? { text: "" } : { source: next as Exclude<Source, "text"> },
-                  )
-                }
-              />
+              <Field label={`${t.fillPrefix} {{${n}}} ${t.fillSuffix}`}>
+                <Dropdown
+                  value={source}
+                  options={SOURCES.map(s => ({ value: s, label: t.sources[s] }))}
+                  onValueChange={next =>
+                    setVariable(
+                      n,
+                      next === "text" ? { text: "" } : { source: next as Exclude<Source, "text"> },
+                    )
+                  }
+                />
+              </Field>
               {source === "text" && (
                 <Input
                   aria-label={`{{${n}}}`}

@@ -45,13 +45,13 @@ const props = (pageAccess: string) =>
 describe("Who may chat: the public choice", () => {
   it("hides Public until it exists (UX2)", () => {
     render(<WhoMayChat {...props("invite")} />);
-    expect(screen.queryByRole("radio", { name: TF1_COPY.access.publicChoiceLabel })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /^Public/ })).toBeNull();
     expect(screen.getByLabelText(/Only people I add/)).toBeChecked();
   });
 
   it("a public page shows the truth, and Invite only switches it", () => {
     render(<WhoMayChat {...props("public")} />);
-    expect(screen.getByRole("radio", { name: TF1_COPY.access.publicChoiceLabel })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^Public/ })).toBeChecked();
     expect(screen.getByLabelText(/Only people I add/)).not.toBeChecked();
     expect(screen.getByTestId("who-can-chat-line").textContent).toBe(TF1_COPY.access.public);
     expect(screen.getByTestId("access-empty").textContent).toBe(TF1_COPY.access.emptyWhilePublic);

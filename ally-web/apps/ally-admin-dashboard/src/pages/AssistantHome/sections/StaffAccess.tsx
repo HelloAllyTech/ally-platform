@@ -1,7 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
-import { Select } from "@components/v2";
+import { Button, Dropdown, Input } from "@ally-ui-mono/design-system";
 
 import { STAFF_SUPPORT_COPY } from "../../ChatbotSupport/copy";
 import {
@@ -82,12 +81,11 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
         </Button>
       ) : (
         <div className="ally-add-row">
-          <Select
-            label={c.allowLabel}
-            compact
+          <Dropdown
+            aria-label={c.allowLabel}
             value={String(hours)}
             options={c.durations.map(d => ({ value: String(d.hours), label: d.label }))}
-            onChange={value => setHours(Number(value))}
+            onValueChange={value => setHours(Number(value))}
           />
           <label htmlFor={reasonId} className="ally-sr-only">
             {c.reasonLabel}
