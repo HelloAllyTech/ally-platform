@@ -2,11 +2,12 @@
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Set
 
 from livekit import rtc
-from livekit.agents import Agent, llm
+from livekit.agents import Agent, llm, stt
 from livekit.plugins.langchain import LLMAdapter
 
 from app.core.agent.glossary_swap import StreamingWordSwapper, swap_table_for
@@ -14,6 +15,7 @@ from app.core.config import settings
 from app.core.constants import DEFAULT_LANGUAGE_CODE, Environment
 from app.core.embeddings import BaseEmbeddingClient, OpenAIEmbeddingClient
 from app.core.events.event_orchestrator.event_orchestrator import EventOrchestrator
+from app.core.livekit.echo_guard import EchoGuard
 from app.core.livekit.livekit_models import RoomMetadataEnvelope
 from app.core.logger import get_logger
 from app.core.metrics import turn_metrics
@@ -422,6 +424,71 @@ def configure_llm_client(scenario: Scenario) -> BaseLLMClient:
 # ====================================================================
 
 
+async def _noting_text(guard: EchoGuard, text):
+    """Pass the reply's text through, recording it in the guard."""
+    utterance = guard.start_utterance()
+    async for chunk in text:
+        guard.add_text(utterance, chunk)
+        yield chunk
+
+
+_INTERIM_EVENTS = (
+    stt.SpeechEventType.INTERIM_TRANSCRIPT,
+    stt.SpeechEventType.PREFLIGHT_TRANSCRIPT,
+)
+
+
+async def _without_echo(guard: Optional[EchoGuard], events, room_name: str):
+    """Yield the STT events with the client's echoed words taken out."""
+    interim_pending = False
+    async for event in events:
+        is_final = event.type == stt.SpeechEventType.FINAL_TRANSCRIPT
+        if (
+            guard is None
+            or not event.alternatives
+            or not (is_final or event.type in _INTERIM_EVENTS)
+        ):
+            yield event
+            continue
+
+        heard = event.alternatives[0]
+        try:
+            result = guard.filter(heard.text, is_final=is_final)
+        except Exception:  # noqa: BLE001 - never lose the learner's words to this
+            logger.exception("[ECHO_GUARD] filter failed; passing transcript on")
+            yield event
+            continue
+
+        if result.is_echo:
+            if is_final:
+                # Counts only: a transcript is PHI.
+                logger.warning(
+                    "[ECHO_GUARD] room=%s client's own voice in the learner's mic: "
+                    "removed %d words (event %d this session)",
+                    room_name,
+                    result.removed_words,
+                    guard.removed_count,
+                )
+                turn_metrics.record(
+                    room_name, metadata={"echo_removed": guard.removed_count}
+                )
+            alternatives = [replace(heard, text=result.text)]
+            if result.text:
+                event = replace(event, alternatives=alternatives)
+            elif interim_pending:
+                # LiveKit still holds the interim it was given, and would count
+                # its words as the learner interrupting. Clear it.
+                event = replace(
+                    event,
+                    type=stt.SpeechEventType.INTERIM_TRANSCRIPT,
+                    alternatives=alternatives,
+                )
+            else:
+                continue
+        interim_pending = not is_final and bool(event.alternatives[0].text)
+        yield event
+
+
 class GlossarySwapAgent(Agent):
     """The session's Agent, shaping its reply stream before TTS.
 
@@ -445,6 +512,7 @@ class GlossarySwapAgent(Agent):
         room_name: str,
         turn_delivery=None,
         audio_tag_cap: Optional[int] = None,
+        echo_guard: Optional[EchoGuard] = None,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -452,6 +520,25 @@ class GlossarySwapAgent(Agent):
         self._room_name = room_name
         self._turn_delivery = turn_delivery
         self._audio_tag_cap = audio_tag_cap
+        self.echo_guard = echo_guard
+
+    async def tts_node(self, text, model_settings):
+        """Synthesize as usual, noting the words so their echo is recognisable.
+
+        Here rather than in ``llm_node`` because the opening line and every other
+        ``session.say`` reach TTS without passing the LLM.
+        """
+        guard = self.echo_guard
+        if guard is not None:
+            text = _noting_text(guard, text)
+        async for frame in Agent.default.tts_node(self, text, model_settings):
+            yield frame
+
+    async def stt_node(self, audio, model_settings):
+        """Transcribe as usual, dropping the client's own echoed voice."""
+        events = Agent.default.stt_node(self, audio, model_settings)
+        async for event in _without_echo(self.echo_guard, events, self._room_name):
+            yield event
 
     def _reply_stages(self) -> list:
         """Fresh per-reply stages: held-back text dies with an interrupted reply."""
@@ -660,6 +747,7 @@ def create_agent_with_adapter(
         room_name=room.name,
         turn_delivery=turn_delivery,
         audio_tag_cap=_audio_tag_cap(tts_client),
+        echo_guard=EchoGuard() if settings.ECHO_GUARD_ENABLED else None,
     )
 
 

@@ -1,6 +1,8 @@
 import { LOCAL_STORAGE_KEYS } from "@constants";
 import type { TenantBranding } from "@types";
 
+import { DEFAULT_DOCUMENT_TITLE, setTitleBrand } from "./documentTitle";
+
 /**
  * Paints an organization's branding onto the document, or takes it off.
  *
@@ -13,7 +15,7 @@ import type { TenantBranding } from "@types";
  * The ramp itself comes from the backend; nothing here derives colours.
  */
 
-export const DEFAULT_DOCUMENT_TITLE = "Ally";
+export { DEFAULT_DOCUMENT_TITLE };
 export const DEFAULT_FAVICON = "/favicon.ico";
 
 const RAMP_STEPS = ["DEFAULT", 50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
@@ -44,7 +46,7 @@ export function applyBranding(branding: TenantBranding | null | undefined): void
   if (!isBrandingOn(branding)) {
     RAMP_STEPS.forEach(step => style.removeProperty(`--color-primary-${step}`));
     style.removeProperty(FOREGROUND_VAR);
-    document.title = DEFAULT_DOCUMENT_TITLE;
+    setTitleBrand(DEFAULT_DOCUMENT_TITLE);
     faviconLink().setAttribute("href", DEFAULT_FAVICON);
     return;
   }
@@ -53,7 +55,7 @@ export function applyBranding(branding: TenantBranding | null | undefined): void
     style.setProperty(`--color-primary-${step}`, hexToRgbTriplet(ramp[step])),
   );
   style.setProperty(FOREGROUND_VAR, hexToRgbTriplet(branding.tokens.onPrimary));
-  document.title = branding.displayName || DEFAULT_DOCUMENT_TITLE;
+  setTitleBrand(branding.displayName);
   faviconLink().setAttribute("href", branding.faviconUrl || DEFAULT_FAVICON);
 }
 
