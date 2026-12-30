@@ -3,7 +3,7 @@
  * tokens (`.brand-surface`), not the app's Tailwind, so a visitor downloads only what the page
  * draws. Mobile first; the page column is at most 640 px wide.
  */
-@import "../components/v2/core/styles.css";
+@import "./core.css";
 @import "./look/look.css";
 
 html,
