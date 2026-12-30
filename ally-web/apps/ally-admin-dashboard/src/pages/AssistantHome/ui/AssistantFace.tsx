@@ -2,8 +2,8 @@ import React from "react";
 
 import "./face.css";
 
-/** The organisation's colour, readable behind white text; Ally's ink when there's none yet. */
-const FALLBACK = "#393939";
+/** The organisation's colour, readable behind white text; the page's accent when there's none yet. */
+const FALLBACK = "var(--ds-accent)";
 
 /** A colour from `#rgb`/`#rrggbb`, or null. */
 const hex = (value: string | null | undefined): string | null =>

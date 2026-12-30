@@ -75,7 +75,7 @@
 .ally-home-menu .ally-home-menu__pages button[aria-current="page"] {
   background: var(--ally-surface);
   color: var(--ally-ink);
-  box-shadow: var(--ally-shadow-hover);
+  outline: 1px solid var(--ds-line-strong);
 }
 .ally-home-menu__page-label {
   flex: 1 1 auto;

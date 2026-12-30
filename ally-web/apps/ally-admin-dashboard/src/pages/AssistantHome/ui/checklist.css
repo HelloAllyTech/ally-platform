@@ -86,7 +86,7 @@
   font-weight: 700;
   margin-top: 1px;
   border: 1.5px solid var(--ally-line-strong);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .ally-check__items button[data-state="done"] .ally-check__icon {
   background: var(--ally-good);
@@ -155,7 +155,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--ally-good);
-  color: #fff;
+  color: var(--ds-on-accent);
   display: grid;
   place-items: center;
   font-size: 13px;
@@ -229,7 +229,6 @@
   margin: 0;
   justify-items: start;
   justify-content: start;
-  font-family: inherit;
 }
 .ally-check__head {
   align-self: stretch;
@@ -284,9 +283,9 @@
   gap: 8px;
   min-height: 34px;
   padding: 4px 12px 4px 6px;
-  border: 1px solid var(--ally-line-strong, #c9c5bb);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface, #fff);
+  background: var(--ds-surface);
   font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
@@ -295,7 +294,7 @@
   height: auto;
 }
 .ally-check-pill > button:focus-visible {
-  outline: 2px solid var(--ally-focus, #1f4fa3);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 .ally-check-pill > button .ally-check__ring {
@@ -306,7 +305,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #a6420e;
+  background: var(--ds-warning);
 }
 .ally-check-pill__panel {
   position: absolute;
@@ -316,7 +315,7 @@
   width: 340px;
   max-height: min(80vh, 680px);
   overflow: auto;
-  box-shadow: 0 12px 32px rgba(20, 20, 19, 0.16);
+  outline: 1px solid var(--ds-line-strong);
 }
 .ally-check-pill__done summary {
   cursor: pointer;
