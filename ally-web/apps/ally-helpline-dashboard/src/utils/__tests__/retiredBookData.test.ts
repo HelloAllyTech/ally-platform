@@ -1,23 +1,23 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearSyncedBookData } from "../retiredBookData";
+import { removeRetiredBookData } from "../retiredBookData";
 
-describe("clearSyncedBookData", () => {
+describe("removeRetiredBookData", () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
 
-  it("removes every synced copy and nothing else", () => {
-    localStorage.setItem("ally.book.ai.v2", JSON.stringify({ sync: { userId: "7" }, notes: [] }));
-    localStorage.setItem("ally.book.b.v2", JSON.stringify({ sync: { userId: "7" } }));
-    localStorage.setItem("ally.book.local.v2", JSON.stringify({ progress: {} }));
-    localStorage.setItem("ally.book.broken.v2", "{not json");
-    localStorage.setItem("other", JSON.stringify({ sync: true }));
+  it("removes every Handbook key and nothing else", () => {
+    localStorage.setItem("ally.book.ai.v1", "{}");
+    localStorage.setItem("ally.book.ai.v2", JSON.stringify({ notes: [] }));
+    localStorage.setItem("persist:user", "{}");
 
-    clearSyncedBookData(localStorage);
+    removeRetiredBookData();
 
-    expect(localStorage.getItem("ally.book.ai.v2")).toBeNull();
-    expect(localStorage.getItem("ally.book.b.v2")).toBeNull();
-    expect(localStorage.getItem("ally.book.local.v2")).not.toBeNull();
-    expect(localStorage.getItem("ally.book.broken.v2")).not.toBeNull();
-    expect(localStorage.getItem("other")).not.toBeNull();
+    expect(Object.keys(localStorage)).toEqual(["persist:user"]);
+  });
+
+  it("does not throw when storage is blocked", () => {
+    vi.stubGlobal("localStorage", undefined);
+    expect(removeRetiredBookData).not.toThrow();
   });
 });

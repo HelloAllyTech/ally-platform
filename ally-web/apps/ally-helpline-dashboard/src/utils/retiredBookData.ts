@@ -1,23 +1,14 @@
-const STORAGE_PREFIX = "ally.book.";
-
 /**
- * The public Handbook reader (`/book/:slug`) is retired, but a browser that used it can still hold
- * the highlights and notes it synced from someone's account (`ally.book.<slug>.v2` with a `sync`
- * field). Sign-out removes those, so the next person on a shared computer doesn't find them. Books
- * read without signing in hold no account's data and are left alone.
+ * The public Handbook reader is gone, but a browser that used it can still hold the reader's
+ * progress, highlights and notes (`ally.book.<slug>.v1` / `.v2`). Nothing reads them any more, so
+ * they are deleted when the app loads. Safe to remove once those browsers have been back.
  */
-export const clearSyncedBookData = (storage: Storage): void => {
+export const removeRetiredBookData = (): void => {
   try {
-    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-    for (const key of keys) {
-      if (!key?.startsWith(STORAGE_PREFIX)) continue;
-      try {
-        if (JSON.parse(storage.getItem(key) ?? "null")?.sync) storage.removeItem(key);
-      } catch {
-        // Not JSON, so not a synced copy.
-      }
-    }
+    Object.keys(localStorage)
+      .filter(key => key.startsWith("ally.book."))
+      .forEach(key => localStorage.removeItem(key));
   } catch {
-    // Storage can be blocked by the browser; sign-out must still finish.
+    // Storage can be blocked by the browser; the app must still load.
   }
 };

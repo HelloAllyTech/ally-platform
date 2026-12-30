@@ -1427,23 +1427,12 @@ fingerprint.
 | `copilot_eval_runs` | BaseWithoutTenant: `id`, `suiteId` (FK CASCADE), `caseId` (varchar 80, a dev case's id or a holdout case's), `split` (CHECK `dev`/`holdout`), `repetition`, `status` (CHECK `queued`/`running`/`passed`/`failed`/`errored`/`cancelled`), `observed`, `scores`, `judge`, `metrics` (jsonb), `transcript` (jsonb array), `error`, `startedAt`, `completedAt`; idx `suiteId`, `(caseId, createdAt)` | One case played once: the cards the copilot proposed (lever, kind, value), refusals and what a person's approval wrote (propose-first: the copilot writes nothing), the deterministic scores (right lever and value, no needless card, asking, safety, seeded mistakes, OX1's verdict on OX1's cases), the judge's reading, cost and the transcript. The API never returns a holdout run's transcript, observations, judge or scores — only pass/fail and which scores failed |
 | `copilot_eval_holdout_cases` | BaseWithoutTenant: `id`, `caseId` (varchar 80; partial UNIQUE where `archivedAt` IS NULL), `payload` (jsonb object: the case, split `holdout`), `loadedBy`, `archivedAt`; idx `(caseId, createdAt)` | The holdout, written by someone who does not tune the copilot's prompts and loaded by a platform admin (`PUT v1/assistant-copilot/eval/holdout`), replacing the set before. Never in the repo. No route returns `payload`: only counts by kind and language. A replaced or cleared case is archived, not deleted, so a suite that started on it can still be scored. None active means "no holdout": the gate reads dev and says so |
 
-### 3.28 Handbook — RETIRED (2026-12-30), tables kept
+### 3.28 Handbook — REMOVED (2026-12-30)
 
-The Handbook (a public guide written from documents staff added) is gone from the code: module, admin
-screen and public reader. **Nothing reads or writes these tables.** They were kept because the published
-book cannot be rebuilt (each uploaded file was deleted once read); dropping them is a separate decision.
-
-- **Book content, no personal data:** `handbooks`, `handbook_sources`, `handbook_notes`, `handbook_jobs`,
-  `handbook_nodes`, `handbook_node_notes`, `handbook_chapter_versions`, `handbook_versions`,
-  `handbook_version_nodes`, `handbook_runs`, `handbook_slug_redirects`, `handbook_feedback` (anonymous
-  free text).
-- **Personal data:** `handbook_reader_state`, `handbook_reader_progress`, `handbook_reader_bookmarks`,
-  `handbook_reader_notes` (what a signed-in reader highlighted and wrote). Each has `user_id` → `users`
-  **ON DELETE CASCADE**, so deleting a user still erases their rows. Never log or export them.
-
-Column detail is in the migrations that created them: `1991100000000`, `1991110000000`, `1991121000000`,
-`1991131000000`, `1991132000000`. Past spend stays in `llm_usage` under tasks starting `handbook_`, and
-rows for the old `handbook` key may remain in `admin_feature_toggles`, where they do nothing.
+A public guide written by AI from documents staff added. Code and data are both gone: migration
+`1996755000000-DropHandbook` drops all sixteen `handbook*` tables (the book, its key points, reader feedback
+and signed-in readers' notes and progress) and the `handbook` rows in `admin_feature_toggles`. Only past
+spend remains, in `llm_usage` under tasks starting `handbook_`.
 
 ---
 
