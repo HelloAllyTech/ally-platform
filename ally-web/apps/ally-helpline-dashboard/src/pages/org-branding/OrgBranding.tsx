@@ -570,5 +570,3 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
     </div>
   );
 };
-
-export default OrgBranding;

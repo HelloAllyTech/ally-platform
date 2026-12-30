@@ -1,10 +1,4 @@
-import type {
-  PmCard,
-  PmCardStatus,
-  PmQuestionPayload,
-  PmRecommendationPayload,
-  PmRiskLevel,
-} from "@types";
+import type { PmCard, PmCardStatus, PmQuestionPayload, PmRecommendationPayload } from "@types";
 
 export const isRecommendation = (
   card: PmCard,
@@ -19,9 +13,6 @@ export const isNeedsYou = (card: PmCard): boolean =>
   card.status === "failed" ||
   card.status === "needs_attention" ||
   card.status === "merged_not_released";
-
-export const riskOf = (card: PmCard): PmRiskLevel =>
-  isRecommendation(card) ? card.payload.risk : "low";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -159,25 +150,6 @@ export const isTypingTarget = (target: EventTarget | null): boolean => {
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 };
-
-/** Browser download of a text file. */
-export const saveTextFile = (filename: string, text: string, type = "text/markdown"): void => {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-};
-
-export const slugify = (text: string): string =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "plan";
 
 /** A metric value in its unit: percent/ratio as "38%", ms as "120 ms", usd as "$4.20". */
 export const formatMetricValue = (

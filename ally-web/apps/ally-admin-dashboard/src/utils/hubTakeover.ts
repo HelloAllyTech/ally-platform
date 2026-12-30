@@ -17,12 +17,21 @@ export const hubTakesOverOldRoadmap = (features: readonly string[] | null | unde
   oldRoadmapTakeover.on && hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB);
 
 /**
- * Whether the old Roadmap's list is closed to this person: they hold the Hub. Whoever runs the Hub's
- * Settings keeps it, to look after what was left there. Links to one old item open for everyone.
+ * The old Roadmap is closed to everyone (owner, 2026-12-30): its list, drafts, voting, measures and
+ * New idea pages open the Hub, or say it moved to someone without the Hub; a link to one old draft
+ * only reads; the sidebar entry is gone. ally-be refuses the same writes (`OldRoadmapClosed`). Its pages are deleted
+ * once this has held for a while; until then this switch reopens them. Tests flip it to cover both.
+ */
+export const oldRoadmapClosed = { on: true };
+
+/**
+ * Whether the old Roadmap's list is closed to this person: they hold the Hub. Before it closed for
+ * everyone, whoever runs the Hub's Settings kept it. Links to one old item open for everyone.
  */
 export const hubClosesOldRoadmap = (features: readonly string[] | null | undefined): boolean =>
   hubTakesOverOldRoadmap(features) &&
-  !hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB_SETTINGS);
+  (oldRoadmapClosed.on ||
+    !hasFeature([...(features ?? [])], FeatureToggleKey.PRODUCT_HUB_SETTINGS));
 
 /**
  * The Strategy Agent and the PM Agent live in the Product Hub for its holders (owner, 2026-12-20):

@@ -1,5 +1,5 @@
 import { SocketDisconnectionReasons } from "@constants";
-import { Chat, FeedbackResponse, Transcription } from "@types";
+import { Chat, FeedbackResponse } from "@types";
 
 export interface CallInterfaceProps {
   activeChat: Chat;
@@ -9,11 +9,6 @@ export interface CallInterfaceProps {
   isMicrophoneMode: boolean;
   isExotelMode: boolean;
   socketDisconnectionReason?: SocketDisconnectionReasons;
-}
-
-export interface RealTimeTranscriptProps {
-  isFocusMode: boolean;
-  transcriptions: Transcription[];
 }
 
 export interface CallControlsProps {

@@ -3,39 +3,6 @@ import { TFunction } from "i18next";
 import { Permissions } from "@constants";
 import { SessionType } from "@types";
 
-export const tableHeaders = [
-  {
-    id: "callName",
-    label: "Call ID",
-    width: "15%",
-  },
-  {
-    id: "dateAndTime",
-    label: "Date & Time",
-    width: "15%",
-  },
-  {
-    id: "duration",
-    label: "Duration",
-    width: "15%",
-  },
-  {
-    id: "qualityScore",
-    label: "Quality Score",
-    width: "15%",
-  },
-  {
-    id: "tags",
-    label: "Tags",
-    width: "30%",
-  },
-  {
-    id: "review",
-    label: "Review",
-    width: "10%",
-  },
-];
-
 /**
  * Session-rating tints, 1 (worst) to 5 (best).
  *
@@ -54,18 +21,6 @@ export const tagColors = {
 };
 
 export const CALL_LOGS_PAGINATION_LIMIT = 25;
-
-export const tabStyles = {
-  textTransform: "none",
-  fontWeight: 500,
-  color: "#3d3a34",
-  fontFamily: "var(--font-primary)",
-};
-
-export const defaultDeleteDialogData = {
-  open: false,
-  chatId: null,
-};
 
 export const defaultTags = [
   { label: "Depression", value: "Depression" },
@@ -106,21 +61,6 @@ export const sessionLogViewList = [
     permissionList: [Permissions.VIEW_ADMIN_SCENARIO_SESSION],
   },
 ];
-
-export const sessionLogsMap = {
-  [SessionUserGroup.MY_LOGS]: {
-    label: "My Logs",
-  },
-  [SessionUserGroup.ORG_LOGS]: {
-    label: "Organization Logs",
-  },
-  [SessionType.CALL]: {
-    label: "Real call logs",
-  },
-  [SessionType.SIMULATION]: {
-    label: "Simulations",
-  },
-};
 
 export const getSessionLogsMap = (t: TFunction) => ({
   [SessionUserGroup.MY_LOGS]: {

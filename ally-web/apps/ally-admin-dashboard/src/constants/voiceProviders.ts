@@ -195,10 +195,6 @@ export const VOICE_TYPE_SUMMARY: Record<string, { title: string }> = {
 /** Voice types the generative models (eleven_v3, eleven_v4) can render from. */
 const V3_COMPATIBLE_VOICE_TYPES = ["ivc", "voice_design", "premade"];
 
-/** Whether a model string names an ElevenLabs v3 model. */
-export const isElevenLabsV3Model = (model?: string | null): boolean =>
-  /v3/i.test(String(model ?? ""));
-
 /**
  * Whether a model string names one of ElevenLabs' generative families — v3
  * (eleven_v3, eleven_v3_conversational) or v4 (eleven_v4, eleven_v4_turbo).

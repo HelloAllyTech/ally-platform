@@ -226,5 +226,3 @@ export const ScenarioAttemptsDrawer: FunctionComponent<ScenarioAttemptsDrawerPro
     </Drawer>
   );
 };
-
-export default ScenarioAttemptsDrawer;

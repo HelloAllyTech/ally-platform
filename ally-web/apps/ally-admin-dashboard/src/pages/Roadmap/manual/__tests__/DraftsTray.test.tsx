@@ -61,10 +61,10 @@ describe("DraftsTray", () => {
     );
   });
 
-  it("saves to my drafts and settles to the saved code", async () => {
+  it("saves to the Hub and settles to the saved idea", async () => {
     mockSave.mockReturnValue(resolved({ code: "OPP-42" }));
     const onUpdate = renderTray([draft]);
-    fireEvent.click(screen.getByRole("button", { name: copy.save }));
+    fireEvent.click(screen.getByRole("button", { name: copy.saveToHub }));
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith("d1", { savedCode: "OPP-42" }));
     expect(mockSave).toHaveBeenCalledWith({ conversationId: "c1", draftId: "d1" });
   });
@@ -74,7 +74,7 @@ describe("DraftsTray", () => {
     renderTray([draft]);
     fireEvent.click(screen.getByRole("button", { name: copy.edit }));
     fireEvent.change(screen.getByLabelText(copy.textField), { target: { value: "Shorter" } });
-    fireEvent.click(screen.getByRole("button", { name: copy.save }));
+    fireEvent.click(screen.getByRole("button", { name: copy.saveToHub }));
     await waitFor(() =>
       expect(mockSave).toHaveBeenCalledWith({
         conversationId: "c1",
@@ -84,26 +84,35 @@ describe("DraftsTray", () => {
     );
   });
 
-  it("shows a saved card as a link to its idea", () => {
+  it("links a card saved to the Hub to its idea there", () => {
+    renderTray([{ ...draft, savedCode: "note-1" }]);
+    expect(screen.getByText(copy.savedToHub, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.openHubIdea })).toHaveAttribute(
+      "href",
+      "/product-hub/notes/note-1",
+    );
+  });
+
+  it("still links a card saved to the old Roadmap to its idea", () => {
     renderTray([{ ...draft, savedCode: "OPP-42" }]);
     expect(screen.getByRole("link", { name: copy.openDraft("OPP-42") })).toHaveAttribute(
       "href",
       "/roadmap/i/IDEA-42",
     );
-    expect(screen.queryByRole("button", { name: copy.save })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.saveToHub })).toBeNull();
   });
 
-  it("explains the Idea role on a 403, in words", async () => {
+  it("says it needs the Product Hub on a 403, in words", async () => {
     mockSave.mockReturnValue(rejected({ status: 403 }));
     renderTray([draft]);
-    fireEvent.click(screen.getByRole("button", { name: copy.save }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(copy.needsIdeaRole);
+    fireEvent.click(screen.getByRole("button", { name: copy.saveToHub }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.needsHub);
   });
 
   it("says a save failed otherwise", async () => {
     mockSave.mockReturnValue(rejected({ status: 500 }));
     renderTray([draft]);
-    fireEvent.click(screen.getByRole("button", { name: copy.save }));
+    fireEvent.click(screen.getByRole("button", { name: copy.saveToHub }));
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.saveFailed);
   });
 

@@ -1,7 +1,6 @@
 import { FC, useCallback } from "react";
 
 import { isComplete } from "./scoring";
-import { DEFAULT_COPY } from "./sjtCopy";
 import { SjtCopyProvider, T } from "./SjtCopyContext";
 import { ITEMS, OptionId } from "./sjtData";
 import { SjtIntro } from "./SjtIntro";
@@ -12,10 +11,6 @@ import { EMPTY_PROGRESS, useSjtProgress } from "./useSjtProgress";
 import { usePageMeta } from "../blog/usePageMeta";
 
 import "./sjt.css";
-
-export const SJT1_TITLE = DEFAULT_COPY.meta.title;
-
-export const SJT1_DESCRIPTION = DEFAULT_COPY.meta.description;
 
 /**
  * Public, unauthenticated situational judgement self-check, served at /SJT1.

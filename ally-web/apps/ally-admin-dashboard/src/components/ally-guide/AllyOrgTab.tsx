@@ -437,5 +437,3 @@ export const AllyOrgTab: React.FC<AllyOrgTabProps> = ({ tenantId }) => {
     </div>
   );
 };
-
-export default AllyOrgTab;

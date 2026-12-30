@@ -79,5 +79,3 @@ export const TrackProgress: FC = () => {
     </div>
   );
 };
-
-export default TrackProgress;

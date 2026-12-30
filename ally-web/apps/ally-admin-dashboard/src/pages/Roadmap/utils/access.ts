@@ -1,5 +1,5 @@
 import { FeatureToggleKey, Permissions } from "@constants";
-import { hasFeature, hubTakesOverOldRoadmap } from "@utils";
+import { hasFeature, hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
 import type { RoadmapRole } from "../../../types/roadmapV2";
 
@@ -95,13 +95,14 @@ const atLeast = (role: RoadmapRole, floor: RoadmapRole): boolean =>
  * filing door. Viewing and voting are unaffected.
  *
  * Fails closed: an empty `features` (toggle fetch failed) hides the doors. A Product Hub holder adds
- * ideas in the Hub, so none is offered here (12-28).
+ * ideas in the Hub, so none is offered here (12-28), and nobody is since the old Roadmap closed (12-30).
  */
 export const canFileIdeas = (
   permissions: string[] | undefined,
   features: string[] | undefined,
   restricted = false,
 ): boolean =>
+  !oldRoadmapClosed.on &&
   !hubTakesOverOldRoadmap(features) &&
   atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
 

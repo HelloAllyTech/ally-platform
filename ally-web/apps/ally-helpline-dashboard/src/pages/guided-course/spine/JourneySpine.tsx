@@ -1,4 +1,4 @@
-import { FC, KeyboardEvent, useEffect, useRef } from "react";
+import { FC, KeyboardEvent, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -284,13 +284,4 @@ export const ProgressThread: FC<{ model: SpineModel; onOpen: () => void }> = ({
       </RowButton>
     </div>
   );
-};
-
-/** Moves focus into a sheet's heading when it opens. */
-export const useFocusOnOpen = (open: boolean) => {
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (open) ref.current?.focus();
-  }, [open]);
-  return ref;
 };

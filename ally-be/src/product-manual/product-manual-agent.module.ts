@@ -5,6 +5,8 @@ import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { BuilderModule } from 'src/builder/builder.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
+import { NotesService } from 'src/product-hub/notes/notes.service';
+import { NOTES_STORE, NotesStore } from 'src/product-hub/notes/notes.store';
 import { ProductPlanningModule } from 'src/product-planning/product-planning.module';
 import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
 import { ManualAgentAdminController } from './controller/manual-agent-admin.controller';
@@ -37,7 +39,7 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
   imports: [
     TypeOrmModule.forFeature([ManualConversation, ManualRun]),
     ProductManualModule,
-    // RoadmapDraftService (save a tray card), RoadmapItemReadService (search_roadmap).
+    // RoadmapItemReadService (search_roadmap).
     ProductRoadmapModule,
     // RoadmapRoleService (roleOf).
     ProductPlanningModule,
@@ -56,6 +58,10 @@ import { ManualWeeklyAgentService } from './service/manual-weekly-agent.service'
     ManualChatToolsService,
     ManualConversationService,
     ManualChatService,
+    // Saves a tray card as a Hub note. Provided here, not imported: ProductHubModule reaches the
+    // Manual through the Strategy Agent, so importing it would be a cycle.
+    { provide: NOTES_STORE, useClass: NotesStore },
+    NotesService,
     ManualRunService,
     ManualCodeFreshnessService,
     ManualWeeklyAgentService,

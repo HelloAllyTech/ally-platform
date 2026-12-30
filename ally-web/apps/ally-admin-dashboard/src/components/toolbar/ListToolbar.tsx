@@ -176,5 +176,3 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
     </div>
   );
 };
-
-export default ListToolbar;

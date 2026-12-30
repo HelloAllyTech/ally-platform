@@ -335,34 +335,6 @@ export interface ContextSearchRequest extends ContextOrgScope {
   explain?: boolean;
 }
 
-/* ── Insights and the learning loops ─────────────────────────────────── */
-
-/** The nightly learning loops. Each one can be paused per collection. */
-export type ContextLoop =
-  | "judge"
-  | "query_learning"
-  | "effectiveness"
-  | "curator"
-  | "gaps"
-  | "tuning"
-  | "rollback";
-
-/** What a loop did. Each one can be undone. */
-export type ContextLoopActionType =
-  | "archive"
-  | "demote"
-  | "promote"
-  | "learn_query"
-  | "promote_setup"
-  | "rollback_setup"
-  | "merge"
-  // The agent curator, on collections agents write to.
-  | "agree"
-  | "edit"
-  | "add"
-  | "remove"
-  | "retire";
-
 /** The retrieval settings a collection searches with (the profile's `RetrievalDefaults`). */
 export interface ContextSearchSetup {
   weights: { bm25: number; statement: number; situations: number };

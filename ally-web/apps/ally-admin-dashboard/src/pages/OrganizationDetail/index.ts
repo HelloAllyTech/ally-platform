@@ -1,1 +1,0 @@
-export { OrganizationDetail } from "./OrganizationDetail";

@@ -136,7 +136,6 @@ export const buildTrackItemDiscussionPostRoute = (
   postId: string,
 ) =>
   `${buildTrackItemRoute(trackId, itemId)}?${TRACK_DISCUSSION_POST_QUERY_PARAM}=${encodeURIComponent(postId)}`;
-export const buildTrackProgressRoute = (trackId: string) => `/track/${trackId}/progress`;
 export const buildHelplineChatRoute = (chatId: string) =>
   `/helpline/chat/${encodeURIComponent(chatId)}`;
 /** A message inside a chat, for links from QA evidence quotes. */

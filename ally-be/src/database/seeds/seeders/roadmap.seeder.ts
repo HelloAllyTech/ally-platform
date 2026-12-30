@@ -156,7 +156,7 @@ function periodKey(monthsAgo: number): string {
  * spend, and the honest way to do that is to seed the grants a real account would have accrued
  * rather than to weaken the trigger.
  *
- * Shape mirrors what RoadmapVoteGrantSchedulerRegistrationService would have issued: this
+ * Shape mirrors what the retired vote-grant jobs would have issued: this
  * month's monthly grant plus one daily grant per day, each backdated to the day it represents
  * and expiring 30 days after that. Idempotent through `upsert` on the ledger's own natural key
  * (userId, source, grantKey) — the same key the unique index and the scheduler's ON CONFLICT

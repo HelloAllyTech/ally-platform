@@ -110,6 +110,3 @@ export const twoSeries = (first: string, second: string): ColorScale => ({
   [first]: PALETTE.blue,
   [second]: PALETTE.teal,
 });
-
-/** The ISO week as the axis shows it: its Monday, as the server sends it. */
-export const weekLabel = (week: string): string => week;

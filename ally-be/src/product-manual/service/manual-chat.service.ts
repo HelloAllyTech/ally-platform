@@ -38,7 +38,7 @@ import {
 import { ManualConversationService } from './manual-conversation.service';
 import { ManualPageService } from './manual-page.service';
 import { ManualSettingsService } from './manual-settings.service';
-import { RoadmapDraftService } from 'src/product-roadmap/draft/roadmap-draft.service';
+import { NotesService } from 'src/product-hub/notes/notes.service';
 
 export interface ManualChatTurnInput {
   conversationId?: string;
@@ -78,14 +78,15 @@ export class ManualChatService {
     private readonly settings: ManualSettingsService,
     private readonly featureToggles: FeatureToggleService,
     private readonly redis: RedisService,
-    private readonly roadmapDrafts: RoadmapDraftService,
+    private readonly notes: NotesService,
   ) {}
 
   /**
-   * Save a tray card as a real roadmap draft (the only way a chat idea reaches the roadmap). The
+   * Save a tray card as an idea in the Product Hub, where its agent picks it up (12-30; before, a
+   * draft on the old Roadmap). `code` is the Hub note's id. The
    * body, a blank line, then `Related manual pages: <slug>, <slug>` when there are any. Idempotent: a
-   * card already saved returns its code. A caller without the roadmap Idea role gets the draft
-   * service's own 403.
+   * card already saved returns its code. A caller without the Hub gets the note service's
+   * own 403.
    */
   async saveDraft(
     userId: number,
@@ -113,21 +114,18 @@ export class ManualChatService {
     const text = slugs.length
       ? `${withTitle}\n\nRelated manual pages: ${slugs.join(', ')}`
       : withTitle;
-    const saved = await this.roadmapDrafts.create(userId, {
-      text,
-      captureMode: 'typed',
-    });
+    const saved = await this.notes.save(userId, { words: text });
     await this.conversations.patchDraft(
       userId,
       input.conversationId,
       input.draftId,
       {
-        savedCode: saved.code,
+        savedCode: saved.id,
         ...(input.title !== undefined ? { title } : {}),
         ...(input.text !== undefined ? { text: body } : {}),
       },
     );
-    return { code: saved.code };
+    return { code: saved.id };
   }
 
   async dismissDraft(

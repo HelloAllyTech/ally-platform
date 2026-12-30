@@ -470,28 +470,6 @@ export const camelToSnakeCase = (str: string): string => {
   return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
 };
 
-/**
- * Converts an object's keys from camelCase to snake_case
- * Only includes properties that have defined values (not undefined)
- * @param obj - Object with camelCase keys
- * @returns New object with snake_case keys
- */
-export const convertKeysToSnakeCase = <T extends Record<string, unknown>>(
-  obj: T | undefined,
-): Record<string, unknown> => {
-  if (!obj) return {};
-
-  return Object.entries(obj).reduce(
-    (acc, [key, value]) => {
-      if (value !== undefined) {
-        acc[camelToSnakeCase(key)] = value;
-      }
-      return acc;
-    },
-    {} as Record<string, unknown>,
-  );
-};
-
 export const toLocationSlug = (text: string): string =>
   text.trim().toLowerCase().replace(/\s+/g, "_");
 
