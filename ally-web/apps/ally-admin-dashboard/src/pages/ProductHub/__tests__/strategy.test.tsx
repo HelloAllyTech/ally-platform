@@ -69,7 +69,7 @@ vi.mock("@pages/ProductStrategy/components/targets/TargetsView", () => ({
 vi.mock("@pages/ProductStrategy/components/SettingsView", () => ({
   SettingsView: () => <div data-testid="view-settings" />,
 }));
-vi.mock("@pages/Roadmap/settings/ProductGoalsManager", () => ({
+vi.mock("@pages/ProductStrategy/settings/ProductGoalsManager", () => ({
   ProductGoalsManager: () => <div data-testid="product-goals" />,
 }));
 

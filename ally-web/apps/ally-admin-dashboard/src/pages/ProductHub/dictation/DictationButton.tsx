@@ -6,13 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
-import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import {
-  DictationState,
-  DictationTransport,
-  formatClock,
-  useDictation,
-} from "../hooks/useDictation";
+import { DictationState, DictationTransport, formatClock, useDictation } from "./useDictation";
+import { motionTransition, useReducedMotionPreference } from "../../../motion/index";
 
 interface DictationButtonProps {
   /** The draft or idea the mic is on (its spend is charged there). */

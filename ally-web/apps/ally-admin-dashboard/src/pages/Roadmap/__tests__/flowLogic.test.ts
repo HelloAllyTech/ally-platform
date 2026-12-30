@@ -8,7 +8,12 @@ import type { BuilderChatMessage, BuilderServerMessage } from "@types";
 import { agoText, newlyMet } from "../drafts/draftUtils";
 import { findQuote } from "../drafts/HighlightedTextBox";
 import { agentNameForTurn } from "../components/Conversation";
-import { dictationErrorState, extensionFor, formatClock, typeInText } from "../hooks/useDictation";
+import {
+  dictationErrorState,
+  extensionFor,
+  formatClock,
+  typeInText,
+} from "../../ProductHub/dictation/useDictation";
 import { mentionAt, mentionedIds } from "../session/CommentBox";
 import { commentAnchors, isPlanPost, planStartFeedIndex, serverIdOf } from "../session/sessionFeed";
 import { declineTemplates } from "../triage/DeclineDialog";

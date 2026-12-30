@@ -8,8 +8,8 @@ import { ROUTES } from "@constants";
 import { SettingsView } from "@pages/ProductStrategy/components/SettingsView";
 import { StrategyView } from "@pages/ProductStrategy/components/StrategyView";
 import { TargetsView } from "@pages/ProductStrategy/components/targets/TargetsView";
-import { ProductGoalsManager } from "@pages/Roadmap/settings/ProductGoalsManager";
-import { StrategyRankingManager } from "@pages/Roadmap/settings/StrategyRankingManager";
+import { ProductGoalsManager } from "@pages/ProductStrategy/settings/ProductGoalsManager";
+import { StrategyRankingManager } from "@pages/ProductStrategy/settings/StrategyRankingManager";
 
 import { HUB_STRATEGY_POLL_MS, useHubStrategy, useStrategyView } from "./access";
 import { strategyHubCopy as c } from "./copy";

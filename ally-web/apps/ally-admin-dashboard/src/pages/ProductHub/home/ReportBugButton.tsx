@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 
 import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
-import { MyBugReportsModal } from "@pages/Roadmap/components/MyBugReportsModal";
-import { ReportBugModal } from "@pages/Roadmap/components/ReportBugModal";
+import { MyBugReportsModal } from "@pages/ProductHub/report-bug/MyBugReportsModal";
+import { ReportBugModal } from "@pages/ProductHub/report-bug/ReportBugModal";
 
 /**
  * "Report a bug". Product Hub holders get it as a button at the top right of Hub Home (owner,

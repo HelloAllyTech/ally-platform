@@ -7,7 +7,7 @@ vi.mock("../../../api/roadmapV2Flow", () => ({
   useRoadmapDictateMutation: () => [roadmap.dictate, { isLoading: false }],
 }));
 
-const { useDictation } = await import("../hooks/useDictation");
+const { useDictation } = await import("../../ProductHub/dictation/useDictation");
 
 /** A recorder that yields one non-empty chunk when stopped. */
 class FakeRecorder {

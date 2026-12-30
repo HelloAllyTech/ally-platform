@@ -10,7 +10,6 @@ import type { RoadmapMetrics } from "@types";
 import { PlanWaits } from "./components/PlanWaits";
 import { RoadmapAreaHeader } from "./components/RoadmapAreaHeader";
 import { RoadmapBottomBar } from "./components/RoadmapBottomBar";
-import { RoadmapDropdown } from "./components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "./hooks/useRoadmapBreakpoint";
 import { useRoadmapRole } from "./RoadmapGate";
 import { shortDate, usd } from "./utils/copy";
@@ -25,6 +24,7 @@ import {
 } from "./utils/measures";
 import { canSeeMeasures } from "./utils/redirects";
 import { displayCode } from "../../constants/ideaCode";
+import { RoadmapDropdown } from "../ProductHub/components/RoadmapDropdown";
 
 const t = () => en.roadmapV2Measures;
 

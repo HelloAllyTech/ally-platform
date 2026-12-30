@@ -7,8 +7,8 @@ import { TooltipIcon } from "@assets";
 import { en } from "@constants";
 import type { RoadmapBuildMode, RoadmapItemDetail } from "@types";
 
-import { RoadmapDropdown } from "./RoadmapDropdown";
 import { useSetRoadmapBuildModeMutation } from "../../../api/roadmapV2Flow";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 import { errorMessage } from "../drafts/draftUtils";
 
 /** The builder's choice, as the status parts carry it; null until they say. */

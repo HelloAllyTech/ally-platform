@@ -9,10 +9,10 @@ import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
 import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
-import { requestShortcuts } from "../RoadmapFrame";
-import { MyBugReportsModal } from "./MyBugReportsModal";
+import { MyBugReportsModal } from "../../ProductHub/report-bug/MyBugReportsModal";
 import { copy as strategyCopy } from "../../ProductStrategy/copy";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
+import { requestShortcuts } from "../RoadmapFrame";
 import { canSeeAgent, canSeeMeasures, canSeeSettings } from "../utils/redirects";
 
 export type RoleTabKey = "agent" | "settings" | "measures";

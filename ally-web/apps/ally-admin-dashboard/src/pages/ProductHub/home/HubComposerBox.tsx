@@ -2,7 +2,7 @@ import React, { useCallback, useRef } from "react";
 
 import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { useHubDictateMutation } from "@api/productHubIdeas";
-import { DictationButton } from "@pages/Roadmap/components/DictationButton";
+import { DictationButton } from "@pages/ProductHub/dictation/DictationButton";
 
 /**
  * The Hub's one composer box (chunk 10f): Home's and the idea page's are the same box. Type or
