@@ -387,7 +387,7 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
             />
           </Field>
 
-          <div className="sticky bottom-0 z-10 flex flex-wrap gap-3 mt-6 py-4 justify-end border-t border-border-light bg-white">
+          <div className="sticky bottom-0 z-10 mt-6 grid grid-cols-2 gap-3 border-t border-border-light bg-white py-4 sm:flex sm:flex-wrap sm:justify-end [&_button]:w-full sm:[&_button]:w-auto">
             <Button variant={ButtonVariant.SECONDARY} onClick={handleClose} disabled={isSaving}>
               Cancel
             </Button>
@@ -410,13 +410,15 @@ export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
             >
               {isPublished ? "Unpublish and save as draft" : "Save as draft"}
             </Button>
-            <Button
-              variant={ButtonVariant.PRIMARY}
-              onClick={() => handleSave(true)}
-              disabled={!isValid || isSaving || isUploading}
-            >
-              {isPublished ? "Update & keep published" : "Publish"}
-            </Button>
+            <div className="col-span-2 sm:col-auto">
+              <Button
+                variant={ButtonVariant.PRIMARY}
+                onClick={() => handleSave(true)}
+                disabled={!isValid || isSaving || isUploading}
+              >
+                {isPublished ? "Update & keep published" : "Publish"}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
