@@ -16,6 +16,7 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
   onChange,
   placeholder,
   required = false,
+  loading = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(initialValue);
@@ -126,6 +127,11 @@ export const DropdownwithTag: React.FC<dropdownWithTagProps> = ({
               width: dropdownPosition.width,
             }}
           >
+            {(loading || !options?.length) && (
+              <div role="status" className="ds-type-body-compact px-3 py-2 text-ds-muted">
+                {loading ? en.common.loading : en.common.noOptionsAvailable}
+              </div>
+            )}
             {options?.map(role => {
               const roleName = role.name || role.value;
               const isSelected = value.includes(roleName);

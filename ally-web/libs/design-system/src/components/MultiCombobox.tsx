@@ -21,6 +21,12 @@ export interface MultiComboboxProps {
   "aria-label"?: string;
   /** Names each chip's remove button: `${removeLabel} ${option label}`. Defaults to "Remove". */
   removeLabel?: string;
+  /** Shown in the open list when there are no options at all. Defaults to "No options". */
+  emptyText?: string;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
+  /** Shown while `loading`. Defaults to "Loading…". */
+  loadingText?: string;
 }
 
 /** Searchable multi select (WAI-ARIA combobox with a multiselectable listbox). Picked options stay
@@ -34,6 +40,9 @@ export function MultiCombobox({
   id: idProp,
   "aria-label": ariaLabel,
   removeLabel = "Remove",
+  emptyText = "No options",
+  loading = false,
+  loadingText = "Loading…",
 }: MultiComboboxProps) {
   const list = useId();
   const field = useField();
@@ -137,7 +146,11 @@ export function MultiCombobox({
               <>
                 <ul id={list} role="listbox" hidden />
                 <div role="status" className="ds-type-body-compact px-ds-2 py-ds-2 text-ds-muted">
-                  No matches
+                  {loading
+                    ? loadingText
+                    : options.length === 0 && !query.trim()
+                      ? emptyText
+                      : "No matches"}
                 </div>
               </>
             ) : (

@@ -3,7 +3,7 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * 12-29: the shelf of three one-page PRDs, each a bet on one metric, and the metrics themselves
+ * 12-29: the shelf of one-page PRDs, each a bet on one metric, and the metrics themselves
  * (ally-be `src/product-hub/shelf`). The shelf's own read and its decisions are in
  * `productHubOwnerDecisions`, with everything else a product owner decides.
  */
@@ -51,6 +51,8 @@ export interface HubOnePage {
     checkable: string;
     /** What it still wanted better after the one rewrite. Absent on an older page. */
     open?: string[];
+    /** It doubts the bet itself. Absent on an older page. */
+    doubted?: boolean;
   } | null;
   /** The metric as it stood when the bet was written. */
   metric: HubShelfMetric;
@@ -116,6 +118,8 @@ export type HubShelfItem =
       effort: HubEffortSize;
       check: HubCheckKind;
       since: string;
+      /** What the critic doubts most. Absent from an older ally-be. */
+      doubt?: string | null;
       sentBackWith: string | null;
       /** Changes with every edit. Absent from an older ally-be. */
       version?: string;

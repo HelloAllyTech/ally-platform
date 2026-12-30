@@ -464,6 +464,25 @@ export const DesignSystemTab = () => {
                   clearLabel="No language"
                 />
               </Field>
+              <Field label="Empty list (Dropdown: no options shows a short “No options” row; emptyText changes the words)">
+                <Dropdown
+                  aria-label="Empty list"
+                  options={[]}
+                  value=""
+                  onValueChange={() => undefined}
+                  placeholder="Pick a role"
+                />
+              </Field>
+              <Field label="Loading list (Dropdown: loading shows “Loading…” until the options arrive)">
+                <Dropdown
+                  aria-label="Loading list"
+                  options={[]}
+                  value=""
+                  onValueChange={() => undefined}
+                  placeholder="Pick an organization"
+                  loading
+                />
+              </Field>
               <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
                 <Dropdown
                   options={cities}

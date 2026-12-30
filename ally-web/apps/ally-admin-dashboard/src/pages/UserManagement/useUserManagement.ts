@@ -67,7 +67,7 @@ export function useUserManagement(
   // The org filter and the "Add user" organisation picker need EVERY organisation, not just the
   // 100 the Organisations tab has paged in so far; otherwise an org past the first page cannot be
   // chosen. Falls back to the paged list until the full one arrives.
-  const { data: allTenantsPage } = useGetTenantsQuery(
+  const { data: allTenantsPage, isLoading: isTenantsLoading } = useGetTenantsQuery(
     { limit: ALL_TENANTS_LIMIT, sortBy: SORT_BY.CREATED_AT, sortOrder: SORT_ORDER.DESC },
     { skip: !canListUsers },
   );
@@ -171,7 +171,7 @@ export function useUserManagement(
   const [changeRole] = useChangeRoleMutation();
   const [addSimulationCreditLimit] = useAddSimulationCreditLimitMutation();
   const [impersonateUser] = useGetUserImpersonatedTokenMutation();
-  const { data: userRoles } = useGetRoleQuery();
+  const { data: userRoles, isLoading: isRolesLoading } = useGetRoleQuery();
 
   const addFilterBtnRef = useRef<HTMLButtonElement>(null);
   // No opt-in: a viewer who is allowed to see platform accounts sees them in
@@ -300,6 +300,7 @@ export function useUserManagement(
             id: tenant.id,
             value: tenant.name,
           })) ?? [];
+        updatedField.loading = isTenantsLoading;
       }
 
       if (field.id === fieldId.ROLES && field.fieldType === fieldType.DROPDOWN_WITH_TAG) {
@@ -308,6 +309,7 @@ export function useUserManagement(
             id: role.id,
             value: role.name,
           })) ?? [];
+        updatedField.loading = isRolesLoading;
       }
 
       return updatedField;

@@ -22,6 +22,8 @@ interface CustomDropdownProps {
    * read as a code ("SUPER_ADMIN" → "Super admin"), which lower-cases a name after its first letter.
    */
   verbatim?: boolean;
+  /** The options are still being fetched: the open list says so instead of "No options". */
+  loading?: boolean;
 }
 
 export const CustomDropdown: React.FC<CustomDropdownProps> = ({
@@ -33,6 +35,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   required = false,
   searchable = false,
   verbatim = false,
+  loading = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -140,8 +143,8 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
               )}
               <div className="overflow-auto custom-scrollbar flex-1">
                 {filteredOptions.length === 0 ? (
-                  <div className="ds-type-body-compact px-3 py-2 text-ds-ink">
-                    {en.common.noOptionsAvailable}
+                  <div role="status" className="ds-type-body-compact px-3 py-2 text-ds-muted">
+                    {loading ? en.common.loading : en.common.noOptionsAvailable}
                   </div>
                 ) : (
                   filteredOptions.map(option => {
