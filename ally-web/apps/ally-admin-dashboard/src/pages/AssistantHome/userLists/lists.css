@@ -5,19 +5,6 @@
   flex-direction: column;
   gap: 18px;
 }
-/* A text action, as the shared Button (chunk 8a, after #267): inline, no padding or height. */
-button.ally-link--inline {
-  display: inline;
-  height: auto;
-  padding: 0;
-  white-space: normal;
-  font-size: inherit;
-  line-height: inherit;
-}
-button.ally-link--inline.ally-small {
-  font-size: 13px;
-  line-height: 1.45;
-}
 .ally-link {
   padding: 0;
   border: 0;
@@ -73,7 +60,7 @@ button.ally-link--inline.ally-small {
   color: var(--ally-muted);
 }
 /* T1: Add from a template, the owner's whole-use-case choice, across the row. */
-.ally-lists__starts > [data-testid="lists-start-template"] {
+.ally-lists__starts > .ally-lists__start--wide {
   grid-column: 1 / -1;
 }
 .ally-lists__starts {
@@ -84,30 +71,14 @@ button.ally-link--inline.ally-small {
   max-width: 640px;
   margin-top: 14px;
 }
-button.ally-lists__start {
+.ally-lists__start-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--ds-space-2);
+}
+.ally-lists__start > button {
   min-height: 120px;
-  padding: 18px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-md);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    box-shadow 0.2s var(--ally-ease),
-    transform 0.2s var(--ally-ease);
-}
-button.ally-lists__start:hover {
-  box-shadow: var(--ally-shadow-hover);
-  transform: translateY(-2px);
-}
-button.ally-lists__start:first-child {
-  border-color: var(--ally-ink);
 }
 .ally-lists__start-icon {
   display: inline-grid;
@@ -148,29 +119,6 @@ button.ally-lists__start:first-child {
   background: var(--ally-sunken);
   scrollbar-width: none;
 }
-button.ally-lists__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ally-muted);
-  font: 500 14px/1 var(--ally-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-}
-button.ally-lists__tab[aria-selected="true"] {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  box-shadow: none;
-}
-button.ally-lists__tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ally-accent);
-}
 .ally-lists__tab-count {
   min-width: 20px;
   padding: 2px 6px;
@@ -179,11 +127,7 @@ button.ally-lists__tab:focus-visible {
   font: 500 12px/1.2 var(--ally-font-label);
   text-align: center;
 }
-button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-}
-.ally-lists__add-list {
+.ally-lists__tabbar > button {
   flex: none;
 }
 .ally-lists__panel {
@@ -259,7 +203,8 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
   align-items: flex-end;
   gap: 10px;
 }
-.ally-lists__toolbar .ally-select {
+.ally-lists__toolbar .ally-select,
+.ally-lists__filter {
   width: 190px;
 }
 .ally-lists__search {
@@ -304,11 +249,11 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 .ally-lists__table tbody tr:hover {
   background: var(--ally-surface-2);
 }
-button.ally-lists__sort {
+.ally-lists__table th > button[data-variant] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;
@@ -316,7 +261,6 @@ button.ally-lists__sort {
   font: 500 11px/1 var(--ally-font-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: pointer;
 }
 .ally-lists__sort-mark {
   color: var(--ally-accent);
@@ -327,7 +271,7 @@ button.ally-lists__sort {
   white-space: nowrap;
   text-align: right;
 }
-/* The shared Button is display: flex; in a table cell its two actions sit side by side. */
+/* In a table cell the two actions sit side by side. */
 .ally-lists__row-actions button {
   display: inline-flex;
   vertical-align: middle;
@@ -387,11 +331,12 @@ button.ally-lists__sort {
   padding: 0;
   list-style: none;
 }
-button.ally-lists__card {
+li.ally-lists__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--ds-space-2);
   width: 100%;
   min-height: 44px;
   padding: 14px;
@@ -399,15 +344,13 @@ button.ally-lists__card {
   border-radius: var(--ally-radius-sm);
   background: var(--ally-surface);
   color: var(--ally-ink);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 .ally-lists__card-title {
   font-weight: 600;
   font-size: 16px;
 }
-button.ally-lists__card .ally-lists__by-assistant {
+li.ally-lists__card .ally-lists__by-assistant {
   margin-left: 0;
 }
 .ally-lists__card-details {
@@ -503,7 +446,7 @@ button.ally-lists__card .ally-lists__by-assistant {
   gap: 0;
   padding: 0;
 }
-button.ally-collapsible__toggle {
+.ally-collapsible .ally-home__group-title > button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -517,7 +460,7 @@ button.ally-collapsible__toggle {
   text-align: left;
   cursor: pointer;
 }
-button.ally-collapsible__toggle:focus-visible {
+.ally-collapsible .ally-home__group-title > button:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 3px var(--ally-accent-soft);
   border-radius: var(--ally-radius-md);
@@ -536,7 +479,10 @@ button.ally-collapsible__toggle:focus-visible {
   color: var(--ally-muted);
   transition: transform 0.2s var(--ally-ease);
 }
-button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron {
+.ally-collapsible
+  .ally-home__group-title
+  > button[aria-expanded="true"]
+  .ally-collapsible__chevron {
   transform: rotate(180deg);
 }
 .ally-collapsible__body {
@@ -593,10 +539,6 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   display: flex;
   align-items: center;
   gap: 2px;
-}
-.ally-details__actions .ally-icon-btn {
-  min-width: 44px;
-  min-height: 44px;
 }
 .ally-details__editor {
   display: flex;
@@ -832,22 +774,6 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   border: 1px solid var(--ally-line);
   font-size: 14px;
 }
-button.ally-repeat__value-remove {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--ally-radius-pill);
-  background: transparent;
-  color: var(--ally-muted, inherit);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-button.ally-repeat__value-remove:hover {
-  background: var(--ally-surface);
-}
 .ally-repeat__value-add {
   display: flex;
   gap: 8px;
@@ -1026,7 +952,6 @@ button.ally-repeat__value-remove:hover {
   .ally-setup__step {
     animation: none;
   }
-  .ally-lists__start,
   .ally-setup__card {
     transition: none;
   }
@@ -1042,9 +967,6 @@ button.ally-repeat__value-remove:hover {
   }
   .ally-lists__tabs {
     flex: 1 1 100%;
-  }
-  .ally-lists__tab {
-    min-height: 44px;
   }
   .ally-lists__entries {
     padding: 14px;
@@ -1136,9 +1058,6 @@ button.ally-repeat__value-remove:hover {
 }
 
 /* Tools (chunk 8a): the assistant's own tools as tabs, a list's heading and menu, its choices. */
-.ally-lists__tab--tool {
-  font-weight: 500;
-}
 .ally-tools__panel {
   display: flex;
   flex-direction: column;
@@ -1201,9 +1120,7 @@ button.ally-repeat__value-remove:hover {
 }
 
 /* Cards, tabs and toggles that are the shared Button (after #267): their own layout, not a button's. */
-button.ally-lists__start,
-button.ally-lists__card,
-button.ally-collapsible__toggle {
+.ally-collapsible .ally-home__group-title > button {
   justify-content: flex-start;
   white-space: normal;
 }

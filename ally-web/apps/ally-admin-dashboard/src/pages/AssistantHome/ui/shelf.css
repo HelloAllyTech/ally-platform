@@ -23,7 +23,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.ally-shelf .ally-shelf__part {
+.ally-shelf .ally-shelf__part-item > button {
   width: 100%;
   height: auto;
   display: flex;
@@ -39,10 +39,10 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.ally-shelf .ally-shelf__part:hover {
+.ally-shelf .ally-shelf__part-item > button:hover {
   background: var(--ally-surface-2);
 }
-.ally-shelf .ally-shelf__part:focus-visible {
+.ally-shelf .ally-shelf__part-item > button:focus-visible {
   outline: 2px solid var(--ally-accent);
   outline-offset: 2px;
 }
