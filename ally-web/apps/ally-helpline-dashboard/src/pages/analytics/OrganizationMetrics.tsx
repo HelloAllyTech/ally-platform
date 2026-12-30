@@ -1,6 +1,6 @@
 import { FunctionComponent, ReactNode, useMemo, useState } from "react";
 
-import "./organization-metrics.scss";
+import "./organization-metrics.css";
 
 import {
   DndContext,

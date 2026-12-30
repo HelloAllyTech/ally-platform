@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import "../Analytics/analytics-carbon.scss";
+import "../Analytics/analytics.css";
 
 import {
   Button,
@@ -312,8 +312,8 @@ export const ConversationDrift = ({ query, language }: AnalyticsTabFilters) => {
 
   return (
     // A tab body, not a page: no own <Theme>/<Section> and no second page
-    // heading — the Analytics page owns both. `analytics-carbon` scopes chart CSS.
-    <div className="analytics-carbon font-primary">
+    // heading — the Analytics page owns both.
+    <div className="font-primary">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-end gap-4 mb-2">
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
