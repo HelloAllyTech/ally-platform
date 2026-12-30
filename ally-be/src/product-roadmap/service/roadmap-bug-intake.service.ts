@@ -7,7 +7,7 @@ import {
   BugReportStatus,
   bugReportStatus,
 } from '../util/bug-report-status.util';
-import { repoForSurface } from '../util/bug-report-brief.util';
+import { repoForSurface } from 'src/bug-hunter/util/bug-report-brief.util';
 
 /** A report younger than this is left to its own request: the sweep never races the first try. */
 const RETRY_AFTER_MINUTES = 5;

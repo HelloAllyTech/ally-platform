@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
 const ok = () => ({ unwrap: () => Promise.resolve({}) });
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
+vi.mock("@pages/ProductHub/dictation/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubIdeas", () => ({
   useHubDictateMutation: () => [vi.fn(), { isLoading: false }],
 }));

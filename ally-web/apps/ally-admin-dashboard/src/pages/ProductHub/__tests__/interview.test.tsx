@@ -96,7 +96,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
   }),
   useUndoHubComposerActionMutation: () => [agent.undo, { isLoading: false }],
 }));
-vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
+vi.mock("@pages/ProductHub/dictation/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("@api/productHubPieces", () => ({
   useGetHubIdeaPiecesQuery: () => ({ data: api.pieces.current }),
 }));

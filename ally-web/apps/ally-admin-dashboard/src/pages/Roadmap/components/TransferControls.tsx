@@ -8,13 +8,13 @@ import { en } from "@constants";
 import type { RoadmapTransfer } from "@types";
 
 import { RoadmapDialog } from "./RoadmapDialog";
-import { RoadmapDropdown } from "./RoadmapDropdown";
 import {
   useDecideRoadmapTransferMutation,
   useGetRoadmapPeopleQuery,
   useGetRoadmapTransfersQuery,
   useRequestRoadmapTransferMutation,
 } from "../../../api/roadmapTransfers";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 
 const errorMessage = (error: unknown): string | undefined => {

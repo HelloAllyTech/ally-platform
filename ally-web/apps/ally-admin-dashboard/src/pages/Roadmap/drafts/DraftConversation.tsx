@@ -11,9 +11,9 @@ import {
   motionTransition,
   useReducedMotionPreference,
 } from "../../../motion";
-import { DictationButton } from "../components/DictationButton";
+import { DictationButton } from "../../ProductHub/dictation/DictationButton";
+import { typeInText } from "../../ProductHub/dictation/useDictation";
 import { shakeAnimation } from "../components/FlowMotion";
-import { typeInText } from "../hooks/useDictation";
 import { PendingSend } from "../hooks/useOutbox";
 
 import type { RoadmapDraftMessage } from "../../../types/roadmapV2Flow";

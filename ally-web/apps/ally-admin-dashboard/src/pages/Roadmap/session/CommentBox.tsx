@@ -13,9 +13,9 @@ import { PendingAnswers } from "./QuestionCard";
 import { SessionAnswers } from "./useSessionAnswers";
 import { useOpenRoadmapConversationMutation } from "../../../api/roadmapV2Flow";
 import { fadeUpVariants, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { DictationButton } from "../../ProductHub/dictation/DictationButton";
+import { typeInText } from "../../ProductHub/dictation/useDictation";
 import { CodeText } from "../components/CodeChip";
-import { DictationButton } from "../components/DictationButton";
-import { typeInText } from "../hooks/useDictation";
 import { personLabel } from "../utils/copy";
 
 import type { RoadmapConversationPost } from "../../../types/roadmapV2Flow";

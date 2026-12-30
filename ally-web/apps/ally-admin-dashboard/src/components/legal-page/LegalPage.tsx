@@ -18,7 +18,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, html, isLoading }) 
 
   return (
     <div className="min-h-dvh bg-white font-primary">
-      <div className="max-w-3xl mx-auto px-4 py-6 md:px-6 md:py-10">
+      <main className="max-w-3xl mx-auto px-4 py-6 md:px-6 md:py-10">
         <div className="flex items-center mb-6 md:mb-8">
           <Ally />
         </div>
@@ -33,7 +33,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, html, isLoading }) 
         ) : (
           <p className="text-typography-500">This content has not been published yet.</p>
         )}
-      </div>
+      </main>
     </div>
   );
 };

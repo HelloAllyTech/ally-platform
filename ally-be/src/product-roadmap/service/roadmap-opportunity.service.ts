@@ -23,7 +23,7 @@ import {
   composeBugReportDescription,
   repoForSurface,
   severityForImpact,
-} from '../util/bug-report-brief.util';
+} from 'src/bug-hunter/util/bug-report-brief.util';
 
 import { S3Service } from 'src/aws/service/s3.service';
 import { AppConfigService } from 'src/config/config.service';

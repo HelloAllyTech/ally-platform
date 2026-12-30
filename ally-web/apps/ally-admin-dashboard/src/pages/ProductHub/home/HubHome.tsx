@@ -20,7 +20,7 @@ import {
   useGetHubIdeaQuery,
   useGetHubIdeasQuery,
 } from "@api/productHubIdeas";
-import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
+import { collectBugReportContext } from "@pages/ProductHub/report-bug/bugReportContext";
 
 import { homeBugCopy } from "../bugs/copy";
 import { homeCopy as c, historyCopy, interviewCopy, shellCopy } from "../copy";

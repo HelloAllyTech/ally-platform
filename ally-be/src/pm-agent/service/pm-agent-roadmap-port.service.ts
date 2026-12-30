@@ -10,7 +10,7 @@ import {
   RoadmapOpportunityType,
 } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
 import { RoadmapNotificationKind } from 'src/product-planning/enum/product-planning.enum';
-import { landAgentIdeaInReview } from 'src/product-roadmap/util/agent-idea-review.util';
+import { landAgentIdeaInReview } from 'src/pm-agent/util/agent-idea-review.util';
 import { pmIdeaStageOf, pmRoadmapStageOf } from '../util/pm-roadmap-stage.util';
 import type { IdeaStage } from 'src/product-planning/util/plan-stage.util';
 

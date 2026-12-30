@@ -25,7 +25,7 @@ vi.mock("../home/InterviewFlow", () => ({ InterviewFlow: () => <div>interview fl
 vi.mock("@api/productHubIdeas", () => ({
   useDeleteHubIdeaMutation: () => [() => ({ unwrap: () => Promise.resolve() })],
 }));
-vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
+vi.mock("@pages/ProductHub/report-bug/bugReportContext", () => ({
   collectBugReportContext: () => ({}),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
