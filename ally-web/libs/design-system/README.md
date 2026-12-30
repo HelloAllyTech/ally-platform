@@ -30,3 +30,52 @@ theme: printing always uses the light values.
 The public bot page has a size budget (100 KB JS, 25 KB CSS gzipped; `scripts/check-bot-page-size.mjs`):
 import only the components it needs by name, never the whole library barrel, and use
 `components.css` (the utilities the library's components use) rather than running Tailwind there.
+
+## What replaces the old `@components/v2` components
+
+The Good Bots screens used an app-local component set (`apps/ally-admin-dashboard/src/components/v2`).
+Everything in it has a library equivalent below; move a screen onto the library and wrap its root in
+`data-look="good-bots"` (see above). Import from `@ally-ui-mono/design-system`.
+
+| `@components/v2`                                                                                  | Library                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button` (`primary`, `secondary`, `ghost`, `danger`)                                              | `Button` (same variants); `fullWidth` stays; `loading` replaces a hand-made spinner                                                                                           |
+| `Button variant="icon"`                                                                           | `Button iconOnly icon={…} aria-label="…"`                                                                                                                                     |
+| `Button variant="bare"` (a row, tab or card that is clickable)                                    | `RowButton`, `StretchedButton` (a whole card), `BarButton` (a bar), `OptionCard` (a choice), `Tabs` (a tab)                                                                   |
+| `PrimaryButton` with `enterHint`                                                                  | `PrimaryAction` (`enterHint="press Enter ↵"`)                                                                                                                                 |
+| `Kbd`                                                                                             | none needed: a key cap is only drawn inside `OptionList`                                                                                                                      |
+| `Input`, `Textarea`                                                                               | `Input`, `Textarea` inside a `Field` (label, hint, error). `type="checkbox"`/`"radio"` → `Checkbox`/`RadioGroup`; file → `FileInput`; range → `Slider`; colour → `ColorField` |
+| `Select`                                                                                          | `Select` (native-feel list) or `Dropdown`                                                                                                                                     |
+| `Combobox`                                                                                        | `Combobox` (`MultiCombobox` for several)                                                                                                                                      |
+| `Switch`                                                                                          | `Switch`                                                                                                                                                                      |
+| `DatePicker`                                                                                      | `DateField`                                                                                                                                                                   |
+| `TimePicker`                                                                                      | `DateField kind="time"` (the platform's time picker; decided: no custom time field)                                                                                           |
+| `Segmented`                                                                                       | `Tabs variant="segmented"`                                                                                                                                                    |
+| `Chip`                                                                                            | `ToggleChip` (`selected`, `outline`)                                                                                                                                          |
+| `StatusPill`                                                                                      | `Tag tone="neutral" \| "accent" \| "success" \| "warning" \| "danger"`                                                                                                        |
+| `SourceChip`                                                                                      | `Tag`                                                                                                                                                                         |
+| `Skeleton`                                                                                        | `Skeleton`                                                                                                                                                                    |
+| `Loading`                                                                                         | `Spinner` (give it a label)                                                                                                                                                   |
+| `Notice` (`error`, `warning`, `info`)                                                             | `InlineMessage tone="danger" \| "warning" \| "info" title="…"`                                                                                                                |
+| `Toast` with Undo                                                                                 | `useToast()` — `toast(message, tone, { label: "Undo", onAction })`                                                                                                            |
+| `HelpTip`                                                                                         | `HelpPopover` (or `Tooltip` on a control)                                                                                                                                     |
+| `ProgressBar`                                                                                     | `Progress`                                                                                                                                                                    |
+| `ImageSlot`                                                                                       | `ImagePicker`                                                                                                                                                                 |
+| `Orb`                                                                                             | `Orb`                                                                                                                                                                         |
+| `AssistantLine`                                                                                   | `AssistantLine` (`streaming`, `working`)                                                                                                                                      |
+| `Question`                                                                                        | `Question` (`eyebrow`, `title`, `subtitle`, `headingRef`)                                                                                                                     |
+| `OptionList`, `keysHintFor`, `optionKey`, `isTypingTarget`, `useEnterToSubmit`, `AUTO_ADVANCE_MS` | same names, from the library                                                                                                                                                  |
+| `ChoiceRows`                                                                                      | `RadioGroup` (rows) or `RadioCard`/`OptionCard` (cards)                                                                                                                       |
+| `SwatchPicker`, `ColourPicker`                                                                    | `Swatch` per colour inside a `role="radiogroup"`, or `ColorField` for a free colour                                                                                           |
+
+**Screen pieces with no library twin** (each is used by one or two screens): `StepFrame`, `SplitBuild`,
+`PhonePreview`, `TellMeSomethingElse`, `BuildSteps`, `DesignCard`, `LearnedCard`, `SafetyCard`,
+`FindingLine`, `CheckRow`, `GapCard`, `MeasureCard`. Rebuild each next to its screen as a feature
+component made only of library pieces (`Card`, `ExpandableCard`, `Tag`, `Progress`, `PagerDots`,
+`StepButton`, `Button`, layout with `gap-ds-*`/`p-ds-*`), and delete the v2 original. If two screens end up
+with the same piece, ask in the migration thread and it moves into the library.
+
+**Rules while migrating:** no `className` or `style` on library components (they take none); no hex,
+`--ally-*` or arbitrary sizes in the screen (use `bg-ds-*`, `text-ds-*`, `ds-type-*`); one `data-look` per
+screen root; keep Newsreader at weights 400, 500 and 400 italic only. A gap you hit that this table does
+not cover: message the library owner (worker A) rather than forking a component into the screen.

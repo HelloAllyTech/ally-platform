@@ -62,19 +62,31 @@ export function Banner({
   );
 }
 
+/** A button inside a toast, e.g. "Undo". It runs, then the toast closes. */
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
+
 interface ToastItem {
   id: number;
   tone: FeedbackTone;
   message: string;
+  action?: ToastAction;
 }
-const ToastCtx = createContext<((message: string, tone?: FeedbackTone) => void) | null>(null);
+const ToastCtx = createContext<
+  ((message: string, tone?: FeedbackTone, action?: ToastAction) => void) | null
+>(null);
 
 /** Mount once near the app root. `useToast()` then shows a brief confirmation anywhere. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
-  const show = useCallback((message: string, tone: FeedbackTone = "success") => {
-    setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message }]);
-  }, []);
+  const show = useCallback(
+    (message: string, tone: FeedbackTone = "success", action?: ToastAction) => {
+      setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message, action }]);
+    },
+    [],
+  );
   const value = useMemo(() => show, [show]);
   return (
     <ToastCtx.Provider value={value}>
@@ -95,6 +107,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <ToastPrimitive.Description className="flex-1 text-ds-ink">
                 {t.message}
               </ToastPrimitive.Description>
+              {t.action && (
+                <ToastPrimitive.Action altText={t.action.label} asChild>
+                  <button
+                    type="button"
+                    onClick={t.action.onAction}
+                    className="ds-type-label cursor-pointer text-ds-accent-text underline underline-offset-2 hover:text-ds-accent-text-hover"
+                  >
+                    {t.action.label}
+                  </button>
+                </ToastPrimitive.Action>
+              )}
               <ToastPrimitive.Close
                 aria-label="Dismiss"
                 className="text-ds-muted hover:text-ds-ink"
