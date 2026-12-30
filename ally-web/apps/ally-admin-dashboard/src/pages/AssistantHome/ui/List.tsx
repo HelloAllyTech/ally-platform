@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
+import { Input } from "@components/v2";
 
 /**
  * The home's list pattern (chunk 20d-2): one row per entry with its words on the left and its

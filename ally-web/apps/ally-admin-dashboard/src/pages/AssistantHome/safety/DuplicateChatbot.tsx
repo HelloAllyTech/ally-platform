@@ -2,8 +2,8 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useDuplicateChatbotMutation } from "@api";
-import { Button } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";

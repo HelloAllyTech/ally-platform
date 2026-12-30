@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
+import { Input } from "@components/v2";
 import type { WidgetSettings } from "@types";
 
 import { fill } from "../../Onboarding/copy";

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   usePreviewSourceMutation,
   useGetSourcesQuery,
   useRemoveSourceMutation,
   useRestoreSourceMutation,
 } from "@api";
-import { Button } from "@components/v2";
 
 import { COPY, fill } from "../../Onboarding/copy";
 import { HOME } from "../copy";

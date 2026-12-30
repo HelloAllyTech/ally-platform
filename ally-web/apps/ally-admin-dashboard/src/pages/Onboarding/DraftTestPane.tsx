@@ -2,11 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Bot } from "lucide-react";
 
-import { Button, Input, Orb, ToggleChip } from "@ally-ui-mono/design-system";
+import { Button, HelpPopover, Input, Orb, TabStrip, ToggleChip } from "@ally-ui-mono/design-system";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { useWorkspaceShell } from "@components/assistant-workspace/shell";
-import { HelpTip, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type { WhatsAppPreview } from "@types";
@@ -660,16 +659,18 @@ export const DraftTestPane: React.FC<{
       {!finished && <CrawlProgress view={view} />}
       {versions && (
         <div className="ally-dt__versions" data-testid="draft-test-versions">
-          <Segmented<TestVersion>
+          <TabStrip
+            variant="pill"
+            size="sm"
             label={T_VERSION.label}
             value={version}
-            onChange={setVersion}
-            options={[
-              { id: "live", label: T_VERSION.live },
-              { id: "working", label: T_VERSION.working },
+            onValueChange={v => setVersion(v as TestVersion)}
+            items={[
+              { value: "live", label: T_VERSION.live },
+              { value: "working", label: T_VERSION.working },
             ]}
           />
-          <HelpTip label={T_VERSION.help} side="bottom" />
+          <HelpPopover label={T_VERSION.help}>{T_VERSION.help}</HelpPopover>
         </div>
       )}
       <div
@@ -677,11 +678,13 @@ export const DraftTestPane: React.FC<{
         id="ally-dt-options"
         hidden={inShell}
       >
-        <Segmented<Channel>
+        <TabStrip
+          variant="pill"
+          size="sm"
           label={T_CHANNEL.label}
           value={channel}
-          onChange={setChannel}
-          options={CHANNELS}
+          onValueChange={v => setChannel(v as Channel)}
+          items={CHANNELS.map(c => ({ value: c.id, label: c.label }))}
         />
         {!finished && (
           <div className="ally-dt__actions">

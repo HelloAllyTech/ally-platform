@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useAcceptResponderAgreementMutation, useGetResponderAgreementQuery } from "@api";
-import { Button } from "@components/v2";
 
 import { fill } from "../copy";
 import { PEOPLE } from "../copy/people";

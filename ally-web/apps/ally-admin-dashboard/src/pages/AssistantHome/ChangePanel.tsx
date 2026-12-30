@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   ProposedChange,
   useApplyChangeMutation,
@@ -10,7 +11,7 @@ import {
   useGetAssistantAnswersQuery,
 } from "@api";
 import type { ChangeProposal } from "@api";
-import { AssistantLine, Button, Chip, Segmented, Textarea } from "@components/v2";
+import { AssistantLine, Chip, Segmented } from "@components/v2";
 
 import { ChangeHistory } from "./ChangeHistory";
 import { HOME } from "./copy";

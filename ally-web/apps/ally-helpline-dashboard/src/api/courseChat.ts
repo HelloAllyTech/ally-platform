@@ -12,6 +12,9 @@ export interface CourseChatAccess {
   courses: string[];
 }
 
+/** Ally's small activities around a reading. */
+export type CourseChatKind = "simpler" | "example" | "think_first" | "check_in" | "check_answer";
+
 /** Something the learner typed in a chat course, or Ally's answer to it. */
 export interface CourseChatMessage {
   id: string;
@@ -20,6 +23,8 @@ export interface CourseChatMessage {
   text: string;
   /** The step of the item it was written at, so a reload puts it back in place. */
   step: number;
+  /** Absent for a typed question and its answer; otherwise which of Ally's activities it was. */
+  kind?: CourseChatKind | null;
   createdAt: string;
 }
 
@@ -65,8 +70,17 @@ const courseChatAPI = baseAPI.enhanceEndpoints({ addTagTypes: COURSE_CHAT_TAGS }
     }),
 
     askCourseChat: builder.mutation<
-      { question: CourseChatMessage; answer: CourseChatMessage },
-      { trackId: string; itemId: string; text: string; step: number }
+      // `question` is null when Ally spoke first; `answer` is null when she had nothing to ask.
+      { question: CourseChatMessage | null; answer: CourseChatMessage | null },
+      {
+        trackId: string;
+        itemId: string;
+        text?: string;
+        step: number;
+        kind?: CourseChatKind;
+        /** The passage on screen that "simpler" or "example" is about. */
+        about?: string;
+      }
     >({
       query: ({ trackId, ...body }) => ({
         url: ApiEndpoints.COURSE_CHAT.MESSAGES(trackId),
@@ -79,7 +93,12 @@ const courseChatAPI = baseAPI.enhanceEndpoints({ addTagTypes: COURSE_CHAT_TAGS }
           const { data } = await queryFulfilled;
           dispatch(
             courseChatAPI.util.updateQueryData("getCourseChatThread", { trackId }, draft => {
-              draft.messages.push(data.question, data.answer);
+              for (const message of [data.question, data.answer]) {
+                // A question Ally already asked comes back as it was saved: never twice.
+                if (message && !draft.messages.some(m => m.id === message.id)) {
+                  draft.messages.push(message);
+                }
+              }
             }),
           );
         } catch {

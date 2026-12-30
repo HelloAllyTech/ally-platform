@@ -459,6 +459,9 @@ export enum LlmTask {
   COURSE_LAB_COURSE_BUILDER = 'course_lab_course_builder',
   // A learner's typed question in a chat course, answered from the item's text.
   COURSE_CHAT_ANSWER = 'course_chat_answer',
+  // Ally's activities around a reading in a chat course: explain simpler, an
+  // example, a question before the reading, a check-in after it.
+  COURSE_CHAT_ACTIVITY = 'course_chat_activity',
   COURSE_COPILOT_BLUEPRINT = 'course_copilot_blueprint',
   COURSE_COPILOT_BLUEPRINT_CRITIC = 'course_copilot_blueprint_critic',
   COURSE_COPILOT_COURSE_ANALYST = 'course_copilot_course_analyst',

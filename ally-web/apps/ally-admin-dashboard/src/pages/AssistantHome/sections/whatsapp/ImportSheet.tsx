@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useImportContactsMutation,
@@ -9,11 +10,12 @@ import {
   type ImportResult,
   type OutboundPurpose,
 } from "@api";
-import { Button, Input, Select, Switch, Textarea } from "@components/v2";
+import { Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
 import { WA_B } from "../../copy/waB";
+import { SwitchRow } from "../../ui/SwitchRow";
 
 const t = WA_B.import;
 
@@ -199,7 +201,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
           <fieldset className="ally-field">
             <legend>{t.purposesTitle}</legend>
             {OUTBOUND_PURPOSES.map(p => (
-              <Switch
+              <SwitchRow
                 key={p}
                 label={WA_B.purposes[p]}
                 checked={purposes.includes(p)}

@@ -290,11 +290,10 @@
   flex: 1 1 auto;
   gap: 6px;
 }
-/* FIX-14DEC 9: the channel and good bot dropdowns, the pills' height. */
-.ally-inbox__controls .ally-select__button {
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 14px;
+/* FIX-14DEC 9: the channel and good bot dropdowns sit side by side, each as wide as its label. */
+.ally-inbox__controls .ally-inbox__selects > div {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .ally-inbox__controls .ally-input {
   min-height: 36px;

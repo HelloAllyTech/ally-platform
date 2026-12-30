@@ -1,6 +1,7 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { Button, ChoiceRows, Input, Textarea } from "@components/v2";
+import { Input, Textarea } from "@ally-ui-mono/design-system";
+import { Button, ChoiceRows } from "@components/v2";
 
 import {
   type OwnRuleKind,

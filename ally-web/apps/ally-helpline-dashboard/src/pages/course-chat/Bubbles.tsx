@@ -52,6 +52,40 @@ export const NextMove: FC<{
   </div>
 );
 
+/** The learner's replies to choose from: each one moves the conversation on, in their own words. */
+export const ReplyChips: FC<{
+  options: string[];
+  onPick: (label: string) => void;
+  disabled?: boolean;
+  testId?: string;
+  /** Side offers ("Explain it simpler"), quieter than the replies that move the reading on. */
+  quiet?: boolean;
+}> = ({ options, onPick, disabled = false, testId, quiet = false }) => (
+  <div className="flex flex-wrap justify-end gap-2" data-testid={testId ?? "reply-chips"}>
+    {options.map((label, index) => (
+      <Button
+        key={label}
+        variant={quiet ? "ghost" : index === 0 ? "primary" : "secondary"}
+        size={quiet ? "sm" : undefined}
+        onClick={() => onPick(label)}
+        disabled={disabled}
+      >
+        {label}
+      </Button>
+    ))}
+  </div>
+);
+
+/** Ally's own short response to something the learner just did. */
+export const AllyReaction: FC<{ children: ReactNode; testId?: string }> = ({
+  children,
+  testId,
+}) => (
+  <AllyBubble testId={testId ?? "ally-reaction"}>
+    <p className="font-medium">{children}</p>
+  </AllyBubble>
+);
+
 /** A part could not be opened: say so, with the one thing to do about it. */
 export const StepFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => {
   const { t } = useTranslation();
@@ -67,10 +101,10 @@ export const StepFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => {
   );
 };
 
-/** While a part opens. */
-export const StepLoading: FC = () => (
-  <AllyBubble testId="step-loading">
-    <span className="inline-flex gap-1" role="status" aria-busy="true">
+/** While a part opens, or while Ally is about to say something (`label` says which, for screen readers). */
+export const StepLoading: FC<{ label?: string; testId?: string }> = ({ label, testId }) => (
+  <AllyBubble testId={testId ?? "step-loading"}>
+    <span className="inline-flex gap-1" role="status" aria-busy="true" aria-label={label}>
       <span className="h-2 w-2 animate-pulse rounded-full bg-typography-500" />
       <span className="h-2 w-2 animate-pulse rounded-full bg-typography-500 [animation-delay:150ms]" />
       <span className="h-2 w-2 animate-pulse rounded-full bg-typography-500 [animation-delay:300ms]" />

@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
 
-import { Orb, PrimaryAction, ToggleChip, useEnterToSubmit } from "@ally-ui-mono/design-system";
-import { FindingLine, ProgressBar } from "@components/v2";
+import {
+  Orb,
+  PrimaryAction,
+  Progress,
+  ToggleChip,
+  useEnterToSubmit,
+} from "@ally-ui-mono/design-system";
+import { FindingLine } from "@components/v2";
 
 import { ChoosePages } from "../ChoosePages";
 import { COPY, fill } from "../copy";
@@ -86,9 +92,8 @@ export const ReadingScreen: React.FC<{
             {read}/{MAX_PAGES}
           </span>
         </div>
-        <ProgressBar
-          value={done ? MAX_PAGES : Math.min(read, MAX_PAGES)}
-          max={MAX_PAGES}
+        <Progress
+          value={(100 * (done ? MAX_PAGES : Math.min(read, MAX_PAGES))) / MAX_PAGES}
           label={COPY.reading.title}
         />
         {slow && !done && <p className="ally-small">{COPY.reading.takingLong}</p>}

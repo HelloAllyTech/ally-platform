@@ -296,7 +296,7 @@ describe("Staff read-only conversations", () => {
     show();
     const root = screen.getByTestId("staff-conversations");
     disableEditable(root);
-    // FIX-14DEC 9: the channel filter is a dropdown (a button), which the frame leaves alone.
-    expect(screen.getByRole("button", { name: /^Where they chat:/ })).not.toBeDisabled();
+    // FIX-14DEC 9: the channel filter is a dropdown (a combobox), which the frame leaves alone.
+    expect(screen.getByRole("combobox", { name: /^Where they chat/ })).not.toBeDisabled();
   });
 });
