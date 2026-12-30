@@ -25,8 +25,10 @@ const PANEL_WIDTH = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-4xl" } as const
 
 const SCRIM =
   "fixed inset-0 z-40 bg-ds-immersive-bg opacity-60 data-[state=open]:animate-in data-[state=closed]:animate-out";
+// On a phone the close button is the 44px touch target, tucked into the corner; the header leaves
+// room for it.
 const CLOSE =
-  "absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent";
+  "absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent max-md:right-ds-1 max-md:top-ds-1 max-md:inline-flex max-md:min-h-ds-control max-md:min-w-ds-control max-md:items-center max-md:justify-center";
 
 function Shell({
   open,
@@ -51,7 +53,7 @@ function Shell({
             panel,
           )}
         >
-          <div className="flex flex-col gap-ds-1 border-b border-ds-line p-ds-5 pr-ds-10">
+          <div className="flex flex-col gap-ds-1 border-b border-ds-line p-ds-5 pr-ds-10 max-md:pr-ds-12">
             <DialogPrimitive.Title className="ds-type-h3">{title}</DialogPrimitive.Title>
             {description && (
               <DialogPrimitive.Description className="ds-type-body-compact text-ds-muted">

@@ -29,6 +29,19 @@ describe("overlay fixes", () => {
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
+  it("makes the close button a phone-size touch target (44px under 768px) without moving it on desktop", () => {
+    render(
+      <Dialog open onOpenChange={() => {}} title="Hello">
+        body
+      </Dialog>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.className).toContain("max-md:min-h-ds-control");
+    expect(close.className).toContain("max-md:min-w-ds-control");
+    // The title row leaves room for it, so a long title does not run under the button.
+    expect(screen.getByText("Hello").parentElement?.className).toContain("max-md:pr-ds-12");
+  });
+
   it("draws the combobox list outside its field, so a dialog body cannot clip it", () => {
     const options = [{ value: "a", label: "Alpha" }];
     const { container } = render(
