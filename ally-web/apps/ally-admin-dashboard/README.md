@@ -270,7 +270,7 @@ The project uses TypeScript path aliases for cleaner imports:
 @routes/*        → src/routes/*
 @store/*         → src/store/*
 @reducer/*       → src/reducer/*
-@ally-ui-mono/ui-shared → libs/ui-shared/src
+@ally-ui-mono/shared    → libs/shared/src
 ```
 
 ## Permissions System

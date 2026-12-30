@@ -146,7 +146,7 @@ function collapseTargets(matched: Map<string, ReleaseTarget>): ReleaseTarget[] {
  *
  * Single-app repos answer from `repo` alone. `ally-web` needs the file path,
  * because its two apps tag and deploy separately — and when the path doesn't
- * name exactly one app (a `libs/ui-shared` change ships in both, a null
+ * name exactly one app (a `libs/shared` change ships in both, a null
  * file names none), this returns null rather than picking one. The caller
  * turns that into a refusal telling the admin to release manually: guessing
  * which production frontend to deploy is exactly the ambiguous case

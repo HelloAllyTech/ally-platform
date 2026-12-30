@@ -7,23 +7,6 @@ import type { BuilderBudgetState } from "@types";
 // BugHunter tests), so the barrel is stubbed rather than loaded for real.
 vi.mock("@components", () => ({ cellTypes: {} }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  ComposedModal: ({ open, children }: any) => (open ? <div>{children}</div> : null),
-  ModalBody: ({ children }: any) => <div>{children}</div>,
-  NumberInput: ({ label, value, onChange }: any) => (
-    <input
-      aria-label={label}
-      value={value}
-      onChange={event => onChange(undefined, { value: event.target.value })}
-    />
-  ),
-}));
-
 const success = vi.fn();
 const error = vi.fn();
 vi.mock("sonner", () => ({

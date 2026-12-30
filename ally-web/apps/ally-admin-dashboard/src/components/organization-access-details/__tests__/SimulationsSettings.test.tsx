@@ -11,10 +11,6 @@ const { mockUpdateTextChat, mockTextChatQuery } = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children, label }: any) => <span data-tooltip={label}>{children}</span>,
-}));
-
 vi.mock("@src/assets", () => ({ TooltipIcon: () => <svg /> }));
 
 vi.mock("@src/components/toggle-switch", () => ({

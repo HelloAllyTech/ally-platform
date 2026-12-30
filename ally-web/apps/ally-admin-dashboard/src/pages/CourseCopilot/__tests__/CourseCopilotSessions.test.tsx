@@ -8,22 +8,6 @@ vi.mock("@store", () => ({
   store: { dispatch: vi.fn(), getState: () => ({}), subscribe: vi.fn() },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Tile: ({ children, onClick, className }: any) => (
-    <div className={className} onClick={onClick}>
-      {children}
-    </div>
-  ),
-}));
-
 vi.mock("@components/action-confirmation-popup", () => ({
   ActionConfirmationPopup: ({ isOpen, title, description, primaryButton, secondaryButton }: any) =>
     isOpen ? (

@@ -316,7 +316,6 @@ When adding new features to the workflow system:
 2. Update composite actions in `.github/actions/` as needed
 3. Test with a sample application
 4. Update this documentation
-5. Update the template file (`.github/workflows/deploy-app-template.txt`)
 
 ## 🔄 Migration from Existing Workflows
 

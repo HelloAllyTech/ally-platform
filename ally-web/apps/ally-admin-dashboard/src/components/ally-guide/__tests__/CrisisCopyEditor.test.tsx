@@ -10,7 +10,6 @@ import "@constants";
 
 const h = vi.hoisted(() => ({ toastError: vi.fn(), toastSuccess: vi.fn() }));
 
-vi.mock("@ally-ui-mono/ui-shared", async () => (await import("./uiSharedFakes")).uiSharedFakes);
 vi.mock("sonner", () => ({
   toast: { error: (m: string) => h.toastError(m), success: (m: string) => h.toastSuccess(m) },
 }));

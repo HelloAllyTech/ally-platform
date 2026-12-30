@@ -33,11 +33,5 @@ module.exports = {
       lines: 70,
       statements: 70,
     },
-    "libs/ui-shared/src": {
-      branches: 80,
-      functions: 80,
-      lines: 80,
-      statements: 80,
-    },
   },
 };

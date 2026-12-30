@@ -6,6 +6,8 @@ import { Outlet, useLocation } from "react-router-dom";
 import { ColorModeToggle } from "@ally-ui-mono/design-system";
 import { ROUTES } from "@constants";
 
+import { MainRegion, SkipToContent } from "./components/MainLandmark";
+
 /**
  * Every public page (sign-in, legal, blog, self-checks) has no sidebar, so the light/dark switch lives
  * in the shell. The sign-in page is a full-bleed picture: there it floats in the top-right corner, on
@@ -32,6 +34,7 @@ const PublicLayout: FC = () => {
   );
   return (
     <div>
+      <SkipToContent />
       {!hasOwnSwitch &&
         (floats ? (
           <div className="fixed right-3 top-3 z-50">{toggle}</div>
@@ -43,7 +46,9 @@ const PublicLayout: FC = () => {
             {toggle}
           </div>
         ))}
-      <Outlet />
+      <MainRegion>
+        <Outlet />
+      </MainRegion>
     </div>
   );
 };

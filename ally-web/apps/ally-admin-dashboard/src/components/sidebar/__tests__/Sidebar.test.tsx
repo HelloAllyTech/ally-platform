@@ -51,7 +51,6 @@ vi.mock("@api", () => ({
   useGetBugHunterNotificationsQuery: () => ({ data: undefined }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({}));
 vi.mock("@ally-ui-mono/shared", () => ({
   useAnalytics: () => ({ track: trackMock }),
   ANALYTICS_EVENTS: { SIDEBAR_INTERACTION: "sidebar_interaction" },

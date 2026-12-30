@@ -16,12 +16,6 @@ vi.mock("../../image-upload-field/ImageUploadField", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ labelText, hideLabel, ...props }: any) => (
-    <textarea aria-label={labelText} {...props} />
-  ),
-}));
-
 // Mock @components barrel import
 vi.mock("@components", () => ({
   Button: ({ children, onClick, disabled, className, variant }: any) => (

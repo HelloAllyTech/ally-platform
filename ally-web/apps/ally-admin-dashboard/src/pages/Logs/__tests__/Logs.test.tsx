@@ -94,6 +94,13 @@ describe("Logs page", () => {
     expect(screen.getByText("Logs")).toBeInTheDocument();
   });
 
+  it("labels the search box", () => {
+    (useAwsLogs as any).mockReturnValue(makeState());
+    render(<Logs />);
+
+    expect(screen.getByLabelText("Search")).toHaveAttribute("placeholder", "Filter log message");
+  });
+
   it("renders a row per log event with stream and message", () => {
     (useAwsLogs as any).mockReturnValue(makeState());
     render(<Logs />);

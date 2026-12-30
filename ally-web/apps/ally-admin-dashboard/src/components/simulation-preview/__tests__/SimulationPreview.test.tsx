@@ -34,13 +34,6 @@ vi.mock("@api", () => ({
   useEndScenarioPreviewMutation: () => [endScenarioPreviewTrigger],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
-  FEATURE_FLAGS_MAP: {
-    LANGUAGE_CAPABILITY_FLAG: true,
-  },
-}));
-
 vi.mock("@components", () => ({
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
   Button: React.forwardRef<HTMLButtonElement, any>(({ children, onClick, className }, ref) => (

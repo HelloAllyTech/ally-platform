@@ -38,7 +38,7 @@ describe('the PostHog agent write scope', () => {
   const allowed = AUTOMATION_WRITE_PATHS.posthog;
 
   it.each([
-    'ally-web/libs/ui-shared/src/lib/analytics/constants/analyticsEvents.ts',
+    'ally-web/libs/shared/src/analytics/constants/analyticsEvents.ts',
     'ally-web/apps/ally-helpline-dashboard/src/pages/a/Page.tsx',
     'ally-be/src/session/constants/session-analytics.constants.ts',
     'ally-web/docs/current-posthog-events-traking-list.md',

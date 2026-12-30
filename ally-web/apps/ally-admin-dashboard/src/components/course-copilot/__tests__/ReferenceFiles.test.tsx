@@ -17,10 +17,6 @@ vi.mock("@api", () => ({
 }));
 vi.mock("@components", () => ({ cellTypes: {} }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  InlineLoading: ({ description }: any) => <span>{description}</span>,
-}));
-
 // eslint-disable-next-line import/first
 import { ReferenceFiles } from "../ReferenceFiles";
 

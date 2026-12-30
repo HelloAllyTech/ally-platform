@@ -43,8 +43,6 @@ export default [
                 "@utils",
                 "@utils/*",
                 "@src*",
-                "@ally-ui-mono/ui-shared",
-                "@ally-ui-mono/ui-shared/*",
                 "@carbon/*",
                 "@mui",
                 "@mui/*",

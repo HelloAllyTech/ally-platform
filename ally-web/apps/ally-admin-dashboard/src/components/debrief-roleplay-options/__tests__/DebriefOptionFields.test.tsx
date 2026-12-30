@@ -11,10 +11,6 @@ const h = vi.hoisted(() => ({
   availabilityArgs: [] as unknown[],
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () => (await import("../../ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("@api", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useGetDebriefOptionsAvailabilityQuery: (arg: unknown) => {

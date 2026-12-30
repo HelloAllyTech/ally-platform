@@ -34,11 +34,6 @@ vi.mock("react-redux", () => ({
 }));
 vi.mock("@store", () => ({}));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ src, alt }: any) => <img src={src} alt={alt} />,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg data-testid="tooltip-icon" /> }));
 
 vi.mock("@components", () => ({

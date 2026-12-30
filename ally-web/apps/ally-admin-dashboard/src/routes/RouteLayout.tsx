@@ -292,12 +292,6 @@ export const RouteLayout: React.FC = () => {
         <Route path={ROUTES.TERMS} element={<Terms />} />
         <Route path={ROUTES.PRIVACY} element={<Privacy />} />
 
-        {/* The old public gallery lived here; the design system is now one admin tab. */}
-        <Route
-          path={ROUTES.DESIGN_SYSTEM_LEGACY}
-          element={<Navigate to={ROUTES.DESIGN_SYSTEM} replace />}
-        />
-
         {DevOnboarding && (
           <Route
             path="/dev/onboarding"

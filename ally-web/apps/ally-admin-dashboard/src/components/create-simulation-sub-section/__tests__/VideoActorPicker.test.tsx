@@ -15,9 +15,6 @@ vi.mock("@api", () => ({
   ],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
 vi.mock("@assets", () => ({ TooltipIcon: () => <span /> }));
 
 const makeFormMethods = (initial: Record<string, any> = {}) => {

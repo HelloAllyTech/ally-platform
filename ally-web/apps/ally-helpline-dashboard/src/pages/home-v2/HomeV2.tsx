@@ -284,7 +284,7 @@ export const HomeV2: FunctionComponent = () => {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-4 px-5 pb-16 pt-4 sm:px-6 sm:pt-12">
+      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-4 px-5 pb-16 pt-4 sm:px-6 sm:pt-12">
         <p
           aria-hidden="true"
           className="m-0 ml-12 hidden flex-wrap gap-x-3 text-md text-typography-700 sm:flex"
@@ -419,7 +419,7 @@ export const HomeV2: FunctionComponent = () => {
             />
           )}
         </div>
-      </main>
+      </div>
 
       <HomeV2Index />
 

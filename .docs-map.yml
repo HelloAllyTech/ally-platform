@@ -176,7 +176,6 @@ rules:
     watch:
       - "ally-web/apps/*/project.json"
       - "ally-web/nx.json"
-      - "ally-web/libs/ui-shared/src/index.ts"
     requires: helloallytech.github.io/wiki/repos/ally-web.md
     why: >
       App inventory, ports and the shared-library surface are what the platform docs rely on.

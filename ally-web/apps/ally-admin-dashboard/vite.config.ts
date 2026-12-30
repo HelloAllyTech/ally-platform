@@ -214,7 +214,6 @@ export default defineConfig(() => ({
         "../../libs/design-system/src/fonts.css",
       ),
       "@ally-ui-mono/design-system": path.resolve(projectRoot, "../../libs/design-system/src"),
-      "@ally-ui-mono/ui-shared": path.resolve(projectRoot, "../../libs/ui-shared/src"),
       "@analytics": path.resolve(projectRoot, "../../libs/shared/src/analytics"),
       "@analytics/*": path.resolve(projectRoot, "../../libs/shared/src/analytics/*"),
       // Add any other aliases from tsconfig.base.json here

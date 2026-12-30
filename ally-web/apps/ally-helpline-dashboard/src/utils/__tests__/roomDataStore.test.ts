@@ -4,8 +4,6 @@ import { LOCAL_STORAGE_KEYS } from "@constants";
 
 import { clearRoomData, readRoomDataString, saveRoomData } from "../roomDataStore";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({ logger: { error: vi.fn() } }));
-
 describe("roomDataStore", () => {
   afterEach(() => {
     clearRoomData();

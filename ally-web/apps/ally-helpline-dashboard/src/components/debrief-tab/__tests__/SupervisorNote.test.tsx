@@ -20,10 +20,6 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 vi.mock("@assets", () => ({
   AskAiIcon: () => <svg data-testid="ally-avatar" />,
 }));

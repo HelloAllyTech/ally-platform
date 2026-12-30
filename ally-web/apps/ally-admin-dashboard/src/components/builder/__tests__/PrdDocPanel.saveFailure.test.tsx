@@ -15,35 +15,6 @@ vi.mock("react-markdown", () => ({
 }));
 vi.mock("remark-gfm", () => ({ default: () => undefined }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  // The real Button drops `iconDescription`/`renderIcon` on the floor for a
-  // DOM button, but this test needs it as an aria-label to tell the "Edit"
-  // buttons for each section apart.
-  Button: ({ children, onClick, disabled, iconDescription }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={iconDescription}>
-      {children}
-    </button>
-  ),
-  Tag: ({ children }: any) => <span>{children}</span>,
-  TextArea: ({ id, value, onChange, disabled }: any) => (
-    <textarea id={id} value={value} onChange={onChange} disabled={disabled} />
-  ),
-  OverflowMenu: ({ children, iconDescription }: any) => (
-    <div>
-      <button type="button" aria-label={iconDescription}>
-        {iconDescription}
-      </button>
-      {children}
-    </div>
-  ),
-  OverflowMenuItem: ({ itemText, onClick }: any) => (
-    <button type="button" onClick={onClick}>
-      {itemText}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("../ReadinessRing", () => ({ ReadinessRing: () => <div data-testid="ring" /> }));
 
 // eslint-disable-next-line import/first

@@ -37,23 +37,6 @@ services:
     profiles:
       - test
 
-  # Test runner for ui-shared library
-  ui-shared-test:
-    build:
-      context: .
-      dockerfile: Dockerfile.deps
-    working_dir: /app/libs/ui-shared
-    environment:
-      - NODE_ENV=test
-      - CI=true
-      - NX_NO_CLOUD=true
-    volumes:
-      - .:/app
-      - /app/node_modules
-    command: ["npx", "nx", "test", "ui-shared", "--run"]
-    profiles:
-      - test
-
   # Run all tests in parallel
   test-all:
     build:
