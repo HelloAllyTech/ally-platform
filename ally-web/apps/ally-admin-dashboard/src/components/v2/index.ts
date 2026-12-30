@@ -2,9 +2,9 @@
  * Agents v2 dashboard components (DESIGN.md §4), on top of `./core` (which the bot page uses on
  * its own). Importing this module loads the v2 fonts, tokens and component styles.
  */
-import "./v2.css";
+import "../good-bots/good-bots.css";
 import "./forms.css";
-import "./split.css";
+import "../good-bots/split.css";
 
 export * from "./core";
 export { SourceChip } from "./Cards";

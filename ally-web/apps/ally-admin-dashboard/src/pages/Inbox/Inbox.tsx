@@ -28,7 +28,7 @@ import { chatbotAccess } from "../AssistantHome/access";
 import { TF1_COPY } from "../AssistantHome/copy/tf1";
 import { useReadOnly } from "../AssistantHome/readOnly";
 
-import "../../components/v2/v2.css";
+import "../../components/good-bots/good-bots.css";
 import "./inbox.css";
 import "../AssistantHome/ui/scale.css";
 
