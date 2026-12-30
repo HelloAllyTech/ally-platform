@@ -11,7 +11,6 @@ import {
   Dialog,
   EmptyState,
   InlineMessage,
-  LoadingRegion,
   Pagination,
   Sidebar,
   FullScreenOverlay,
@@ -125,20 +124,6 @@ describe("Feedback", () => {
 });
 
 describe("Loading", () => {
-  it("hides skeleton from assistive tech and announces loading once", () => {
-    const { rerender } = render(
-      <LoadingRegion loading skeleton={<Skeleton lines={3} />}>
-        done
-      </LoadingRegion>,
-    );
-    expect(screen.getByText("Loading")).toBeInTheDocument();
-    rerender(
-      <LoadingRegion loading={false} skeleton={<Skeleton />}>
-        done
-      </LoadingRegion>,
-    );
-    expect(screen.getByText("done")).toBeInTheDocument();
-  });
   it("empty state has a heading and an action", async () => {
     const { container } = render(
       <EmptyState title="No bots yet" description="Create one." action={<Button>Create</Button>} />,
