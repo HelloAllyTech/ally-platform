@@ -1,4 +1,3 @@
-import ButtonGroup from "./lib/button-group";
 import { RichTextRenderer } from "./lib/rich-text-renderer";
 import { SimulationPage } from "./lib/simulation";
 import { SimulationDetailsModal } from "./lib/simulation-details-modal";
@@ -26,4 +25,4 @@ export {
   ARTIFACT_VERDICT_TOKENS,
 } from "./lib/artifact-marker/artifactSwatches";
 
-export { ButtonGroup, SimulationPage, SimulationDetailsModal, RichTextRenderer };
+export { SimulationPage, SimulationDetailsModal, RichTextRenderer };

@@ -153,6 +153,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .m-0 {
     margin: 0px
 }
+.m-auto {
+    margin: auto
+}
 .mx-auto {
     margin-left: auto;
     margin-right: auto
@@ -253,6 +256,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .aspect-video {
     aspect-ratio: 16 / 9
 }
+.h-0 {
+    height: 0px
+}
+.h-0\.5 {
+    height: 0.125rem
+}
 .h-1 {
     height: 0.25rem
 }
@@ -328,6 +337,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-full {
     height: 100%
 }
+.max-h-36 {
+    max-height: 9rem
+}
 .max-h-60 {
     max-height: 15rem
 }
@@ -348,6 +360,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .min-h-0 {
     min-height: 0px
+}
+.min-h-11 {
+    min-height: 2.75rem
 }
 .min-h-12 {
     min-height: 3rem
@@ -385,11 +400,17 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .w-1 {
     width: 0.25rem
 }
+.w-1\.5 {
+    width: 0.375rem
+}
 .w-1\/3 {
     width: 33.333333%
 }
 .w-10 {
     width: 2.5rem
+}
+.w-11 {
+    width: 2.75rem
 }
 .w-12 {
     width: 3rem
@@ -508,6 +529,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .min-w-48 {
     min-width: 12rem
 }
+.min-w-5 {
+    min-width: 1.25rem
+}
 .min-w-56 {
     min-width: 14rem
 }
@@ -562,6 +586,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .max-w-\[65ch\] {
     max-width: 65ch
 }
+.max-w-\[85\%\] {
+    max-width: 85%
+}
 .max-w-\[85vw\] {
     max-width: 85vw
 }
@@ -585,6 +612,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .max-w-xl {
     max-width: 36rem
+}
+.max-w-xs {
+    max-width: 20rem
 }
 .flex-1 {
     flex: 1 1 0%
@@ -648,6 +678,19 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .transform {
     transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(-25%);
+        animation-timing-function: cubic-bezier(0.8,0,1,1)
+    }
+    50% {
+        transform: none;
+        animation-timing-function: cubic-bezier(0,0,0.2,1)
+    }
+}
+.animate-bounce {
+    animation: bounce 1s infinite
 }
 @keyframes pulse {
     50% {
@@ -834,6 +877,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .whitespace-pre-line {
     white-space: pre-line
 }
+.whitespace-pre-wrap {
+    white-space: pre-wrap
+}
+.break-words {
+    overflow-wrap: break-word
+}
 .rounded {
     border-radius: 0.25rem
 }
@@ -962,6 +1011,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .bg-ds-immersive-live {
     background-color: var(--ds-immersive-live)
+}
+.bg-ds-immersive-muted {
+    background-color: var(--ds-immersive-muted)
 }
 .bg-ds-immersive-score-good {
     background-color: var(--ds-immersive-score-good)
@@ -1291,6 +1343,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .text-ds-immersive-on-danger {
     color: var(--ds-immersive-on-danger)
 }
+.text-ds-immersive-warning {
+    color: var(--ds-immersive-warning)
+}
 .text-ds-ink {
     color: var(--ds-ink)
 }
@@ -1332,6 +1387,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .no-underline {
     text-decoration-line: none
+}
+.underline-offset-2 {
+    text-underline-offset: 2px
 }
 .underline-offset-4 {
     text-underline-offset: 4px
@@ -1549,6 +1607,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .placeholder\:text-current::placeholder {
     color: currentColor
 }
+.placeholder\:text-ds-immersive-muted::placeholder {
+    color: var(--ds-immersive-muted)
+}
 .placeholder\:text-ds-muted::placeholder {
     color: var(--ds-muted)
 }
@@ -1638,6 +1699,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .hover\:text-ds-accent-text-hover:hover {
     color: var(--ds-accent-text-hover)
+}
+.hover\:text-ds-immersive-ink:hover {
+    color: var(--ds-immersive-ink)
 }
 .hover\:text-ds-ink:hover {
     color: var(--ds-ink)
@@ -1845,6 +1909,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .max-md\:left-ds-4 {
         left: var(--ds-space-4)
     }
+    .max-md\:right-ds-1 {
+        right: var(--ds-space-1)
+    }
+    .max-md\:top-ds-1 {
+        top: var(--ds-space-1)
+    }
     .max-md\:inline-flex {
         display: inline-flex
     }
@@ -1859,6 +1929,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .max-md\:items-center {
         align-items: center
+    }
+    .max-md\:justify-center {
+        justify-content: center
+    }
+    .max-md\:pr-ds-12 {
+        padding-right: var(--ds-space-12)
     }
 }
 @media not all and (min-width: 640px) {
@@ -1929,6 +2005,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .sm\:max-w-16 {
         max-width: 4rem
     }
+    .sm\:max-w-\[75\%\] {
+        max-width: 75%
+    }
     .sm\:max-w-\[80\%\] {
         max-width: 80%
     }
@@ -1962,8 +2041,15 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .sm\:gap-x-ds-6 {
         column-gap: var(--ds-space-6)
     }
+    .sm\:p-ds-3 {
+        padding: var(--ds-space-3)
+    }
     .sm\:p-ds-4 {
         padding: var(--ds-space-4)
+    }
+    .sm\:px-ds-4 {
+        padding-left: var(--ds-space-4);
+        padding-right: var(--ds-space-4)
     }
     .sm\:text-left {
         text-align: left

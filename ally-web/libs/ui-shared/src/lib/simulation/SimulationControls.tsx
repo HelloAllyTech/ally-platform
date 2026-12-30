@@ -2,11 +2,11 @@
 
 import { FC } from "react";
 
-import { Spinner } from "@ally-ui-mono/design-system";
-import { MicOff, MicOn, Stop, Focus, Pause, Play } from "@ally-ui-mono/ui-shared/assets";
+import { Focus, Mic, MicOff, Pause, Play, Square } from "lucide-react";
+
+import { CallControls, Spinner } from "@ally-ui-mono/design-system";
 
 import { SimulationControlsProps } from "./types";
-import ButtonGroup from "../button-group";
 
 export const SimulationControls: FC<SimulationControlsProps> = ({
   isMuted,
@@ -20,53 +20,52 @@ export const SimulationControls: FC<SimulationControlsProps> = ({
   onPauseClick,
   showMuteButton = true,
   translations,
-}) => {
-  const buttonList = [
-    {
-      action: onMuteClick,
-      isActive: isMuted,
-      // Pause is a superset of mute — disable mic toggle while paused.
-      isDisabled: isEndingSession || isPaused,
-      leftIcon: isMuted ? <MicOff /> : <MicOn />,
-      show: showMuteButton,
-      text: isMuted ? (translations?.unmute ?? "Unmute") : (translations?.mute ?? "Mute"),
-      testId: "simulation-controls-mute-button",
-    },
-    {
-      action: onFocusButtonClick,
-      isActive: isFocusMode,
-      isDisabled: isEndingSession || isPaused,
-      leftIcon: <Focus className={isFocusMode ? "" : "[&_path]:fill-white"} />,
-      show: showFocusButton,
-      text: isFocusMode ? (translations?.focused ?? "Focused") : (translations?.focus ?? "Focus"),
-      testId: "simulation-controls-focus-button",
-    },
-    {
-      action: onPauseClick ?? (() => {}),
-      isActive: isPaused,
-      isDisabled: isEndingSession,
-      // Size + contrast controlled via CSS (robust against SVG/SVGR caching):
-      // white icon on the dark inactive button, dark icon on the light active
-      // (paused) button — matching the Focus button.
-      leftIcon: isPaused ? (
-        <Play className="w-[18px] h-[18px] [&_path]:fill-[#1E2025]" />
-      ) : (
-        <Pause className="w-[18px] h-[18px] [&_path]:fill-white" />
-      ),
-      show: Boolean(onPauseClick),
-      text: isPaused ? (translations?.resume ?? "Resume") : (translations?.pause ?? "Pause"),
-      testId: "simulation-controls-pause-button",
-    },
-    {
-      action: onEndSessionClick,
-      isActive: false,
-      isDisabled: isEndingSession,
-      leftIcon: isEndingSession ? <Spinner size="sm" label="Ending session" /> : <Stop />,
-      className: "hover:!bg-[#7e7e7e]",
-      show: true,
-      text: translations?.endSession ?? "End session",
-      testId: "simulation-controls-end-session-button",
-    },
-  ];
-  return <ButtonGroup data-testid="simulation-controls" buttonList={buttonList} />;
-};
+}) => (
+  <CallControls
+    testId="simulation-controls"
+    controls={[
+      {
+        id: "mute",
+        label: isMuted ? (translations?.unmute ?? "Unmute") : (translations?.mute ?? "Mute"),
+        icon: isMuted ? <MicOff /> : <Mic />,
+        pressed: isMuted,
+        // Pause is a superset of mute: disable the mic toggle while paused.
+        disabled: isEndingSession || isPaused,
+        show: showMuteButton,
+        onClick: onMuteClick,
+        testId: "simulation-controls-mute-button",
+      },
+      {
+        id: "focus",
+        label: isFocusMode
+          ? (translations?.focused ?? "Focused")
+          : (translations?.focus ?? "Focus"),
+        icon: <Focus />,
+        pressed: isFocusMode,
+        disabled: isEndingSession || isPaused,
+        show: showFocusButton,
+        onClick: onFocusButtonClick,
+        testId: "simulation-controls-focus-button",
+      },
+      {
+        id: "pause",
+        label: isPaused ? (translations?.resume ?? "Resume") : (translations?.pause ?? "Pause"),
+        icon: isPaused ? <Play /> : <Pause />,
+        pressed: isPaused,
+        disabled: isEndingSession,
+        show: Boolean(onPauseClick),
+        onClick: onPauseClick ?? (() => {}),
+        testId: "simulation-controls-pause-button",
+      },
+      {
+        id: "end",
+        label: translations?.endSession ?? "End session",
+        icon: isEndingSession ? <Spinner size="sm" label="Ending session" /> : <Square />,
+        tone: "danger",
+        disabled: isEndingSession,
+        onClick: onEndSessionClick,
+        testId: "simulation-controls-end-session-button",
+      },
+    ]}
+  />
+);

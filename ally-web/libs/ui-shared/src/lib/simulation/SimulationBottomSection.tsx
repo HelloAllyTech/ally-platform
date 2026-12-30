@@ -2,8 +2,9 @@
 
 import { FC } from "react";
 
+import { ShieldCheck } from "lucide-react";
+
 import { SessionTimer } from "@ally-ui-mono/design-system";
-import { Warning } from "@ally-ui-mono/ui-shared/assets";
 
 import { SimulationControls } from "./SimulationControls";
 import { BottomSectionProps } from "./types";
@@ -27,7 +28,7 @@ export const BottomSection: FC<BottomSectionProps> = ({
   translations,
 }) => {
   return (
-    <div data-testid="simulation-bottom-section" className="w-full flex items-center gap-2">
+    <div data-testid="simulation-bottom-section" className="w-full flex items-center gap-ds-2">
       {/* The visible session timer now lives in the page header (SessionTimeBar).
           SessionTimer stays mounted here — invisibly — because it (not just
           displays time but) owns the onWarning/onTimeLimit side effects: the
@@ -63,8 +64,8 @@ export const BottomSection: FC<BottomSectionProps> = ({
         data-testid="simulation-bottom-section-data-safe"
         className="hidden sm:flex flex-1 items-center justify-end gap-2"
       >
-        <Warning />
-        <span className="text-[13px] lg:text-[15px] text-[#fff] font-['Roboto'] whitespace-nowrap">
+        <ShieldCheck aria-hidden className="h-4 w-4 text-ds-immersive-ink" />
+        <span className="ds-type-caption whitespace-nowrap text-ds-immersive-ink">
           {translations?.dataSafe ?? "Your data is safe"}
         </span>
       </div>

@@ -9,13 +9,12 @@ import {
 } from "@livekit/components-react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { ParticipantCard, TurnState } from "@ally-ui-mono/design-system";
+import { ParticipantCard, TextChatPanel, TurnState } from "@ally-ui-mono/design-system";
 import { FEATURE_FLAGS_MAP } from "@ally-ui-mono/shared";
 import type { MicrophoneError, MicrophoneErrorKind } from "@ally-ui-mono/shared";
 
 import { ActorVideo } from "./ActorVideo";
 import { SessionSidebar } from "./SessionSidebar";
-import { TextChatPanel } from "./TextChatPanel";
 import {
   SimulationEventType,
   ChecklistItem,
@@ -25,7 +24,7 @@ import {
   SupervisorNoteType,
   SessionSidebarExtraTab,
 } from "./types";
-import { TextChatController } from "./useTextChat";
+import { TEXT_CHAT_MAX_MESSAGE_LENGTH, TextChatController } from "./useTextChat";
 
 export enum RoomStatus {
   CONNECTED = "connected",
@@ -284,7 +283,8 @@ export const SimulationInterface: FC<SimulationInterfaceProps> = ({
       clientName={roomData?.remoteParticipant?.name}
       clientAvatarUrl={roomData?.remoteParticipant?.coverImageUrl}
       disabled={isEndingSession || isReconnecting}
-      translations={translations?.textChat}
+      maxLength={TEXT_CHAT_MAX_MESSAGE_LENGTH}
+      labels={translations?.textChat}
     />
   );
 
