@@ -1,5 +1,5 @@
-/* Dashboard-only v2 components (DESIGN.md §4), on the tokens in core/tokens.css. */
-@import "./core/styles.css";
+/* Good Bots screens: the shared ally-* classes (cards, fields, checkup rows, safety, phone...), on the tokens in v2/core/tokens.css. */
+@import "../v2/core/styles.css";
 
 /* ── StepFrame ── */
 .ally-frame {

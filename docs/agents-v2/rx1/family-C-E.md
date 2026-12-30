@@ -377,7 +377,7 @@ Record the current failures as the baseline.
 
 ### E5. Setting chip "RISK LADDER: A POSSIBLE SIGN OF RISK DEFAULT FOR ITS SAFETY PACK → ASK FIRST." (te1 N9)
 - **The words run together:** `partsPiece` joins each part as `` `${lowerFirst(label)} ${piece.change}` `` with only a space between them (`ally-be/src/assistant-copilot/history/change-sentence.ts:372`). That gives "a possible sign of risk" + "Default for its safety pack → Ask first" (`:381-395`).
-- **The capitals:** the workspace renders the whole sentence inside `<span className="ally-badge …">` (`AssistantWorkspace.tsx:638-642`), and `.ally-badge` has `text-transform: uppercase` (`ally-web/apps/ally-admin-dashboard/src/components/v2/v2.css:363-374`). A label style is being used for a sentence. Verified.
+- **The capitals:** the workspace renders the whole sentence inside `<span className="ally-badge …">` (`AssistantWorkspace.tsx:638-642`), and `.ally-badge` has `text-transform: uppercase` (`ally-web/apps/ally-admin-dashboard/src/components/good-bots/good-bots.css:363-374`). A label style is being used for a sentence. Verified.
 - Fix: in `partsPiece`, use `` `${label}: ${change}` `` (sentence case, a colon). The note renders as plain text with a small accent marker, not in a badge.
 - Test: a `headlineOf` unit test for a risk-ladder change expects "Risk ladder: A possible sign of risk: Default for its safety pack → Ask first". Add a web test that `preview-note` has no `ally-badge` class.
 
