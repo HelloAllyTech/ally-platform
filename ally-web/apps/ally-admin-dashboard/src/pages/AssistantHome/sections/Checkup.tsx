@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAnswerGapMutation,
   useGetAssistantHomeQuery,
@@ -8,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunCheckupMutation,
 } from "@api";
-import { Button, GapCard, MeasureCard } from "@components/v2";
+import { GapCard, MeasureCard } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY, fill } from "../../Onboarding/copy";

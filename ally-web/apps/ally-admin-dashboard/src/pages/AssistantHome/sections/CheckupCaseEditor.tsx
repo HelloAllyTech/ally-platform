@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Select } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
+import { Input, Select } from "@components/v2";
 
 import { HOME, fill } from "../copy";
 

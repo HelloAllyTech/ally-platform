@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetHistoryQuery, useRevertEditMutation, useUndoChangeMutation } from "@api";
 import type { HistoryEntry } from "@api";
-import { Button } from "@components/v2";
 
 import { HOME, fill } from "./copy";
 import { when } from "./dates";

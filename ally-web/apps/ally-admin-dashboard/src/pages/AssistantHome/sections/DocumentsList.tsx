@@ -3,12 +3,13 @@ import React, { useRef, useState } from "react";
 import axios from "axios";
 import { useSelector } from "react-redux";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateChatbotDocumentUploadUrlMutation,
   useCreatePrivateChatbotDocumentMutation,
   useGetKbDocumentsQuery,
 } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 import type { RootState } from "@store";
 import { KbCorpus } from "@types";
 import type { HomeDocument } from "@types";

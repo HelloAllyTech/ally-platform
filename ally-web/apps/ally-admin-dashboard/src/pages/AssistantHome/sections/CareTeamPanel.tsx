@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useApproveCareTeamDocumentsMutation,
   useGetCareTeamQuery,
   useSetCareTeamProcedureMutation,
 } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { fill } from "../copy";
 import { MD1 } from "../copy/md1";

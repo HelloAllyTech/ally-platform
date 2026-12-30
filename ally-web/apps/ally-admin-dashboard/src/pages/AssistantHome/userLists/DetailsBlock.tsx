@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListFieldMutation,
@@ -7,11 +8,12 @@ import {
   useUpdateListFieldMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Button, Input, Select, Switch } from "@components/v2";
+import { Button, Select } from "@components/v2";
 import type { ListField, ListFieldType, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
 import { human, liveFields, lower, withTyped } from "./format";
+import { SwitchRow } from "../ui/SwitchRow";
 
 const t = () => HOME.userLists;
 
@@ -382,7 +384,11 @@ const DetailEditor: React.FC<{
         </fieldset>
       )}
 
-      <Switch label={d.needed} checked={draft.required} onChange={required => set({ required })} />
+      <SwitchRow
+        label={d.needed}
+        checked={draft.required}
+        onChange={required => set({ required })}
+      />
       {(draft.type === "select" || draft.type === "boolean") && (
         <Select
           label={d.startsAs}
@@ -406,20 +412,20 @@ const DetailEditor: React.FC<{
 
       <fieldset className="ally-field ally-details__privacy-set">
         <legend className="ally-field__label">{d.privacy}</legend>
-        <Switch
+        <SwitchRow
           label={d.see}
           checked={draft.agent_read && !draft.never_store}
           disabled={draft.never_store}
           onChange={agent_read => set({ agent_read })}
         />
-        <Switch
+        <SwitchRow
           label={d.fill}
           checked={draft.agent_write && !draft.never_store}
           disabled={draft.never_store}
           onChange={agent_write => set({ agent_write })}
         />
-        <Switch label={d.masked} checked={draft.masked} onChange={masked => set({ masked })} />
-        <Switch
+        <SwitchRow label={d.masked} checked={draft.masked} onChange={masked => set({ masked })} />
+        <SwitchRow
           label={d.neverStore}
           checked={draft.never_store}
           onChange={never_store => set({ never_store })}

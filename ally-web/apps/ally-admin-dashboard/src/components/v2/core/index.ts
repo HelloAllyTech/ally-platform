@@ -6,7 +6,6 @@
 export { AssistantLine, ProgressBar } from "./Text";
 export { Button, Kbd, PrimaryButton } from "./Button";
 export type { ButtonVariant } from "./Button";
-export { HelpTip } from "./HelpTip";
 export { Input, Textarea } from "./Input";
 export { Chip } from "./Chip";
 export { Loading } from "./Loading";
