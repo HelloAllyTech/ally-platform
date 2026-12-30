@@ -3277,6 +3277,26 @@ export const COPILOT_VERIFY_LANGUAGE = definePrompt(
   },
 );
 
+/** src/prompts/course_chat/answer.txt */
+export const COURSE_CHAT_ANSWER = definePrompt(
+  'course_chat_answer',
+  {
+    course_title: 'required',
+    item_title: 'required',
+    item_type: 'required',
+    item_text: 'optional',
+    language: 'required',
+    conversation: 'optional',
+  },
+  {
+    name: 'Chat course answer',
+    description:
+      'Ally answers what a learner types while taking a course as a chat, from the text of the part they are on.',
+    category: 'Courses',
+    runtimes: ['ally-be'],
+  },
+);
+
 /** src/prompts/course_lab/course_builder.txt */
 export const COURSE_LAB_COURSE_BUILDER = definePrompt(
   'course_lab_course_builder',

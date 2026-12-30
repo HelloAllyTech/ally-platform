@@ -88,6 +88,8 @@ export const ROUTES = {
   // Ally's guided journey through a course (dark launch). Never added to the
   // public/.well-known app-link files: the native app must not claim it.
   JOURNEY: "/journey/:trackId",
+  // A course taken as a chat (chat courses). Separate from Ally's guided journey above.
+  COURSE_CHAT: "/course-chat/:trackId",
   SIMULATION: "/simulation/:id/:scenarioTitle",
   SIMULATION_SUMMARY: "/simulation-summary",
   SIMULATION_SUMMARY_FULL: "/simulation-summary/:sessionId",
@@ -129,6 +131,7 @@ export const buildJourneyRoute = (
   const search = query.toString();
   return `/journey/${trackId}${search ? `?${search}` : ""}`;
 };
+export const buildCourseChatRoute = (trackId: string) => `/course-chat/${trackId}`;
 export const buildTrackItemRoute = (trackId: string, itemId: string) =>
   `/track/${trackId}/item/${itemId}`;
 /** Query param pointing the track player at a discussion post to highlight. */
@@ -160,6 +163,8 @@ export const excludeNavBar = [
   ROUTES.TRACK_ITEM,
   // So does Ally's guided journey, which has its own header
   ROUTES.JOURNEY,
+  // And a chat course, which is one conversation from top to bottom
+  ROUTES.COURSE_CHAT,
 ] as string[];
 
 export const navBarOptions = [
@@ -178,6 +183,7 @@ export const navBarOptions = [
       ROUTES.TRACK_PROGRESS,
       ROUTES.COURSE_LANDING,
       ROUTES.JOURNEY,
+      ROUTES.COURSE_CHAT,
     ],
     permissions: [Permissions.EDIT_SCENARIO_SESSION],
   },

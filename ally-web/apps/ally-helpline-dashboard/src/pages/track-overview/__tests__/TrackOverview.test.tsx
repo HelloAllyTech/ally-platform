@@ -20,6 +20,8 @@ const {
 }));
 
 vi.mock("@api", () => ({
+  // Chat courses are off unless the organisation has them, so no chat banner here.
+  useGetCourseChatAccessQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetLearnTrackDetailQuery: (args: unknown, opts: unknown) =>
     mockUseGetLearnTrackDetailQuery(args, opts),
   useEnrollTrackMutation: () => [mockEnrollTrack],

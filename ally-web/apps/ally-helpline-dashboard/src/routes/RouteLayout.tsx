@@ -16,6 +16,7 @@ import {
   TrackProgress,
   CourseLandingSwitch,
   GuidedCourseGate,
+  CourseChat,
   SuspendedUser,
   ImpersonateHandler,
   Terms,
@@ -109,6 +110,7 @@ const RouteLayout = () => {
           {/* Ally's guided journey (dark launch): opens only when the guide is on
               for the course, otherwise the classic course */}
           <Route path={ROUTES.JOURNEY} element={<GuidedCourseGate />} />
+          <Route path={ROUTES.COURSE_CHAT} element={<CourseChat />} />
         </Route>
 
         {/* Private Routes */}

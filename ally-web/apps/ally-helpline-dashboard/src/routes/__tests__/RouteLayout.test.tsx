@@ -19,6 +19,7 @@ vi.mock("@pages", () => ({
   CourseLanding: () => <div data-testid="course-landing-page">Course Landing Page</div>,
   CourseLandingSwitch: () => <div data-testid="course-landing-page">Course Landing Page</div>,
   GuidedCourseGate: () => <div data-testid="guided-course-page">Guided Course Page</div>,
+  CourseChat: () => <div data-testid="course-chat-page">Course Chat Page</div>,
   SuspendedUser: () => <div data-testid="suspended-user-page">Suspended User Page</div>,
   ImpersonateHandler: () => <div data-testid="impersonate-page">Impersonate Page</div>,
   Terms: () => <div data-testid="terms-page">Terms Page</div>,

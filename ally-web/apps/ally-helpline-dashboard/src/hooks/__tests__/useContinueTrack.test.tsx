@@ -60,6 +60,16 @@ describe("useContinueTrack", () => {
     expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 
+  it("chat: returns to the chat course, without asking for the next item", async () => {
+    const { result } = renderHook(() =>
+      useContinueTrack({ trackId: "t1", itemId: "item-1", returnTo: "chat" }),
+    );
+    await act(() => result.current());
+    expect(getNextTrackItem).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith("/course-chat/t1");
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it("does nothing without a context", async () => {
     const { result } = renderHook(() => useContinueTrack(null));
     await act(() => result.current());

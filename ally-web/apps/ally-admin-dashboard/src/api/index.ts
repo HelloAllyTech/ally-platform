@@ -69,6 +69,7 @@ export * from "./courseCopilot";
 export * from "./courseLab";
 export * from "./roleplayInterview";
 export * from "./allyGuide";
+export * from "./courseChat";
 export * from "./allyGuideLearning";
 export * from "./allyGuidePipeline";
 export * from "./sources";

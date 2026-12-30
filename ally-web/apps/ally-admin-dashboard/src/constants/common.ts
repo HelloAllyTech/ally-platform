@@ -2343,6 +2343,8 @@ export const TAG_TYPES = {
   COMPONENT_LIBRARY: "componentLibrary",
   // Course discussion moderation. Also registered in baseApi.ts's `tagTypes`.
   COURSE_DISCUSSION: "courseDiscussion",
+  // Who has chat courses. Also registered in baseApi.ts's `tagTypes`.
+  COURSE_CHAT_SETTINGS: "courseChatSettings",
   BLOGS: "blogs",
   // Landing pages. Also registered in baseApi.ts's `tagTypes`.
   LANDING_PAGES: "landingPages",

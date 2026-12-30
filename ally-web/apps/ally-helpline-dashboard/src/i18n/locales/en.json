@@ -3566,6 +3566,107 @@
       "terms": "Terms"
     }
   },
+  "courseChat": {
+    "sendFailed": "That could not be sent. Check your connection and try again.",
+    "discussion": "This item has a discussion. Open it in the step-by-step view",
+    "empty": "This course has no parts yet. Check back later.",
+    "skipForNow": "Skip for now",
+    "notDoneYet": "Not done yet",
+    "entry": {
+      "title": "Take this course as a chat",
+      "body": "The same course, one message at a time. Your progress is shared with this view.",
+      "open": "Open the chat"
+    },
+    "header": {
+      "back": "Courses",
+      "classic": "Step-by-step view",
+      "progress": "{{done}} of {{total}} done"
+    },
+    "welcome": "Welcome to {{title}}",
+    "howItWorks": "We will go through the course together, one part at a time. Ask me anything about the part you are on.",
+    "start": "Start the course",
+    "partOf": "Part {{current}} of {{total}}",
+    "continue": "Continue",
+    "carryOn": "Next part",
+    "openAgain": "Open again",
+    "loadFailed": "This part could not be opened. Check your connection and try again.",
+    "retry": "Try again",
+    "article": {
+      "takeaways": "Key takeaways",
+      "resources": "More to read",
+      "markRead": "I have read this",
+      "answerFirst": "Answer the question above to carry on."
+    },
+    "quiz": {
+      "intro_one": "A quick quiz: {{count}} question.",
+      "intro_other": "A quick quiz: {{count}} questions.",
+      "passMark": "You need {{score}}% to pass.",
+      "attempts": "Attempts used: {{used}} of {{max}}.",
+      "answered": "Answered",
+      "nextQuestion": "Next question",
+      "submit": "Submit my answers",
+      "alreadyPassed": "You have already passed this quiz.",
+      "alreadyPassedScore": "You have already passed this quiz with {{score}}%.",
+      "noAttemptsLeft": "You have used all your attempts for this quiz. Ask your supervisor if you need another try."
+    },
+    "journal": {
+      "optional": "Optional",
+      "placeholder": "Write your reply",
+      "reply": "Reply",
+      "skip": "Skip",
+      "skipped": "Skipped",
+      "handIn": "Hand in my reflection",
+      "handedIn": "Thank you. Your reflection is saved."
+    },
+    "activity": {
+      "done": "Done",
+      "openAgain": "Open again",
+      "backToChat": "Back to the chat",
+      "video": {
+        "intro": "Here is a video for this part. Watch it, then come back here.",
+        "open": "Watch the video"
+      },
+      "roleplay": {
+        "intro": "Time to practise. This opens a roleplay call; you will come back here when it ends.",
+        "open": "Start the roleplay"
+      },
+      "case": {
+        "intro": "Time to practise on a case. You will come back here when it ends.",
+        "open": "Open the case"
+      },
+      "game": {
+        "intro": "Here is a short exercise.",
+        "open": "Open the exercise"
+      },
+      "bucketSort": {
+        "intro": "Here is a sorting activity.",
+        "open": "Start sorting"
+      },
+      "branching": {
+        "intro": "Here is a scenario where your choices decide what happens next.",
+        "open": "Start the scenario"
+      },
+      "annotation": {
+        "intro": "Here is an activity where you mark up an example.",
+        "open": "Open the activity"
+      },
+      "activity": {
+        "intro": "Here is an activity for this part.",
+        "open": "Open the activity"
+      }
+    },
+    "ask": {
+      "placeholder": "Ask about this part",
+      "send": "Send",
+      "note": "Ally answers from this part of the course. It cannot mark anything as done.",
+      "failed": "Ally could not answer just now. Your message was not sent; try again."
+    },
+    "complete": {
+      "title": "You have finished this course.",
+      "body": "Well done. You can open any part again from the list above.",
+      "back": "Back to courses"
+    }
+  },
   "guide": {
     "common": {
       "retry": "Try again",

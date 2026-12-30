@@ -264,6 +264,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-be/src/guide/` · `ally-be/src/guide-learning/` · `ally-ai-learn/app/core/guide/` · `ally-ai-learn/app/guide_worker.py` · `ally-web/apps/ally-helpline-dashboard/src/pages/guided-course/` · `ally-web/apps/ally-admin-dashboard/src/pages/AllyConsole/`
 **Deep doc:** [Guide voice worker](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-ai-learn/docs/guide-voice-worker.md) · [DATA_SCHEMA §3.20](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
 
+### Chat course
+<!-- concept: chat-course -->
+**Is:** A [Course](#course) taken as one conversation at `/course-chat/:trackId`: the same content, order, pass marks and progress as the step-by-step player, told a message at a time, with typed questions answered from the part the learner is on.
+**Also called:** course chat, conversational course · **Not to be confused with:** the [Ally Guide](#ally-guide) (`/journey/:trackId`, a tutor agent with its own conductor, memory and console — separate code, separate switch); the counsellor chat; Ask Ally ([Debrief agent](#debrief-agent)).
+**Composed of:** A learner screen that reads the course and opens, answers and completes each item through the course's own learner routes — articles as messages with their inline questions, quizzes one question at a time, journals as prompt and reply, and video, roleplay, case and the other activities opened over the chat in their existing players. ally-be `course-chat` keeps the conversation's place and makes one AI call (`course-chat-answer`) that answers a typed question from learner-safe item text; it cannot complete or score anything. A tab in the Ally Console chooses the organisations.
+**Status:** Dark — gate: the `global_settings` row `course_chat` (master switch plus a list of organisations, each on or off, optionally limited to some courses; anything short of a clear yes is the step-by-step course). Only an Ally platform admin can change it (admin: Ally Console → Configure → Chat courses). Web only; not in the mobile app
+**Code:** `ally-be/src/course-chat/` · `ally-web/apps/ally-helpline-dashboard/src/pages/course-chat/` · `ally-web/apps/ally-admin-dashboard/src/pages/ChatCourses/`
+**Deep doc:** [DATA_SCHEMA §3.35](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-be/DATA_SCHEMA.md)
+
 ### XP & levels
 <!-- concept: xp-and-levels -->
 **Is:** A learner's effort points and level ladder, shown on the Progress dashboard and a level indicator in the nav.

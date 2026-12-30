@@ -7775,6 +7775,7 @@ export const en = {
       advice: "Advice",
       settings: "Settings",
       crisisCopy: "Crisis copy",
+      chatCourses: "Chat courses",
     },
     languages: {
       en: "English",
