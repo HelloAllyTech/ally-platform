@@ -2,13 +2,13 @@ import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantChecklistQuery,
   useGetScorecardQuery,
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
-import { Button } from "@components/v2";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
 import { ChatbotStatus } from "@types";

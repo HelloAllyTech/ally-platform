@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import {
   useAnswerLaterMutation,
   useAddAnswerRowsMutation,
@@ -7,7 +8,7 @@ import {
   usePreviewAnswerRowsMutation,
 } from "@api";
 import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
-import { Button, Textarea } from "@components/v2";
+import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";

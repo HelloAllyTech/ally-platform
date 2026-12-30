@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useArchiveChatbotMutation } from "@api";
-import { Button } from "@components/v2";
 
 import { fill, HOME } from "../copy";
 import { Sheet } from "./Sheet";
