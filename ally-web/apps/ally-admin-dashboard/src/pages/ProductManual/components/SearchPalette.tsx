@@ -144,7 +144,7 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
       {open && (
         <motion.div
           key="manual-palette"
-          className="ally-v2 fixed inset-0 z-[9300] flex items-start justify-center bg-black/30 px-4 pt-[12vh]"
+          className="fixed inset-0 z-[9300] flex items-start justify-center bg-black/30 px-4 pt-[12vh]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

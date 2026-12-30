@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { CHATBOT_UPDATE_AREA, useGetPublicProductUpdatesQuery } from "@api";
 import { en } from "@constants";
 
@@ -39,9 +40,9 @@ export const ChangeLogPanel: React.FC = () => {
       {isError && (
         <div role="alert" className="ally-plan__note" data-testid="changelog-error">
           {t.loadFailed}{" "}
-          <button type="button" className="corner-changelog__link" onClick={() => void refetch()}>
+          <Button variant="link" onClick={() => void refetch()}>
             {t.retry}
-          </button>
+          </Button>
         </div>
       )}
       {data && updates.length === 0 && (
@@ -71,15 +72,14 @@ export const ChangeLogPanel: React.FC = () => {
       {data && data.count > updates.length && (
         <div className="corner-changelog__more">
           <span className="ally-small">{t.shown(updates.length, data.count)}</span>
-          <button
-            type="button"
-            className="ally-btn"
+          <Button
+            variant="secondary"
             disabled={isFetching}
             onClick={() => setLimit(l => l + PAGE)}
             data-testid="changelog-more"
           >
             {t.more}
-          </button>
+          </Button>
         </div>
       )}
     </div>

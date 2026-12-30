@@ -60,7 +60,7 @@ export const SelectionMenu: React.FC<{
           key="manual-selection-menu"
           role="toolbar"
           aria-label={copy.label}
-          className="ally-v2 fixed z-[9200] flex items-center rounded-ds-control border border-ds-line bg-ds-surface shadow-ds-float"
+          className="fixed z-[9200] flex items-center rounded-ds-control border border-ds-line bg-ds-surface shadow-ds-float"
           style={{ top: position.top, left: position.left }}
           variants={popVariants(reduced)}
           initial="initial"
