@@ -2,6 +2,8 @@
 
 The product is called **Ally Good Bots** (since 8 Dec 2026); code, routes and tables still say assistant/chatbot. Word rules: `docs/good-bots-design/README.md`.
 
+**Design:** Good Bots screens use the one design system (`@ally-ui-mono/design-system`) with `data-look="good-bots"`; rules in `docs/good-bots-design/design-system.md`. The old app-local set (`components/v2`, `.ally-v2`/`.ally-gb`, `--ally-*`) is deleted, so any mention of it in a chunk brief, note or mock in this folder is history, not a current instruction.
+
 **Where we are:** Stage 1, the POC, is built on `feat/agents-v2-chunk-12-shared-store`. CL1 (cleanup before launch) is the last chunk; then the launch checklist. Progress and order: `v2-chunks.md`.
 
 **Start here:** `CONTEXT.md` → `v2-chunks.md` → the current chunk's brief (named in the root `CLAUDE.md`).
