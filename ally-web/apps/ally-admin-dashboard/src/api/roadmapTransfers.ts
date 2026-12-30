@@ -48,14 +48,6 @@ export const roadmapTransfersAPI = baseAPI.injectEndpoints({
       invalidatesTags: (_r, _e, arg) => [listTag, draftsTag, transfersTag, subjectTag(arg)],
     }),
 
-    getRoadmapTransfers: builder.query<
-      { incoming: RoadmapTransfer[]; outgoing: RoadmapTransfer[] },
-      void
-    >({
-      query: () => ({ url: ApiEndpoints.ROADMAP_V2_FLOW.TRANSFERS, method: HttpMethod.GET }),
-      providesTags: [transfersTag],
-    }),
-
     decideRoadmapTransfer: builder.mutation<
       RoadmapTransfer,
       { transfer: RoadmapTransfer; decision: "accept" | "decline" | "cancel" }
@@ -80,7 +72,6 @@ export const roadmapTransfersAPI = baseAPI.injectEndpoints({
 
 export const {
   useRequestRoadmapTransferMutation,
-  useGetRoadmapTransfersQuery,
   useDecideRoadmapTransferMutation,
   useGetRoadmapPeopleQuery,
 } = roadmapTransfersAPI;

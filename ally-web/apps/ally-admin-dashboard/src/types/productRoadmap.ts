@@ -269,21 +269,6 @@ export interface RoadmapOpportunitiesQuery {
   offset?: number;
 }
 
-/**
- * Which layout the Opportunities tab is showing. Persisted in saved-view state.
- *
- * The value is still "month-board" although the layout is now just "Board" with a grouping
- * picker: it is written into every saved view, and renaming it would open every migrated view
- * on the table instead of the board it was saved on. RoadmapBoardGroupBy carries what used to
- * be implied by the name.
- */
-export enum RoadmapBoardLayout {
-  TABLE = "table",
-  BOARD = "month-board",
-  /** Single-column card feed — same query, sort and pagination as the table, no drag or merge-select. */
-  LIST = "list",
-}
-
 /** What the board's lanes are. Mirrors RoadmapBoardGroupBy in ally-be. */
 export enum RoadmapBoardGroupBy {
   MONTH = "month",
@@ -344,61 +329,12 @@ export interface RoadmapBoardMoveResponse {
   reordered: string[];
 }
 
-/**
- * The caller's live, spendable vote balance — every unexpired grant (50/month + 5/day, each
- * good for 30 days) minus what's already been drawn from it. Not scoped to a calendar month,
- * so there's deliberately no fixed "of N" total to show alongside it anymore.
- */
-export interface RoadmapVoteBudget {
-  available: number;
-}
-
-/**
- * Returned by PUT /allocations. Carries BOTH the opportunity aggregate and the budget so an
- * optimistic client reconciles in one round-trip instead of refetching the list (which would
- * stomp an in-flight vote edit).
- */
-export interface SetAllocationResponse {
-  opportunityId: string;
-  periodKey: string;
-  votes: number;
-  priorityScore: number;
-  budget: RoadmapVoteBudget;
-  /** The breadth multiplier this vote was weighted with (1 when the feature is off). */
-  multiplier: number;
-  /** Distinct colleagues now counted toward the caller's breadth. */
-  qualifying: number;
-}
-
-/** The caller's breadth multiplier and what's behind it. */
-export interface RoadmapBreadth {
-  /** False while the feature flag is off — render none of the breadth surface. */
-  enabled: boolean;
-  multiplier: number;
-  /** Distinct colleagues backed in the window. */
-  qualifying: number;
-  /** Colleagues needed for the full bonus today (capped, never more than exist). */
-  target: number;
-  windowDays: number;
-  /** The multiplier at full breadth for this caller today. */
-  maxMultiplier: number;
-  nextDropAt: string | null;
-  nextDropMultiplier: number | null;
-  nextDropAuthorName: string | null;
-}
-
 export interface RoadmapBreadthRow {
   userId: number;
   name: string;
   multiplier: number;
   qualifying: number;
   target: number;
-}
-
-export interface RoadmapFacets {
-  creators: RoadmapUserRef[];
-  goals: string[];
-  owners: string[];
 }
 
 export interface RoadmapTaxonomyItem {
@@ -509,17 +445,6 @@ export interface RoadmapOpportunityBrief {
   };
 }
 
-/** The roadmap's Vision & strategy page. Every field is a string, empty when unwritten. */
-export interface RoadmapStrategyContext {
-  vision: string;
-  audience: string;
-  bets: string;
-  nonGoals: string;
-  metrics: string;
-  updatedAt: string | null;
-  updatedByName: string | null;
-}
-
 /** One admin's vote total on one opportunity, across every period. Highest votes first. */
 export interface RoadmapVoter {
   userId: number;
@@ -537,61 +462,6 @@ export interface RoadmapInterviewNote {
   interviewee: string | null;
   transcript: string | null;
   summary: string;
-  createdBy: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/**
- * A saved filter/sort snapshot.
- *
- * `goalFilter` and `ownerFilter` hold NAMES, not ids — which is why the backend keeps text
- * foreign keys with ON UPDATE CASCADE. Switching either side to uuids silently breaks every
- * migrated view.
- *
- * Key ORDER is not preserved by Postgres jsonb, so the dirty check must compare a canonically
- * key-ordered serialisation (see utils/views.ts). Comparing raw JSON.stringify output makes
- * every saved view look permanently dirty.
- */
-export interface RoadmapViewState {
-  searchQuery?: string;
-  typeFilter?: string[];
-  stageFilter?: string[];
-  /** New filter, absent on every view saved before it existed — treat undefined as "no filter". */
-  sourceFilter?: string[];
-  /** New filter, absent on every view saved before it existed — treat undefined as "no filter". */
-  effortFilter?: string[];
-  goalFilter?: string[];
-  ownerFilter?: string[];
-  creatorFilter?: string[];
-  dateFrom?: string;
-  dateTo?: string;
-  releasedFrom?: string;
-  releasedTo?: string;
-  priorityMin?: string;
-  priorityMax?: string;
-  sort?: { field: string; dir: "asc" | "desc" };
-  /**
-   * Which layout the view opens in. Absent on every view migrated from the standalone app and on
-   * everything saved before month boards existed, which is why readers must default it to TABLE
-   * rather than treat undefined as a distinct third state.
-   */
-  layout?: RoadmapBoardLayout;
-  /** Archived rows are hidden unless this is on. Absent = hidden, so older views are unchanged. */
-  showArchived?: boolean;
-  /**
-   * Roadmap v2's Queue filters, as the URL-safe query params of `GET /v1/roadmap/items` (P2
-   * contract). Only views saved from the new Queue carry it; the old board ignores the key, and
-   * the Queue lists only views that have it.
-   */
-  queue?: Record<string, string>;
-}
-
-export interface RoadmapSavedView {
-  id: string;
-  name: string;
-  state: RoadmapViewState;
-  pinned: boolean;
   createdBy: number;
   createdAt: string;
   updatedAt: string;

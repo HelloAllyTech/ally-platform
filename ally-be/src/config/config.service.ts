@@ -995,16 +995,6 @@ export class AppConfigService {
     };
   }
 
-  /**
-   * The roadmap's opportunity copilot — the guided interview that files every opportunity.
-   *
-   * gpt-5.4 since 23 Dec 2026: on six real drafts, twice each, it answered every time in 15-20
-   * seconds at about $0.03 a turn, and graded as strictly as gemini-2.5-pro, which took a
-   * minute and sometimes never answered. (Before that claude-sonnet-4-6, which could not run:
-   * the Anthropic account holds no credit.) A `roadmap_opportunity_copilot` prompt row naming a model beats this. When
-   * the resolved provider has no key on this environment, or a turn fails or ends unanswered, the copilot
-   * falls back to `fallbackModel` rather than refusing to file anything.
-   */
   /** Course Lab's build agent: the model when the Skills Store names none, and its fallback. */
   get courseLabBuilder() {
     return {
@@ -1017,28 +1007,6 @@ export class AppConfigService {
         'gemini-2.5-pro',
       ),
     };
-  }
-
-  get roadmapCopilot() {
-    return {
-      model: this.configService.get<string>('ROADMAP_COPILOT_MODEL', 'gpt-5.4'),
-      fallbackModel: this.configService.get<string>(
-        'ROADMAP_COPILOT_FALLBACK_MODEL',
-        'gemini-2.5-pro',
-      ),
-    };
-  }
-
-  /**
-   * Breadth multiplier on roadmap votes. On by default; set ROADMAP_MULTIPLIER_ENABLED=false to
-   * switch it off, which makes a vote always worth 1.0 and hides the UI. `weightedVotes` is
-   * written either way, so the switch can be flipped without losing history.
-   */
-  get roadmapMultiplierEnabled(): boolean {
-    return (
-      this.configService.get<string>('ROADMAP_MULTIPLIER_ENABLED', 'true') !==
-      'false'
-    );
   }
 
   get builder() {

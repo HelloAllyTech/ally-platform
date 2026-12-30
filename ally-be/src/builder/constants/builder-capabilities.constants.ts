@@ -772,7 +772,6 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'idea through PRD, design and outcome.',
     modules: [
       'ally-be:src/product-opportunities',
-      'ally-be:src/product-roadmap',
       'ally-be:src/public-roadmap',
       'ally-be:src/product-planning',
     ],
@@ -1405,7 +1404,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'StrategyToolsService, behind the data fence.',
     modules: [
       'ally-be:src/strategy-agent',
-      'ally-web:apps/ally-admin-dashboard/src/pages/Roadmap/strategy',
+      'ally-web:apps/ally-admin-dashboard/src/pages/ProductHub/strategy',
     ],
     docs: ['ally-be:DATA_SCHEMA.md'],
     adminRoute: '/roadmap/strategy',

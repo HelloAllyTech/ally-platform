@@ -39,21 +39,3 @@ export const useRoadmapBreakpoint = (): RoadmapBreakpoint => {
   }, []);
   return breakpoint;
 };
-
-/** Reading pane beside the list: laptop and up. Below that a row opens the full page (§4.17). */
-export const hasReadingPane = (bp: RoadmapBreakpoint): boolean =>
-  bp === "laptop" || bp === "desktop";
-
-/** The idea page's side panel sits in the layout only on desktop; laptop overlays it; below, tabs. */
-export const sidePanelMode = (bp: RoadmapBreakpoint): "inline" | "overlay" | "sheet" | "tabs" => {
-  switch (bp) {
-    case "desktop":
-      return "inline";
-    case "laptop":
-      return "overlay";
-    case "tablet":
-      return "sheet";
-    default:
-      return "tabs";
-  }
-};

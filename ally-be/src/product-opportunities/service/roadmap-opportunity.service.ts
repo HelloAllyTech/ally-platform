@@ -148,7 +148,7 @@ export class RoadmapOpportunityService {
       items: await this.toResponseList(result.items),
       count: result.count,
       maxScore: result.maxScore,
-      // The client must never derive the period itself — see SetAllocationDto.
+      // The client must never derive the period itself — see currentPeriodKey.
       periodKey,
     };
   }

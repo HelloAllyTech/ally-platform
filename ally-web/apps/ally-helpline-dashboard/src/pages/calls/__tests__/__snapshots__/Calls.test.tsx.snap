@@ -29,6 +29,7 @@ exports[`Calls Component > Snapshot Testing > should match snapshot 1`] = `
             <button
               aria-label="Refresh"
               class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-size="md"
               data-variant="ghost"
               type="button"
             >
@@ -62,6 +63,7 @@ exports[`Calls Component > Snapshot Testing > should match snapshot 1`] = `
           <button
             aria-label="More options"
             class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+            data-size="md"
             data-variant="ghost"
             type="button"
           >
@@ -148,6 +150,7 @@ exports[`Calls Component > Snapshot Testing > should match snapshot with admin r
             <button
               aria-label="Refresh"
               class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+              data-size="md"
               data-variant="ghost"
               type="button"
             >
@@ -181,6 +184,7 @@ exports[`Calls Component > Snapshot Testing > should match snapshot with admin r
           <button
             aria-label="More options"
             class="relative inline-flex items-center justify-center gap-ds-2 overflow-hidden rounded-ds-control [&>svg]:shrink-0 whitespace-nowrap transition-[background-color,transform,opacity] duration-ds-fast ease-ds-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent bg-transparent text-ds-ink border border-transparent hover:bg-ds-sunken h-ds-control w-ds-control"
+            data-size="md"
             data-variant="ghost"
             type="button"
           >

@@ -60,7 +60,7 @@ Hub removes any it finds", since nothing removes them yet.
 | `pages/ProductHub/interviews/InterviewsPages.tsx` | The index, a note (with the ⋯ menu and delete), the new and edit form |
 | `pages/ProductHub/interviews/copy.ts` | Every word on these pages |
 | `pages/ProductHub/HubPanel.tsx`, `hubRoutes.ts`, `ProductHub.tsx`, `HubHeader.tsx` | The nav item, the addresses and routes, the phone title, Tools without User Interviews |
-| `utils/navigation.ts`, `pages/Builder/roadmap/components/RoadmapAreaNav.tsx`, `pages/Roadmap/RoadmapAreaPages.tsx`, `routes/RouteLayout.tsx` | The toggle-holder-only hiding and the redirect |
+| `utils/navigation.ts`, `pages/Builder/roadmap/components/RoadmapAreaNav.tsx`, `pages/Roadmap/RoadmapAreaPages.tsx`, `routes/RouteLayout.tsx` | The toggle-holder-only hiding and the redirect | <!-- docs-path-lint: ignore -->
 
 (All under `ally-web/apps/ally-admin-dashboard/src/`.)
 
@@ -68,7 +68,7 @@ Hub removes any it finds", since nothing removes them yet.
 
 `pages/ProductHub/__tests__/interviews.test.tsx` (panel item and its gate, list and views, the note,
 author/manager rights, delete with confirmation, create and edit payloads, redirects);
-`pages/Roadmap/__tests__/userInterviewsRoute.test.tsx` (toggle off: unchanged; toggle on: redirect);
+`pages/Roadmap/__tests__/userInterviewsRoute.test.tsx` (toggle off: unchanged; toggle on: redirect); <!-- docs-path-lint: ignore -->
 `pages/Builder/roadmap/components/__tests__/RoadmapMoreMenu.test.tsx` (the ⋯ menu and phone sheet, with and
 without the toggle); `utils/__tests__/navigation.test.ts` and `pages/ProductHub/__tests__/visibility.test.ts`
 (the sidebar: unchanged without the toggle; with it, User Interviews leaves along with Roadmap).

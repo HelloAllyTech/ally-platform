@@ -434,28 +434,6 @@ export interface RoadmapItemsQuery {
   limit?: string;
 }
 
-export interface RoadmapForYouSections {
-  needsYou: RoadmapItemRow[];
-  yourIdeas: RoadmapItemRow[];
-  watching: RoadmapItemRow[];
-  recentlyShipped: RoadmapItemRow[];
-}
-
-export interface RoadmapTriageSections {
-  awaitingReview: RoadmapItemRow[];
-  needsLead: RoadmapItemRow[];
-  reassign: RoadmapItemRow[];
-}
-
-export type RoadmapItemsResponse =
-  | { sections: RoadmapForYouSections | RoadmapTriageSections | Record<string, RoadmapItemRow[]> }
-  | { rows: RoadmapItemRow[]; nextCursor?: string; total: number };
-
-export interface RoadmapSearchResponse {
-  items: RoadmapItemRow[];
-  recent: RoadmapItemRow[];
-}
-
 /** An idea's rough size, as the Owner sets it. */
 export type RoadmapItemSize = "s" | "m" | "l" | "xl" | "xxl";
 
@@ -467,27 +445,6 @@ export interface RoadmapItemPatch {
   leadUserId?: number;
   plannedMonth?: string | null;
   size?: RoadmapItemSize | null;
-}
-
-/** Socket payloads on the existing roadmap namespace. */
-export interface RoadmapItemChangedEvent {
-  code: string;
-  fields: string[];
-  actorId?: number;
-}
-
-export interface RoadmapWatchResponse {
-  itemId: string;
-  level: RoadmapWatchLevel;
-}
-
-export interface RoadmapPresenceEvent {
-  code: string;
-  userId: number;
-  name: string;
-  kind: "viewing" | "typing";
-  questionId?: string;
-  at?: string;
 }
 
 /** Agent work that waits on a person and is not an idea yet (US-40). */

@@ -51,7 +51,7 @@ no longer read; `state` replaced them. What changed, the migration and the compa
 
 **Shared code touched (admin):** `useDictation` and `DictationButton` take an optional `transport`
 (where the clip goes). Without it they call the Roadmap's route exactly as before, and the existing
-Roadmap screens pass none. `Roadmap/__tests__/dictationTransport.test.tsx` pins both paths. Plus
+Roadmap screens pass none. `Roadmap/__tests__/dictationTransport.test.tsx` pins both paths. Plus <!-- docs-path-lint: ignore -->
 `ApiEndpoints.PRODUCT_HUB` and `TAG_TYPES` entries appended and one tag type in `baseApi.ts`.
 
 **Shared code touched (ally-be):** two `LlmTask` values, two registry rows and one prompt contract

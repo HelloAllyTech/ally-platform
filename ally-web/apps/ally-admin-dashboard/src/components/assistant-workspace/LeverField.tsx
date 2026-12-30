@@ -1,6 +1,14 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
-import { Button, ChoiceRows, Input, Select, Switch, Textarea } from "@components/v2";
+import {
+  Button,
+  Dropdown,
+  Field,
+  Input,
+  RadioGroup,
+  Switch,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import type { AssistantConfigField, AssistantLeverPart } from "@types";
 
 import { WS } from "./copy";
@@ -81,7 +89,6 @@ export const LeverField: React.FC<{
   save: (value: unknown, version: string, confirmed?: boolean) => Promise<SaveOutcome>;
   focusRequest?: number;
 }> = ({ field, disabledReason, save, focusRequest }) => {
-  const id = useId();
   const parts = field.form ?? [];
   const unset = field.value === null || field.value === undefined;
   const suggestion = unset ? (field.suggested ?? null) : null;
@@ -174,7 +181,6 @@ export const LeverField: React.FC<{
 
   const control = (part: AssistantLeverPart) => {
     const key = keyOf(part);
-    const partId = `${id}-${key || "value"}`;
     const text = texts[key] ?? "";
     switch (part.kind) {
       case "choice": {
@@ -187,29 +193,28 @@ export const LeverField: React.FC<{
         if (choices.length <= RADIO_MAX) {
           return (
             <div key={key}>
-              <ChoiceRows
+              <span className="ds-type-label text-ds-ink">{part.label}</span>
+              <RadioGroup
                 label={part.label}
-                showLabel
-                radio
                 disabled={disabled}
-                value={custom ? null : text}
-                rows={choices.map(c => ({ id: c.value, name: c.label }))}
-                onChange={next => pick(part, next)}
+                value={custom ? "" : text}
+                options={choices.map(c => ({ value: c.value, label: c.label }))}
+                onValueChange={next => pick(part, next)}
               />
               {custom && <p className="ally-small ally-ws__hint">{F.custom}</p>}
             </div>
           );
         }
         return (
-          <Select
-            key={key}
-            label={part.label}
-            value={custom ? "" : text}
-            placeholder={custom ? F.custom : undefined}
-            options={choices.map(c => ({ value: c.value, label: c.label }))}
-            disabled={disabled}
-            onChange={next => pick(part, next)}
-          />
+          <Field key={key} label={part.label}>
+            <Dropdown
+              value={custom ? "" : text}
+              placeholder={custom ? F.custom : undefined}
+              options={choices.map(c => ({ value: c.value, label: c.label }))}
+              disabled={disabled}
+              onValueChange={next => pick(part, next)}
+            />
+          </Field>
         );
       }
       case "toggle":
@@ -219,17 +224,13 @@ export const LeverField: React.FC<{
             label={part.label}
             checked={text === "true"}
             disabled={disabled}
-            onChange={checked => pick(part, checked ? "true" : "false")}
+            onCheckedChange={checked => pick(part, checked ? "true" : "false")}
           />
         );
       case "number":
         return (
-          <div key={key} className="ally-field">
-            <label className="ally-field__label" htmlFor={partId}>
-              {part.label}
-            </label>
+          <Field key={key} label={part.label}>
             <Input
-              id={partId}
               type="number"
               value={text}
               min={part.min}
@@ -238,34 +239,29 @@ export const LeverField: React.FC<{
               onChange={event => type(part, event.target.value)}
               onBlur={() => leave(part)}
             />
-          </div>
+          </Field>
         );
       case "long":
       case "lines":
         return (
-          <div key={key} className="ally-field">
-            <label className="ally-field__label" htmlFor={partId}>
-              {part.label}
-            </label>
+          <Field
+            key={key}
+            label={part.label}
+            hint={part.kind === "lines" && !disabled ? F.lines : undefined}
+          >
             <Textarea
-              id={partId}
               rows={part.kind === "lines" ? 3 : 4}
               value={text}
               disabled={disabled}
               onChange={event => type(part, event.target.value)}
               onBlur={() => leave(part)}
             />
-            {part.kind === "lines" && !disabled && <p className="ally-field__hint">{F.lines}</p>}
-          </div>
+          </Field>
         );
       default:
         return (
-          <div key={key} className="ally-field">
-            <label className="ally-field__label" htmlFor={partId}>
-              {part.label}
-            </label>
+          <Field key={key} label={part.label}>
             <Input
-              id={partId}
               value={text}
               disabled={disabled}
               onChange={event => type(part, event.target.value)}
@@ -277,7 +273,7 @@ export const LeverField: React.FC<{
                 }
               }}
             />
-          </div>
+          </Field>
         );
     }
   };

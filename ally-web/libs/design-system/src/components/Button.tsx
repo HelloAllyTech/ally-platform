@@ -89,6 +89,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         data-variant={variant}
+        data-size={size}
         className={cx(
           // A link reads as part of its sentence: plain inline text that wraps with it, no box.
           variant === "link"

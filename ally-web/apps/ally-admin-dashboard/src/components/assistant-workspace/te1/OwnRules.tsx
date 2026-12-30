@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Tag } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantPlanQuery,
   useGetAssistantRulesQuery,
@@ -7,7 +8,6 @@ import {
   useSetAssistantRuleOnMutation,
 } from "@api";
 import type { AssistantRule } from "@api";
-import { Button, StatusPill } from "@components/v2";
 
 import { TE1_COPY, TE1_REUSED } from "./copy";
 import { fillIn, rich } from "./rich";
@@ -71,7 +71,7 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?:
           <p className="ally-rules__scope">{ruleLabel(rule, listName)}</p>
           <p className="ally-body">{rule.plan || rule.text}</p>
           <div className="ally-rules__meta">
-            <StatusPill label={rule.on ? R.on : R.off} tone={rule.on ? "done" : "neutral"} />
+            <Tag tone={rule.on ? "success" : "neutral"}>{rule.on ? R.on : R.off}</Tag>
             {canEdit && (
               <Button
                 variant="ghost"

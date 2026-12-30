@@ -9,22 +9,15 @@ import {
   RoadmapRelationship,
   RoadmapRole,
 } from '../roadmap-role.util';
-import {
-  VoteLockFacts,
-  voteLockReason,
-  votesWithdrawable,
-} from 'src/product-roadmap/util/roadmap-vote-lock.util';
 
 /**
  * US-17: the capability list (what the UI may offer) and the API guards (what the server
- * accepts) say the same thing. Two halves:
+ * accepts) say the same thing:
  *
  * 1. Every capability is enforced somewhere: a server guard reads `can.<key>`, or the key is
  *    listed below with the route check that guards it instead. A capability nothing guards and
  *    nothing offers (`close` was one) fails here.
- * 2. The guards that do NOT read `can` — the vote endpoint's own lock — agree with the
- *    capability on every state the audit named: votes on an idea nobody builds, Mark released
- *    with no plan or builder.
+ * 2. Mark released is refused with no plan or builder, the state the audit named.
  */
 
 const SRC = path.resolve(__dirname, '../../..');
@@ -33,7 +26,9 @@ const KEYS = Object.keys(NO_CAPABILITIES) as (keyof RoadmapCapabilities)[];
 /** Capabilities guarded by a route check of their own rather than by reading `can`. */
 const GUARDED_ELSEWHERE: Partial<Record<keyof RoadmapCapabilities, string>> = {
   watch: 'the watch route checks the Idea role (roadmap-item.controller)',
-  submit: 'draft submit checks the author and the Idea role (roadmap-draft)',
+  // Retired with the old Roadmap (2026-12-30): drafts, votes and pinned views have no route left.
+  submit: 'retired: drafts closed',
+  vote: 'retired: voting closed',
   settleAnswer:
     'settling answers checks the settler (builder-plan-conversation)',
   approveDesign: 'design approval is the Builder route (builder.controller)',
@@ -45,9 +40,8 @@ const GUARDED_ELSEWHERE: Partial<Record<keyof RoadmapCapabilities, string>> = {
   editPrd:
     'PRD edits and design drafting are the Builder session routes (visibility interceptor: the lead or an Owner)',
   configure: 'Roadmap settings are Owner routes',
-  pinView: 'pinned views are Owner routes (roadmap-collaboration.controller)',
-  withdrawVote:
-    'the vote endpoint reads voteLockReason; the vote cases below hold the two together',
+  pinView: 'retired: saved views closed',
+  withdrawVote: 'retired: voting closed',
   // Retired (US-17): no route closes an idea; Decline is how an Owner stops one.
   close: 'retired: always false',
 };
@@ -68,12 +62,7 @@ const serverSource = (() => {
       }
     }
   };
-  for (const dir of [
-    'product-opportunities',
-    'product-roadmap',
-    'product-planning',
-    'builder',
-  ]) {
+  for (const dir of ['product-opportunities', 'product-planning', 'builder']) {
     walk(path.join(SRC, dir));
   }
   return out.join('\n');
@@ -137,140 +126,6 @@ describe('capabilities and API guards agree (US-17)', () => {
       capabilitiesFor('idea', stranger, item({ shownStage: 'planning' }))
         .comment,
     ).toBe(true);
-  });
-
-  describe('votes: the capability says exactly what the vote endpoint accepts', () => {
-    // Each state as the read model sees it, and as the vote endpoint's columns do.
-    const cases: {
-      name: string;
-      cap: Partial<RoadmapCapabilityItem>;
-      lock: VoteLockFacts;
-    }[] = [
-      {
-        name: 'awaiting review',
-        cap: { shownStage: 'submitted' },
-        lock: {
-          reviewState: 'pending',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'accepted',
-        cap: { shownStage: 'accepted' },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'planning, plan closed, no builder yet',
-        cap: {
-          shownStage: 'planning',
-          planningStarted: true,
-          planClosed: true,
-        },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'planning with a builder',
-        cap: { shownStage: 'planning', planningStarted: true, hasLead: true },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: true,
-        },
-      },
-      {
-        name: 'building with no builder (a build started outside the plan gate)',
-        cap: { shownStage: 'building', planningStarted: true },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'building with a builder',
-        cap: { shownStage: 'building', planningStarted: true, hasLead: true },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: true,
-        },
-      },
-      {
-        name: 'released',
-        cap: { shownStage: 'shipped', hasLead: true },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'released',
-          notPursuing: false,
-          hasLead: true,
-        },
-      },
-      {
-        name: 'declined',
-        cap: { shownStage: 'declined' },
-        lock: {
-          reviewState: 'declined',
-          stage: 'new',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'closed as not pursuing',
-        cap: { shownStage: 'closed' },
-        lock: {
-          reviewState: 'accepted',
-          stage: 'new',
-          notPursuing: true,
-          hasLead: false,
-        },
-      },
-      {
-        name: 'archived',
-        cap: { shownStage: 'closed' },
-        lock: {
-          reviewState: null,
-          stage: 'archived',
-          notPursuing: false,
-          hasLead: false,
-        },
-      },
-    ];
-
-    it.each(cases)('$name', ({ cap, lock }) => {
-      const reason = voteLockReason(lock);
-      for (const role of [
-        'viewer',
-        'idea',
-        'builder',
-        'owner',
-      ] as RoadmapRole[]) {
-        const can = capabilitiesFor(role, stranger, item(cap));
-        expect({ role, vote: can.vote }).toEqual({
-          role,
-          vote: reason === null,
-        });
-        expect({ role, withdraw: can.withdrawVote }).toEqual({
-          role,
-          withdraw: votesWithdrawable(reason),
-        });
-      }
-    });
   });
 
   describe('Mark released needs someone building it', () => {

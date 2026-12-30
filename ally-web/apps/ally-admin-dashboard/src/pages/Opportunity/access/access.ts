@@ -1,5 +1,5 @@
 import { FeatureToggleKey, Permissions } from "@constants";
-import { hasFeature, hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
+import { hasFeature } from "@utils";
 
 import type { RoadmapRole } from "../../../types/roadmapV2";
 
@@ -73,46 +73,3 @@ export const roadmapRoleFor = (
   if (roadmap) return "idea";
   return "none";
 };
-
-const ROLE_RANK: Record<RoadmapRole, number> = {
-  none: 0,
-  viewer: 1,
-  idea: 2,
-  builder: 3,
-  owner: 4,
-};
-
-const atLeast = (role: RoadmapRole, floor: RoadmapRole): boolean =>
-  ROLE_RANK[role] >= ROLE_RANK[floor];
-
-/**
- * Whether this reader may file an idea at all: the guided interview and idea capture.
- *
- * ONE rule, the server's (US-10): the Roadmap role Idea or above. ally-be's draft endpoints, the
- * bulb, Quick open's "New idea" and the New idea route all ask exactly this, so nobody is offered
- * a button that can only answer 403. (The bulb used to ask for the VOTE permission too, which the
- * server never checks for drafts.) An org-restricted admin, or one with no Roadmap role, sees no
- * filing door. Viewing and voting are unaffected.
- *
- * Fails closed: an empty `features` (toggle fetch failed) hides the doors. A Product Hub holder adds
- * ideas in the Hub, so none is offered here (12-28), and nobody is since the old Roadmap closed (12-30).
- */
-export const canFileIdeas = (
-  permissions: string[] | undefined,
-  features: string[] | undefined,
-  restricted = false,
-): boolean =>
-  !oldRoadmapClosed.on &&
-  !hubTakesOverOldRoadmap(features) &&
-  atLeast(roadmapRoleFor(permissions, features, restricted), "idea");
-
-/**
- * Whether this reader gets the planning lead's tabs (Needs a lead, Signals) and actions: the
- * Builder role or above. Every lead action is checked again on the server; this only decides
- * what is shown. Fails closed on an empty `features`.
- */
-export const canLeadRoadmapPlans = (
-  permissions: string[] | undefined,
-  features: string[] | undefined,
-  restricted = false,
-): boolean => atLeast(roadmapRoleFor(permissions, features, restricted), "builder");

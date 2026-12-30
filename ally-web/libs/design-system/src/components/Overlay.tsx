@@ -21,6 +21,8 @@ export interface OverlayProps {
 }
 
 const DIALOG_WIDTH = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-3xl" } as const;
+// The panel's gap from the far edge is set on its width, not as a `md:max-w-*`: that would replace
+// these limits from md up and open every panel almost full-width.
 const PANEL_WIDTH = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-4xl" } as const;
 
 const SCRIM =
@@ -96,7 +98,7 @@ export function SidePanel({
   return (
     <Shell
       {...props}
-      panel={`inset-y-0 ${side === "left" ? "left-0" : "right-0"} w-full md:max-w-[calc(100vw-4rem)] ${PANEL_WIDTH[size]}`}
+      panel={`inset-y-0 ${side === "left" ? "left-0" : "right-0"} w-full md:w-[calc(100vw-4rem)] ${PANEL_WIDTH[size]}`}
     />
   );
 }

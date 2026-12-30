@@ -9,6 +9,10 @@ import { WorkspaceShellContext } from "../shell";
 
 import type { WorkspaceShell } from "../shell";
 
+/** A library tab switches on mouse-down (what Radix listens for), not on click. */
+const pickTab = (name: string | RegExp) =>
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+
 const state = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
   undo: (() => ({ unwrap: async () => ({}) })) as unknown as (...a: unknown[]) => unknown,
@@ -212,7 +216,7 @@ const show = () =>
   );
 
 /** In the menu layout (a narrower window) the Setup menu belongs to Edit by hand: switch first. */
-const byHand = () => fireEvent.click(screen.getByRole("radio", { name: "Edit by hand" }));
+const byHand = () => pickTab("Edit by hand");
 
 describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
   it("starts with the copilot and the test open, and the form hidden (Good Bots phase 3)", () => {
@@ -409,7 +413,7 @@ describe("AssistantWorkspace polish (book P8)", () => {
     fireEvent.click(screen.getByTestId("open-waiting"));
     const drawer = screen.getByTestId("workspace-drawer");
     expect(drawer.querySelector("h2")?.textContent).toBe("Waiting to go live");
-    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    pickTab("History");
     expect(drawer.querySelector("h2")?.textContent).toBe("History");
     expect(screen.getByTestId("open-history").getAttribute("aria-pressed")).toBe("true");
   });
@@ -613,7 +617,7 @@ describe("AssistantWorkspace in a good bot's page shell (TE1 UI)", () => {
     for (const id of ["progress-strip", "setup-navigator", "pane-copilot", "tab-setup"]) {
       expect(screen.queryByTestId(id)).toBeNull();
     }
-    expect(screen.queryByRole("radio", { name: "Edit by hand" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Edit by hand" })).toBeNull();
     expect(shell.attach).toHaveBeenCalled();
   });
 
@@ -683,7 +687,7 @@ describe("AssistantWorkspace in a good bot's page shell (TE1 UI)", () => {
     );
     const drawer = screen.getByTestId("workspace-drawer");
     expect(drawer.querySelector("h2")?.textContent).toBe("History");
-    fireEvent.click(screen.getByRole("radio", { name: "Waiting to go live" }));
+    pickTab("Waiting to go live");
     expect(set).toHaveBeenCalledWith("waiting");
     fireEvent.click(within(drawer).getByRole("button", { name: "Close" }));
     expect(set).toHaveBeenCalledWith(null);

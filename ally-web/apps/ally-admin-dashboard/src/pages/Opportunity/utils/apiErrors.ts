@@ -1,8 +1,5 @@
 import type { RoadmapFlowError } from "../../../types/roadmapV2Flow";
 
-export const errorCode = (error: unknown): string | undefined =>
-  (error as RoadmapFlowError)?.data?.code;
-
 /**
  * The server's own sentence for a refusal (4xx only: its 403/409/422 messages are written to be
  * read), or undefined so the caller shows its generic line. A 5xx message is never shown, unless

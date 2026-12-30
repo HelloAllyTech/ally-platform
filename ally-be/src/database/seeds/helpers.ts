@@ -82,11 +82,7 @@ import { RoadmapOpportunity } from '../../product-opportunities/entity/roadmap-o
 import { RoadmapAllocation } from '../../product-opportunities/entity/roadmap-allocation.entity';
 import { RoadmapOpportunityComment } from '../../product-opportunities/entity/roadmap-opportunity-comment.entity';
 import { RoadmapInterviewNote } from '../../product-opportunities/entity/roadmap-interview-note.entity';
-import { RoadmapSavedView } from '../../product-roadmap/entity/roadmap-saved-view.entity';
-import { RoadmapUserTabOrder } from '../../product-roadmap/entity/roadmap-user-tab-order.entity';
 import { RoadmapProductGoal } from '../../product-opportunities/entity/roadmap-product-goal.entity';
-import { RoadmapOpportunityOwner } from '../../product-roadmap/entity/roadmap-opportunity-owner.entity';
-import { RoadmapVoteGrant } from '../../product-roadmap/entity/roadmap-vote-grant.entity';
 import { LabSkill } from '../../lab/entity/lab-skill.entity';
 import { LabVariable } from '../../lab/entity/lab-variable.entity';
 import { LabValue } from '../../lab/entity/lab-value.entity';
@@ -150,14 +146,10 @@ export const SEED_ENTITIES = [
   ChatCustomFieldValue,
   Preference,
   RoadmapProductGoal,
-  RoadmapOpportunityOwner,
   RoadmapOpportunity,
   RoadmapAllocation,
   RoadmapOpportunityComment,
   RoadmapInterviewNote,
-  RoadmapSavedView,
-  RoadmapUserTabOrder,
-  RoadmapVoteGrant,
   LabSkill,
   LabVariable,
   LabValue,

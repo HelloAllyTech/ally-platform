@@ -180,10 +180,6 @@ export const orderViews = <T extends string>(
 export const defaultSortFor = (view: string): RoadmapQueueSort =>
   DEFAULT_VIEWS[view as DefaultViewId]?.sort ?? SAVED_VIEW_DEFAULT_SORT;
 
-/** Legacy: the old For you view came back in sections. Nothing is sectioned any more. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const isSectionedView = (_view: string): boolean => false;
-
 /**
  * A view name from an old link, a remembered view or a saved view, read as the default view and
  * extra filters it falls under now: For you was ideas waiting on you, Leading ideas you lead, and
@@ -342,9 +338,6 @@ export const activeFilterCount = (filters: QueueFilters): number => {
   if (clean.month) count += 1;
   return count;
 };
-
-export const hasActiveFilters = (filters: QueueFilters): boolean =>
-  activeFilterCount(filters) > 0 || !!normaliseFilters(filters).q;
 
 /** One removable chip under the view bar. */
 export interface FilterChip {

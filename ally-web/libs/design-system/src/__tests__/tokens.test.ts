@@ -187,6 +187,16 @@ describe("looks and the brand override", () => {
     );
   });
 
+  it("the Good Bots look draws buttons like the old ones: ink primary, outlined danger", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="primary"\][^{]*\{[^}]*background: var\(--ds-ink\);[^}]*color: var\(--ds-surface\)/,
+    );
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="danger"\] \{[^}]*background: var\(--ds-surface\);[^}]*color: var\(--ds-danger\)/,
+    );
+  });
+
   it("a look only overrides tokens that exist", () => {
     const names = new Set(tokens.color.tokens.map((x: { name: string }) => x.name));
     for (const x of look.tokens) expect(names.has(x.name), x.name).toBe(true);
