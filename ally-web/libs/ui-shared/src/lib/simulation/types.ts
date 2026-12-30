@@ -1,6 +1,10 @@
 import type { MutableRefObject, ReactNode } from "react";
 
-import { ChecklistMode, type ChecklistItem } from "@ally-ui-mono/design-system";
+import {
+  ChecklistMode,
+  type ChecklistItem,
+  type SupervisorNoteType,
+} from "@ally-ui-mono/design-system";
 import type { MicrophoneError } from "@ally-ui-mono/shared";
 
 import { RoomStatus } from "./SimulationInterface";
@@ -119,25 +123,6 @@ export interface SimulationEventType {
   emoji: string;
   message: string;
   timestamp: string;
-}
-
-/**
- * One live supervisor note. `seq` is assigned per session by the agent and is
- * the note's identity (the client de-duplicates on it).
- */
-export interface SupervisorNoteType {
-  note: string;
-  seq: number;
-  turnIndex?: number;
-  timestamp?: string;
-}
-
-export interface SupervisorNotesProps {
-  notes: SupervisorNoteType[];
-  translations?: Pick<
-    SimulationTranslations,
-    "supervisorEmptyState" | "supervisorAiLabel" | "supervisorAiTooltip"
-  >;
 }
 
 /**
@@ -300,3 +285,5 @@ export interface StateScoreConfig {
   stateId: string;
   scoreRange: ScoreRange;
 }
+
+export type { SupervisorNoteType };

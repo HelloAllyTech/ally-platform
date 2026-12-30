@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 
-import { characterName, initialsOf } from "./labCall";
-import { LAB_CALL_STRINGS } from "./strings";
-
-import type { LabCallRoleplay } from "./types";
+import { characterName, initialsOf } from "@ally-ui-mono/shared/lab-call/labCall";
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call/strings";
+import type { LabCallRoleplay } from "@ally-ui-mono/shared/lab-call/types";
 
 const SIZES = {
   sm: "h-12 w-12 text-base",
@@ -12,21 +11,13 @@ const SIZES = {
   xl: "h-36 w-36 text-5xl sm:h-48 sm:w-48 lg:h-56 lg:w-56",
 } as const;
 
-const TONES = {
-  light: "bg-primary-100 text-primary-700",
-  dark: "bg-neutral-700 text-white",
-} as const;
-
 export interface LabPortraitProps {
   roleplay: Pick<LabCallRoleplay, "title" | "portrait">;
   /** The image to show (an object URL each app fetches with its own token); none: initials. */
   src?: string | null;
   size: keyof typeof SIZES;
-  /** light on the page, dark on the call screen. */
-  tone?: keyof typeof TONES;
   /** Beside the character's name already: hidden from screen readers. */
   decorative?: boolean;
-  className?: string;
 }
 
 /** The character's portrait, round. Its initials while it loads, or when there is none. */
@@ -34,9 +25,7 @@ export const LabPortrait: React.FC<LabPortraitProps> = ({
   roleplay,
   src,
   size,
-  tone = "light",
   decorative = false,
-  className = "",
 }) => {
   const name = characterName(roleplay.title);
   const label = LAB_CALL_STRINGS.portraitOf(name);
@@ -44,7 +33,7 @@ export const LabPortrait: React.FC<LabPortraitProps> = ({
   const showImage = Boolean(roleplay.portrait !== false && src && !broken);
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-full ${SIZES[size]} ${TONES[tone]} ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-full bg-ds-accent-soft text-ds-accent-text ${SIZES[size]}`}
     >
       {showImage ? (
         <img
@@ -56,7 +45,7 @@ export const LabPortrait: React.FC<LabPortraitProps> = ({
       ) : (
         <span
           {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
-          className="flex h-full w-full select-none items-center justify-center font-secondary"
+          className="flex h-full w-full select-none items-center justify-center font-serif"
         >
           {initialsOf(name)}
         </span>

@@ -3,11 +3,11 @@ import React from "react";
 import {
   LabPortrait as SharedLabPortrait,
   type LabPortraitProps,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+} from "@ally-ui-mono/design-system";
 import { useGetRoleplayLabPortraitQuery, type RoleplayLabRoleplay } from "@api";
 
 /**
- * The character's portrait in the Lab: the shared portrait (ui-shared), with the image fetched
+ * The character's portrait in the Lab: the shared portrait (design system), with the image fetched
  * with the admin's token and cached per roleplay.
  */
 export const LabPortrait: React.FC<

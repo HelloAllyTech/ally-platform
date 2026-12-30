@@ -11,6 +11,8 @@ import {
   BugReportForm,
   Button,
   CallControlButton,
+  CallScreen,
+  type CallScreenProps,
   CallRoom,
   Callout,
   ChatMessage,
@@ -226,6 +228,37 @@ const LandingDemo = () => {
       onConfigChange={setConfig}
     />
   );
+};
+
+const noop = () => undefined;
+const asyncNoop = async () => undefined;
+const labSample: CallScreenProps["lab"] = {
+  phase: "live",
+  error: null,
+  errorDetail: null,
+  sessionId: null,
+  endedByRoleplay: false,
+  room: null,
+  roleplay: { id: "sample", title: "Priya, the night before a test", portrait: false },
+  run: null,
+  captions: [],
+  activity: [
+    { seq: 1, t: 1, agent: "coach", kind: "note", text: "Try a reflection", data: { turn: 1 } },
+  ],
+  report: null,
+  micEnabled: true,
+  micTrack: null,
+  characterSpeaking: true,
+  paused: false,
+  coachEnabled: true,
+  coach: { enabled: true, maxNotes: 10 },
+  voice: null,
+  clock: { liveSince: null, pausedAt: null, pausedMs: 0, endedAt: null },
+  stop: asyncNoop,
+  toggleMic: asyncNoop,
+  togglePause: asyncNoop,
+  setCoachEnabled: noop,
+  reset: noop,
 };
 
 const people = [
@@ -1009,6 +1042,10 @@ export const DesignSystemTab = () => {
             >
               Stage
             </CallRoom>
+          </Section>
+
+          <Section id="lab-call" title="Roleplay call screen">
+            <CallScreen lab={labSample} selfName="Asha Rao" />
           </Section>
 
           <Section id="tag-list" title="Tag list">

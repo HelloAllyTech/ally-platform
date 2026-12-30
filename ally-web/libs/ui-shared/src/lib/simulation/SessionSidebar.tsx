@@ -3,9 +3,8 @@ import { FC, useEffect, useMemo, useState } from "react";
 
 import { motion } from "framer-motion";
 
-import { Checklist, EventFeed, StateStepper } from "@ally-ui-mono/design-system";
+import { Checklist, EventFeed, StateStepper, SupervisorNotes } from "@ally-ui-mono/design-system";
 
-import { SupervisorNotes } from "./SupervisorNotes";
 import { ChecklistMode, SessionSidebarProps } from "./types";
 import { getCurrentStateIndex } from "./utils";
 import { RichTextRenderer } from "../rich-text-renderer";
