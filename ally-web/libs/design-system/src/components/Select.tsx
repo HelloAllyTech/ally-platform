@@ -19,6 +19,12 @@ export interface SelectProps {
   /** Associates the trigger with a Field label; defaults to the surrounding Field's id. */
   id?: string;
   "aria-label"?: string;
+  /** Shown in the open list when there are no options. Defaults to "No options". */
+  emptyText?: string;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
+  /** Shown while `loading`. Defaults to "Loading…". */
+  loadingText?: string;
 }
 
 /** Radix cannot take an empty-string item, so `""` travels as this sentinel and is mapped back. */
@@ -36,6 +42,9 @@ export function Select({
   value,
   defaultValue,
   onValueChange,
+  emptyText = "No options",
+  loading = false,
+  loadingText = "Loading…",
   ...rest
 }: SelectProps) {
   const field = useField();
@@ -76,6 +85,11 @@ export function Select({
           className="z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-ds-control border border-ds-line bg-ds-surface shadow-ds-float"
         >
           <SelectPrimitive.Viewport className="p-ds-1">
+            {(loading || options.length === 0) && (
+              <div role="status" className="ds-type-body-compact px-ds-2 py-ds-2 text-ds-muted">
+                {loading ? loadingText : emptyText}
+              </div>
+            )}
             {options.map(o => (
               <SelectPrimitive.Item
                 key={o.value}
