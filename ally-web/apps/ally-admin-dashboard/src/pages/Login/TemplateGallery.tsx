@@ -157,8 +157,8 @@ export const TemplateGallery: React.FC<{
           <Card interactive data-testid="flow-scratch" onClick={() => onChoose(SCRATCH)}>
             <div className="ally-landing__card-body ally-landing__card-body--scratch">
               <CardIcon id={SCRATCH} />
-              <span className="ally-flow__card-title">{C.scratchTitle}</span>
-              <span className="ally-flow__card-line">{C.scratchLine}</span>
+              <span className="ally-landing__card-title">{C.scratchTitle}</span>
+              <span className="ally-landing__card-line">{C.scratchLine}</span>
               <UseLabel icon="plus">{C.startBlank}</UseLabel>
             </div>
           </Card>
@@ -171,8 +171,8 @@ export const TemplateGallery: React.FC<{
             >
               <div className="ally-landing__card-body">
                 <CardIcon id={iconOf(t.id)} />
-                <span className="ally-flow__card-title">{t.name}</span>
-                <span className="ally-flow__card-line">{t.line}</span>
+                <span className="ally-landing__card-title">{t.name}</span>
+                <span className="ally-landing__card-line">{t.line}</span>
                 <UseLabel icon="arrow">{C.use}</UseLabel>
               </div>
             </Card>

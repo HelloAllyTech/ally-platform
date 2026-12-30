@@ -98,7 +98,7 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
         )}
       </div>
       {/* The app bar, the headers, this title and the banner sit above the panel. */}
-      <div style={{ ["--ally-inbox-top" as string]: "330px" }}>
+      <div style={{ ["--inbox-top" as string]: "330px" }}>
         <Inbox chatbotId={chatbotId} onForbidden={recheck} />
       </div>
     </div>

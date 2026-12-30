@@ -23,7 +23,7 @@
   font-family: var(--ally-font-ui);
 }
 .bp-root :focus-visible {
-  outline: 3px solid var(--bp-focus, #2a2aa8);
+  outline: 3px solid var(--bp-focus, var(--bp-focus-default));
   outline-offset: 2px;
 }
 .bp-root .bp-heading,
@@ -78,7 +78,7 @@
   position: sticky;
   background-size: cover;
   background-position: center;
-  color: #ffffff;
+  color: var(--bp-white);
   border-bottom: 0;
   isolation: isolate;
 }
@@ -87,7 +87,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--bp-scrim-soft);
 }
 
 /* ── Corners ── */
@@ -162,7 +162,7 @@
 }
 .bp-welcome-media figcaption {
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: var(--bp-text-14px);
   color: var(--brand-muted);
 }
 .bp-lightbox {
@@ -175,7 +175,7 @@
   justify-content: center;
   gap: 16px;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.85);
+  background: var(--bp-scrim-strong);
 }
 .bp-lightbox img {
   max-width: 100%;
@@ -218,9 +218,9 @@
   background: var(--bp-crisis-bg);
   color: var(--bp-crisis-ink);
   border: 2px solid var(--bp-crisis-border);
-  border-radius: 12px;
+  border-radius: var(--bp-radius-12);
   padding: 12px 14px;
-  font-size: 15px;
+  font-size: var(--bp-text-15px);
   line-height: 1.5;
 }
 .bp-root .bp-bubble--crisis {
@@ -248,7 +248,7 @@
   background: var(--bp-notice-bg);
   color: var(--bp-notice-ink);
   border: 1px solid var(--bp-notice-line);
-  border-radius: 10px;
+  border-radius: var(--bp-radius-10);
 }
 
 /* The compact crisis line under the message box (not a helpline): small, no box, always there.
@@ -264,7 +264,7 @@
 }
 .bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-line,
 .bp-root .bp-crisis.bp-crisis--quiet summary {
-  font-size: 0.8rem;
+  font-size: var(--bp-text-0_8rem);
   line-height: 1.4;
 }
 .bp-root .bp-crisis.bp-crisis--quiet .bp-crisis-line strong {
@@ -275,7 +275,7 @@
   margin-top: 6px;
   padding: 10px 12px;
   border: 1px solid var(--bp-crisis-border);
-  border-radius: 10px;
+  border-radius: var(--bp-radius-10);
 }
 .bp-root .bp-crisis.bp-crisis--quiet {
   display: flex;

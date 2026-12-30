@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button as DsButton, Input } from "@ally-ui-mono/design-system";
+import { Button as DsButton, InlineMessage, Input, Tag } from "@ally-ui-mono/design-system";
 import {
   useEditMemoryLineMutation,
   useForgetMemoryLineMutation,
@@ -75,7 +75,7 @@ const Line: React.FC<{
               if (event.key === "Escape") setEditing(false);
             }}
           />
-          <div className="ally-btn-row">
+          <div className="ally-inbox__btn-row">
             <DsButton
               variant="secondary"
               type="button"
@@ -98,9 +98,9 @@ const Line: React.FC<{
           </div>
         </div>
       ) : (
-        <p className="ally-body">{line.text}</p>
+        <p className="ds-type-body">{line.text}</p>
       )}
-      <p className="ally-small ally-memory__meta">
+      <p className="ally-inbox__small ally-memory__meta">
         {line.sourceMessageId ? (
           <DsButton variant="link" type="button" onClick={() => onOpenSource(line)}>
             {fill(here ? t.saidHere : t.saidEarlier, { date: dayOf(line.saidAt) })}
@@ -115,12 +115,12 @@ const Line: React.FC<{
         {line.sourceKind === "owner" && <span> · {t.byTeam}</span>}
       </p>
       {error && (
-        <p className="ally-small ally-memory__error" role="alert">
+        <p className="ally-inbox__small ally-memory__error" role="alert">
           {error}
         </p>
       )}
       {canEdit && !editing && (
-        <div className="ally-btn-row">
+        <div className="ally-inbox__btn-row">
           <DsButton
             variant="link"
             type="button"
@@ -159,15 +159,15 @@ const ForgetPersonDialog: React.FC<{
   const title = name ? fill(t.confirmTitle, { name }) : t.confirmTitleNoName;
   return (
     <Sheet side="center" label={title} onClose={onClose} testId="forget-person">
-      <div className="ally-remove">
-        <h2 className="ally-heading">{title}</h2>
-        <p className="ally-small">{t.confirmBody}</p>
+      <div className="ally-memory__remove">
+        <h2 className="ds-type-h3">{title}</h2>
+        <p className="ally-inbox__small">{t.confirmBody}</p>
         {failed && (
-          <p className="ally-small ally-remove__error" role="alert">
+          <p className="ally-inbox__small ally-memory__error" role="alert">
             {t.editFailed}
           </p>
         )}
-        <div className="ally-remove__actions">
+        <div className="ally-memory__remove-actions">
           <DsButton variant="secondary" type="button" onClick={onClose}>
             {t.keep}
           </DsButton>
@@ -226,27 +226,27 @@ export const MemoryPanel: React.FC<{
     body = <div className="ally-memory__loading" aria-busy="true" />;
   } else if (isError || !data) {
     body = (
-      <p className="ally-note ally-note--warn" role="alert">
+      <InlineMessage tone="warning">
         {t.loadFailed}{" "}
         <DsButton variant="link" type="button" onClick={() => void refetch()}>
           {t.retry}
         </DsButton>
-      </p>
+      </InlineMessage>
     );
   } else {
     const notes =
       !data.on && !data.lines.length ? (
-        <p className="ally-small" data-testid="memory-off">
+        <p className="ally-inbox__small" data-testid="memory-off">
           {t.off}{" "}
           {!readOnly && <Link to={`/assistants/${chatbotId}?section=settings`}>{t.turnOn}</Link>}
         </p>
       ) : !data.lines.length ? (
-        <p className="ally-small">{t.empty}</p>
+        <p className="ally-inbox__small">{t.empty}</p>
       ) : (
         ORDER.filter(section => data.lines.some(l => l.section === section)).map(section => (
           <div key={section} className="ally-memory__section">
-            <h5 className="ally-memory__heading">{t.sections[section]}</h5>
-            <p className="ally-small ally-memory__hint">{t.sectionHints[section]}</p>
+            <h5 className="ally-memory__heading ds-type-label">{t.sections[section]}</h5>
+            <p className="ally-inbox__small ally-memory__hint">{t.sectionHints[section]}</p>
             <ul className="ally-memory__lines">
               {data.lines
                 .filter(l => l.section === section)
@@ -268,7 +268,7 @@ export const MemoryPanel: React.FC<{
     body = (
       <>
         {(data.on || data.lines.length > 0) && (
-          <p className="ally-small ally-memory__intro">
+          <p className="ally-inbox__small ally-memory__intro">
             {data.name ? fill(t.intro, { name: data.name }) : t.introNoName}
           </p>
         )}
@@ -276,18 +276,18 @@ export const MemoryPanel: React.FC<{
           <h4 className="ally-memory__title">{t.about}</h4>
           <dl className="ally-memory__facts">
             <div>
-              <dt className="ally-small">{t.name}</dt>
-              <dd>{data.name ?? <span className="ally-small">{t.noName}</span>}</dd>
+              <dt className="ally-inbox__small">{t.name}</dt>
+              <dd>{data.name ?? <span className="ally-inbox__small">{t.noName}</span>}</dd>
             </div>
           </dl>
           {data.beforeChat.length > 0 && (
             <>
-              <h5 className="ally-memory__heading">{t.beforeChat}</h5>
-              <p className="ally-small ally-memory__hint">{t.beforeChatHint}</p>
+              <h5 className="ally-memory__heading ds-type-label">{t.beforeChat}</h5>
+              <p className="ally-inbox__small ally-memory__hint">{t.beforeChatHint}</p>
               <dl className="ally-memory__facts" data-testid="memory-before-chat">
                 {data.beforeChat.map(answer => (
                   <div key={answer.label}>
-                    <dt className="ally-small">{answer.label}</dt>
+                    <dt className="ally-inbox__small">{answer.label}</dt>
                     <dd>{answer.value}</dd>
                   </div>
                 ))}
@@ -302,8 +302,8 @@ export const MemoryPanel: React.FC<{
         {data.summary && (
           <section className="ally-memory__block" aria-label={t.summary}>
             <h4 className="ally-memory__title">{t.summary}</h4>
-            <p className="ally-small ally-memory__hint">{t.summaryHint}</p>
-            <p className="ally-body ally-memory__summary" data-testid="memory-summary">
+            <p className="ally-inbox__small ally-memory__hint">{t.summaryHint}</p>
+            <p className="ds-type-body ally-memory__summary" data-testid="memory-summary">
               {data.summary}
             </p>
           </section>
@@ -315,17 +315,17 @@ export const MemoryPanel: React.FC<{
             data-testid="memory-chat-end"
           >
             <h4 className="ally-memory__title">{t.chatEnd}</h4>
-            <p className="ally-small ally-memory__hint">
+            <p className="ally-inbox__small ally-memory__hint">
               {data.chatEndNote.reason === "handover" ? t.chatEndHandover : t.chatEndIdle}{" "}
               {t.chatEndStaff}
             </p>
-            <p className="ally-body ally-memory__summary">{data.chatEndNote.summary}</p>
+            <p className="ds-type-body ally-memory__summary">{data.chatEndNote.summary}</p>
             {data.chatEndNote.asks.length > 0 && (
               <>
-                <h5 className="ally-memory__heading">{t.chatEndAsks}</h5>
+                <h5 className="ally-memory__heading ds-type-label">{t.chatEndAsks}</h5>
                 <ul className="ally-memory__lines">
                   {data.chatEndNote.asks.map(ask => (
-                    <li key={ask} className="ally-small">
+                    <li key={ask} className="ally-inbox__small">
                       {ask}
                     </li>
                   ))}
@@ -334,10 +334,10 @@ export const MemoryPanel: React.FC<{
             )}
             {data.chatEndNote.openItems.length > 0 && (
               <>
-                <h5 className="ally-memory__heading">{t.chatEndOpen}</h5>
+                <h5 className="ally-memory__heading ds-type-label">{t.chatEndOpen}</h5>
                 <ul className="ally-memory__lines">
                   {data.chatEndNote.openItems.map(item => (
-                    <li key={item} className="ally-small">
+                    <li key={item} className="ally-inbox__small">
                       {item}
                     </li>
                   ))}
@@ -351,13 +351,16 @@ export const MemoryPanel: React.FC<{
             <h4 className="ally-memory__title">{t.neverKeeps}</h4>
             <ul className="ally-memory__never">
               {data.neverStore.map(item => (
-                <li key={item} className="ally-badge ally-badge--muted">
-                  {item}
+                <li key={item}>
+                  <Tag>{item}</Tag>
                 </li>
               ))}
             </ul>
             {!readOnly && (
-              <Link className="ally-small" to={`/assistants/${chatbotId}?section=settings`}>
+              <Link
+                className="ally-inbox__small ally-memory__link"
+                to={`/assistants/${chatbotId}?section=settings`}
+              >
                 {t.changeNever}
               </Link>
             )}
@@ -369,10 +372,10 @@ export const MemoryPanel: React.FC<{
 
   return (
     <aside className="ally-memory" aria-label={title} data-testid="memory-panel">
-      <h3 className="ally-home__group-title">{title}</h3>
+      <h3 className="ds-type-h4">{title}</h3>
       {body}
       {notice && (
-        <p className="ally-small" role="status">
+        <p className="ally-inbox__small" role="status">
           {notice}
         </p>
       )}

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button, Dropdown, Orb, RowButton, ToggleChip } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Orb, RowButton, Tag, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -28,7 +28,6 @@ import { chatbotAccess } from "../AssistantHome/access";
 import { TF1_COPY } from "../AssistantHome/copy/tf1";
 import { useReadOnly } from "../AssistantHome/readOnly";
 
-import "../../components/good-bots/good-bots.css";
 import "./inbox.css";
 import "../AssistantHome/ui/scale.css";
 
@@ -52,25 +51,21 @@ const ago = (iso: string) =>
 
 /** The one tag a row shows (FIX-14DEC 9): Safety, else waiting and why, else who is replying. */
 const ItemTag: React.FC<{ item: InboxItem }> = ({ item }) => {
-  if (item.safety) return <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>;
+  if (item.safety) return <Tag tone="warning">{INBOX.safety}</Tag>;
   if (item.state === "needs_person") {
     const reason =
       item.needsPersonReason === "crisis"
         ? TF1_COPY.inbox.crisisReason
         : item.needsPersonReason && INBOX.reasons[item.needsPersonReason];
     return (
-      <span className="ally-badge ally-inbox__needs">
+      <Tag>
         {INBOX.needsPerson}
         {reason ? ` · ${reason}` : ""}
-      </span>
+      </Tag>
     );
   }
   if (item.state === "held") {
-    return (
-      <span className="ally-badge">
-        {fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}
-      </span>
-    );
+    return <Tag>{fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}</Tag>;
   }
   return null;
 };
@@ -155,7 +150,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
   return (
     <div
       data-look="good-bots"
-      className="ally-v2 ally-gb ally-inbox"
+      className="ally-inbox"
       data-testid="inbox"
       data-chat-open={selected && currentBot ? "true" : undefined}
     >
@@ -163,15 +158,17 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <header className="ally-inbox__head">
           {/* Inside an assistant's home the section already says "Inbox". */}
           {locked ? (
-            <h2 className="ally-sr-only">{INBOX.nav}</h2>
+            <h2 className="sr-only">{INBOX.nav}</h2>
           ) : (
-            <h1 className="ally-heading">{INBOX.nav}</h1>
+            <h1 className="ds-type-h3">{INBOX.nav}</h1>
           )}
           {!readOnly && (
-            <div className="ally-btn-row">
+            <div className="ally-inbox__btn-row">
               <Button
                 variant="ghost"
+                size="sm"
                 iconOnly
+                type="button"
                 aria-pressed={sound}
                 aria-label={sound ? INBOX.soundTipOn : INBOX.soundTipOff}
                 title={sound ? INBOX.soundTipOn : INBOX.soundTipOff}
@@ -261,7 +258,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
           </div>
         </div>
         {!isLoading && items.length === 0 && (
-          <div className="ally-empty" data-testid="inbox-empty">
+          <div className="ally-inbox__empty" data-testid="inbox-empty">
             {view === "needs_person" ? (
               <p>
                 {INBOX.nobodyWaiting}
@@ -297,14 +294,14 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                       <ChannelIcon chat={item} />
                       <strong>{item.visitor}</strong>
                     </span>
-                    <span className="ally-small">{ago(item.lastMessageAt)}</span>
+                    <span className="ally-inbox__small">{ago(item.lastMessageAt)}</span>
                   </span>
-                  <span className="ally-small ally-inbox__preview">{item.preview}</span>
+                  <span className="ally-inbox__small ally-inbox__preview">{item.preview}</span>
                   <span className="ally-inbox__tags">
                     {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
                       who is replying. How many chats goes in the grey line. */}
                     <ItemTag item={item} />
-                    <span className="ally-small">
+                    <span className="ally-inbox__small">
                       {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
                       {(item.chats ?? 1) > 1 && (
                         <span data-testid="inbox-chats">
@@ -329,7 +326,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         {selected && currentBot ? (
           <>
             <div className="ally-inbox__back">
-              <Button variant="link" onClick={() => set("conversation", null)}>
+              <Button variant="link" type="button" onClick={() => set("conversation", null)}>
                 {INBOX.back}
               </Button>
             </div>
@@ -348,7 +345,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         ) : (
           <div className="ally-inbox__nothing">
             <Orb size={40} />
-            <p className="ally-body">{items.length ? INBOX.pickChat : INBOX.empty}</p>
+            <p className="ds-type-body">{items.length ? INBOX.pickChat : INBOX.empty}</p>
           </div>
         )}
       </main>
