@@ -118,7 +118,12 @@ describePg('The shelf, in Postgres (12-29)', () => {
     const oldDecision = await decision(old);
     const asking = await draft('asking', null);
     // One written the new way stays (12-30).
-    const mine = parseOnePage(directPage(), [METRIC]) as OnePage;
+    const mine = parseOnePage(
+      directPage(),
+      [METRIC],
+      new Date(),
+      true,
+    ) as OnePage;
     const fresh = await draft('with_owner', mine);
     const freshDecision = await decision(fresh);
     const accepted = await draft('accepted', null);
@@ -163,7 +168,7 @@ describePg('The shelf, in Postgres (12-29)', () => {
     expect((await generator.likedToDraft(200)).map((d) => d.id)).toContain(old);
   });
 
-  it('sends a PRD that promises a company number back, unless a person worked on it', async () => {
+  it('sends a PRD written under older rules back, unless a person worked on it', async () => {
     const mine = parseOnePage(
       directPage(),
       [METRIC],
@@ -172,8 +177,20 @@ describePg('The shelf, in Postgres (12-29)', () => {
     ) as OnePage;
     const old = await draft('with_owner', page);
     const edited = await draft('with_owner', page);
+    // A bet on its own number, from before the rules it was written under were kept.
+    const second = await draft('with_owner', { ...mine, rules: undefined });
     const fresh = await draft('with_owner', mine);
-    for (const id of [old, edited, fresh]) await decision(id);
+    const [repeat, plainBug] = [
+      await draft('dropped', null),
+      await draft('dropped', null),
+    ];
+    await q.query(
+      `UPDATE "product_hub_generated_drafts" SET "dropReason" = CASE WHEN "id" = $1
+         THEN 'Same root cause as “X”.' ELSE 'This is only a bug fix, for Bug Hunter: x' END
+        WHERE "id" IN ($1, $2)`,
+      [repeat, plainBug],
+    );
+    for (const id of [old, edited, second, fresh]) await decision(id);
     await q.query(
       `INSERT INTO "product_hub_draft_talk" ("draftId", "userId", "kind", "body")
        VALUES ($1, $2, 'edit', 'the bet')`,
@@ -182,10 +199,17 @@ describePg('The shelf, in Postgres (12-29)', () => {
     await shelf.recheckOld();
     const state = async (id: string) =>
       (await row('product_hub_generated_drafts', id)).state;
-    expect(await Promise.all([old, edited, fresh].map(state))).toEqual([
+    expect(
+      await Promise.all(
+        [old, second, repeat, edited, fresh, plainBug].map(state),
+      ),
+    ).toEqual([
+      'candidate',
+      'candidate',
       'candidate',
       'with_owner',
       'with_owner',
+      'dropped',
     ]);
     expect((await generator.waitingPrds()).map((p) => p.id)).toEqual(
       expect.arrayContaining([edited, fresh]),

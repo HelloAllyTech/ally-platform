@@ -25,6 +25,8 @@ export interface DirectResult {
 }
 
 export interface OnePage {
+  /** The rules an agent's page was written under (`ONE_PAGE_LIMITS.RULES`). Absent before the third. */
+  rules?: number;
   bet: {
     build: string;
     who: string;
@@ -65,6 +67,12 @@ export const ONE_PAGE_LIMITS = {
   TEXT_MAX: 400,
   SEES_MAX: 4,
   BET_DAYS_MAX: 366,
+  /**
+   * Raise it when the agent's PRDs should all be written again: those under older rules go back in line,
+   * except one a person edited (`ShelfStore.recheckOld`). Release ally-ai first. 1: a bet on a
+   * company metric. 2: on what the work moves. 3: the critic tells polish from doubt.
+   */
+  RULES: 3,
 } as const;
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -173,7 +181,10 @@ export function parseOnePage(
   if (direct && !page.bet.result)
     return 'the bet names no number that the work itself moves';
   if (!page.critic) return 'no critic has read it';
-  return onePageFault(page, now) ?? page;
+  return (
+    onePageFault(page, now) ??
+    (direct ? { rules: ONE_PAGE_LIMITS.RULES, ...page } : page)
+  );
 }
 
 /** The page as it is, even one with a fault or that no critic has read; a string when it bets on nothing. */
