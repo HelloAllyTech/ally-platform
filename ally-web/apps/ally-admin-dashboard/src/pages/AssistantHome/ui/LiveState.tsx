@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useApplyAssistantWaitingChangesMutation,
   useApplyWorkingCopyMutation,
@@ -8,7 +9,6 @@ import {
   useGetPendingChangesQuery,
 } from "@api";
 import { WORKSPACE_COPY } from "@components/assistant-workspace";
-import { Button } from "@components/v2";
 
 import { CHANGE_CONTROLS } from "../copy/change";
 import { UX3_COPY } from "../copy/ux3";
@@ -131,12 +131,7 @@ export const LiveState: React.FC<{
             {fill(H.refusedChange, { field: fieldLabel(refused.field), why: refused.why })}
           </span>
           {canEdit && onEdit && (
-            <Button
-              variant="bare"
-              type="button"
-              className="ally-link"
-              onClick={() => onEdit(refused.field)}
-            >
+            <Button variant="link" type="button" onClick={() => onEdit(refused.field)}>
               {H.edit}
             </Button>
           )}
@@ -152,12 +147,7 @@ export const LiveState: React.FC<{
         </span>
       )}
       {canEdit && !confirming && (
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-home__publish"
-          onClick={() => setConfirming(true)}
-        >
+        <Button variant="link" type="button" onClick={() => setConfirming(true)}>
           {H.publish}
         </Button>
       )}
@@ -165,20 +155,10 @@ export const LiveState: React.FC<{
         <span className="ally-home__publish-confirm" data-testid="publish-confirm">
           <span>{n === 1 ? H.confirmOne : fill(H.confirmMany, { n })}</span>
           <span className="ally-home__publish-what">{names.join(", ")}</span>
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-home__publish"
-            onClick={() => void publish()}
-          >
+          <Button variant="link" type="button" onClick={() => void publish()}>
             {H.confirm}
           </Button>
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link"
-            onClick={() => setConfirming(false)}
-          >
+          <Button variant="link" type="button" onClick={() => setConfirming(false)}>
             {H.cancel}
           </Button>
         </span>

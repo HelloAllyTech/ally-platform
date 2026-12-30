@@ -1,6 +1,6 @@
-import React, { useId } from "react";
+import React from "react";
 
-import { Input } from "@components/v2";
+import { RadioGroup } from "@ally-ui-mono/design-system";
 import { ChatbotMemberRole } from "@types";
 
 import { ROLE_ORDER } from "../access";
@@ -22,28 +22,18 @@ export const RoleChoice: React.FC<{
   value: ChatbotMemberRole | null;
   onChange: (role: ChatbotMemberRole) => void;
   disabled?: boolean;
-}> = ({ legend, value, onChange, disabled }) => {
-  const name = useId();
-  return (
-    <fieldset className="ally-role-choice" disabled={disabled} data-testid="role-choice">
-      <legend className="ally-sr-only">{legend}</legend>
-      {ROLE_ORDER.map(role => (
-        <label key={role} className={`ally-role-choice__item${value === role ? " is-on" : ""}`}>
-          <Input
-            type="radio"
-            name={name}
-            className="ally-role-choice__radio"
-            checked={value === role}
-            onChange={() => onChange(role)}
-          />
-          <span>
-            <span className="ally-role-choice__name">{PEOPLE.roles[role]}</span>
-            {value === role && (
-              <span className="ally-small ally-role-choice__help">{PEOPLE.roleHelp[role]}</span>
-            )}
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  );
-};
+}> = ({ legend, value, onChange, disabled }) => (
+  <div className="ally-role-choice" data-testid="role-choice">
+    <RadioGroup
+      label={legend}
+      value={value ?? ""}
+      disabled={disabled}
+      onValueChange={next => onChange(next as ChatbotMemberRole)}
+      options={ROLE_ORDER.map(role => ({
+        value: role,
+        label: PEOPLE.roles[role],
+        description: value === role ? PEOPLE.roleHelp[role] : undefined,
+      }))}
+    />
+  </div>
+);

@@ -1,6 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -92,6 +93,8 @@ import { ListsSection } from "../userLists/ListsSection";
 import { RepeatWeekly } from "../userLists/RepeatWeekly";
 // eslint-disable-next-line import/first
 import { RulesBlock } from "../userLists/RulesBlock";
+// eslint-disable-next-line import/first
+import { pickOption } from "../../../test-utils/dsPick";
 // eslint-disable-next-line import/first
 import { APPOINTMENTS, SLOTS } from "./listsFixtures";
 
@@ -376,8 +379,7 @@ describe("the entries table", () => {
     fireEvent.change(screen.getByLabelText("Search Appointments"), { target: { value: "Kab" } });
     await waitFor(() => expect(lastQuery().search).toBe("Kab"));
 
-    fireEvent.click(screen.getByRole("button", { name: /^Status:/ }));
-    fireEvent.click(screen.getByRole("option", { name: "Confirmed" }));
+    await pickOption(screen.getByRole("combobox", { name: /^Status/ }), "Confirmed");
     expect(lastQuery().filters).toEqual([{ field: "status", op: "eq", value: "confirmed" }]);
 
     fireEvent.click(screen.getByRole("button", { name: "Sort by slot" }));
@@ -454,10 +456,11 @@ describe("the entries table", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /^Edit / })[0]);
     const form = screen.getByTestId("entry-form");
     expect(within(form).getByText(/Added by you on/)).toBeTruthy();
-    fireEvent.click(within(form).getByRole("button", { name: /^Status:/ }));
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole("combobox", { name: /^Status/ }));
     // From booked it can only move on, not jump to completed.
-    expect(within(form).queryByRole("option", { name: "Completed" })).toBeNull();
-    fireEvent.click(within(form).getByRole("option", { name: "Confirmed" }));
+    expect(screen.queryByRole("option", { name: "Completed" })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: "Confirmed" }));
     await act(async () => {
       fireEvent.click(within(form).getByRole("button", { name: t.form.save }));
     });
@@ -547,7 +550,7 @@ describe("details, rules and the assistant's switches", () => {
       <DetailsBlock botId="bot-1" list={APPOINTMENTS} lists={[SLOTS, APPOINTMENTS]} canEdit />,
     );
     expect(screen.getByText(t.details.whoseLocked)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Whose entry is this\?/ })).toHaveProperty(
+    expect(screen.getByRole("combobox", { name: /Whose entry is this\?/ })).toHaveProperty(
       "disabled",
       true,
     );
@@ -571,9 +574,7 @@ describe("details, rules and the assistant's switches", () => {
     expect(screen.getByText("Booked can move to confirmed or cancelled.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Add a rule/ }));
-    expect(
-      screen.getByRole("button", { name: /Not counting entries whose\s+Count every entry/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Not counting entries whose/ })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t.rules.save }));
     });

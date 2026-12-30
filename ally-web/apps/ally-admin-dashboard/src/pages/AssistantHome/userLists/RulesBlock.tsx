@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { Button, Field, Input, RadioGroup, Select, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListRuleMutation,
   useDeleteListRuleMutation,
   useLazyGetListEntryQuery,
 } from "@api";
-import { Button, Chip, Segmented, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListRefusal, ListRule, ListWhere, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -133,15 +132,16 @@ const NotCounting: React.FC<{
   const field = choices.find(f => f.key === value?.field) ?? null;
   return (
     <div className="ally-rules__not-counting">
-      <Select
-        label={r.notCounting}
-        value={value?.field ?? ""}
-        options={[
-          { value: "", label: r.countEvery },
-          ...choices.map(f => ({ value: f.key, label: f.label })),
-        ]}
-        onChange={key => onChange(key ? { field: key, not_in: [] } : null)}
-      />
+      <Field label={r.notCounting}>
+        <Select
+          value={value?.field ?? ""}
+          options={[
+            { value: "", label: r.countEvery },
+            ...choices.map(f => ({ value: f.key, label: f.label })),
+          ]}
+          onValueChange={key => onChange(key ? { field: key, not_in: [] } : null)}
+        />
+      </Field>
       {field && (
         <fieldset className="ally-field">
           <legend className="ally-field__label">{r.is}</legend>
@@ -149,10 +149,10 @@ const NotCounting: React.FC<{
             {(field.options.values ?? []).map(v => {
               const on = value?.not_in?.includes(v) ?? false;
               return (
-                <Chip
+                <ToggleChip
                   key={v}
                   selected={on}
-                  onToggle={() =>
+                  onClick={() =>
                     onChange({
                       field: field.key,
                       not_in: on
@@ -162,7 +162,7 @@ const NotCounting: React.FC<{
                   }
                 >
                   {human(v)}
-                </Chip>
+                </ToggleChip>
               );
             })}
           </div>
@@ -254,52 +254,58 @@ const RuleEditor: React.FC<{
 
   return (
     <form className="ally-rules__editor" onSubmit={save} data-testid="rule-editor">
-      <Select
-        label={r.which}
-        value={kind}
-        options={kinds.map(k => ({ value: k.id, label: k.label }))}
-        onChange={value => {
-          setKind(value as Kind);
-          setRefusal(null);
-        }}
-      />
+      <Field label={r.which}>
+        <Select
+          value={kind}
+          options={kinds.map(k => ({ value: k.id, label: k.label }))}
+          onValueChange={value => {
+            setKind(value as Kind);
+            setRefusal(null);
+          }}
+        />
+      </Field>
 
       {kind === "unique" && (
-        <Select
-          label={r.form.detail}
-          value={detail}
-          options={fields.map(f => ({ value: f.key, label: f.label }))}
-          onChange={setDetail}
-        />
+        <Field label={r.form.detail}>
+          <Select
+            value={detail}
+            options={fields.map(f => ({ value: f.key, label: f.label }))}
+            onValueChange={setDetail}
+          />
+        </Field>
       )}
 
       {kind === "capacity" && (
         <>
-          <Select
-            label={r.form.detail}
-            value={linkedKey}
-            options={linked.map(f => ({ value: f.key, label: f.label }))}
-            onChange={setLinkedKey}
-          />
+          <Field label={r.form.detail}>
+            <Select
+              value={linkedKey}
+              options={linked.map(f => ({ value: f.key, label: f.label }))}
+              onValueChange={setLinkedKey}
+            />
+          </Field>
           <div className="ally-field">
-            <span className="ally-field__label">{r.form.howMany}</span>
-            <Segmented
+            <span className="ally-field__label" aria-hidden="true">
+              {r.form.howMany}
+            </span>
+            <RadioGroup
               label={r.form.howMany}
               value={howMany}
               options={[
-                { id: "fixed", label: r.form.fixed },
-                ...(numbers.length ? [{ id: "from" as const, label: r.form.fromDetail }] : []),
+                { value: "fixed", label: r.form.fixed },
+                ...(numbers.length ? [{ value: "from", label: r.form.fromDetail }] : []),
               ]}
-              onChange={setHowMany}
+              onValueChange={value => setHowMany(value as "fixed" | "from")}
             />
           </div>
           {howMany === "from" ? (
-            <Select
-              label={r.form.fromDetail}
-              value={fromKey}
-              options={numbers.map(f => ({ value: f.key, label: f.label }))}
-              onChange={setFromKey}
-            />
+            <Field label={r.form.fromDetail}>
+              <Select
+                value={fromKey}
+                options={numbers.map(f => ({ value: f.key, label: f.label }))}
+                onValueChange={setFromKey}
+              />
+            </Field>
           ) : (
             <NumberInput label={r.form.howMany} value={n} onChange={setN} />
           )}
@@ -314,29 +320,30 @@ const RuleEditor: React.FC<{
 
       {kind === "transitions" && (
         <>
-          <Select
-            label={r.form.detail}
-            value={status}
-            options={choices.map(f => ({ value: f.key, label: f.label }))}
-            onChange={key => {
-              setStatus(key);
-              setMoves({});
-              setStarts([]);
-            }}
-          />
+          <Field label={r.form.detail}>
+            <Select
+              value={status}
+              options={choices.map(f => ({ value: f.key, label: f.label }))}
+              onValueChange={key => {
+                setStatus(key);
+                setMoves({});
+                setStarts([]);
+              }}
+            />
+          </Field>
           <fieldset className="ally-field">
             <legend className="ally-field__label">{r.form.startsAs}</legend>
             <div className="ally-chips">
               {statusValues.map(v => (
-                <Chip
+                <ToggleChip
                   key={v}
                   selected={starts.includes(v)}
-                  onToggle={() =>
+                  onClick={() =>
                     setStarts(s => (s.includes(v) ? s.filter(x => x !== v) : [...s, v]))
                   }
                 >
                   {human(v)}
-                </Chip>
+                </ToggleChip>
               ))}
             </div>
           </fieldset>
@@ -359,10 +366,10 @@ const RuleEditor: React.FC<{
                         .map(to => {
                           const on = moves[from]?.includes(to) ?? false;
                           return (
-                            <Chip
+                            <ToggleChip
                               key={to}
                               selected={on}
-                              onToggle={() =>
+                              onClick={() =>
                                 setMoves(m => ({
                                   ...m,
                                   [from]: on
@@ -372,7 +379,7 @@ const RuleEditor: React.FC<{
                               }
                             >
                               {human(to)}
-                            </Chip>
+                            </ToggleChip>
                           );
                         })}
                     </div>
@@ -391,12 +398,7 @@ const RuleEditor: React.FC<{
             <ul className="ally-lists__refusal-list">
               {broken.map(record => (
                 <li key={record.id}>
-                  <Button
-                    variant="bare"
-                    type="button"
-                    className="ally-link ally-link--inline"
-                    onClick={() => onOpenEntry(record.id)}
-                  >
+                  <Button variant="link" type="button" onClick={() => onOpenEntry(record.id)}>
                     {fill(r.open, { title: record.title })}
                   </Button>
                 </li>

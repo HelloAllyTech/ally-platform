@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Skeleton } from "@ally-ui-mono/design-system";
+import { Button, OptionCard, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotDocumentsQuery,
   useGetHowItWorksQuery,
   useGetReadyMadeListsQuery,
   useGetUserListsQuery,
 } from "@api";
-import { Button } from "@components/v2";
 import type { UserList } from "@types";
 
 import { isInternalSource } from "../../Onboarding/create/logic";
@@ -189,44 +188,40 @@ const StartChoices: React.FC<{
 }> = ({ onReadyMade, onScratch, onTemplate }) => (
   <div className="ally-lists__starts">
     {onTemplate && (
-      <Button
-        variant="bare"
-        type="button"
-        className="ally-lists__start ally-press"
-        onClick={onTemplate}
-        data-testid="lists-start-template"
-      >
-        <span className="ally-lists__start-icon" aria-hidden="true">
-          🧩
-        </span>
-        <span className="ally-lists__start-title">{TEMPLATE_COPY.tools.title}</span>
-        <span className="ally-small">{TEMPLATE_COPY.tools.hint}</span>
-      </Button>
+      <div className="ally-lists__start ally-lists__start--wide">
+        <OptionCard onClick={onTemplate} data-testid="lists-start-template">
+          <span className="ally-lists__start-body">
+            <span className="ally-lists__start-icon" aria-hidden="true">
+              🧩
+            </span>
+            <span className="ally-lists__start-title">{TEMPLATE_COPY.tools.title}</span>
+            <span className="ally-small">{TEMPLATE_COPY.tools.hint}</span>
+          </span>
+        </OptionCard>
+      </div>
     )}
-    <Button
-      variant="bare"
-      type="button"
-      className="ally-lists__start ally-press"
-      onClick={onReadyMade}
-    >
-      <span className="ally-lists__start-icon" aria-hidden="true">
-        ✦
-      </span>
-      <span className="ally-lists__start-title">{t().empty.readyMade}</span>
-      <span className="ally-small">{t().empty.readyMadeHint}</span>
-    </Button>
-    <Button
-      variant="bare"
-      type="button"
-      className="ally-lists__start ally-press"
-      onClick={onScratch}
-    >
-      <span className="ally-lists__start-icon" aria-hidden="true">
-        +
-      </span>
-      <span className="ally-lists__start-title">{t().empty.scratch}</span>
-      <span className="ally-small">{t().empty.scratchHint}</span>
-    </Button>
+    <div className="ally-lists__start">
+      <OptionCard onClick={onReadyMade}>
+        <span className="ally-lists__start-body">
+          <span className="ally-lists__start-icon" aria-hidden="true">
+            ✦
+          </span>
+          <span className="ally-lists__start-title">{t().empty.readyMade}</span>
+          <span className="ally-small">{t().empty.readyMadeHint}</span>
+        </span>
+      </OptionCard>
+    </div>
+    <div className="ally-lists__start">
+      <OptionCard onClick={onScratch}>
+        <span className="ally-lists__start-body">
+          <span className="ally-lists__start-icon" aria-hidden="true">
+            +
+          </span>
+          <span className="ally-lists__start-title">{t().empty.scratch}</span>
+          <span className="ally-small">{t().empty.scratchHint}</span>
+        </span>
+      </OptionCard>
+    </div>
   </div>
 );
 
@@ -256,7 +251,7 @@ type BuiltIn = (typeof BUILT_IN)[number];
 
 /**
  * One tab per tool: the assistant's own (its pages, memory, hand over), then one per list, then
- * Add a list. Arrow keys move between tabs. Lists keep their `list-tab-` ids (chunk 5b).
+ * Add a list. Arrow keys move between tabs. Tabs are the library TabStrip; panels point back at `lists-tab-<key>`.
  */
 const ListTabs: React.FC<{
   home: SectionProps["home"];
@@ -296,12 +291,6 @@ const ListTabs: React.FC<{
     })),
   ];
   const selectedId = builtIn ?? current?.key ?? null;
-  const focusTab = (index: number) => {
-    const all = row.current?.querySelectorAll<HTMLButtonElement>("[role=tab]");
-    const tab = all?.[(index + tabs.length) % tabs.length];
-    tab?.focus();
-    tab?.click();
-  };
   useEffect(() => {
     row.current
       ?.querySelector<HTMLElement>("[aria-selected=true]")
@@ -309,34 +298,23 @@ const ListTabs: React.FC<{
   }, [selectedId]);
   return (
     <div className="ally-lists__tabbar">
-      <div ref={row} className="ally-lists__tabs" role="tablist" aria-label={t().tools.label}>
-        {tabs.map((tab, index) => {
-          const selected = tab.id === selectedId;
-          return (
-            <Button
-              variant="bare"
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={tab.domId}
-              aria-selected={selected}
-              aria-controls={tab.domId.replace("-tab-", "-panel-")}
-              tabIndex={selected || (!selectedId && index === 0) ? 0 : -1}
-              className={`ally-lists__tab${tab.id.startsWith("@") ? " ally-lists__tab--tool" : ""}`}
-              onClick={() => onOpen(tab.id)}
-              onKeyDown={event => {
-                if (event.key === "ArrowRight") focusTab(index + 1);
-                if (event.key === "ArrowLeft") focusTab(index - 1);
-              }}
-            >
-              <span>{tab.label}</span>
-              {tab.tag && <span className="ally-lists__tab-count">{tab.tag}</span>}
-            </Button>
-          );
-        })}
+      <div ref={row} className="ally-lists__tabs">
+        <TabStrip
+          label={t().tools.label}
+          variant="pill"
+          idPrefix="lists-tab"
+          value={selectedId ?? tabs[0]?.id ?? ""}
+          onValueChange={onOpen}
+          items={tabs.map(tab => ({
+            value: tab.id,
+            label: tab.label,
+            "aria-controls": tab.domId.replace("-tab-", "-panel-"),
+            badge: tab.tag ? <span className="ally-lists__tab-count">{tab.tag}</span> : undefined,
+          }))}
+        />
       </div>
       {onAdd && (
-        <Button variant="secondary" type="button" className="ally-lists__add-list" onClick={onAdd}>
+        <Button variant="secondary" type="button" onClick={onAdd}>
           <span aria-hidden="true">+ </span>
           {t().tools.add}
         </Button>
@@ -368,7 +346,7 @@ export const BuiltInPanel: React.FC<{
     <div
       id={`tool-panel-${name}`}
       role={standalone ? undefined : "tabpanel"}
-      aria-labelledby={standalone ? undefined : `tool-tab-${name}`}
+      aria-labelledby={standalone ? undefined : `lists-tab-@${name}`}
       className="ally-lists__panel ally-tools__panel"
       data-testid={`tool-${name}`}
     >
@@ -470,7 +448,7 @@ const OpenList: React.FC<{
     <div
       id={`list-panel-${list.key}`}
       role="tabpanel"
-      aria-labelledby={`list-tab-${list.key}`}
+      aria-labelledby={`lists-tab-${list.key}`}
       className="ally-lists__panel"
     >
       <div className="ally-tools__list-head">
