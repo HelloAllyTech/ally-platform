@@ -2,7 +2,7 @@ import React, { useId, useState } from "react";
 
 import { Button, Input, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useChangeSafetyPackMutation } from "@api";
-import { SafetyCard } from "@components/v2";
+import { SafetyCard } from "@components/good-bots";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
