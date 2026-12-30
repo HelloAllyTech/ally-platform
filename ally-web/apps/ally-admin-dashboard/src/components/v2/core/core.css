@@ -163,45 +163,14 @@
  * specificity (:where) so the screen's own class always wins; it keeps the centred flex layout
  * the old shared button gave, which several screen classes lean on.
  */
-:where(.ally-bare) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  text-align: inherit;
-  cursor: pointer;
-}
-:where(.ally-bare):disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-:where(.ally-bare):focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: -2px;
-}
+
 .ally-btn-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
-.ally-enter-hint {
-  font-size: 13px;
-  color: var(--ally-faint);
-}
-@media (max-width: 640px), (pointer: coarse) {
-  .ally-enter-hint {
-    display: none;
-  }
-}
+
 .ally-link {
   background: none;
   border: 0;
@@ -392,21 +361,6 @@ textarea.ally-input {
   min-height: 96px;
 }
 /* Checkbox and radio: one small box in the accent colour. Zero specificity, so a screen's class wins. */
-:where(.ally-box) {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--ally-accent);
-  cursor: pointer;
-}
-:where(.ally-box):disabled {
-  cursor: not-allowed;
-}
-:where(.ally-box):focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: 2px;
-}
 
 /* ── Toast ── */
 .ally-toast {
@@ -472,24 +426,6 @@ textarea.ally-input {
 .ally-notice--warning {
   border-left-color: var(--ally-warn);
   background: var(--ally-warn-bg);
-}
-.ally-notice__title {
-  margin: 0;
-  font-weight: 600;
-}
-.ally-notice__close {
-  min-width: 32px;
-  height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--ally-ink-2);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-.ally-notice__close:focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: 2px;
 }
 
 .ally-loading {
