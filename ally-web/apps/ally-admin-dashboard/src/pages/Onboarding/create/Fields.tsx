@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Button, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
-import { Input } from "@components/v2";
+import { Button, ChoiceInput, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 
 import { BUILD_COPY } from "./copy";
 import { LANGUAGE_IDS, TONE_IDS, asList, asText, linesOf, sameValue } from "./logic";
@@ -200,7 +199,7 @@ export const ToneInput: React.FC<FieldCommon> = props => {
       <div className="ally-build__choices" role="radiogroup" aria-labelledby={`${id}-label`}>
         {TONE_IDS.map(tone => (
           <label key={tone} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="radio"
               name={`${id}-tone`}
               value={tone}
@@ -237,7 +236,7 @@ export const LanguagesInput: React.FC<FieldCommon> = props => {
               className="ally-build__choice"
               title={last ? T.oneLanguage : undefined}
             >
-              <Input
+              <ChoiceInput
                 type="checkbox"
                 checked={on}
                 disabled={disabled || last}
@@ -267,7 +266,7 @@ export const PurposeInput: React.FC<FieldCommon> = props => {
       <div className="ally-build__choices" role="radiogroup" aria-labelledby={`${id}-label`}>
         {Object.entries(P.purposes).map(([purpose, label]) => (
           <label key={purpose} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="radio"
               name={`${id}-purpose`}
               value={purpose}

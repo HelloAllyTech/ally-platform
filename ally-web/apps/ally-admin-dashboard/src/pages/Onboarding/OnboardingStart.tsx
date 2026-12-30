@@ -2,9 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import { useCreateBlankBotDraftMutation } from "@api";
-import { Orb } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { BUILD_COPY } from "./create/copy";

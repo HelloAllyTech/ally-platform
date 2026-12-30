@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import {
   useApplyBotTemplateMutation,
   useApplyDraftTemplateMutation,
@@ -21,7 +21,7 @@ import { TemplateWelcome } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
 import { AssistantWorkspace } from "@components/assistant-workspace";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { Orb, SplitBuild } from "@components/v2";
+import { SplitBuild } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@types";
 

@@ -2,10 +2,15 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Paperclip } from "lucide-react";
 
-import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import { useApplyBotDraftChangeMutation, useProposeBotDraftChangeMutation } from "@api";
 import type { DraftChangeProposal, ProposedChange } from "@api";
-import { Chip, Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import {
@@ -149,7 +154,7 @@ export const Copilot: React.FC<{
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const seen = useRef(narration.length);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   const scroller = useRef<HTMLOListElement>(null);
   const off = !canEdit || copy.creditsOut;
 
@@ -500,15 +505,15 @@ export const Copilot: React.FC<{
       {(question || suggestions.length > 0) && !off && (
         <div className="ally-chips" role="group" aria-label={C.ideas}>
           {question && (
-            <Chip outline onToggle={askNext}>
+            <ToggleChip outline onClick={askNext}>
               {C.skip}
-            </Chip>
+            </ToggleChip>
           )}
           {!question &&
             suggestions.slice(0, 3).map(id => (
-              <Chip key={id} outline onToggle={() => setText(BUILD_COPY.suggestions[id])}>
+              <ToggleChip key={id} outline onClick={() => setText(BUILD_COPY.suggestions[id])}>
                 {BUILD_COPY.suggestions[id]}
-              </Chip>
+              </ToggleChip>
             ))}
         </div>
       )}
@@ -520,16 +525,12 @@ export const Copilot: React.FC<{
           void send(text);
         }}
       >
-        <Input
+        <FileInput
           ref={fileRef}
-          type="file"
           multiple
-          hidden
           accept={SOURCE_ACCEPT}
           data-testid="copilot-upload"
-          onChange={event => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
+          onFiles={files => {
             void attach(files);
           }}
         />
@@ -538,7 +539,7 @@ export const Copilot: React.FC<{
           aria-label={C.attach}
           title={C.attach}
           disabled={off || busy}
-          onClick={() => fileRef.current?.click()}
+          onClick={() => fileRef.current?.open()}
         >
           <Paperclip size={20} aria-hidden="true" />
         </Button>

@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import {
-  Chip,
-  FindingLine,
-  Orb,
-  PrimaryButton,
-  ProgressBar,
-  useEnterToSubmit,
-} from "@components/v2";
+import { Orb, PrimaryAction, ToggleChip, useEnterToSubmit } from "@ally-ui-mono/design-system";
+import { FindingLine, ProgressBar } from "@components/v2";
 
 import { ChoosePages } from "../ChoosePages";
 import { COPY, fill } from "../copy";
@@ -104,10 +98,10 @@ export const ReadingScreen: React.FC<{
           <ChoosePages draftId={view.id} onClose={() => setChoosing(false)} />
         ) : (
           <div className="ally-btn-row" role="group" aria-label={COPY.pages.title}>
-            <Chip selected onToggle={() => setChoosing(false)}>
+            <ToggleChip selected onClick={() => setChoosing(false)}>
               {COPY.pages.readEverything}
-            </Chip>
-            <Chip onToggle={() => setChoosing(true)}>{COPY.pages.choosePages}</Chip>
+            </ToggleChip>
+            <ToggleChip onClick={() => setChoosing(true)}>{COPY.pages.choosePages}</ToggleChip>
           </div>
         ))}
       {reading.findings.length > 0 && (
@@ -133,9 +127,9 @@ export const ReadingScreen: React.FC<{
         </section>
       )}
       {done && (
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onDone}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onDone}>
           {COPY.frame.readingDone}
-        </PrimaryButton>
+        </PrimaryAction>
       )}
     </>
   );

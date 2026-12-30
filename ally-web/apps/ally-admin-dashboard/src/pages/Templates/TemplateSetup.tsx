@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
-import { PrimaryButton, Question } from "@components/v2";
+import {
+  Button as DsButton,
+  Input,
+  PrimaryAction,
+  Question,
+  RowButton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import type {
   TemplateAnswers,
   TemplateCard,
@@ -126,9 +132,9 @@ export const TemplateSetup: React.FC<{
             <DsButton variant="ghost" onClick={() => setChosen(null)} disabled={busy}>
               {C.back}
             </DsButton>
-            <PrimaryButton type="submit" disabled={busy} data-testid="template-set-up">
+            <PrimaryAction type="submit" disabled={busy} data-testid="template-set-up">
               {C.setUp}
-            </PrimaryButton>
+            </PrimaryAction>
           </div>
         </form>
       </Question>
@@ -358,7 +364,7 @@ export const TemplateResult: React.FC<{
             {C.result.runCheckup}
           </DsButton>
         )}
-        <PrimaryButton onClick={onDone}>{C.result.done}</PrimaryButton>
+        <PrimaryAction onClick={onDone}>{C.result.done}</PrimaryAction>
       </div>
     </div>
   );

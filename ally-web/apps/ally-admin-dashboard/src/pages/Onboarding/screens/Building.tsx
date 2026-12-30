@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
-import { AssistantLine, BuildSteps, Orb, PrimaryButton, useEnterToSubmit } from "@components/v2";
+import { AssistantLine, Orb, PrimaryAction, useEnterToSubmit } from "@ally-ui-mono/design-system";
+import { BuildSteps } from "@components/v2";
 
 import { COPY } from "../copy";
 
@@ -37,9 +38,9 @@ export const BuildingScreen: React.FC<{
       <BuildSteps steps={[...COPY.building.steps]} done={ticked} />
       {done && confirmation && <AssistantLine>{confirmation}</AssistantLine>}
       {done && onContinue && (
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onContinue}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onContinue}>
           {COPY.frame.buildingDone}
-        </PrimaryButton>
+        </PrimaryAction>
       )}
     </>
   );

@@ -1,9 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, FileInput, type FileInputHandle, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
-
-import { Input } from "../v2";
 
 import "./agentChat.css";
 
@@ -58,7 +56,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 }) => {
   const [value, setValue] = useState("");
   const [dragging, setDragging] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<FileInputHandle>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const strings = en.agentChat.chat;
   const link = attach && !isStreaming ? attach.linkIn(value) : null;
@@ -136,7 +134,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           variant="ghost"
           disabled={disabled || attach.busy || isStreaming}
           title={attach.strings.fileHelp}
-          onClick={() => fileInput.current?.click()}
+          onClick={() => fileInput.current?.open()}
         >
           {attach.busy ? attach.strings.adding : attach.strings.file}
         </Button>
@@ -154,15 +152,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         )}
         {dragging && <span className="ally-chat__drop">{attach.strings.drop}</span>}
         {/* The file picker itself: hidden, opened by the button above. */}
-        <Input
+        <FileInput
           ref={fileInput}
-          type="file"
-          hidden
           accept={attach.accept}
           aria-label={attach.strings.file}
-          onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
+          onFiles={files => {
+            const [file] = files;
             if (file) attach.onFile(file);
           }}
         />

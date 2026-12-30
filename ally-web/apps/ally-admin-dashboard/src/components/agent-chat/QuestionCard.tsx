@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button as DsButton, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  ChoiceInput,
+  Input as DsInput,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AgentQuestionEvent, AgentQuestionOption, AgentStructuredAnswer } from "@types";
 
-import { Button, Input } from "../v2";
+import { Button } from "../v2";
 
 import "./agentChat.css";
 
@@ -98,7 +103,7 @@ const CheckLine: React.FC<{
   onChange: (checked: boolean) => void;
 }> = ({ id, label, checked, disabled, onChange }) => (
   <label className="ally-chat__check" htmlFor={id}>
-    <Input
+    <ChoiceInput
       id={id}
       type="checkbox"
       checked={checked}
