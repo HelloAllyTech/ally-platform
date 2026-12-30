@@ -53,7 +53,7 @@ export const ChatbotBuild: React.FC<{
         />
         {advanced && (
           <details className="ally-build__section" data-testid="checkup-advanced">
-            <summary className="ally-build__section-title ds-type-body">
+            <summary className="ally-build__section-title ds-type-h4">
               {BUILD_COPY.checkup.advanced}
             </summary>
             {advanced}

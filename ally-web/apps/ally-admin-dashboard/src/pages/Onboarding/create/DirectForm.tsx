@@ -36,7 +36,7 @@ const Section: React.FC<{
     aria-labelledby={`build-${id}`}
     data-testid={`form-${id}`}
   >
-    <h3 className="ally-build__section-title ds-type-body" id={`build-${id}`}>
+    <h3 className="ally-build__section-title ds-type-h4" id={`build-${id}`}>
       {title}
       {marker && <span className="ally-build__tag ds-type-caption">{marker}</span>}
     </h3>

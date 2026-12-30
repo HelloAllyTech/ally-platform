@@ -45,22 +45,9 @@
   margin: 0;
 }
 .ally-build__modes {
-  display: inline-flex;
-  border: 1px solid var(--ally-line);
-}
-.ally-build__mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: var(--ally-surface);
-  border: 0;
-  color: var(--ally-muted);
-  cursor: pointer;
-}
-.ally-build__mode[aria-pressed="true"] {
-  background: var(--ally-accent-soft);
-  color: var(--ally-ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .ally-build__credits,
 .ally-build__pending {
