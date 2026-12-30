@@ -11,6 +11,7 @@ import {
   useGetLlmModelCatalogQuery,
 } from "@api";
 import { NotionTable, ListToolbar, LanguageManagementSidePanel } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import {
   buildConfigPickerOptions,
@@ -36,7 +37,12 @@ export const ScenarioLanguages: React.FC = () => {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>("");
   const searchDebounceTimer = useRef<NodeJS.Timeout | null>(null);
 
-  const { data: languagesResponse, isFetching: isQueryFetching } = useGetLanguagesQuery({
+  const {
+    data: languagesResponse,
+    isFetching: isQueryFetching,
+    isError,
+    refetch,
+  } = useGetLanguagesQuery({
     searchName: debouncedSearchQuery,
     limit,
     offset,
@@ -333,16 +339,20 @@ export const ScenarioLanguages: React.FC = () => {
           }}
         />
         <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-          <NotionTable
-            tableData={{
-              data: formatTableData,
-              columns: languageColumns,
-            }}
-            onRowChange={handleTableRowChange}
-            onRowClick={handleLanguageSelect}
-            onSelectionChange={() => {}}
-            tableFooter={tableFooter}
-          />
+          {isError && formatTableData.length === 0 ? (
+            <ListError what="the languages" onRetry={refetch} />
+          ) : (
+            <NotionTable
+              tableData={{
+                data: formatTableData,
+                columns: languageColumns,
+              }}
+              onRowChange={handleTableRowChange}
+              onRowClick={handleLanguageSelect}
+              onSelectionChange={() => {}}
+              tableFooter={tableFooter}
+            />
+          )}
         </div>
       </div>
       {isSidePanelOpen && (

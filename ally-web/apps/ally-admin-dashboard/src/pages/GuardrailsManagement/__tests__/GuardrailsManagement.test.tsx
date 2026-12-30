@@ -284,6 +284,37 @@ describe("GuardrailsManagement", () => {
     );
   };
 
+  describe("When the request fails or is slow", () => {
+    it("shows an error with a retry, not an empty table, when the list could not be loaded", () => {
+      const refetch = vi.fn();
+      mockUseGetGuardrailsQuery.mockReturnValue({
+        data: undefined,
+        isFetching: false,
+        isError: true,
+        refetch,
+      });
+      renderComponent();
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the guardrails.");
+      expect(screen.queryByTestId("notion-table")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(refetch).toHaveBeenCalled();
+    });
+
+    it("shows a loading indicator while the first request is on its way", () => {
+      mockUseGetGuardrailsQuery.mockReturnValue({
+        data: undefined,
+        isFetching: true,
+        isError: false,
+        refetch: vi.fn(),
+      });
+      renderComponent();
+
+      expect(screen.getByRole("status")).toHaveTextContent("Loading");
+      expect(screen.queryByTestId("notion-table")).not.toBeInTheDocument();
+    });
+  });
+
   describe("Initial rendering", () => {
     it("renders the page title", () => {
       renderComponent();

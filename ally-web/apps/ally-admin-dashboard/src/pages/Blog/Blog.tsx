@@ -26,6 +26,7 @@ import { BlogPostPreview } from "@components/blog-post-preview";
 import { BlogShareReview } from "@components/blog-share-review";
 import { BlogFormValues } from "@components/blog-side-panel/BlogSidePanel";
 import { ConnectClaudeCodeMoved } from "@components/connect-claude-code-moved";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import { en, Permissions } from "@constants";
 import { useUser } from "@hooks";
@@ -62,7 +63,7 @@ export const BlogManagement: React.FC = () => {
 
   // Grow the page size for "Load more" (offset stays 0) so the query stays a
   // single source of truth — no manual page accumulation to keep in sync.
-  const { data, isFetching } = useGetBlogsQuery({
+  const { data, isFetching, isError, refetch } = useGetBlogsQuery({
     search: search || undefined,
     status: statusFilter === "ALL" ? undefined : statusFilter,
     limit,
@@ -192,7 +193,9 @@ export const BlogManagement: React.FC = () => {
       </div>
 
       <div className="mt-5">
-        {!isFetching && blogs.length === 0 ? (
+        {isError && blogs.length === 0 ? (
+          <ListError what="the posts" onRetry={refetch} />
+        ) : !isFetching && blogs.length === 0 ? (
           // Outside the table: a one-line message inside a table that scrolls sideways on a phone
           // sits centred across the whole width and is cut off at the edge.
           <p className="ds-type-body-compact text-ds-muted">

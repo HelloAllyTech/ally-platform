@@ -403,6 +403,25 @@ describe("UserManagement", () => {
       expect(screen.getByTestId("empty-state")).toBeInTheDocument();
     });
 
+    it("says the users could not be loaded, with a retry and no false counts, when the request failed", () => {
+      const refetchUsers = vi.fn();
+      vi.mocked(useUserManagementHook.useUserManagement).mockReturnValue({
+        ...mockUserManagementHook,
+        users: [],
+        usersCount: 0,
+        isUsersFetching: false,
+        isUsersError: true,
+        refetchUsers,
+      } as any);
+
+      renderUserManagement();
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load the users.");
+      expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(refetchUsers).toHaveBeenCalled();
+    });
+
     it("should show loading state when fetching users", () => {
       vi.mocked(useUserManagementHook.useUserManagement).mockReturnValue({
         ...mockUserManagementHook,

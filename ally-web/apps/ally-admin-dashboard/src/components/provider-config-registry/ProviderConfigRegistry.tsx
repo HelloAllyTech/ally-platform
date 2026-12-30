@@ -8,6 +8,7 @@ import {
   NotionTable,
   ProviderConfigSidePanel,
 } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import {
   ProviderConfigPayload,
   ProviderConfigRow,
@@ -23,6 +24,9 @@ interface ProviderConfigRegistryProps {
   subject: string;
   configs: ProviderConfigRow[];
   isFetching: boolean;
+  /** The request failed: say so, with a retry, instead of showing an empty list. */
+  isError?: boolean;
+  onRetry?: () => void;
   schema: ProviderConfigSchema;
   providerOptions: Array<{ value: string; label: string }>;
   columns: any[];
@@ -48,6 +52,8 @@ export const ProviderConfigRegistry: React.FC<ProviderConfigRegistryProps> = ({
   subject,
   configs,
   isFetching,
+  isError = false,
+  onRetry,
   schema,
   providerOptions,
   columns,
@@ -138,25 +144,29 @@ export const ProviderConfigRegistry: React.FC<ProviderConfigRegistryProps> = ({
       />
 
       <div className="flex flex-col gap-4 h-[calc(100vh-100px)] relative mt-4 md:mt-[20px]">
-        <NotionTable
-          tableData={{ data: tableData, columns }}
-          // NotionTable hands back the row *index*, not the row object. Index
-          // into `filtered`, which tableData was derived from — the unfiltered
-          // list would open the wrong config while searching.
-          onRowClick={(rowIndex: number) => {
-            const match = filtered[rowIndex];
-            if (!match) return;
-            setSelected(match);
-            setIsSidePanelOpen(true);
-          }}
-          onRowChange={() => {}}
-          onSelectionChange={() => {}}
-          tableFooter={
-            <div className="py-4 text-typography-500 text-base">
-              {isFetching ? "Loading…" : `${tableData.length} config(s)`}
-            </div>
-          }
-        />
+        {isError && configs.length === 0 && onRetry ? (
+          <ListError what={`the ${subject}s`} onRetry={onRetry} />
+        ) : (
+          <NotionTable
+            tableData={{ data: tableData, columns }}
+            // NotionTable hands back the row *index*, not the row object. Index
+            // into `filtered`, which tableData was derived from — the unfiltered
+            // list would open the wrong config while searching.
+            onRowClick={(rowIndex: number) => {
+              const match = filtered[rowIndex];
+              if (!match) return;
+              setSelected(match);
+              setIsSidePanelOpen(true);
+            }}
+            onRowChange={() => {}}
+            onSelectionChange={() => {}}
+            tableFooter={
+              <div className="py-4 text-typography-500 text-base">
+                {isFetching ? "Loading…" : `${tableData.length} config(s)`}
+              </div>
+            }
+          />
+        )}
       </div>
 
       {isSidePanelOpen && (
