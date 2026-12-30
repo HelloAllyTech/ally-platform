@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
 
+import { Button, Input as DsInput } from "@ally-ui-mono/design-system";
 import { useGetBotDraftQuery, useGetBotDraftSourcesQuery, useGetChatbotDocumentsQuery } from "@api";
 import type { PendingChange } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 
 import { BUILD_COPY, PAUSED_REASON_COPY, PausedKind, pausedKindOf } from "./copy";
 import { crawlFailureText, isCreditsRequired, codeOf, messageOf, isInternalSource } from "./logic";
@@ -188,7 +189,7 @@ export const SourcesSection: React.FC<{
         <label className="ally-sr-only" htmlFor={`${draftId}-address`}>
           {T.addressLabel}
         </label>
-        <Input
+        <DsInput
           id={`${draftId}-address`}
           inputMode="url"
           placeholder={BUILD_COPY.start.addressPlaceholder}
@@ -196,7 +197,7 @@ export const SourcesSection: React.FC<{
           disabled={off}
           onChange={e => setAddress(e.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={off || busy || !address.trim()}>
+        <Button variant="secondary" type="submit" disabled={off || busy || !address.trim()}>
           {T.addAddress}
         </Button>
       </form>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Input } from "@components/v2";
+import { Input } from "@ally-ui-mono/design-system";
 
 import { manageBotsPath } from "../../BuilderHome/paths";
 import { SPLIT_COPY } from "../copy";
@@ -78,7 +78,6 @@ export const BuildBreadcrumb: React.FC<{
         <span className="ally-crumb__edit">
           <Input
             ref={input}
-            className="ally-crumb__input"
             aria-label={T.rename}
             aria-invalid={failed || undefined}
             value={text}

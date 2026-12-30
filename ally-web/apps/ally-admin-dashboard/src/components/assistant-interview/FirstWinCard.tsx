@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   useGetFirstWinStatusQuery,
   useLazyGetCopilotPassageQuery,
   useTestBotDraftMutation,
   useWriteFirstWinQuestionsMutation,
 } from "@api";
-import { Button, Input, Loading } from "@components/v2";
+import { Loading } from "@components/v2";
 import type { CopilotPassage, FirstWinView } from "@types";
 
 import { IV } from "./copy";

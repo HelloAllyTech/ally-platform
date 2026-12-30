@@ -2,13 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   useAcceptAssistantInviteMutation,
   useAcceptAssistantInvitePublicMutation,
   usePreviewAssistantInviteMutation,
 } from "@api";
 import type { AcceptedInvite, InvitePreview } from "@api";
-import { Button, Input } from "@components/v2";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
 import "../../components/v2/core/styles.css";
@@ -200,7 +200,11 @@ export const AssistantInvite: React.FC = () => {
   }
 
   return (
-    <main className="ally-v2 ally-gb ally-home" data-testid="assistant-invite">
+    <main
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-home"
+      data-testid="assistant-invite"
+    >
       <div
         className="ally-home__stack"
         style={{ maxWidth: 520, margin: "0 auto", paddingTop: "10vh" }}

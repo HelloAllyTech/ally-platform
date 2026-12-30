@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { Button, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
 
 import { COPY, fill } from "../copy";
@@ -94,17 +95,20 @@ export const LiveScreen: React.FC<{
             </PrimaryButton>
           </div>
           <div className="ally-btn-row">
-            <Button onClick={downloadQr}>{COPY.share.downloadQr}</Button>
-            <Button
+            <DsButton variant="secondary" onClick={downloadQr}>
+              {COPY.share.downloadQr}
+            </DsButton>
+            <DsButton
+              variant="secondary"
               onClick={() =>
                 window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank")
               }
             >
               {COPY.share.shareWhatsApp}
-            </Button>
-            <Button onClick={() => window.open(published.link, "_blank")}>
+            </DsButton>
+            <DsButton variant="secondary" onClick={() => window.open(published.link, "_blank")}>
               {COPY.share.openPage}
-            </Button>
+            </DsButton>
           </div>
         </div>
       </div>

@@ -125,7 +125,8 @@ describe("AddSource", () => {
     const onDone = renderAdd();
     fireEvent.click(screen.getByRole("radio", { name: "File" }));
     const file = new File(["%PDF"], "guide.pdf", { type: "application/pdf" });
-    fireEvent.change(screen.getByLabelText("Choose a file"), { target: { files: [file] } });
+    fireEvent.change(screen.getByTestId("add-source-file"), { target: { files: [file] } });
+    expect(screen.getByRole("status")).toHaveTextContent("guide.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(book.calls.map(c => c.name)).toEqual(["uploadUrl", "createDocument"]);
@@ -140,7 +141,7 @@ describe("AddSource", () => {
     renderAdd();
     fireEvent.click(screen.getByRole("radio", { name: "File" }));
     const file = new File(["x"], "photo.png", { type: "image/png" });
-    fireEvent.change(screen.getByLabelText("Choose a file"), { target: { files: [file] } });
+    fireEvent.change(screen.getByTestId("add-source-file"), { target: { files: [file] } });
     expect(screen.getByRole("alert")).toHaveTextContent(/PDF, Word or EPUB/);
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });

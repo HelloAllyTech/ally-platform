@@ -1,7 +1,7 @@
 import React, { useRef, useEffect } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { BookEditConflict } from "@api";
-import { Button } from "@components/v2";
 
 import { BOOK } from "./copy";
 

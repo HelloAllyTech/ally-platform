@@ -1,8 +1,8 @@
 import React, { useId, useState } from "react";
 
+import { Button, Dropdown, Field, Textarea } from "@ally-ui-mono/design-system";
 import { useAddBookChunkMutation } from "@api";
 import type { BookChapter } from "@api";
-import { Button, Select, Textarea } from "@components/v2";
 
 import { PASSAGE_MAX } from "./bookState";
 import { BOOK } from "./copy";
@@ -68,36 +68,34 @@ export const AddPassage: React.FC<{
             if (!invalid) void submit();
           }}
         >
-          <label htmlFor={textId}>{BOOK.addPassage.label}</label>
-          <Textarea
+          <Field
+            label={BOOK.addPassage.label}
             id={textId}
-            rows={5}
-            value={text}
-            autoFocus
-            maxLength={PASSAGE_MAX + 200}
-            aria-describedby={`${textId}-hint`}
-            aria-invalid={text.length > PASSAGE_MAX || undefined}
-            onChange={event => setText(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Escape") setOpen(false);
-            }}
-          />
-          <span id={`${textId}-hint`} className="ally-small">
-            {text.length > PASSAGE_MAX ? BOOK.chunk.tooLong : BOOK.addPassage.hint}
-          </span>
+            hint={BOOK.addPassage.hint}
+            error={text.length > PASSAGE_MAX ? BOOK.chunk.tooLong : undefined}
+          >
+            <Textarea
+              rows={5}
+              value={text}
+              autoFocus
+              maxLength={PASSAGE_MAX + 200}
+              onChange={event => setText(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Escape") setOpen(false);
+              }}
+            />
+          </Field>
           {chapters && chapters.length > 0 && (
-            <>
-              <Select
-                label={BOOK.addPassage.chapterLabel}
-                compact
+            <Field label={BOOK.addPassage.chapterLabel}>
+              <Dropdown
                 value={chosen}
                 options={[
                   { value: "", label: BOOK.addPassage.chapterAuto },
                   ...chapters.map(chapter => ({ value: chapter.id, label: chapter.title })),
                 ]}
-                onChange={setChosen}
+                onValueChange={setChosen}
               />
-            </>
+            </Field>
           )}
           <div className="ally-btn-row">
             <Button variant="primary" type="submit" disabled={invalid || state.isLoading}>

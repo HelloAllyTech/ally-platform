@@ -1,12 +1,12 @@
-import React, { useContext, useId, useRef, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
 
+import { Button, Checkbox, Field, HelpPopover, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddBookChunkMutation,
   useDeleteBookChunkMutation,
   useEditBookChunkMutation,
 } from "@api";
 import type { BookChunk, BookEditConflict } from "@api";
-import { Button, HelpTip, Input, Textarea } from "@components/v2";
 
 import { chunkBadges, excerpt, PASSAGE_MAX } from "./bookState";
 import { ConflictView, conflictOf } from "./ConflictView";
@@ -54,7 +54,6 @@ export const ChunkRow: React.FC<{
   const [add] = useAddBookChunkMutation();
   const [remove, removing] = useDeleteBookChunkMutation();
   const saves = useContext(HomeSavesContext);
-  const textId = useId();
   const editButton = useRef<HTMLButtonElement>(null);
   const badges = chunkBadges(chunk);
   const name = excerpt(chunk.text);
@@ -108,13 +107,13 @@ export const ChunkRow: React.FC<{
   return (
     <li className="ally-kb__chunk" data-testid={`chunk-${chunk.id}`}>
       {selection && (
-        <Input
-          type="checkbox"
-          className="ally-kb__check"
-          checked={selection.selected}
-          onChange={selection.onToggle}
-          aria-label={`${BOOK.chunk.selectOne}: ${name}`}
-        />
+        <span className="ally-kb__check">
+          <Checkbox
+            checked={selection.selected}
+            onCheckedChange={selection.onToggle}
+            aria-label={`${BOOK.chunk.selectOne}: ${name}`}
+          />
+        </span>
       )}
       <div className="ally-kb__chunk-main">
         {mode === "edit" ? (
@@ -125,28 +124,30 @@ export const ChunkRow: React.FC<{
               if (!invalid) void save();
             }}
           >
-            <label htmlFor={textId}>{BOOK.chunk.textLabel}</label>
-            <Textarea
-              id={textId}
-              rows={6}
-              value={draft}
-              maxLength={PASSAGE_MAX + 200}
-              autoFocus
-              aria-describedby={`${textId}-hint`}
-              aria-invalid={draft.length > PASSAGE_MAX || undefined}
-              onChange={event => setDraft(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === "Escape") close();
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !invalid) {
-                  event.preventDefault();
-                  void save();
-                }
-              }}
-            />
-            <span id={`${textId}-hint`} className="ally-small">
-              {draft.length > PASSAGE_MAX ? BOOK.chunk.tooLong : BOOK.chunk.textHint}{" "}
-              {draft.length.toLocaleString()} / {PASSAGE_MAX.toLocaleString()}
-            </span>
+            <Field
+              label={BOOK.chunk.textLabel}
+              hint={`${BOOK.chunk.textHint} ${draft.length.toLocaleString()} / ${PASSAGE_MAX.toLocaleString()}`}
+              error={
+                draft.length > PASSAGE_MAX
+                  ? `${BOOK.chunk.tooLong} ${draft.length.toLocaleString()} / ${PASSAGE_MAX.toLocaleString()}`
+                  : undefined
+              }
+            >
+              <Textarea
+                rows={6}
+                value={draft}
+                maxLength={PASSAGE_MAX + 200}
+                autoFocus
+                onChange={event => setDraft(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Escape") close();
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !invalid) {
+                    event.preventDefault();
+                    void save();
+                  }
+                }}
+              />
+            </Field>
             {conflict ? (
               <ConflictView
                 conflict={conflict}
@@ -253,7 +254,7 @@ export const ChunkRow: React.FC<{
               >
                 {phone ? BOOK.chunk.askCopilot : BOOK.chunk.doesntBelong}
               </Button>
-              {!phone && <HelpTip label={BOOK.chunk.doesntBelongHelp} />}
+              {!phone && <HelpPopover>{BOOK.chunk.doesntBelongHelp}</HelpPopover>}
             </span>
           )}
         </div>

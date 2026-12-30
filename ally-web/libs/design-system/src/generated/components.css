@@ -337,6 +337,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 .h-\[120px\] {
     height: 120px
 }
+.h-\[18px\] {
+    height: 18px
+}
 .h-\[1em\] {
     height: 1em
 }
@@ -510,6 +513,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .w-\[140px\] {
     width: 140px
+}
+.w-\[18px\] {
+    width: 18px
 }
 .w-\[26px\] {
     width: 26px
@@ -741,6 +747,32 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .animate-bounce {
     animation: bounce 1s infinite
+}
+@keyframes ds-breathe {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 var(--ds-accent-soft)
+    }
+    50% {
+        transform: scale(1.07);
+        box-shadow: 0 0 18px 4px var(--ds-accent-soft)
+    }
+}
+.animate-ds-breathe {
+    animation: ds-breathe 3.2s ease-in-out infinite
+}
+@keyframes ds-breathe {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 var(--ds-accent-soft)
+    }
+    50% {
+        transform: scale(1.07);
+        box-shadow: 0 0 18px 4px var(--ds-accent-soft)
+    }
+}
+.animate-ds-breathe-fast {
+    animation: ds-breathe 1.4s ease-in-out infinite
 }
 @keyframes pulse {
     50% {
@@ -1129,6 +1161,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .bg-transparent {
     background-color: transparent
+}
+.bg-\[radial-gradient\(circle_at_35\%_30\%\2c white_0\%\2c color-mix\(in_srgb\2c var\(--ds-accent\)_35\%\2c white\)_28\%\2c var\(--ds-accent\)_62\%\2c color-mix\(in_srgb\2c var\(--ds-accent\)_70\%\2c black\)_100\%\)\] {
+    background-image: radial-gradient(circle at 35% 30%,white 0%,color-mix(in srgb,var(--ds-accent) 35%,white) 28%,var(--ds-accent) 62%,color-mix(in srgb,var(--ds-accent) 70%,black) 100%)
 }
 .fill-current {
     fill: currentColor
@@ -1581,9 +1616,6 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
 }
 .ring-ds-accent {
     --tw-ring-color: var(--ds-accent)
-}
-.ring-ds-accent-soft {
-    --tw-ring-color: var(--ds-accent-soft)
 }
 .ring-ds-immersive-line {
     --tw-ring-color: var(--ds-immersive-line)
@@ -2045,6 +2077,9 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    .motion-reduce\:animate-none {
+        animation: none
+    }
     .motion-reduce\:transition-none {
         transition-property: none
     }
