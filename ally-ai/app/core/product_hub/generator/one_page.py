@@ -25,7 +25,7 @@ import copy
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Protocol
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Protocol, Set
 
 from app.core.product_hub.generator.schemas import MetricIn, PastBetIn
 
@@ -216,13 +216,17 @@ short sentences.
 close to the change, such as "practice sessions that end in an error". First look \
 through the signals for a number the work moves, and choose bet.result to match what \
 it counts. Never count use of the new thing itself, such as opening a new page: that \
-goes up because it exists. Count what people then do differently, which can already be \
-counted today. Take today's number only from a signal, exactly as it says it, and name \
-the signal in sourceRef. Never use a company metric, or its number, as bet.result. \
+goes up because it exists. Nor a number that goes up only because we now count more \
+things or give more help with the test itself. Count what people then do differently, \
+which can already be counted today. Take today's number only from a signal, exactly \
+as it says it, and name the signal in sourceRef. Never use a company metric \
+as bet.result, by its name, its number or what it counts said in other words. \
 A number about something nearby is not today's number: check what it \
 counts, among whom, and over what time. When nothing says it, leave `from` and `to` \
 empty and say in `collect` how we count it before building starts: that is a good \
-answer, a guess is not. Choose a `to` you could defend to a sceptic, and assume low.
+answer, a guess is not. Choose a `to` you could defend to a sceptic, and assume low: \
+say in `because` what its size rests on. When nothing shows how far work like this \
+moves it, promise a small step, never several times today's number.
   - metricId is the company metric it should help. Promise no number for it. Its \
 madeOf says who is counted and how each stands today: choose a metric these people \
 are counted in, with room left to move.
@@ -255,15 +259,29 @@ In this proposal bet.result is the number the work itself moves, and the bet is 
 on it. `metric` is only the company metric it should help. No number is promised for \
 the metric, on purpose: never ask for one. When bet.result has no number for today it \
 has no target yet either, also on purpose: judge only whether the way to count it is \
-sound. The link to the metric must be plausible, not proven. Do ask for another result \
-when it only counts use of the new thing itself.
+sound. The link to the metric must be plausible, not proven.
+
+There is one more answer, between yes and fix:
+- better: good enough to decide on, though you would polish it. Your evidence says \
+how, for whoever builds it. A cause the check leaves out, an assumption the page \
+admits, or a detail to settle while building is `better`.
+Keep `fix` for what could make a product owner decide wrongly: a claim its sources do \
+not carry, a target far beyond them, a check that would mislead, work wider than the \
+bet it is judged on. That something is likely but not yet shown, such as how much of \
+a problem has this cause, is `better` when the page says so or its check would show \
+it. \
+Most good pages get some `better` and no `fix`.
 - believable: would the work move bet.result that far by then, and would that \
 plausibly help the metric, given who metric.madeOf says is counted? Read the source of \
 today's number: fix when it counts something else than bet.result says, such as other \
 people, another cause or another part of the product. No when the fix would not touch \
 what that number counts. An empty number with a sound way to count it first is a yes.
 
-Answer three more:
+`released` lists finished work on something near this. For not_built: no when one of \
+them already does all of it, fix when one does much of it and the page does not say \
+what is left; name it.
+
+Answer five more:
 6. keeps_note: when a person's note among the signals says what to build, what to \
 leave out, to try or measure something first, or when it is done, does the page keep \
 it, or say openly what it changed and why? Fix when not: name what was lost. Yes when \
@@ -272,7 +290,17 @@ no note says any of this.
 nothing for a product owner to decide? Yes only when all of it is. A gap, a limit or a \
 design that disappoints is not a bug.
 8. same_cause: the id of the PRD in alsoWaiting whose work would remove the same root \
-cause, or none. The same area, people or symptom is not enough.\
+cause, or none. The same area, people or symptom is not enough, and nor is that both \
+touch the same data. still_needed: once that PRD is built, would the people here still \
+have their problem? No only when nothing would be left for this one to do.
+9. result_counts: what is bet.result? `own`: what people or the product then do \
+differently. `company_metric`: what `metric` counts, in the same or other words. \
+`itself`: a number that goes up without anything getting better, because it counts use \
+of the new thing, because more is now counted, or because the new thing hands out the \
+answers. When it is not `own`, say which number would be.
+10. internal: is this a rule, a policy or a decision for Ally's own team, rather than \
+a change to the product or to what the people who use it get? Yes only when nothing \
+would be built for them.\
 """
 
 PAST_ASK = """
@@ -357,7 +385,13 @@ CRITIC_AGAIN = (
 
 PAST_MAX = 12
 
+#: Fewer words than this say too little to call two numbers the same.
+SAME_WORDS_MIN = 5
+
 CHECKS = ("believable", "objection_answered", "not_built", "checkable")
+
+#: The answers that leave nothing to put right.
+HOLDS = ("yes", "better")
 
 
 def critic_schema(
@@ -365,10 +399,14 @@ def critic_schema(
 ) -> Dict[str, Any]:
     """`waiting`: the ids of the PRDs already there; given (even empty) only for a bet
     on a direct result, which is asked three more checks."""
+    # `better` is worth saying, and no reason to doubt the bet.
+    degrees = (
+        ["yes", "fix", "no"] if waiting is None else ["yes", "better", "fix", "no"]
+    )
     one = {
         "type": "object",
         "properties": {
-            "answer": {"type": "string", "enum": ["yes", "fix", "no"]},
+            "answer": {"type": "string", "enum": degrees},
             "evidence": {"type": "string"},
         },
         "required": ["answer", "evidence"],
@@ -388,38 +426,40 @@ def critic_schema(
     }
     if waiting is not None:
         said = {"type": "string"}
-        out["properties"].update(
-            keeps_note=one,
-            plain_bug={
-                "type": "object",
-                "properties": {
-                    "answer": {"type": "string", "enum": ["yes", "no"]},
-                    "evidence": said,
-                },
-                "required": ["answer", "evidence"],
-            },
-            same_cause={
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string", "enum": ["none", *waiting]},
-                    "evidence": said,
-                },
-                "required": ["id", "evidence"],
-            },
-        )
-        out["required"] += ["keeps_note", "plain_bug", "same_cause"]
+
+        def pick(options: List[str], key: str = "answer", **more: Any) -> Dict:
+            props = {key: {"type": "string", "enum": options}, **more, "evidence": said}
+            return {"type": "object", "properties": props, "required": list(props)}
+
+        more = {
+            "keeps_note": one,
+            "plain_bug": pick(["yes", "no"]),
+            "same_cause": pick(
+                ["none", *waiting],
+                "id",
+                still_needed={"type": "string", "enum": ["yes", "no"]},
+            ),
+            "result_counts": pick(["own", "company_metric", "itself"]),
+            "internal": pick(["yes", "no"]),
+        }
+        out["properties"].update(more)
+        out["required"] += list(more)
     return out
 
 
 class Triage(NamedTuple):
-    """The three checks only a bet on a direct result is asked."""
+    """The checks only a bet on a direct result is asked."""
 
     #: What of a person's note was lost; None when it was kept.
     lost: Optional[str]
     #: Why it is only a bug fix; None when it isn't.
     bug: Optional[str]
-    #: The id of the PRD with the same root cause.
+    #: The id of the PRD that would leave nothing for this one to do.
     same_as: Optional[str]
+    #: Why its number would show nothing; None when it is the work's own.
+    weak_result: Optional[str]
+    #: Why it is the team's own decision and no change to the product; None when it is.
+    internal: Optional[str]
 
 
 def read_triage(value: Any, waiting: List[str]) -> Triage:
@@ -430,7 +470,9 @@ def read_triage(value: Any, waiting: List[str]) -> Triage:
         return str(said(key).get("evidence") or "").strip()[:TEXT_MAX] or otherwise
 
     kept = said("keeps_note").get("answer") not in ("fix", "no")
-    same = said("same_cause").get("id")
+    # Only a clear no: a wrong yes would lose an idea of its own.
+    cause = said("same_cause")
+    same = cause.get("id") if cause.get("still_needed") == "no" else None
     return Triage(
         lost=None if kept else words("keeps_note", "It leaves out part of the note."),
         bug=(
@@ -439,16 +481,27 @@ def read_triage(value: Any, waiting: List[str]) -> Triage:
             else None
         ),
         same_as=same if same in waiting else None,
+        weak_result=(
+            "The bet needs another number of its own. "
+            + words("result_counts", "This one goes up without anything better.")
+            if said("result_counts").get("answer") in ("company_metric", "itself")
+            else None
+        ),
+        internal=(
+            words("internal", "Nothing would be built for the people who use Ally.")
+            if said("internal").get("answer") == "yes"
+            else None
+        ),
     )
 
 
 class Critique(NamedTuple):
     """What the critic said, by code: the same reading for the agent's and people's."""
 
-    #: check -> yes, fix or no ("" when it did not say).
+    #: check -> yes, better, fix or no ("" when it did not say).
     answers: Dict[str, str]
     words: Dict[str, str]
-    #: What it wants better: every check that is not a yes.
+    #: What it wants put right: every check that does not hold.
     wants: List[str]
     #: The checks that stop it.
     stops: List[str]
@@ -470,7 +523,7 @@ def read_critique(value: Any, wont_do: Dict[str, str], last: bool) -> Critique:
     """`last`: no rewrite follows, so a bet it still doubts is not worth reading."""
     said = {k: _dict(_dict(value).get(k)) for k in (*CHECKS, "against")}
     answers = {
-        k: a if (a := said[k].get("answer")) in ("yes", "fix", "no") else ""
+        k: a if (a := said[k].get("answer")) in (*HOLDS, "fix", "no") else ""
         for k in CHECKS
     }
     words = {k: str(said[k].get("evidence") or "").strip()[:TEXT_MAX] for k in CHECKS}
@@ -481,12 +534,12 @@ def read_critique(value: Any, wont_do: Dict[str, str], last: bool) -> Critique:
         wants=[
             words[k] or f"The critic was not sure about {k}."
             for k in CHECKS
-            if answers[k] != "yes"
+            if answers[k] not in HOLDS
         ],
         stops=[
             k
             for k in CHECKS
-            if answers[k] not in (("yes",) if k in must_hold else ("yes", "fix"))
+            if answers[k] not in (HOLDS if k in must_hold else (*HOLDS, "fix"))
         ],
         broken=wont_do.get(str(said["against"].get("id"))),
     )
@@ -611,6 +664,29 @@ def says_number(text: str, value: float) -> bool:
     return False
 
 
+_WORD = re.compile(r"[a-z0-9]+")
+_SMALL = set(
+    "a an the of in on to by for from with who that which and or per is".split()
+)
+
+
+def _words(text: str) -> Set[str]:
+    return set(_WORD.findall(text.casefold())) - _SMALL
+
+
+def counts_same(what: str, metric: MetricIn) -> bool:
+    """Whether it is the company metric: its name, or a whole sentence of what it counts
+    said again, with a word or two left out."""
+    mine = _words(what)
+    if not mine:
+        return False
+    if mine == _words(metric.name):
+        return True
+    return len(mine) >= SAME_WORDS_MIN and any(
+        mine <= _words(s) for s in re.split(r"[.;]\s", metric.how)
+    )
+
+
 def result_fault(
     req: HasMetrics, metric: MetricIn, result: Any, said: Dict[str, str]
 ) -> Optional[str]:
@@ -619,9 +695,10 @@ def result_fault(
     what = str(r.get("what") or "")
     if not what or not r.get("better"):
         return "bet.result does not say what number this work moves, and which way."
-    if what.strip(" .").casefold() == metric.name.strip().casefold():
+    company = next((m for m in [metric, *req.metrics] if counts_same(what, m)), None)
+    if company:
         return (
-            f"bet.result is \u201c{metric.name}\u201d itself. Name the number this "
+            f"bet.result is \u201c{company.name}\u201d itself. Name the number this "
             "work moves directly."
         )
     start, to = r.get("from"), r.get("to")
