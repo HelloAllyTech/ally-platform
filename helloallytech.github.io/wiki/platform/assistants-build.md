@@ -56,7 +56,7 @@ One screen with a split view: the test chatbot on the right, the build on the le
   Reload and Overwrite.
 
 Code: `ally-be/src/bot-draft/working-copy/`, `bot-draft/blank/`, `bot-draft/templates/`, `bot-draft/copilot/`;
-dashboard `pages/Onboarding/create/`, `components/v2/SplitBuild.tsx`.
+dashboard `pages/Onboarding/create/`, `components/good-bots/SplitBuild.tsx`.
 
 ## The bot page address, widget and custom domain
 

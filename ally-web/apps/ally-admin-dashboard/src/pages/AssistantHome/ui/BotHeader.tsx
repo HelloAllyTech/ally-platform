@@ -2,7 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
 
 import { fill } from "../copy";
 import { AssistantAvatar, AssistantGreeting } from "./AssistantFace";
@@ -106,9 +106,8 @@ export const BotHeader: React.FC<{
         {sections.map(id => (
           <li key={id}>
             <Button
-              variant="bare"
+              variant="ghost"
               type="button"
-              className="ally-bot-header__tab"
               aria-current={id === current ? "page" : undefined}
               onClick={() => onGo(id)}
             >

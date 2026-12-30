@@ -204,10 +204,10 @@ describe("WA-C: the preview, the one step before Send", () => {
   });
 
   it("schedules a wall time on the good bot's clock", async () => {
-    // "Today" in the calendar is the browser's date and the expectation is the bot's (Asia/Kolkata):
-    // they differ for five and a half hours a day, so the clock is pinned to midday UTC, when both agree.
+    // The app schedules the next day once 09:00 has passed on the good bot's clock, so the test
+    // runs at 06:30 IST (01:00 UTC): only Date is faked, so waitFor and timers keep working.
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-06-15T06:00:00Z"));
+    vi.setSystemTime(new Date("2026-12-30T01:00:00Z"));
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "scheduled" })));
     render(
@@ -231,7 +231,8 @@ describe("WA-C: the preview, the one step before Send", () => {
       expect(api.send).toHaveBeenCalledWith({
         id: "b1",
         campaignId: "c1",
-        scheduledLocal: `${todayIn("Asia/Kolkata")}T09:00`,
+        // "Today" in the calendar is the browser's date, which differs from Kolkata's for part of each day.
+        scheduledLocal: `${todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}T09:00`,
       }),
     );
   });

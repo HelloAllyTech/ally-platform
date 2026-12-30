@@ -69,35 +69,7 @@ html.dark [data-testid="media-edit"] {
   margin: 0 0 6px;
 }
 
-/* Buttons: the v2 Button draws them; `.mm-btn` is only where the media pages place one. */
-.mm-link:focus-visible,
-.mm-switch:focus-visible,
-.mm-chips button:focus-visible,
-.mm-x:focus-visible,
-.mm-input:focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: 2px;
-}
-.mm-link {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--ally-accent);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font: inherit;
-  min-height: 32px;
-}
-.mm-x {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: 22px;
-  color: var(--ally-muted);
-}
+/* Buttons: the library Button draws them; these rules only place one. */
 .mm-actions {
   display: flex;
   gap: 10px;
@@ -232,47 +204,6 @@ html.dark [data-testid="media-edit"] {
 .mm-chip--off {
   color: var(--ally-faint);
 }
-.mm-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font: 14px var(--ally-font-ui);
-  color: var(--ally-muted);
-  min-height: 44px;
-  background: none;
-  border: 0;
-  padding: 0;
-}
-.mm-switch__track {
-  width: 40px;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--ally-line-strong);
-  position: relative;
-  transition: background 120ms;
-}
-.mm-switch__track::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 120ms var(--ally-ease);
-}
-.mm-switch[aria-checked="true"] .mm-switch__track {
-  background: var(--mm-good);
-}
-.mm-switch[aria-checked="true"] .mm-switch__track::after {
-  transform: translateX(18px);
-}
-.mm-switch[disabled] {
-  cursor: default;
-  opacity: 0.6;
-}
 .mm-note {
   margin-top: 10px;
   border-left: 3px solid var(--mm-warn);
@@ -355,7 +286,7 @@ html.dark [data-testid="media-edit"] {
 .mm-drop strong {
   font-size: 17px;
 }
-.mm-drop .mm-btn {
+.mm-drop button[data-variant] {
   margin-top: 8px;
 }
 .mm-limits {
@@ -490,24 +421,6 @@ html.dark [data-testid="media-edit"] {
   font-weight: 400;
   font-size: 13px;
 }
-.mm-input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 0;
-  border-bottom: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface-2, var(--ally-sunken));
-  color: var(--ally-ink);
-  font: 15px var(--ally-font-ui);
-}
-textarea.mm-input {
-  min-height: 72px;
-  resize: vertical;
-}
-.mm-input[aria-invalid="true"] {
-  border-bottom: 2px solid var(--mm-danger);
-}
 .mm-count {
   font: 11px var(--ally-font-mono);
   color: var(--ally-faint);
@@ -524,21 +437,6 @@ textarea.mm-input {
   gap: 8px;
   flex-wrap: wrap;
 }
-.mm-chips button {
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--ally-radius-pill);
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  cursor: pointer;
-  font: 14px var(--ally-font-ui);
-}
-.mm-chips button[aria-pressed="true"] {
-  background: var(--ally-ink);
-  color: var(--ally-bg);
-  border-color: var(--ally-ink);
-}
 .mm-try {
   border: 1px solid var(--ally-line);
   padding: 16px;
@@ -554,9 +452,9 @@ textarea.mm-input {
   gap: 8px;
   margin-top: 8px;
 }
-.mm-try__row .mm-input {
+.mm-try__row input {
   flex: 1;
-  background: var(--ally-surface);
+  min-width: 0;
 }
 .mm-result {
   margin-top: 12px;
@@ -603,7 +501,7 @@ textarea.mm-input {
     justify-content: space-between;
     padding-left: 68px;
   }
-  .mm-actions .mm-btn {
+  .mm-actions button[data-variant] {
     flex: 1;
   }
   .mm-try__row {
@@ -624,9 +522,5 @@ textarea.mm-input {
   .mm-progress__fill {
     animation: none;
     width: 100%;
-  }
-  .mm-switch__track,
-  .mm-switch__track::after {
-    transition: none;
   }
 }

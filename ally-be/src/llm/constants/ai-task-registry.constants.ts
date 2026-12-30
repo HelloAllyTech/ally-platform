@@ -2884,7 +2884,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it doubts is ' +
       'shown apart, and what it still wants better goes on the page. ' +
       '12-30: a PRD bets on the number its own work moves (directResult) and only names the metric. In the same call the ' +
-      "critic also says whether a person's note was kept, and drops what is only a bug or has the root cause of a PRD that waits. " +
+      "critic also says whether a person's note was kept, what the number counts and whether a doubt is only polish, and " +
+      'drops what is only a bug, only a decision for the team, or would be solved by a PRD that waits. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

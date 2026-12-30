@@ -6,8 +6,8 @@ from __future__ import annotations
 import pytest
 
 from app.core.product_hub.generator.drafter import read_claims
-from app.core.product_hub.generator.one_page import says_number
-from app.core.product_hub.generator.reviewer import one_per_cause
+from app.core.product_hub.generator.one_page import counts_same, says_number
+from app.core.product_hub.generator.reviewer import one_per_cause, released_near
 from app.core.product_hub.generator.schemas import MetricIn
 from tests.core.product_hub.generator_fakes import RuleModel
 from tests.core.product_hub.test_generator_asking import (
@@ -22,6 +22,7 @@ from tests.core.product_hub.test_generator_one_page import METRIC
 __all__ = ["planted"]
 
 MADE_OF = "Average of 2 groups: North 18 (12 people), South 42 (30 people)."
+HOW = "Share of people who practise in a week with at least one roleplay. No tests."
 RESULT = {
     "what": "scores typed in twice each week",
     "unit": "scores",
@@ -50,7 +51,7 @@ async def run(model=None, *ideas, **over):
     return await go(
         model or RuleModel(page=with_result()),
         *(ideas or [counted()]),
-        metrics=[{**METRIC, "madeOf": MADE_OF}],
+        metrics=[{**METRIC, "madeOf": MADE_OF, "how": HOW}],
         directResult=True,
         **over,
     )
@@ -88,6 +89,11 @@ async def test_an_older_ally_be_gets_the_page_as_before():
         ({"to": "60"}, "should go down from 40"),
         ({"to": ""}, "where the number should get to"),
         ({"what": "Weekly practice"}, "Name the number this work moves"),
+        # What the metric counts, in the same words but for one or two.
+        (
+            {"what": "people who practise in a week with one roleplay"},
+            "Name the number this work moves",
+        ),
         ({"what": ""}, "does not say what number"),
         ({"from": "", "to": ""}, "will count it first"),
         ({"unit": "%", "to": "-5"}, "between 0 and 100"),
@@ -149,6 +155,76 @@ async def test_one_prd_for_each_root_cause():
     p, _ = await run(RuleModel(page=page, same_cause="First"), *two)
     assert [d.theme_key for d in p.drafts] == ["offline-1"]
     assert "First" in reasons(p)[0]
+
+
+@pytest.mark.asyncio
+async def test_a_neighbour_that_leaves_the_problem_is_no_repeat():
+    waiting = [{"title": "Sheet export", "summary": "Retyping."}]
+    model = RuleModel(page=with_result(), same_cause="Sheet export", still_needed="yes")
+    p, _ = await run(model, waitingPrds=waiting)
+    assert len(p.drafts) == 1
+
+
+@pytest.mark.asyncio
+async def test_polish_is_no_doubt_and_a_fix_is():
+    async def critic(word):
+        page = with_result()
+        model = RuleModel(
+            page=page, better_page=page, critic_no={"believable": 9}, critic_word=word
+        )
+        p, model = await run(model)
+        return p.drafts[0].one_page.critic, model
+
+    said, model = await critic("better")
+    assert not said.doubted and said.open == []
+    # It is still said, for whoever builds it; no rewrite is spent on it.
+    assert said.believable == "believable is weak."
+    assert "submit_rewrite" not in model.log
+    said, _ = await critic("fix")
+    assert said.doubted and said.open
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("counts", ["company_metric", "itself"])
+async def test_a_number_that_shows_nothing_is_rewritten_then_doubted(counts):
+    page = with_result()
+    p, model = await run(RuleModel(page=page, better_page=page, counts=counts))
+    assert "It counts opens." in model.asked["submit_rewrite"][0]
+    critic = p.drafts[0].one_page.critic
+    assert critic.doubted and critic.open == [
+        "The bet needs another number of its own. It counts opens."
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_decision_for_the_team_is_no_prd_unless_a_person_asked_for_it():
+    p, _ = await run(RuleModel(page=with_result(), internal=True))
+    assert p.drafts == [] and "decision for the team" in reasons(p)[0]
+    p, _ = await run(RuleModel(page=with_result(), internal=True), counted(picked=True))
+    assert "A decision for the team: It is a policy." in [
+        d.text for d in p.drafts[0].doubts
+    ]
+
+
+def test_the_critic_reads_the_finished_work_near_a_draft():
+    done = {"code": "OPP-1", "title": "A", "problem": "p", "stage": "released"}
+    open_ = {"code": "OPP-2", "title": "B", "stage": "planned"}
+    near = released_near({"duplicates": [done, open_], "similar": [done]})
+    assert [o["code"] for o in near] == ["OPP-1"]
+
+
+def test_a_metric_is_known_by_what_it_counts():
+    metric = MetricIn(
+        id="m1",
+        name="New tools used",
+        how="Share of new tools that get a message from a real person within 30 days "
+        "of being started. Target: 40%.",
+    )
+    same = "new tools that get a message from a real person within 30 days"
+    assert counts_same(same, metric) and counts_same("new tools used", metric)
+    assert not counts_same("messages from a real person", metric)
+    assert not counts_same("tools left half built after 30 days by a person", metric)
+    assert not counts_same("", metric)
 
 
 def test_nothing_is_dropped_for_one_that_did_not_pass():

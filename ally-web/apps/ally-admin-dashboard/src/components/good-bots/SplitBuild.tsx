@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 /** Two halves need room: below this width the build and test areas become tabs. */
 export const SPLIT_MIN_WIDTH = 1280;
 /** The build half's share of the width, in percent (the test half gets the rest). */
@@ -133,6 +135,7 @@ export const SplitBuild: React.FC<{
   const ids = useId();
   const [tab, setTab] = useState<"build" | "test">("build");
   const tabs = ["build", "test"] as const;
+
   const onTabKey = (event: React.KeyboardEvent) => {
     const at = tabs.indexOf(tab);
     let next = at;
@@ -170,20 +173,20 @@ export const SplitBuild: React.FC<{
       {!wide && (
         <div role="tablist" aria-label={labels.group} className="ally-split__tabs">
           {tabs.map(key => (
-            <button
+            <Button
               key={key}
               id={`${ids}-tab-${key}`}
-              type="button"
               role="tab"
+              size="sm"
+              variant={tab === key ? "primary" : "secondary"}
               aria-selected={tab === key}
               aria-controls={`${ids}-panel-${key}`}
               tabIndex={tab === key ? 0 : -1}
-              className="ally-split__tab ally-press"
               onClick={() => setTab(key)}
               onKeyDown={onTabKey}
             >
               {labels[key]}
-            </button>
+            </Button>
           ))}
         </div>
       )}

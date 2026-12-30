@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 
 import { AssistantLine, Orb, PrimaryAction, useEnterToSubmit } from "@ally-ui-mono/design-system";
-import { BuildSteps } from "@components/v2";
 
 import { COPY } from "../copy";
+import { BuildSteps } from "../parts";
 
 // ── Building ──────────────────────────────────────────────────────────────
 

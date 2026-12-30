@@ -158,7 +158,11 @@ import {
 import type { HubMetric } from '../shelf/metrics.rules';
 import { HubMetricReadingsService } from '../shelf/metric-readings.service';
 import { HubMetricsService } from '../shelf/metrics.service';
-import { draftVersion, keepParts } from '../shelf/one-page.rules';
+import {
+  draftVersion,
+  keepParts,
+  ONE_PAGE_LIMITS,
+} from '../shelf/one-page.rules';
 import { IDEA_PAGE, SHELF } from '../shelf/shelf.constants';
 import { SHELF_STORE, type ShelfStorePort } from '../shelf/shelf.store';
 import { directVendorFor } from 'src/llm/router/openrouter-model';
@@ -1224,7 +1228,9 @@ export class HubGeneratorService
         // One written the way we no longer write them starts again from its evidence, unless the
         // product owner sent it back: their comment is about that text.
         ...((c.waiting ||
-          (c.againAt && (c.againComment || c.onePage?.bet.result))) &&
+          (c.againAt &&
+            (c.againComment ||
+              (c.onePage?.rules ?? 0) >= ONE_PAGE_LIMITS.RULES))) &&
         Object.keys(c.prd ?? {}).length
           ? {
               draft: {
@@ -2148,10 +2154,12 @@ export class HubGeneratorService
           m,
           draft.candidateDraftId,
           draft,
-          // 12-25: what was asked while it waited stays on the page, answered.
+          // 12-25: what was asked while it waited stays on the page, answered. A question nobody
+          // answered was about the text this replaces.
           [
-            ...((await this.store.draft(draft.candidateDraftId))?.questions ??
-              []),
+            ...(
+              (await this.store.draft(draft.candidateDraftId))?.questions ?? []
+            ).filter((q) => q.status !== 'asked'),
             ...questions,
           ],
         ))

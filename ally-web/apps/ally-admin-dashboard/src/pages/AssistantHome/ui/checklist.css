@@ -51,7 +51,7 @@
   margin: 0;
   padding: 0;
 }
-.ally-checklist .ally-check__item {
+.ally-checklist .ally-check__items button {
   width: 100%;
   height: auto;
   min-height: 40px;
@@ -69,10 +69,10 @@
   white-space: normal;
   font-size: 15px;
 }
-.ally-checklist .ally-check__item:hover {
+.ally-checklist .ally-check__items button:hover {
   background: var(--ally-surface);
 }
-.ally-checklist .ally-check__item[data-next] {
+.ally-checklist .ally-check__items button[data-next] {
   background: var(--ally-surface);
   border-left-color: var(--ally-accent);
 }
@@ -88,26 +88,26 @@
   border: 1.5px solid var(--ally-line-strong);
   color: #fff;
 }
-.ally-check__item[data-state="done"] .ally-check__icon {
+.ally-check__items button[data-state="done"] .ally-check__icon {
   background: var(--ally-good);
   border-color: var(--ally-good);
 }
-.ally-check__item[data-state="needs"] .ally-check__icon {
+.ally-check__items button[data-state="needs"] .ally-check__icon {
   background: var(--ally-warn-bg);
   border-color: var(--ally-warn);
   color: var(--ally-warn);
 }
 /* UX3: done, with a note: an amber tick (counts as done). */
-.ally-check__item[data-state="noted"] .ally-check__icon {
+.ally-check__items button[data-state="noted"] .ally-check__icon {
   background: var(--ally-warn-bg);
   border-color: var(--ally-warn);
   color: var(--ally-warn);
 }
-.ally-check__item[data-state="failed"] .ally-check__icon {
+.ally-check__items button[data-state="failed"] .ally-check__icon {
   background: var(--ally-danger);
   border-color: var(--ally-danger);
 }
-.ally-check__item[data-state="busy"] .ally-check__icon {
+.ally-check__items button[data-state="busy"] .ally-check__icon {
   border-color: var(--ally-accent-soft);
   border-top-color: var(--ally-accent);
   animation: ally-check-spin 1s linear infinite;
@@ -130,19 +130,17 @@
   color: var(--ally-muted);
   line-height: 1.35;
 }
-.ally-check__item[data-next] .ally-check__line,
-.ally-check__item[data-state="noted"] .ally-check__line,
-.ally-check__item[data-state="needs"] .ally-check__line {
+.ally-check__items button[data-next] .ally-check__line,
+.ally-check__items button[data-state="noted"] .ally-check__line,
+.ally-check__items button[data-state="needs"] .ally-check__line {
   color: var(--ally-warn);
 }
-.ally-check__item[data-state="failed"] .ally-check__line {
+.ally-check__items button[data-state="failed"] .ally-check__line {
   color: var(--ally-danger);
 }
-.ally-checklist .ally-check__toggle {
-  height: auto;
-  padding: 2px 4px;
+.ally-check__head > button[data-variant="link"],
+.ally-checklist--ready > button[data-variant="link"] {
   margin-left: auto;
-  font-size: 14px;
 }
 .ally-checklist--ready {
   flex-direction: row;
@@ -208,7 +206,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ally-check__item[data-state="busy"] .ally-check__icon {
+  .ally-check__items button[data-state="busy"] .ally-check__icon {
     animation: none;
   }
   .ally-check__ring-fill {
@@ -227,7 +225,7 @@
 .ally-check__stage-title {
   gap: 8px;
 }
-.ally-checklist .ally-check__item {
+.ally-checklist .ally-check__items button {
   margin: 0;
   justify-items: start;
   justify-content: start;
@@ -280,7 +278,7 @@
   position: relative;
   display: inline-flex;
 }
-.ally-check-pill .ally-check-pill__button {
+.ally-check-pill > button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -296,11 +294,11 @@
   text-decoration: none;
   height: auto;
 }
-.ally-check-pill .ally-check-pill__button:focus-visible {
+.ally-check-pill > button:focus-visible {
   outline: 2px solid var(--ally-focus, #1f4fa3);
   outline-offset: 2px;
 }
-.ally-check-pill__button .ally-check__ring {
+.ally-check-pill > button .ally-check__ring {
   width: 22px;
   height: 22px;
 }

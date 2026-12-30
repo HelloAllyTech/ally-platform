@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import type { MiniPrd } from '../generator/mini-prd.rules';
-import type { EditedDraft } from './one-page.rules';
+import { type EditedDraft, ONE_PAGE_LIMITS } from './one-page.rules';
 import { STILL_BUILDING } from './page-changes.store';
 import { LEFT_SHELF, SHELF } from './shelf.constants';
 
@@ -38,10 +38,11 @@ export interface ShelfStorePort {
   places(day: string): Promise<number>;
   askForPlaces(day: string, places: number): Promise<void>;
   /**
-   * Proposals from before the shelf (no one page), and those that promise a company metric's number
-   * rather than their own (before 12-30), go back in line to be written again through its checks;
-   * their waiting decision is withdrawn. One a person changed by hand stays. Those hidden because the
-   * critic doubted them, which it no longer does (12-30), go back too. Nothing is deleted. Returns how many.
+   * Proposals from before the shelf (no one page), and those written under older rules
+   * (`ONE_PAGE_LIMITS.RULES`), go back in line to be written again through its checks; their waiting
+   * decision is withdrawn. One a person changed by hand stays. Those hidden because the critic doubted
+   * them, or took a neighbour for a repeat, go back too: neither reason is given any more (12-30), so
+   * each goes back once. Nothing is deleted. Returns how many.
    */
   recheckOld(): Promise<number>;
   /** One the product owner sent back: written next, with their comment. In the decision's `m`. */
@@ -92,7 +93,8 @@ const rowsOf = <T = unknown>(out: unknown): T[] =>
 const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 
 /** A draft `g` written the way we no longer write them, unless a person has worked on it. */
-const OLD_PAGE = `(g."onePage" IS NULL OR (NOT (g."onePage"->'bet' ? 'result')
+const OLD_PAGE = `(g."onePage" IS NULL
+  OR (COALESCE((g."onePage"->>'rules')::int, 0) < ${ONE_PAGE_LIMITS.RULES}
   AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_talk" t
                    WHERE t."draftId" = g."id" AND t."kind" = 'edit')))`;
 
@@ -178,7 +180,8 @@ export class ShelfStore implements ShelfStorePort {
           `UPDATE "product_hub_generated_drafts"
               SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
                   "draftRunId" = NULL, "dropReason" = NULL, "againAt" = now(), "updatedAt" = now()
-            WHERE "state" = 'dropped' AND "dropReason" LIKE 'the critic said no:%'
+            WHERE "state" = 'dropped' AND ("dropReason" LIKE 'the critic said no:%'
+                   OR "dropReason" LIKE 'Same root cause as %')
             RETURNING "id"`,
         ),
       );
