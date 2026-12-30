@@ -155,7 +155,10 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
       {source.shared && <span className="ally-small">{BOOK.sources.sharedNote}</span>}
 
       {steps.length > 0 && (
-        <ol className="ally-kb__steps" aria-label={fill(BOOK.steps.label, { name })}>
+        <ol
+          className="ds-type-body-compact ally-kb__steps"
+          aria-label={fill(BOOK.steps.label, { name })}
+        >
           {steps.map(step => (
             <li
               key={step.key}

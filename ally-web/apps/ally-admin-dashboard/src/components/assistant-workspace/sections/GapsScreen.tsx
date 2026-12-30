@@ -114,12 +114,12 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
       <h2 id={titleId} className="ally-gaps__title">
         {GAPS.title}
       </h2>
-      <p className="ally-gaps__intro">{GAPS.intro}</p>
-      {!canEdit && <p className="ally-gaps__note">{STATES.viewOnly}</p>}
+      <p className="ds-type-body-compact ally-gaps__intro">{GAPS.intro}</p>
+      {!canEdit && <p className="ds-type-body-compact ally-gaps__note">{STATES.viewOnly}</p>}
 
       {notice && (
         <p
-          className={`ally-gaps__notice ally-gaps__notice--${notice.tone}`}
+          className={`ds-type-body-compact ally-gaps__notice ally-gaps__notice--${notice.tone}`}
           role={notice.tone === "error" ? "alert" : "status"}
         >
           {notice.text}
@@ -137,13 +137,13 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
       )}
 
       {list.length === 0 ? (
-        <p className="ally-gaps__empty">{GAPS.empty}</p>
+        <p className="ds-type-body-compact ally-gaps__empty">{GAPS.empty}</p>
       ) : (
         <ul className="ally-gaps__list">
           {list.map(gap => (
             <li key={gap.id} className={`ally-gaps__item ally-gaps__item--${gap.kind}`}>
-              <div className="ally-gaps__q">{gap.question}</div>
-              <div className="ally-gaps__meta">{metaOf(gap)}</div>
+              <div className="ds-type-body-compact ally-gaps__q">{gap.question}</div>
+              <div className="ds-type-body-compact ally-gaps__meta">{metaOf(gap)}</div>
               {canEdit && open !== gap.id && (
                 <div className="ally-gaps__actions">
                   <Button

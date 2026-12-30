@@ -135,7 +135,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 @media (max-width: 671px) {
   .ally-iv__question {
-    font-size: 22px;
   }
 }
 .ally-iv__chips .ally-chip {
@@ -155,7 +154,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__hint {
   margin: 0;
-  font-size: 12px;
   line-height: 1.4;
   color: var(--ally-faint);
 }
@@ -202,7 +200,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__copilot-toggle {
   min-height: 32px;
-  font-size: 14px;
   color: var(--ally-muted);
 }
 

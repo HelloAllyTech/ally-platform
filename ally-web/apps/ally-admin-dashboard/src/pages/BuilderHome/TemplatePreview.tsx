@@ -35,7 +35,7 @@ export const TemplatePreview: React.FC<{
       <div className="ally-plan ally-plan__sheet">
         <p className="ally-plan__eyebrow">{name}</p>
         <h2 className="ally-plan__title">{P.title}</h2>
-        <p className="bh-small ally-plan__lead">
+        <p className="ds-type-body-compact bh-small ally-plan__lead">
           {rich(fillIn(P.lead, { template: plan?.template?.name ?? name }))}
         </p>
 
@@ -60,7 +60,7 @@ export const TemplatePreview: React.FC<{
         {preview.isLoading && <Skeleton />}
         {preview.isError && (
           <div role="alert" data-testid="template-preview-error">
-            <p className="bh-small">{P.loadFailed}</p>
+            <p className="ds-type-body-compact bh-small">{P.loadFailed}</p>
             <Button variant="ghost" type="button" onClick={() => void preview.refetch()}>
               {P.retry}
             </Button>
@@ -78,7 +78,7 @@ export const TemplatePreview: React.FC<{
                   ))}
                 </ol>
               ) : (
-                <p className="bh-body">{P.asksNone}</p>
+                <p className="ds-type-body bh-body">{P.asksNone}</p>
               )}
             </div>
           </>

@@ -7,7 +7,6 @@
   flex-direction: column;
   gap: 12px;
   height: 100%;
-  font-size: 14px;
 }
 .ally-copilot__head {
   display: flex;
@@ -164,7 +163,6 @@
 }
 .ally-copilot__who {
   margin: 0;
-  font-size: 12px;
   color: var(--ally-muted);
 }
 .ally-copilot__muted {
@@ -191,7 +189,6 @@
   padding: 12px;
   border: 1px solid var(--ally-line);
   background: var(--ally-surface);
-  font-size: 14px;
 }
 /* FIX-14DEC (UI10): Open this setting beside Undo. */
 .ally-copilot__card-actions {
@@ -219,7 +216,6 @@
 }
 .ally-copilot__small {
   margin: 0;
-  font-size: 12px;
   color: var(--ally-muted);
 }
 .ally-copilot__text {
@@ -300,7 +296,6 @@
   margin: 0;
   padding-left: 8px;
   border-left: 2px solid var(--ally-line-strong);
-  font-size: 12px;
   white-space: pre-line;
 }
 .ally-copilot__quote-gone {
@@ -330,7 +325,6 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 4px;
-  font-size: 12px;
 }
 .ally-copilot__used-label {
   padding: 2px 0;
@@ -420,7 +414,6 @@
 }
 .ally-copilot__analysis-table {
   border-collapse: collapse;
-  font-size: 13px;
   width: 100%;
 }
 .ally-copilot__analysis-table th,
@@ -432,7 +425,6 @@
 }
 .ally-copilot__analysis-note {
   color: var(--ally-muted);
-  font-size: 12px;
   margin: 6px 0 0;
 }
 .ally-copilot__analysis-opens {
@@ -441,7 +433,6 @@
   padding: 0;
 }
 .ally-copilot__analysis-opens li {
-  font-size: 13px;
   padding: 2px 0;
 }
 

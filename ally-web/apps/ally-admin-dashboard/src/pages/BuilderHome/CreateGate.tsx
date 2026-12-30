@@ -25,8 +25,8 @@ export const CreateGate: React.FC<{ children: React.ReactNode }> = ({ children }
     <div className="ally-gb ally-list-page" data-look="good-bots" data-testid="create-narrow">
       <div className="bh-card ally-list-page__choice" role="status">
         <div>
-          <h1 className="bh-heading">{BUILDER_HOME.narrow.title}</h1>
-          <p className="bh-small">{BUILDER_HOME.narrow.body}</p>
+          <h1 className="ds-type-body bh-heading">{BUILDER_HOME.narrow.title}</h1>
+          <p className="ds-type-body-compact bh-small">{BUILDER_HOME.narrow.body}</p>
         </div>
         <Link to={manageBotsPath()} className="bh-link">
           {BUILDER_HOME.create.openLink}
