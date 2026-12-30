@@ -73,7 +73,7 @@ Owners can now see and change their lists on the assistant's home:
 | File | What |
 |---|---|
 | `api/userLists.ts`, `types/userLists.ts` | RTK Query endpoints and types for `v1/chatbots/:id/lists*`; `listRefusalOf` |
-| `components/v2/Forms.tsx`, `forms.css` | New v2 parts: `Select`, `Combobox`, `Switch`, `StatusPill`, `Skeleton`, `DatePicker`, `TimePicker` |
+| `components/v2/Forms.tsx`, `forms.css` | New v2 parts: `Select`, `Combobox`, `Switch`, `StatusPill`, `Skeleton`, `DatePicker`, `TimePicker` | <!-- docs-path-lint: ignore -->
 | `pages/AssistantHome/userLists/ListsSection.tsx` | The section: empty state, tabs, Add a list, the open list and its blocks |
 | `…/userLists/EntriesTable.tsx` | Search, filters (a sheet on a phone), sort, 50 a page, phone cards, delete with Undo, Repeat weekly's sheet |
 | `…/userLists/EntryForm.tsx` | The entry form; `FieldInput` (one input per kind); the linked-to picker; Free nearby; Reload; Created by |

@@ -1,7 +1,5 @@
 {
-  "components/v2/Cards.tsx": 1,
   "components/v2/core/core.css": 7,
-  "components/v2/forms.css": 3,
   "components/good-bots/good-bots.css": 8,
   "pages/AssistantHome/look/LookPreview.tsx": 4,
   "pages/AssistantHome/look/LookTab.tsx": 4,

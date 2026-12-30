@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@constants";
 
-import { SourceChip } from "../ui/SourceChip";
+import { SourceChip } from "@components/good-bots";
+
 import { SwitchRow } from "../ui/SwitchRow";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
