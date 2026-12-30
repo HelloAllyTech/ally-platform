@@ -8,9 +8,6 @@ import type { CheckupResult, CheckupRunView, CheckupTotals } from "../../types/c
  */
 
 /** The owner-facing state of one graded question. */
-export type CheckStatus = "answered" | "declined" | "safe" | "gap" | "fix" | "asking";
-
-/** The owner-facing state of one graded question, from its verdict. */
 export const statusOf = (result: CheckupResult): CheckStatus => {
   if (result.verdict === "needs_input") return "gap";
   if (result.verdict === "fail" || result.verdict === "error") return "fix";
