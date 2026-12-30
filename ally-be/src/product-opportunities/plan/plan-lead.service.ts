@@ -29,11 +29,6 @@ import { PlanView, PlanViewService } from './plan-view.service';
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const NUDGE_AFTER_DAYS = 7;
 /**
- * How the idle hand-back's note starts. P8's Measures counts idle-lead
- * releases by it (`plan_events.detail.note`), so keep the two together.
- */
-export const IDLE_RELEASE_NOTE_PREFIX = 'No activity for';
-/**
  * US-27: days with nothing done on a held plan interview before the daily sweep frees it for an
  * Owner to take up (PlanLeadService.sweepIdleClaims). An Owner can also take it over at once.
  */

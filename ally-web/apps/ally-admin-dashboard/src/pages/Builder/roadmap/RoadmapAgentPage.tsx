@@ -140,7 +140,7 @@ export const RoadmapAgentPage: React.FC = () => {
           />
         )}
       </AgentEmbedContext.Provider>
-      {phone && <RoadmapBottomBar hidden={false} />}
+      {phone && <RoadmapBottomBar />}
     </div>
   );
 };

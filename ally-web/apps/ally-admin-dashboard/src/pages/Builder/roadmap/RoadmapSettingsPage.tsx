@@ -424,7 +424,7 @@ export const RoadmapSettingsPage: React.FC = () => {
           </Group>
         </div>
       </div>
-      {phone && <RoadmapBottomBar hidden={false} />}
+      {phone && <RoadmapBottomBar />}
     </div>
   );
 };

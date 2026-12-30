@@ -180,9 +180,6 @@ export const ANALYTICS_EVENTS = {
   ADMIN_SEARCH_USED: "admin_search_used",
   // Admin idea capture (the header mic-and-bulb). Save rate = draft_saved / session_started,
   // split by capture_mode. Never send the idea's text.
-  IDEA_CAPTURE_SESSION_STARTED: "idea_capture_session_started",
-  IDEA_CAPTURE_DRAFT_SAVED: "idea_capture_draft_saved",
-  IDEA_CAPTURE_SESSION_ABANDONED: "idea_capture_session_abandoned",
   // Roadmap v2 time targets (plans §4.16): one started/completed pair per core job, told apart
   // by `job`. Completed carries `duration_ms`. Both carry `role` (the Roadmap role) and, where
   // there is one, `item_id` (the idea's code). Never a title, an answer or a name.

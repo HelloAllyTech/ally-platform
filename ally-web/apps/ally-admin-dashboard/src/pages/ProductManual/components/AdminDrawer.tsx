@@ -7,7 +7,6 @@ import {
   FilePicker,
   NumberField,
   Progress,
-  SidePanel,
   Skeleton,
   Switch,
   Tag,
@@ -397,32 +396,3 @@ export const ManualAdminSections: React.FC<{ state: ManualState | undefined }> =
     <CodingAgentsSection />
   </>
 );
-
-/**
- * Manual settings, for people who run it (`canAdminister`): weekly updates on/off, the monthly
- * budget and this month's spend, Run now and recent runs, open proposals, and where coding agents
- * connect.
- */
-export const AdminDrawer: React.FC<{
-  open: boolean;
-  onClose: () => void;
-  state: ManualState | undefined;
-}> = ({ open, onClose, state }) => {
-  const copy = en.productManual.admin;
-  return (
-    <SidePanel
-      open={open}
-      onOpenChange={next => {
-        if (!next) onClose();
-      }}
-      title={copy.title}
-      size="sm"
-    >
-      {open && (
-        <div className="ally-v2 flex flex-col gap-5 px-1">
-          <ManualAdminSections state={state} />
-        </div>
-      )}
-    </SidePanel>
-  );
-};

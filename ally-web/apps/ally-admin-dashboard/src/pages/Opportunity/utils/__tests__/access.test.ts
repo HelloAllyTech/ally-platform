@@ -1,23 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { FeatureToggleKey, Permissions } from "@constants";
 
-import {
-  canFileIdeas,
-  canLeadRoadmapPlans,
-  canManageRoadmap,
-  canOpenRoadmapBuilder,
-  roadmapRoleFor,
-} from "../../access/access";
-import { oldRoadmapClosed } from "@utils/hubTakeover";
-
-// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
-beforeEach(() => {
-  oldRoadmapClosed.on = false;
-});
-afterEach(() => {
-  oldRoadmapClosed.on = true;
-});
+import { canManageRoadmap, canOpenRoadmapBuilder, roadmapRoleFor } from "../../access/access";
 
 const EDIT = Permissions.EDIT_PRODUCT_ROADMAP;
 const TOGGLE = FeatureToggleKey.PRODUCT_ROADMAP_MANAGE;
@@ -101,55 +86,5 @@ describe("roadmapRoleFor", () => {
   it("fails closed when toggles could not be loaded", () => {
     expect(roadmapRoleFor(OWNER_PERMS, [])).toBe("none");
     expect(roadmapRoleFor(OWNER_PERMS, undefined)).toBe("none");
-  });
-});
-
-describe("canFileIdeas", () => {
-  it("offers no filing here to a Product Hub holder (12-28)", () => {
-    expect(canFileIdeas(OWNER_PERMS, [ROADMAP, BUILDER, TOGGLE, "product_hub"])).toBe(false);
-  });
-
-  it("files on any Roadmap role from Idea up: the server's one rule (US-10)", () => {
-    expect(canFileIdeas(IDEA_PERMS, [ROADMAP])).toBe(true);
-    expect(canFileIdeas(BUILDER_PERMS, [ROADMAP, BUILDER])).toBe(true);
-    expect(canFileIdeas(OWNER_PERMS, [ROADMAP, BUILDER, TOGGLE])).toBe(true);
-  });
-
-  it("does not need the vote permission: ally-be's draft endpoints never ask for it", () => {
-    expect(canFileIdeas([VIEW], [ROADMAP])).toBe(true);
-  });
-
-  it("does NOT file without a role, or on the vote permission alone", () => {
-    expect(canFileIdeas([VOTE], [])).toBe(false);
-    expect(canFileIdeas([VOTE], undefined)).toBe(false);
-  });
-
-  it("does NOT file for an org-restricted admin", () => {
-    expect(canFileIdeas(IDEA_PERMS, [ROADMAP], true)).toBe(false);
-  });
-});
-
-describe("canLeadRoadmapPlans", () => {
-  it("leads as a Builder or an Owner", () => {
-    expect(canLeadRoadmapPlans(BUILDER_PERMS, [ROADMAP, BUILDER])).toBe(true);
-    expect(canLeadRoadmapPlans(OWNER_PERMS, [ROADMAP, BUILDER, TOGGLE])).toBe(true);
-  });
-
-  it("does NOT lead as an Idea", () => {
-    expect(canLeadRoadmapPlans(IDEA_PERMS, [ROADMAP])).toBe(false);
-  });
-
-  it("fails closed when restricted or toggles could not be loaded", () => {
-    expect(canLeadRoadmapPlans(BUILDER_PERMS, [ROADMAP, BUILDER], true)).toBe(false);
-    expect(canLeadRoadmapPlans(BUILDER_PERMS, [])).toBe(false);
-    expect(canLeadRoadmapPlans(undefined, undefined)).toBe(false);
-  });
-});
-
-describe("once the old Roadmap closed (12-30)", () => {
-  it("offers a new idea to nobody, whatever their role", () => {
-    oldRoadmapClosed.on = true;
-    const all = Object.values(Permissions);
-    expect(canFileIdeas(all, [FeatureToggleKey.PRODUCT_ROADMAP], "owner" as never)).toBe(false);
   });
 });

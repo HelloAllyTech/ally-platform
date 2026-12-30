@@ -24,10 +24,6 @@ export const formatOf = (question: Pick<StrategyQuestionView, "format">): Strate
     ? (question.format as StrategyQuestionFormat)
     : "pick_one";
 
-/** The formats answered by choosing exactly one option. */
-export const isSingleChoice = (format: StrategyQuestionFormat): boolean =>
-  format === "pick_one" || format === "yes_no" || format === "this_vs_that";
-
 /** What the owner has picked on a card so far, whatever its format. */
 export interface StrategyCardDraft {
   /** pick_one, yes_no, this_vs_that. */

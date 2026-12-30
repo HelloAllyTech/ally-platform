@@ -13,10 +13,8 @@ import { PromptsController } from 'src/prompt/controller/prompts.controller';
 import { SkillExperimentController } from 'src/skill-experiment/controller/skill-experiment.controller';
 import { BuilderEvalController } from 'src/builder/eval/controller/builder-eval.controller';
 import { RoadmapOpportunityController } from 'src/product-opportunities/controller/roadmap-opportunity.controller';
-import { RoadmapOldBoardController } from 'src/product-roadmap/controller/roadmap-old-board.controller';
 import { RoadmapDictationController } from 'src/product-opportunities/draft/roadmap-dictation.controller';
 import { RoadmapAdminController } from 'src/product-opportunities/controller/roadmap-admin.controller';
-import { RoadmapCollaborationController } from 'src/product-roadmap/controller/roadmap-collaboration.controller';
 import { ManualController } from 'src/product-manual/controller/manual.controller';
 import { UserController } from 'src/user/controller/user.controller';
 import { AuthorizationController } from 'src/authorization/controller/authorization.controller';
@@ -203,19 +201,6 @@ const SURFACES: {
   },
   {
     key: FeatureToggleKey.PRODUCT_ROADMAP,
-    controller: RoadmapOldBoardController,
-    gated: [
-      'facets',
-      'budget',
-      'breadth',
-      'findBrief',
-      'suggestTitle',
-      'setAllocation',
-    ],
-    open: {},
-  },
-  {
-    key: FeatureToggleKey.PRODUCT_ROADMAP,
     controller: RoadmapDictationController,
     gated: ['dictate'],
     open: {},
@@ -236,18 +221,6 @@ const SURFACES: {
     open: {
       listGoals: 'Analytics → Suggestions',
     },
-  },
-  {
-    key: FeatureToggleKey.PRODUCT_ROADMAP,
-    controller: RoadmapCollaborationController,
-    gated: [
-      'listViews',
-      'getTabOrder',
-      'createView',
-      'updateView',
-      'removeView',
-    ],
-    open: {},
   },
   // Product Manual: the reader. Nothing else calls these routes.
   {

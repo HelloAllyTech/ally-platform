@@ -63,22 +63,6 @@ export interface Readiness {
   summary: string;
 }
 
-/** What a list row needs, so a long list does not carry every item. */
-export type ReadinessSummary = Pick<
-  Readiness,
-  'ready' | 'metCount' | 'total' | 'summary'
-> & { blockerCode: string | null };
-
-export function readinessSummary(readiness: Readiness): ReadinessSummary {
-  return {
-    ready: readiness.ready,
-    metCount: readiness.metCount,
-    total: readiness.total,
-    summary: readiness.summary,
-    blockerCode: readiness.blocker?.code ?? null,
-  };
-}
-
 /**
  * Assemble a readiness from its items. The blocker is the first unmet item (the caller orders the
  * items by what must be fixed first) unless the caller names a more specific one. `readySummary`

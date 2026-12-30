@@ -6,8 +6,6 @@ import type {
   RoadmapPersonRef,
   RoadmapShownStage,
   RoadmapStatusParts,
-  RoadmapTimelineEntry,
-  RoadmapWhyHere,
 } from "@types";
 
 /**
@@ -24,14 +22,6 @@ export const shortDate = (iso: string | null | undefined): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
-
-/** Whole days between `iso` and `now`, never negative. */
-export const daysSince = (iso: string | null | undefined, now: number = Date.now()): number => {
-  if (!iso) return 0;
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return 0;
-  return Math.max(0, Math.floor((now - then) / 86_400_000));
 };
 
 export const usd = (value: number | null | undefined): string => {
@@ -211,206 +201,9 @@ export const statusLine = (
   }
 };
 
-/** The one line saying why a row is in this view (§4.3). Empty when the server sent none. */
-export const whyHereLine = (why: RoadmapWhyHere | undefined, now: number = Date.now()): string => {
-  if (!why || typeof why !== "object") return "";
-  const w = t().why;
-  const i2p = en.roadmapIdeaToPlan.why;
-  switch (why.kind) {
-    case "agentQuestion":
-      if (why.forAuthor) return i2p.authorQuestion(why.questionPreview ?? "");
-      return why.phase === "idea"
-        ? w.ideaAgentAsks(why.questionPreview ?? "")
-        : w.planAgentAsks(why.questionPreview ?? "");
-    case "mention":
-      return why.by?.name ? w.mention(why.by.name) : "";
-    case "decision":
-      return w.decisions[why.decision] ?? "";
-    case "alert":
-      // US-40: something you were told that waits on you, until you open the idea.
-      switch (why.alert) {
-        case "workStopped":
-          return w.alerts.workStopped;
-        case "reopened":
-          return w.alerts.reopened;
-        case "planTakenOver":
-          return w.alerts.planTakenOver(why.by?.name ?? "");
-        case "agentStopped":
-          return w.alerts.agentStopped;
-        default:
-          return "";
-      }
-    case "awaitingReview":
-      return w.waitingDays(daysSince(why.since, now));
-    case "needsLead":
-      return w.needsLeadSince(shortDate(why.since));
-    case "reassign":
-      return w.reassign(num(why.idleDays));
-    case "progress":
-      return (why.notice && i2p.progress[why.notice]) || w.progress;
-    case "notice":
-      if (why.notice === "planReady") return i2p.planReady;
-      if (why.notice === "planOffered") return i2p.planOffered;
-      if (why.notice === "planHandedOver") return i2p.planHandedOver(why.by?.name ?? "");
-      return i2p.questionAnswered(why.by?.name ?? "");
-    case "shipped":
-      return w.shipped(shortDate(why.at));
-    default:
-      return "";
-  }
-};
-
-/** "Ravi wrote it · Priya leads". */
-export const peopleLine = (item: Pick<RoadmapItemRow, "author" | "lead">): string => {
-  const p = t().people;
-  return [
-    item.author?.name ? p.wrote(item.author.name) : null,
-    item.lead?.name ? p.leads(item.lead.name) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-};
-
 /** "Ravi (author)" / "Ana (Builder)". */
 export const personLabel = (person: RoadmapPersonRef): string => {
   const p = t().people;
   const tag = (person.relation && p.relations[person.relation]) || p.roles[person.role] || "";
   return tag ? `${person.name} (${tag})` : person.name;
-};
-
-/**
- * The quiet line that stands where an action would be, when nothing on this idea is yours to do
- * (§4.0 #14, §4.5). Never a greyed-out button.
- */
-export const quietLine = (
-  item: Pick<RoadmapItemRow, "shownStage" | "lead"> & Partial<Pick<RoadmapItemRow, "statusParts">>,
-): string => {
-  const q = t().quietLine;
-  if (item.lead?.name) return q.leadDecides(item.lead.name);
-  if (item.shownStage === "submitted") return q.ownerReviews;
-  if (item.shownStage === "accepted") return q.ownerPicksLead;
-  if (item.shownStage === "planning") {
-    const parts = item.statusParts;
-    return isParts(parts) && parts.stage === "planning" && parts.planClosed
-      ? q.ownerAssigns
-      : q.ownerPlanning;
-  }
-  return q.nothingToDo;
-};
-
-/** The side-panel tab that matches the stage (§4.5 "opens on the tab that matches the stage"). */
-export type IdeaPanelTab = "summary" | "prd" | "design" | "build" | "ship";
-export const IDEA_PANEL_TABS: IdeaPanelTab[] = ["summary", "prd", "design", "build", "ship"];
-
-export const panelTabForStage = (
-  stage: RoadmapShownStage,
-  parts?: RoadmapItemRow["statusParts"],
-): IdeaPanelTab => {
-  switch (stage) {
-    case "planning":
-      return isParts(parts) && parts.stage === "planning" && parts.step !== "prd"
-        ? "design"
-        : "prd";
-    case "building":
-      return "build";
-    case "shipped":
-      return "ship";
-    default:
-      return "summary";
-  }
-};
-
-/**
- * One milestone on an idea's timeline, in words (lifecycle 2026-11-18). Null for a kind this
- * client doesn't know, so a newer server never shows a raw key.
- */
-export const timelineLabel = (entry: RoadmapTimelineEntry): string | null => {
-  const w = t().idea.timeline;
-  const who = entry.actor?.name || t().idea.unknownPerson;
-  const d = (entry.detail ?? {}) as Record<string, unknown>;
-  const personName = (value: unknown): string | null =>
-    value && typeof value === "object" && typeof (value as { name?: unknown }).name === "string"
-      ? (value as { name: string }).name
-      : null;
-  switch (entry.kind) {
-    case "submitted":
-      return w.submitted(who);
-    case "reviewed":
-      if (d.decision === "decline") return w.declined(who);
-      if (d.decision === "reopen") return w.reopened(who);
-      // US-19: an undo is its own entry, never "Accepted by".
-      if (d.decision === "undo") return w.undone(who);
-      return w.accepted(who);
-    case "planning_started":
-      return w.planningStarted(who);
-    case "plan_claimed":
-      return w.planClaimed(who);
-    case "plan_released":
-      return w.planReleased(who, d.as === "author");
-    case "plan_closed":
-      return w.planClosed(who);
-    case "plan_reopened":
-      return w.planReopened(who);
-    case "lead_assigned": {
-      const from = personName(d.from);
-      // US-29: an Owner took the builder off it.
-      if (d.removed === true) {
-        return from ? w.builderRemoved(who, from) : null;
-      }
-      const to = personName(d.to) ?? t().idea.unknownPerson;
-      return from ? w.builderChanged(who, from, to) : w.builderAssigned(who, to);
-    }
-    case "lead_handed_back":
-      return w.handedBack(who);
-    case "design_approved":
-      return w.designApproved(who);
-    case "build_sent":
-      return w.buildStarted(who);
-    case "external_build":
-      return w.briefSent(who);
-    case "build_mode_set": {
-      const mode = typeof d.to === "string" ? t().status.buildMode[d.to] : undefined;
-      return mode ? w.buildMode(who, mode) : null;
-    }
-    case "release_live":
-      return w.releaseLive(typeof d.service === "string" ? d.service : "");
-    case "marked_released":
-      return w.markedReleased(who);
-    case "closed":
-      return w.closed(who);
-    case "reopened":
-      return w.reopened(who);
-    case "item_edited": {
-      const field = typeof d.field === "string" ? w.fields[d.field] : undefined;
-      return field ? w.edited(who, field) : null;
-    }
-    case "answer_settled":
-      return w.answerSettled(who);
-    default:
-      return null;
-  }
-};
-
-/**
- * Where each timeline milestone sits in the conversation: before the first message at or after
- * it (key: that message's id), or at the end (key: null). Pure; the feed is in time order.
- */
-export const timelineAnchors = (
-  timeline: RoadmapTimelineEntry[] | undefined,
-  feed: { id: string }[],
-  createdAt: (id: string) => string | undefined,
-): Map<string | null, RoadmapTimelineEntry[]> => {
-  const out = new Map<string | null, RoadmapTimelineEntry[]>();
-  for (const entry of Array.isArray(timeline) ? timeline : []) {
-    const at = new Date(entry.at).getTime();
-    const anchor =
-      feed.find(message => {
-        const when = createdAt(message.id);
-        return when ? new Date(when).getTime() >= at : false;
-      })?.id ?? null;
-    const list = out.get(anchor) ?? [];
-    list.push(entry);
-    out.set(anchor, list);
-  }
-  return out;
 };

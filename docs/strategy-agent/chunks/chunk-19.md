@@ -3,7 +3,7 @@
 **Read first:** `CONTEXT.md`, above all rules 2 (strategy content lives only in the database), 4
 (never ask what you can look up) and 5 (every claim has a source); `spec.md` §7.3 (cards) and §16
 (anchoring); `ally-be/src/strategy-agent/engine/strategy-schemas.ts` (the draft tool and its
-cleaner) and `pages/Roadmap/strategy/components/StrategyQuestionCard.tsx`.
+cleaner) and `pages/Roadmap/strategy/components/StrategyQuestionCard.tsx`. <!-- docs-path-lint: ignore -->
 
 ## Goal
 

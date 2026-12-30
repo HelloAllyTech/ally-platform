@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button as DsButton, RowButton, Select, Spinner } from "@ally-ui-mono/design-system";
@@ -24,9 +23,6 @@ import {
   useStopOldRoadmapImportMutation,
   useStopOldRoadmapRunMutation,
 } from "@api/productHubOldRoadmap";
-import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
-import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
-import { hasFeature, hasPermissions, oldRoadmapClosed } from "@utils";
 
 import {
   oldPlanStageLabel,
@@ -738,12 +734,6 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       toast.error(hubErrorMessage(error, c.copy.startFailed));
     }
   };
-  const { permissions, features } = useRoadmapAccess();
-  // Offer the old Roadmap only to someone who can open it.
-  const canOpenOld =
-    hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP) &&
-    !oldRoadmapClosed.on;
 
   const onStart = async () => {
     try {
@@ -812,11 +802,6 @@ export const OldRoadmap: React.FC<{ canEdit: boolean; cap?: number }> = ({ canEd
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 flex-auto text-xl font-medium">{c.title}</h2>
         <Tag className="bg-warning-50 text-warning-600">{c.dryRun}</Tag>
-        {canOpenOld && (
-          <Link to={ROUTES.ROADMAP} className="text-base text-primary-500">
-            {c.openOld}
-          </Link>
-        )}
       </div>
       <p className="m-0 text-base leading-normal text-typography-700">{c.intro}</p>
       {canEdit && showImport && importState && (

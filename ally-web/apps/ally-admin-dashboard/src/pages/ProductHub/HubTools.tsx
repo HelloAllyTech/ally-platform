@@ -2,7 +2,7 @@ import React from "react";
 
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
-import { hasFeature, hasPermissions, oldRoadmapClosed } from "@utils";
+import { hasFeature, hasPermissions } from "@utils";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
@@ -28,12 +28,9 @@ export const hubToolLinks = (
     hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
   if (!roadmap) return [];
   const t = hubCopy.tools;
-  if (oldRoadmapClosed.on)
-    return hasFeature(features, FeatureToggleKey.BUILDER)
-      ? [{ key: "builder", label: t.builder, to: ROUTES.ROADMAP_AGENT }]
-      : [];
-  // Strategy is in the Hub's own panel since 11 Dec; the old Roadmap still has it under its tabs.
-  return [{ key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP }];
+  return hasFeature(features, FeatureToggleKey.BUILDER)
+    ? [{ key: "builder", label: t.builder, to: ROUTES.ROADMAP_AGENT }]
+    : [];
 };
 
 /** One tool: since 12-15 a Settings tab (`settings/SettingsTabs.tsx`), before that a Tools menu entry. */
@@ -113,7 +110,7 @@ export const useToolLinks = (): HubToolLink[] => {
     },
     ...old.map(link => ({
       ...link,
-      about: oldRoadmapClosed.on ? t.about.builder : t.about.roadmap,
+      about: t.about.builder,
       leaves: true,
     })),
   ];
