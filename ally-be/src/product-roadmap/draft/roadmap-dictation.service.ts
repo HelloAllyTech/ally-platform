@@ -15,15 +15,16 @@ import { PlanCeilingService } from 'src/product-planning/service/plan-ceiling.se
 import { PlanSpendService } from 'src/product-planning/service/plan-spend.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
+import {
+  DICTATION_MAX_BYTES,
+  DICTATION_MAX_MS,
+} from 'src/speech-to-text/clip-limits';
 import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
 import { RoadmapDraftService } from './roadmap-draft.service';
 
-/** D9: a clip stops at 2 minutes; a little grace for the recorder's own timing. */
-export const DICTATION_MAX_MS = 120_000;
+/** A little grace over the clip limit for the recorder's own timing. */
 const DICTATION_GRACE_MS = 1_500;
-/** Two minutes of any browser codec fits well inside this; the API's own cap is 25MB. */
-export const DICTATION_MAX_BYTES = 10 * 1024 * 1024;
 /** The AI task registry row this call runs under (spend ledger `taskId`). */
 const DICTATION_TASK_ID = 'roadmap-dictation';
 const PROVIDER = 'openai';

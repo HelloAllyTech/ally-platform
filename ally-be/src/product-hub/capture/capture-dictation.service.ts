@@ -10,7 +10,7 @@ import { LoggerService } from 'src/logger/logger.service';
 import {
   DICTATION_MAX_BYTES,
   DICTATION_MAX_MS,
-} from 'src/product-roadmap/draft/roadmap-dictation.service';
+} from 'src/speech-to-text/clip-limits';
 import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 
 const GRACE_MS = 1_500;
