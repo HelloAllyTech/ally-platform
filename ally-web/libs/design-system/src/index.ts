@@ -270,3 +270,4 @@ export {
   type OptionListProps,
 } from "./components/OptionList";
 export { isTypingTarget, keysHintFor, optionKey, useEnterToSubmit } from "./lib/keys";
+export { ListNav, type ListNavItem, type ListNavProps } from "./components/ListNav";

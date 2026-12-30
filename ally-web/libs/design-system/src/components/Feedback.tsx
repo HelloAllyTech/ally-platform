@@ -17,10 +17,19 @@ export interface InlineMessageProps {
   tone?: FeedbackTone;
   title?: string;
   children: ReactNode;
+  /** Lets the person dismiss it; give `closeLabel` too (translated where the app is). */
+  onClose?: () => void;
+  closeLabel?: string;
 }
 
 /** Message tied to a part of the page (a form, a card). Errors and warnings are announced. */
-export function InlineMessage({ tone = "info", title, children }: InlineMessageProps) {
+export function InlineMessage({
+  tone = "info",
+  title,
+  children,
+  onClose,
+  closeLabel = "Close",
+}: InlineMessageProps) {
   const { box, Icon } = TONE[tone];
   return (
     <div
@@ -28,10 +37,20 @@ export function InlineMessage({ tone = "info", title, children }: InlineMessageP
       className={cx("ds-type-body-compact flex gap-ds-3 rounded-ds-control border p-ds-3", box)}
     >
       <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-      <div>
+      <div className="min-w-0 flex-1">
         {title && <p className="ds-type-label">{title}</p>}
         <div className="text-ds-ink">{children}</div>
       </div>
+      {onClose && (
+        <button
+          type="button"
+          aria-label={closeLabel}
+          onClick={onClose}
+          className="-m-ds-1 h-fit shrink-0 cursor-pointer p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+        >
+          <X aria-hidden className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }

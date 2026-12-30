@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AssistantLine,
   AUTO_ADVANCE_MS,
+  InlineMessage,
+  Input,
   keysHintFor,
+  ListNav,
   OptionList,
   Orb,
   PrimaryAction,
@@ -199,5 +202,84 @@ describe("useToast with an action", () => {
     fireEvent.click(screen.getByText("go"));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ListNav", () => {
+  const items = [
+    { id: "about", label: "About", icon: <i />, mark: <span>needs you</span> },
+    { id: "within", label: "Exact answers", indent: true },
+  ];
+
+  it("opens one item at a time and marks the open one as the current page", () => {
+    const onSelect = vi.fn();
+    render(<ListNav label="Setup" items={items} current="about" onSelect={onSelect} />);
+    expect(screen.getByRole("navigation", { name: "Setup" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /About/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /Exact answers/ })).not.toHaveAttribute(
+      "aria-current",
+    );
+    expect(screen.getByText("needs you")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Exact answers/ }));
+    expect(onSelect).toHaveBeenCalledWith("within");
+  });
+
+  it("folds to icons, keeping each label as the accessible name, and unfolds", () => {
+    const onCollapse = vi.fn();
+    const { rerender } = render(
+      <ListNav
+        label="Setup"
+        items={items}
+        current={null}
+        onSelect={vi.fn()}
+        onCollapse={onCollapse}
+        hideLabel="Hide setup"
+        showLabel="Show setup"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hide setup" }));
+    expect(onCollapse).toHaveBeenCalledWith(true);
+    rerender(
+      <ListNav
+        label="Setup"
+        items={items}
+        current={null}
+        onSelect={vi.fn()}
+        onCollapse={onCollapse}
+        collapsed
+        hideLabel="Hide setup"
+        showLabel="Show setup"
+      />,
+    );
+    expect(screen.getByRole("button", { name: /About/ })).toHaveAttribute("title", "About");
+    expect(screen.getByRole("button", { name: "Show setup" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("has no fold button where it cannot fold", () => {
+    render(<ListNav label="Setup" items={items} current={null} onSelect={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
+  });
+});
+
+describe("InlineMessage that can be closed, and a mono Input", () => {
+  it("shows a close button only when it can be dismissed", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<InlineMessage tone="info">Hi</InlineMessage>);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    rerender(
+      <InlineMessage tone="info" onClose={onClose} closeLabel="Dismiss">
+        Hi
+      </InlineMessage>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws an Input in the monospace face when asked", () => {
+    render(<Input aria-label="Key" mono />);
+    expect(screen.getByLabelText("Key").className.split(" ")).toContain("font-ds-mono");
   });
 });

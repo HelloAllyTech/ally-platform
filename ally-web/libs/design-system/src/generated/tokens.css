@@ -170,7 +170,8 @@
 }
 
 /* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
-[data-look="good-bots"] {
+[data-look="good-bots"],
+[data-look="good-bots"][data-density="compact"] {
   --ds-paper: #faf9f5;
   --ds-surface: #ffffff;
   --ds-sunken: #f0eee6;
@@ -193,6 +194,7 @@
   --ds-danger-bg: #f9e3e1;
   --ds-on-danger: #ffffff;
   --ds-font-serif: "Newsreader", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
+  --ds-control-height: var(--ds-touch-target);
 }
 
 @media not print {

@@ -37,6 +37,7 @@ import {
   ScoreMeter,
   ParticipantCard,
   CallControls,
+  ListNav,
   AssistantLine,
   OptionList,
   PrimaryAction,
@@ -1193,6 +1194,19 @@ export const DesignSystemTab = () => {
                 <ToggleChip outline>Weekends</ToggleChip>
               </div>
               <PrimaryAction enterHint="press Enter ↵">Continue</PrimaryAction>
+              <ListNav
+                label="Setup sections"
+                current="about"
+                onSelect={() => undefined}
+                items={[
+                  { id: "about", label: "About", mark: <Tag tone="warning">Needs you</Tag> },
+                  { id: "knowledge", label: "Knowledge" },
+                  { id: "exact", label: "Exact answers", indent: true },
+                ]}
+              />
+              <InlineMessage tone="info" onClose={() => undefined} closeLabel="Dismiss">
+                A message you can dismiss.
+              </InlineMessage>
             </Question>
           </Section>
 
