@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { computeServiceCostUsd } from 'src/analytics/constants/llm-pricing.constants';
+import { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import {
   STRATEGY_BUDGET,
   STRATEGY_TARGETS,
@@ -15,6 +16,7 @@ import {
   budgetLevel,
   jobAllowed,
   runCapUsd,
+  withShared,
 } from '../util/strategy-budget.util';
 import { istMonthStart, istNextMonthStart } from '../util/strategy-ist.util';
 import { StrategyAgentSettingsService } from './strategy-agent-settings.service';
@@ -25,6 +27,8 @@ export interface StrategyBudgetState {
   reservedUsd: number;
   committedUsd: number;
   level: StrategyBudgetLevel;
+  /** 12-30: what the budget for every agent leaves; null: no such budget. */
+  sharedLeftUsd: number | null;
   /** Straight-line forecast of the month's spend at the current pace. */
   forecastUsd: number;
   /** Spend ÷ answers processed this month; null before the first answer. */
@@ -45,6 +49,8 @@ export class StrategyAgentBudgetService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: StrategyAgentSettingsService,
+    /** 12-30: the one budget for every agent (absent in older specs: none). */
+    @Optional() private readonly agents?: AgentsBudgetService,
   ) {}
 
   async spentThisMonthUsd(
@@ -120,7 +126,14 @@ export class StrategyAgentBudgetService {
   }
 
   async state(now: Date = new Date()): Promise<StrategyBudgetState> {
-    const [settings, spent, reservedUsd, answers] = await Promise.all([
+    const [
+      settings,
+      spent,
+      reservedUsd,
+      answers,
+      sharedLeft,
+      sharedBackground,
+    ] = await Promise.all([
       this.settings.get(),
       this.spentThisMonthUsd(now),
       this.reservedUsd(),
@@ -128,6 +141,8 @@ export class StrategyAgentBudgetService {
         `SELECT COUNT(*)::int AS n FROM "strategy_answers" WHERE "createdAt" >= $1::timestamp`,
         [istMonthStart(now)],
       ) as Promise<Array<{ n: number }>>,
+      this.agents?.room('main', now) ?? null,
+      this.agents?.room('background', now) ?? null,
     ]);
     const limit = Number(settings.monthlyBudgetUsd);
     const committed = Number((spent.spentUsd + reservedUsd).toFixed(4));
@@ -141,7 +156,12 @@ export class StrategyAgentBudgetService {
       spentUsd: spent.spentUsd,
       reservedUsd,
       committedUsd: committed,
-      level: budgetLevel(limit, committed),
+      level: withShared(
+        budgetLevel(limit, committed),
+        sharedLeft,
+        sharedBackground,
+      ),
+      sharedLeftUsd: sharedLeft,
       forecastUsd: Number(((spent.spentUsd / elapsed) * total).toFixed(2)),
       costPerAnswerUsd: answerCount
         ? Number((spent.spentUsd / answerCount).toFixed(4))
@@ -199,6 +219,8 @@ export class StrategyAgentBudgetService {
           STRATEGY_BUDGET.RUN_CAP_SHARE[kind] ?? 0.01,
         )
       : 0;
+    if (state.sharedLeftUsd !== null)
+      capUsd = Math.min(capUsd, state.sharedLeftUsd);
     if (allowed && kind === StrategyRunKind.TARGETS_RESEARCH) {
       const research = await this.targetResearch();
       capUsd =

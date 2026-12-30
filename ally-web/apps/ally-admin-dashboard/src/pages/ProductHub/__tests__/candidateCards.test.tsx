@@ -46,7 +46,7 @@ afterEach(() => {
   generatorApi.react.mockReset();
 });
 
-describe("Candidate cards (pieces 8-9)", () => {
+describe("Candidate cards (sections 8-9)", () => {
   it("shows nothing when no card waits on me", () => {
     generatorApi.candidates.current = { candidates: [], declineReasons: reasons };
     const { container } = render(<CandidateCards />);
@@ -81,7 +81,7 @@ describe("Candidate cards (pieces 8-9)", () => {
     expect(within(c).getByText(same.evidence)).toBeTruthy();
   });
 
-  it("Draft it drafts it and says so", async () => {
+  it("Write it writes it and says so", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -90,13 +90,13 @@ describe("Candidate cards (pieces 8-9)", () => {
       drafting: true,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("Draft it"));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/drafting it now/));
+    fireEvent.click(screen.getByText("Write it"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/writing it now/));
     expect(generatorApi.react).toHaveBeenCalledWith({ id: "c1", reaction: "up" });
     expect(screen.queryByTestId("hub-candidate")).toBeNull();
   });
 
-  it("says a like waits when the drafts are at their limit", async () => {
+  it("says a like waits when the PRDs are at their limit", async () => {
     generatorApi.candidates.current = { candidates: [card], declineReasons: reasons };
     generatorApi.react.mockReturnValue({
       id: "c1",
@@ -106,7 +106,7 @@ describe("Candidate cards (pieces 8-9)", () => {
       queueFull: true,
     });
     render(<CandidateCards />);
-    fireEvent.click(screen.getByText("Draft it"));
+    fireEvent.click(screen.getByText("Write it"));
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toMatch(/already waiting on someone/),
     );
@@ -140,7 +140,7 @@ describe("Candidate cards (pieces 8-9)", () => {
     generatorApi.react.mockReturnValue({ unwrap: () => Promise.reject(new Error("x")) });
     render(<CandidateCards />);
     expect(screen.queryByText("Later")).toBeNull();
-    fireEvent.click(screen.getByText("Draft it"));
+    fireEvent.click(screen.getByText("Write it"));
     await waitFor(() =>
       expect(within(screen.getByTestId("hub-candidate")).getByRole("alert").textContent).toMatch(
         /didn't go through/,

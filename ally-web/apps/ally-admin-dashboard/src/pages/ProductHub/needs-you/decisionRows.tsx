@@ -15,6 +15,7 @@ import { hubAgentCopy, ownerDecisionCopy, shortDate } from "../copy";
 import { homeNeeds, type HomeNeedKind } from "../home/HomeNeeds";
 import { hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
+import { useShelf } from "../shelf/useShelf";
 import { useHubSignedIn } from "../useHubSignedIn";
 
 const d = ownerDecisionCopy.decisions;
@@ -59,6 +60,10 @@ export interface DecisionRow {
   place?: HubDecisionWhy | null;
   notNow?: boolean;
 }
+
+/** 12-30 (owner): a PRD to decide is under PRDs; everything else that waits is under Questions. */
+export const isPrdRow = (row: Pick<DecisionRow, "kind">): boolean =>
+  row.kind === "owner" || row.kind === "generated";
 
 /**
  * 12-22 (Decisions redesign): the tag each card carries, a word and a tone, never colour alone.
@@ -164,9 +169,11 @@ export const useDecisionRows = (
   const myQuery = useGetHubMyDecisionsQuery(null, hubWatch(true, 60_000));
   const mine = myQuery.data;
   const draftQuestions = useGetHubDraftQuestionsQuery(undefined, hubWatch(true, 60_000)).data;
+  const { shelf, loading: shelfLoading } = useShelf();
   const [seen] = useSeenHubOwnerDecisionMutation();
   const rows: DecisionRow[] = [
-    ...(mine?.owner ?? []).map(
+    // 12-29: once the shelf is on, these are on it, three at a time.
+    ...(shelf || shelfLoading ? [] : (mine?.owner ?? [])).map(
       (r): DecisionRow =>
         r.origin === "agent" && r.generatedDraftId
           ? {
@@ -255,12 +262,16 @@ export const useDecisionRows = (
     ),
   ];
   const listed = hidden ? rows.filter(r => !hidden(r.id)) : rows;
-  return { rows: listed, loading: myQuery.isLoading, markSeen: id => void seen(id) };
+  return {
+    rows: listed,
+    loading: myQuery.isLoading || shelfLoading,
+    markSeen: id => void seen(id),
+  };
 };
 
 /**
  * How many cards wait besides the ones agents posted to the card table: what Needs you always
- * listed, the Hub agent's ideas and its suggestions. Decisions adds it to the card table's own
+ * listed, the Hub agent's ideas and its suggestions, never a PRD (`usePrdWaitingCount`). Questions adds it to the card table's own
  * total, so "Card 1 of N" counts everything that waits on me.
  */
 export const useOtherWaitingCount = (): number => {
@@ -268,5 +279,5 @@ export const useOtherWaitingCount = (): number => {
   const { rows } = useDecisionRows(needs);
   const ideas = useGetHubCandidatesQuery(undefined, hubWatch(true, 60_000)).data?.candidates;
   const suggestions = useGetHubAgentProposalsQuery(undefined, hubWatch(true, 300_000)).data;
-  return rows.length + (ideas?.length ?? 0) + (suggestions?.length ?? 0);
+  return rows.filter(r => !isPrdRow(r)).length + (ideas?.length ?? 0) + (suggestions?.length ?? 0);
 };

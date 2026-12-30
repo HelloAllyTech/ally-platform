@@ -4,6 +4,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ownerApi } from "./ownerDecisionsMock";
+import { shelfFixture } from "./shelfFixture";
+
 const api = vi.hoisted(() => {
   const mutation = () => {
     const fn = vi.fn();
@@ -80,7 +83,7 @@ vi.mock("@api/productHubRoadmap", () => ({
             documents: [
               {
                 pieceKey: "case",
-                name: "Opportunity case",
+                name: "PRD case",
                 state: "locked",
                 met: 7,
                 total: 7,
@@ -140,7 +143,7 @@ const item = (over: Record<string, unknown> = {}) => ({
   credit: "Answered by Priya, Clinical",
   heldSince: null,
   piece: {
-    name: "Opportunity case",
+    name: "PRD case",
     state: "open",
     met: 2,
     total: 8,
@@ -352,6 +355,14 @@ describe("NeedsYouPage", () => {
     expect(screen.queryByTestId("product-hub-held-question")).toBeNull();
   });
 
+  it("says no question waits even while PRDs wait on the shelf: they are their own place (12-30)", () => {
+    ownerApi.shelf.current = shelfFixture({ canDecide: false });
+    api.data.current = page([]);
+    renderPage();
+    expect(screen.getByTestId("product-hub-all-clear")).toBeTruthy();
+    ownerApi.shelf.current = { on: false };
+  });
+
   it("says an old link to a decision already made isn't waiting any more (hub-fixes 12-10)", () => {
     api.data.current = page([]);
     renderPage("/product-hub/needs-you?d=leader-OPP-0999");
@@ -452,7 +463,7 @@ describe("NeedsYouPage", () => {
           id: "u-opp",
           kind: "opportunity",
           unread: true,
-          text: 'Your idea "Quiz scores" is an Opportunity: OPP-0150. Choose its leader.',
+          text: 'Your idea "Quiz scores" is a PRD: OPP-0150. Choose its leader.',
         }),
         decision({ id: "u-news", kind: "leading", text: "You lead OPP-0001 now.", unread: true }),
       ],

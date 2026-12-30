@@ -456,6 +456,37 @@ describe('BuilderGithubReadService.searchMergedPulls (Product Hub research, 12-1
     expect(JSON.stringify(out)).not.toContain('someone');
   });
 
+  it('12-30: finds the pull requests merged with a word in the title, or null when it cannot', async () => {
+    mockedGet.mockResolvedValue({
+      data: {
+        items: [
+          {
+            number: 7,
+            title: 'feat: signs (OPP-0142)',
+            html_url: 'https://github.com/x/pull/7',
+            pull_request: { merged_at: '2026-12-01T10:00:00Z' },
+            user: { login: 'someone' },
+          },
+          { number: 8, title: 'OPP-0142 closed', pull_request: {} },
+        ],
+      },
+    } as never);
+    expect(await build().mergedPullsTitled('OPP', 30)).toEqual([
+      {
+        number: 7,
+        title: 'feat: signs (OPP-0142)',
+        url: 'https://github.com/x/pull/7',
+        mergedAt: '2026-12-01T10:00:00Z',
+      },
+    ]);
+    expect((mockedGet.mock.calls[0][1] as any).params.q).toMatch(
+      /^OPP in:title repo:\S+ is:pr is:merged merged:>=\d{4}-\d{2}-\d{2}$/,
+    );
+    mockedGet.mockRejectedValue(new Error('down'));
+    expect(await build().mergedPullsTitled('OPP', 30)).toBeNull();
+    expect(await build('').mergedPullsTitled('OPP', 30)).toBeNull();
+  });
+
   it('answers not configured without a token, and nothing for no words', async () => {
     expect((await build('').searchMergedPulls('x')).ok).toBe(false);
     expect(await build().searchMergedPulls('  ')).toEqual({

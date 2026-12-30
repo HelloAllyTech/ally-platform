@@ -39,6 +39,8 @@ export const DECISION_CARD_SOURCES = [
   'hub_bug_question',
   /** 12-25: "Did this solve the problem?", asked by the Hub itself (`outcomes/`). */
   'hub_outcome',
+  /** 12-30: "Is it live?", once its code has merged, asked by the Hub itself (`outcomes/`). */
+  'hub_release',
   'agents_v2',
   'other',
 ] as const;

@@ -566,7 +566,7 @@ export class FrontDoorService {
     }
     if (decision.label !== 'broken') {
       throw new BadRequestException(
-        'Only a bug filed from Home is undone here.',
+        'Only a bug filed from Ideas is undone here.',
       );
     }
     if (!(await this.store.setOutcome(decisionId, 'undo', null))) {
@@ -933,7 +933,7 @@ export class FrontDoorService {
       typeof result.answer?.text === 'string' && result.answer.text.trim()
         ? result.answer.text.trim().slice(0, FRONT_DOOR_LIMITS.ANSWER_MAX)
         : result.status === 'budget_spent'
-          ? 'That took more looking up than one answer is allowed. Try asking about one idea or Opportunity.'
+          ? 'That took more looking up than one answer is allowed. Try asking about one idea or PRD.'
           : "The Hub couldn't answer that just now. Try again, or save it as an idea.";
     await this.store.finishRun(runId, {
       status: result.status,

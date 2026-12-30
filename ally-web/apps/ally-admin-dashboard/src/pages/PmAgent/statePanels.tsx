@@ -10,6 +10,7 @@ export type StatusKind =
   | "running"
   | "queue_full"
   | "disabled"
+  | "replaced"
   | "budget_exhausted"
   | "run_failed"
   | "none";
@@ -18,6 +19,7 @@ export type StatusKind =
 export const deriveStatusKind = (state: PmAgentStateResponse | undefined): StatusKind => {
   if (!state) return "none";
   if (state.agentState === "disabled") return "disabled";
+  if (state.agentState === "replaced") return "replaced";
   if (state.agentState === "budget_exhausted") return "budget_exhausted";
   if (state.agentState === "running") return "running";
   if (state.lastRun?.status === "failed") return "run_failed";
@@ -103,6 +105,14 @@ export const StatusBanner: React.FC<StatusBannerProps> = ({
               {copy.turnOn}
             </Button>
           )}
+        </Box>
+      );
+    case "replaced":
+      return (
+        <Box>
+          <p className="text-sm text-typography-900">
+            <span className="font-semibold">{copy.stateReplaced}</span> {copy.stateReplacedBody}
+          </p>
         </Box>
       );
     case "budget_exhausted":

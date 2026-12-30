@@ -33,7 +33,7 @@ import { IdeaDraft, hasDraft } from "./IdeaDraft";
 import { IdeaInterview, InterviewComposer, useInterview } from "./IdeaInterview";
 import { IdeaFacts, IdeaLink, SimilarIdeas } from "./IdeaParts";
 import { IdeaPieces } from "./IdeaPieces";
-import { IdeaDraftDocument } from "./OwnerDecision";
+import { IdeaPaper } from "./OwnerDecision";
 import { OpportunityMenu } from "../roadmap/OpportunityHubBorn";
 
 /** The chat with no PRD beside it yet: centred, at a width that reads well. */
@@ -498,7 +498,7 @@ export const IdeaPage: React.FC = () => {
                   {od.draft.hide}
                 </DsButton>
               </div>
-              <IdeaDraftDocument ideaId={idea.id} title={idea.title} />
+              <IdeaPaper ideaId={idea.id} title={idea.title} />
             </div>
           ),
         }

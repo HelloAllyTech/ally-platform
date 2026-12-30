@@ -52,6 +52,13 @@ async def test_every_answer_comes_back_and_the_reason_is_read(asked):
 
 
 @pytest.mark.asyncio
+async def test_what_came_of_an_accepted_one_is_read(asked):
+    past = [{**PAST[0], "result": "It did not pay off."}, PAST[1]]
+    await rank(req("Dark mode", decisions=past))
+    assert "ACCEPTED: Longer reports. After release: It did not pay off." in asked[1][0]
+
+
+@pytest.mark.asyncio
 async def test_one_that_cannot_be_judged_never_fails_the_rest(asked):
     out = (await rank(req("broken", "Dark mode"))).items
     assert [r.checked for r in out] == [False, True]

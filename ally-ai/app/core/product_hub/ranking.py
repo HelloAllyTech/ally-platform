@@ -49,6 +49,8 @@ class PastDecisionIn(_Camel):
     accepted: bool
     #: Why it was turned down, in the product owner's words.
     reason: str = ""
+    #: 12-30: what came of it once released, when that is known.
+    result: str = ""
 
 
 class RankRequest(_Camel):
@@ -78,7 +80,9 @@ class RankResponse(_Camel):
 def _decision_line(i: int, d: PastDecisionIn) -> str:
     said = "ACCEPTED" if d.accepted else "TURNED DOWN"
     line = f"{i + 1}. {said}: {d.title[:120]}. {d.summary[:120]}".strip()
-    return line if d.accepted else f"{line} Why: {d.reason[:200] or 'not said'}"
+    if d.accepted:
+        return f"{line} After release: {d.result[:200]}" if d.result else line
+    return f"{line} Why: {d.reason[:200] or 'not said'}"
 
 
 def proposal(item: RankItemIn) -> str:
@@ -106,7 +110,9 @@ def past_questions(decisions: List[PastDecisionIn]) -> Dict[str, dm.Question]:
             instructions=(
                 "Judging only by what the product owners decided before and the "
                 "reasons they gave, would they take the PROPOSAL on? A reason counts "
-                "for every proposal it is also true of, not only for the same topic."
+                "for every proposal it is also true of, not only for the same topic. "
+                "Something they accepted that did not pay off after release counts "
+                "against a proposal that hopes for the same."
             ),
             true="It is like what they accepted, or free of what they turned down.",
             false="A reason they turned something down for is true of it as well.",

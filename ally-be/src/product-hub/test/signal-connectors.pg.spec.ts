@@ -6,6 +6,9 @@ import { HubQuestionsConnector } from '../generator/connectors/hub-questions.con
 import { QualityJudgesConnector } from '../generator/connectors/quality-judges.connector';
 import { OrgUsageConnector } from '../generator/connectors/org-usage.connector';
 import { ShippedConnector } from '../generator/connectors/shipped.connector';
+import { AiCostsConnector } from '../generator/connectors/ai-costs.connector';
+import { UnusedCodeConnector } from '../generator/connectors/unused-code.connector';
+import { PmAgentTakeoverService } from 'src/pm-agent/service/pm-agent-takeover.service';
 import { cleanSignal } from '../generator/signal-connectors';
 
 /**
@@ -49,6 +52,65 @@ describePg('Hub generator signal connectors, in Postgres (piece 7)', () => {
     const got = await c.read(new Date(0), 5);
     expect(got.length).toBeLessThanOrEqual(5);
     for (const s of got) expect(cleanSignal(s, c.source)).not.toBeNull();
+  });
+
+  it('12-30: AI costs, unused code and the switch that stops the PM Agent', async () => {
+    const q = ds.createQueryRunner();
+    await q.startTransaction();
+    const db = {
+      query: (sql: string, params?: unknown[]) => q.query(sql, params),
+    } as unknown as DataSource;
+    try {
+      // $1.25 a million prompt tokens; the model no table knows adds only "at least".
+      await q.query(
+        `INSERT INTO llm_usage ("service", "provider", "model", "task", "promptTokens", "occurredAt")
+         VALUES ('llm', 'gemini', 'gemini-2.5-pro', 'zz_test_job', 800000000, now() - interval '1 day'),
+                ('llm', 'nobody', 'no-such-model', 'zz_test_job', 1000000, now() - interval '1 day'),
+                ('llm', 'gemini', 'gemini-2.5-pro', 'zz_test_job', 8000000, now() - interval '9 days')`,
+      );
+      const costs = new AiCostsConnector(db);
+      const cost = (await costs.read(new Date(0), 5)).find((s) =>
+        s.sourceRef.startsWith('ai_cost:zz_test_job:'),
+      );
+      expect(cost?.observed).toContain('"zz test job" cost at least $1000.00');
+      expect(cost?.observed).toContain('against $10.00');
+      expect(cleanSignal(cost!, costs.source)).not.toBeNull();
+
+      await q.query(
+        `INSERT INTO "pm_agent_signals" ("source", "detector", "key", "title", "summary", "metrics", "status", "lastSeenAt")
+         VALUES ('dead_code', 't', 'zz/big', 't', 's', '{"count": 90000}', 'new', now()),
+                ('dead_code', 't', 'zz/small', 't', 's', '{"count": 2}', 'new', now()),
+                ('dead_code', 't', 'zz/old', 't', 's', '{"count": 90000}', 'new', now() - interval '30 days'),
+                ('dead_code', 't', 'zz/decided', 't', 's', '{"count": 90000}', 'dismissed', now())`,
+      );
+      const code = new UnusedCodeConnector(db);
+      const got = (await code.read(new Date(0), 50)).filter((s) =>
+        s.observed.includes(' zz/'),
+      );
+      expect(got.map((s) => s.observed)).toEqual([
+        'Unused code: 90000 unused items in zz/big, in the weekly report',
+      ]);
+      expect(cleanSignal(got[0], code.source)).not.toBeNull();
+
+      await q.query(
+        `INSERT INTO "product_hub_settings" ("id") VALUES (1) ON CONFLICT DO NOTHING`,
+      );
+      const takeover = new PmAgentTakeoverService(db);
+      const set = (enabled: boolean, runsPmJobs: boolean) =>
+        q.query(
+          `UPDATE "product_hub_settings" SET "hubAgent" = "hubAgent" || $1::jsonb WHERE "id" = 1`,
+          [JSON.stringify({ enabled, runsPmJobs })],
+        );
+      await set(true, true);
+      expect(await takeover.active()).toBe(true);
+      await set(false, true);
+      expect(await takeover.active()).toBe(false);
+      await set(true, false);
+      expect(await takeover.active()).toBe(false);
+    } finally {
+      await q.rollbackTransaction();
+      await q.release();
+    }
   });
 
   it('12-25: leaves out answers about an idea that is not written up yet', async () => {

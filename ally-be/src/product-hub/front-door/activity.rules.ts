@@ -9,7 +9,7 @@ import type { HubEventKind } from './hub-events';
 const STATE_LABEL: Record<string, string> = {
   not_started: 'Not started',
   in_interview: 'In interview',
-  opportunity: 'Opportunity',
+  opportunity: 'PRD',
   closed: 'Closed',
 };
 
@@ -51,9 +51,9 @@ export function activityLine(
     case 'check_met':
       return `Check met${payload.criterionKey ? `: ${str(payload.criterionKey).replace(/_/g, ' ')}` : ''}`;
     case 'piece_locked':
-      return 'Piece locked';
+      return 'Section agreed';
     case 'piece_reopened':
-      return 'Piece reopened';
+      return 'Section reopened';
     case 'bet_decision_raised':
       return 'Decision raised: outside the strategy bets';
     case 'bet_decision_decided':
@@ -63,7 +63,7 @@ export function activityLine(
     case 'opportunity_generated':
       return payload.how === 'returned'
         ? `Back on the Roadmap${payload.code ? ` as ${str(payload.code)}` : ''}`
-        : `Became an Opportunity${payload.code ? `: ${str(payload.code)}` : ''}`;
+        : `Became a PRD${payload.code ? `: ${str(payload.code)}` : ''}`;
     case 'leader_chosen':
       return payload.changed ? 'Leader changed' : 'Leader chosen';
     case 'old_roadmap_refresh':
@@ -96,8 +96,8 @@ export type LifecycleActivityKind = (typeof LIFECYCLE_ACTIVITY_KINDS)[number];
 export type ActivityKind = HubEventKind | LifecycleActivityKind | 'prd_version';
 
 const STAGE_LABEL: Record<string, string> = {
-  to_build: 'Opportunity',
-  accepted: 'To Build',
+  to_build: 'PRD',
+  accepted: 'Approved',
   building: 'Building',
   released: 'Released',
 };

@@ -29,6 +29,10 @@ export interface GeneratedDraftDecisionPort {
       generatedDraftId: string;
       decidedBy: number;
       leaderUserId: number;
+      /** 12-29: the parts approved, by their place in `miniPrd.userStories` (absent: all). */
+      keep?: number[];
+      /** 12-29: `version` of the draft as the product owner read it; refused when it changed since. */
+      version?: string;
     },
   ): Promise<{
     opportunityId: string;
@@ -57,6 +61,13 @@ export interface GeneratedDraftDecisionPort {
       feedback: string;
     },
   ): Promise<void>;
+  /** 12-29: the product owner sent it back with a comment: it is written again next. */
+  sendBack?(
+    m: EntityManager,
+    o: { generatedDraftId: string; decidedBy: number; comment: string },
+  ): Promise<void>;
+  /** 12-29: a place came free on the shelf (after any decision commits). */
+  placeFree?(): void;
 }
 
 export const GENERATED_DRAFT_DECISIONS = Symbol('GENERATED_DRAFT_DECISIONS');

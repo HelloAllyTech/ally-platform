@@ -91,10 +91,18 @@ describe("OrLearning", () => {
     h.visible = [SIDEBAR_ITEMS.LEARNING, SIDEBAR_ITEMS.EVENTS];
   });
 
-  it("opens the view in Ally Learning for someone who has it", () => {
+  it("opens the view in Ally Learning for someone who has it", async () => {
     renderAt("/manage-events");
-    expect(screen.getByText("learning")).toBeInTheDocument();
+    expect(await screen.findByText("learning")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/learning/roleplays?view=events");
+  });
+
+  it("shows the access-check spinner, not an empty page, while Ally Learning loads", async () => {
+    renderAt("/manage-events");
+    // Before the screen is ready the old URL stays and the content area says it is checking.
+    expect(screen.getByTestId("entitlements-loading")).toHaveTextContent("Checking your access");
+    expect(screen.getByTestId("where")).toHaveTextContent("/manage-events");
+    await screen.findByText("learning");
   });
 
   it("shows the old page, unchanged, to someone without Ally Learning", () => {

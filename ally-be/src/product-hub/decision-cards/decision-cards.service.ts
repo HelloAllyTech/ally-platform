@@ -5,10 +5,14 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
 import { FeatureToggleService } from 'src/authorization/service/feature-toggle.service';
 import { LoggerService } from 'src/logger/logger.service';
+import { QUESTION_RANK } from '../question-budget/question-budget.rules';
+import { QuestionBudgetService } from '../question-budget/question-budget.service';
 import {
   DECISION_CARD_STORE,
   type DecisionCardRow,
@@ -17,6 +21,7 @@ import {
 import {
   answerProblem,
   cardProblem,
+  queueOrder,
   visibleQueue,
   type DecisionAnswer,
   type NewDecisionCard,
@@ -58,7 +63,7 @@ export interface DecisionCardNext {
  * - Answering runs the source's registered resume handler; reopening runs it again on the next answer.
  */
 @Injectable()
-export class DecisionCardsService {
+export class DecisionCardsService implements OnModuleInit {
   private readonly logger = LoggerService.getInstance(
     DecisionCardsService.name,
   );
@@ -70,7 +75,41 @@ export class DecisionCardsService {
   constructor(
     @Inject(DECISION_CARD_STORE) private readonly store: DecisionCardStorePort,
     private readonly toggles: FeatureToggleService,
+    /** 12-29: the day's questions (absent in older specs: no limit). */
+    @Optional() private readonly budget?: QuestionBudgetService,
   ) {}
+
+  onModuleInit(): void {
+    this.budget?.registerSource('decision-cards', async (userId) =>
+      (await this.queue(userId)).map((c) => ({
+        kind: 'card' as const,
+        id: c.id,
+        rank:
+          c.priority === 'blocking'
+            ? QUESTION_RANK.blocking
+            : c.priority === 'low'
+              ? QUESTION_RANK.low
+              : QUESTION_RANK.normal,
+        since: c.createdAt,
+      })),
+    );
+  }
+
+  /** Every open card of theirs, in order, whatever the day's limit. */
+  private async queue(userId: number): Promise<DecisionCardRow[]> {
+    if (!(await this.hasHub(userId))) return [];
+    await this.sync(userId);
+    return queueOrder(await this.store.open(userId));
+  }
+
+  /** The ones to show now: the queue, within the day's questions for someone who decides. */
+  private async shown(userId: number): Promise<DecisionCardRow[]> {
+    const cards = await this.queue(userId);
+    // The day's questions already bound what shows, so the cap a source has is for everyone else.
+    return this.budget && (await this.budget.today(userId))
+      ? this.budget.only(userId, 'card', cards, (c) => c.id)
+      : visibleQueue(cards);
+  }
 
   /**
    * A source registers how its agent carries on after an answer. `reopenable: false` is for an agent
@@ -148,11 +187,8 @@ export class DecisionCardsService {
     exclude: string[] = [],
   ): Promise<DecisionCardNext> {
     await this.assertHub(userId);
-    await this.sync(userId);
     const skip = new Set(exclude);
-    const queue = visibleQueue(
-      (await this.store.open(userId)).filter((c) => !skip.has(c.id)),
-    );
+    const queue = (await this.shown(userId)).filter((c) => !skip.has(c.id));
     return {
       card: queue[0] ?? null,
       position: queue.length ? 1 : 0,
@@ -162,16 +198,12 @@ export class DecisionCardsService {
 
   /** The cards waiting on a person, in the order they will see them (for the daily email). */
   async waiting(userId: number): Promise<DecisionCardRow[]> {
-    if (!(await this.hasHub(userId))) return [];
-    await this.sync(userId);
-    return visibleQueue(await this.store.open(userId));
+    return this.shown(userId);
   }
 
-  /** How many cards wait on me (the cap applies). */
+  /** How many cards wait on me (the caps apply). */
   async count(userId: number): Promise<{ count: number }> {
-    if (!(await this.hasHub(userId))) return { count: 0 };
-    await this.sync(userId);
-    return { count: visibleQueue(await this.store.open(userId)).length };
+    return { count: (await this.shown(userId)).length };
   }
 
   /** A card by id, so a link can open it (mine only). */
@@ -222,6 +254,7 @@ export class DecisionCardsService {
       );
     if (!(await this.store.reopen(id, userId)))
       throw new ConflictException('Only a decided card can be reopened.');
+    await this.budget?.keep(userId, 'card', id);
     return this.one(userId, id);
   }
 
@@ -238,8 +271,10 @@ export class DecisionCardsService {
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         this.logger.error(`Decision card ${id} resume failed: ${message}`);
-        if (e instanceof DecisionCardRetry)
+        if (e instanceof DecisionCardRetry) {
           await this.store.reopen(id, card.recipientUserId);
+          await this.budget?.keep(card.recipientUserId, 'card', id);
+        }
         await this.store.markResumed(id, message.slice(0, 500));
       }
     }

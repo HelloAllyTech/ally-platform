@@ -73,4 +73,8 @@ export class ProductHubOwnerDecision extends BaseWithoutTenantEntity {
   /** 12-28: what a person's proposal was placed by (an agent's is on its draft). */
   @Column({ type: 'jsonb', nullable: true })
   rank?: Record<string, unknown> | null;
+
+  /** 12-29: a person's idea: the one page that passed the checks and was sent. */
+  @Column({ type: 'uuid', nullable: true })
+  ideaPageId?: string | null;
 }

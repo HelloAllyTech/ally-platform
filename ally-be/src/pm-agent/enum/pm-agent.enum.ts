@@ -59,6 +59,8 @@ export enum PmCardStatus {
 /** Derived for the UI; never stored. */
 export enum PmAgentState {
   DISABLED = 'disabled',
+  /** 12-30: the Hub agent does its work; it starts nothing. */
+  REPLACED = 'replaced',
   IDLE = 'idle',
   RUNNING = 'running',
   QUEUE_FULL = 'queue_full',

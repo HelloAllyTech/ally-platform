@@ -421,6 +421,7 @@ export const DELETE_CASCADE_TABLES = [
   // 12-15 (HP11): the product owners' decisions and changes asked for on the draft.
   'product_hub_owner_decisions',
   'product_hub_draft_changes',
+  'product_hub_idea_pages',
 ] as const;
 
 async function factsOf(

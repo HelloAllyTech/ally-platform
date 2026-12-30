@@ -1,7 +1,7 @@
 import { isUuid } from '../util/strategy-ids.util';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { STRATEGY_STARTING_SECTIONS } from '../constants/strategy-agent.constants';
 import {
   StrategyElementStatus,
@@ -116,6 +116,34 @@ export class StrategyModelService {
       lastReviewedAt: e.lastReviewedAt ? e.lastReviewedAt.toISOString() : null,
       recheckAfter: e.recheckAfter ? e.recheckAfter.toISOString() : null,
     };
+  }
+
+  /** Statements taken out of the sections still in use, the latest first. */
+  async removed(limit = 50): Promise<StrategyElement[]> {
+    return this.elements.find({
+      where: {
+        retiredAt: Not(IsNull()),
+        sectionKey: In(await this.activeSectionKeys()),
+      },
+      order: { retiredAt: 'DESC' },
+      take: limit,
+    });
+  }
+
+  /** Puts a statement back, as it was, at the end of its section. False when it is already there. */
+  async restore(id: string, now = new Date()): Promise<boolean> {
+    const element = await this.elements.findOne({
+      where: { id, retiredAt: Not(IsNull()) },
+    });
+    if (!element) return false;
+    const position = await this.elements.count({
+      where: { sectionKey: element.sectionKey, retiredAt: IsNull() },
+    });
+    const res = await this.elements.update(
+      { id, retiredAt: Not(IsNull()) },
+      { retiredAt: null, position, lastReviewedAt: now },
+    );
+    return (res.affected ?? 0) > 0;
   }
 
   async findElement(id: string): Promise<StrategyElement | null> {

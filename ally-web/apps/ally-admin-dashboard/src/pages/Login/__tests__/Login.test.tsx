@@ -312,13 +312,13 @@ describe("Login", () => {
 
       expect(screen.getByText("Hey,")).toBeInTheDocument();
       expect(screen.getByText(/Welcome to/)).toBeInTheDocument();
-      expect(screen.getByTestId("text-field-input")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
     it("should render email input field", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       expect(emailInput).toBeInTheDocument();
       expect(emailInput).toHaveAttribute("placeholder", "Enter your email address");
     });
@@ -354,7 +354,7 @@ describe("Login", () => {
     it("should update email value when typing", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
 
       expect(emailInput).toHaveValue("test@example.com");
@@ -363,7 +363,7 @@ describe("Login", () => {
     it("should convert email to lowercase", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       fireEvent.change(emailInput, { target: { value: "TEST@EXAMPLE.COM" } });
 
       expect(emailInput).toHaveValue("test@example.com");
@@ -372,7 +372,7 @@ describe("Login", () => {
     it("should clear error message when typing", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       const nextButton = screen.getByText("Next");
 
       // Trigger error by clicking next with invalid email
@@ -389,21 +389,19 @@ describe("Login", () => {
     it("should show error for invalid email", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       const nextButton = screen.getByText("Next");
 
       fireEvent.change(emailInput, { target: { value: "invalid-email" } });
       fireEvent.click(nextButton);
 
-      expect(screen.getByTestId("field-error")).toHaveTextContent(
-        "Please enter a valid email address",
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Please enter a valid email address");
     });
 
     it("should not show error for valid email", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       const nextButton = screen.getByText("Next");
 
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
@@ -437,7 +435,7 @@ describe("Login", () => {
     it("should save email to localStorage when remember me is checked", () => {
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       const checkbox = screen.getByRole("checkbox");
       const nextButton = screen.getByText("Next");
 
@@ -453,7 +451,7 @@ describe("Login", () => {
 
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       expect(emailInput).toHaveValue("remembered@example.com");
     });
   });
@@ -462,7 +460,7 @@ describe("Login", () => {
     it("submits the email when Enter is pressed", async () => {
       mockGenerateOTP.mockResolvedValue({ data: { success: true } });
       renderLogin();
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
       fireEvent.keyDown(emailInput, { key: "Enter" });
       await waitFor(() =>
@@ -472,7 +470,7 @@ describe("Login", () => {
 
     it("does not submit on Enter while the email is empty", () => {
       renderLogin();
-      fireEvent.keyDown(screen.getByTestId("text-field-input"), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
       expect(mockGenerateOTP).not.toHaveBeenCalled();
     });
 
@@ -481,7 +479,7 @@ describe("Login", () => {
 
       renderLogin();
 
-      const emailInput = screen.getByTestId("text-field-input");
+      const emailInput = screen.getByRole("textbox");
       const nextButton = screen.getByText("Next");
 
       fireEvent.change(emailInput, { target: { value: "test@example.com" } });
@@ -773,7 +771,7 @@ describe("Login", () => {
         ).toBeInTheDocument();
         expect(screen.queryByText("Hey,")).toBeNull();
         // Same sign-in form underneath.
-        expect(screen.getByTestId("text-field-input")).toBeInTheDocument();
+        expect(screen.getByRole("textbox")).toBeInTheDocument();
       },
     );
 
@@ -832,7 +830,7 @@ describe("Login", () => {
           { ...idle, error: noAccountError },
         ] as any);
         renderAt("/assistants");
-        fireEvent.change(screen.getByTestId("text-field-input"), { target: { value: "x@y.co" } });
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "x@y.co" } });
         expect(screen.queryByTestId("assistants-login-no-account")).toBeNull();
       });
     });
@@ -845,7 +843,7 @@ describe("Login", () => {
       ] as any);
       renderAt("/assistants");
       expect(screen.queryByRole("checkbox")).toBeNull();
-      fireEvent.change(screen.getByTestId("text-field-input"), {
+      fireEvent.change(screen.getByRole("textbox"), {
         target: { value: "a@b.co" },
       });
       fireEvent.click(screen.getByText("Send code"));
@@ -889,7 +887,7 @@ describe("Login", () => {
 
       it("carries over an email already typed into sign-in", () => {
         renderAt("/assistants");
-        fireEvent.change(screen.getByTestId("text-field-input"), {
+        fireEvent.change(screen.getByRole("textbox"), {
           target: { value: "asha@example.org" },
         });
         openRequest();

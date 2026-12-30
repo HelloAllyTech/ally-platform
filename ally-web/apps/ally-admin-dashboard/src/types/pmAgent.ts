@@ -42,6 +42,8 @@ export type PmCardStatus =
 /** Derived by the backend for the UI. */
 export type PmAgentRunState =
   | "disabled"
+  /** 12-30: the Product Hub agent does its work. */
+  | "replaced"
   | "idle"
   | "running"
   | "queue_full"

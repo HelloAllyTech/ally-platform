@@ -2,7 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import "../analytics-carbon.scss";
+import "../analytics.css";
 
 import {
   Button as DsButton,

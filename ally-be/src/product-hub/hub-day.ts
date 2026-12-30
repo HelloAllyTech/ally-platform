@@ -19,3 +19,15 @@ export const hubDayLabel = (d: Date | string | null | undefined): string => {
     timeZone: HUB_TIME_ZONE,
   });
 };
+
+/** "31 Mar 2027" for a stored day ("2027-03-31"), which has no time zone; anything else as it is. */
+export const hubDateWords = (day: string): string => {
+  const t = new Date(`${day}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(t.getTime())) return day;
+  return t.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { PmAgentMemory } from '../entity/pm-agent-memory.entity';
 import { PmAgentSettings } from '../entity/pm-agent-settings.entity';
@@ -9,6 +9,7 @@ import {
   PmAgentMemoryRepository,
   PmAgentSettingsRepository,
 } from '../repository/pm-agent.repositories';
+import { PmAgentTakeoverService } from '../service/pm-agent-takeover.service';
 import { PmAgentBudgetService } from '../service/pm-agent-budget.service';
 import { PmLessonDecisionRow } from './pm-lesson-data';
 import { PmLessonsRunSummary, PmLessonsStore } from './pm-lessons-job';
@@ -61,6 +62,7 @@ export class PmLessonsSqlStore implements PmLessonsStore {
     private readonly memory: PmAgentMemoryRepository,
     private readonly cards: PmAgentCardRepository,
     private readonly budget: PmAgentBudgetService,
+    @Optional() private readonly takeover?: PmAgentTakeoverService,
   ) {}
 
   getSettings(): Promise<PmAgentSettings> {
@@ -161,6 +163,14 @@ export class PmLessonsSqlStore implements PmLessonsStore {
 
   monthCommittedUsd(now: Date): Promise<number> {
     return this.budget.committedThisMonthUsd(now);
+  }
+
+  sharedRoomUsd(now: Date): Promise<number> {
+    return this.budget.sharedRoomUsd(now);
+  }
+
+  async takenOver(): Promise<boolean> {
+    return (await this.takeover?.active()) ?? false;
   }
 
   tenantNames(): Promise<string[]> {

@@ -67,6 +67,7 @@ def _draft_out(
             "typeKey": draft.get("typeKey"),
             "prd": draft["prd"],
             "miniPrd": draft.get("miniPrd"),
+            "onePage": draft.get("onePage"),
             "signals": [
                 {k: s.get(k) for k in SIGNAL_FIELDS}
                 for s in signals

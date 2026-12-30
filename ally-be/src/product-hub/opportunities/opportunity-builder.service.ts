@@ -22,7 +22,7 @@ import {
 import { bornStage, type HubStage } from './opportunity-stage.rules';
 
 const NO_RIGHTS =
-  "Only this Opportunity's owner, its leader or the person who chooses leaders can send it to Builder.";
+  'Only its leader, or someone who updates the Roadmap, can send it to Builder.';
 const NO_BUILDER =
   'Builder is not available for your account. It needs the Builder feature toggle and the Builder edit permission.';
 const NOT_ACCEPTED = 'Accept it for building first.';

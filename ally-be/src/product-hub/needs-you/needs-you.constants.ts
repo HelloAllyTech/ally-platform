@@ -38,6 +38,8 @@ export const HUB_NOTIFICATION_KINDS = [
   'set_aside',
   // 12-25: a plan you saved from Claude Code could not be copied in, and why.
   'plan_left_out',
+  // 12-30: your change to an approved PRD's users, goal, metric or size was decided.
+  'bet_change',
 ] as const;
 export type HubNotificationKind = (typeof HUB_NOTIFICATION_KINDS)[number];
 

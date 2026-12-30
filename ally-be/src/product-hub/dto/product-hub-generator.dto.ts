@@ -76,6 +76,16 @@ export class ProductHubHubAgentSettingsDto {
   questionsMax?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Questions a day for whoever decides, from every agent and person together',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(HUB_AGENT_BOUNDS.questionsPerDay[0])
+  @Max(HUB_AGENT_BOUNDS.questionsPerDay[1])
+  questionsPerDay?: number;
+
+  @ApiPropertyOptional({
     description: 'Drafts waiting at once; a full queue skips the run',
   })
   @IsOptional()
@@ -92,6 +102,16 @@ export class ProductHubHubAgentSettingsDto {
   @Min(HUB_AGENT_BOUNDS.monthlyUsd[0])
   @Max(HUB_AGENT_BOUNDS.monthlyUsd[1])
   monthlyUsd?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Monthly budget in USD for every agent together; 0: each keeps its own limit',
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(HUB_AGENT_BOUNDS.sharedMonthlyUsd[0])
+  @Max(HUB_AGENT_BOUNDS.sharedMonthlyUsd[1])
+  sharedMonthlyUsd?: number;
 
   @ApiPropertyOptional({ description: 'Signals a theme needs' })
   @IsOptional()
@@ -145,6 +165,14 @@ export class ProductHubHubAgentSettingsDto {
   @IsOptional()
   @IsBoolean()
   useLessons?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "This agent does the PM Agent's work: the PM Agent starts no runs while this agent is on",
+  })
+  @IsOptional()
+  @IsBoolean()
+  runsPmJobs?: boolean;
 
   @ApiPropertyOptional({
     description:

@@ -13,6 +13,7 @@ import {
   hubSettingsFixture,
 } from "./fixture";
 import { generatorApi } from "./generatorMock";
+import { ownerApi } from "./ownerDecisionsMock";
 
 // The screens' data comes from one query; each write is a mutation whose result the test decides.
 const api = vi.hoisted(() => {
@@ -77,6 +78,10 @@ vi.mock("@api/productHubDecisionRules", async importOriginal => ({
   useSaveDecisionRulesMutation: () => [vi.fn(), { isLoading: false }],
 }));
 vi.mock("@api/productHubGenerator", async () => (await import("./generatorMock")).module());
+vi.mock("@api/productHubShelf", async () => (await import("./shelfMock")).module());
+vi.mock("@api/productHubOwnerDecisions", async () =>
+  (await import("./ownerDecisionsMock")).module(),
+);
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The tools sit in Settings' Tools menu; which ones show is each tool's own gate, set per test.
 const tools = vi.hoisted(() => ({
@@ -155,6 +160,8 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
       "people",
       "opportunities",
       "agent",
+      "metrics",
+      "watch-list",
       "strategy",
       "manual",
       "pm-agent",
@@ -191,6 +198,15 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
     open("people");
     expect(where()).toBe("/product-hub");
   });
+
+  it("everyone reads the metrics once the shelf is on, whoever looks after Settings (12-29)", () => {
+    api.mine.current = false;
+    ownerApi.shelf.current = { on: true, canDecide: false, items: [], fellOut: [] };
+    open("metrics");
+    expect(names()).toEqual(["metrics", "watch-list", "old-roadmap"]);
+    expect(screen.getByTestId("hub-settings-metrics")).toBeTruthy();
+    ownerApi.shelf.current = { on: false };
+  });
 });
 
 const row = (testId: string) => within(screen.getByTestId(testId));
@@ -210,7 +226,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     const row = screen.getByTestId("hub-job-look_after_settings");
     expect(within(row).getByText("Sees and changes Settings")).toBeTruthy();
     expect(within(row).getByText("Product owner")).toBeTruthy();
-    expect(screen.getByText("Nobody else sees People, Opportunities or Agent.")).toBeTruthy();
+    expect(screen.getByText("Nobody else sees People, PRDs or Agent.")).toBeTruthy();
   });
 
   it("shows each role with its people, and who can't open the Hub", () => {
@@ -229,7 +245,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     expect(row("hub-job-answers_prd").getByText("PRD")).toBeTruthy();
   });
 
-  it("changes who answers for a piece: add, reorder, save", async () => {
+  it("changes who answers for a section: add, reorder, save", async () => {
     open("people");
     fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
     expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
@@ -254,7 +270,7 @@ describe("Hub Settings › People: roles, then who does what (12-25)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit PRD" }));
     fireEvent.click(panel().getByRole("button", { name: "Remove Product owner" }));
     expect(panel().getByRole("alert").textContent).toMatch(/at least one person/);
-    await add("Add a role or person", "Opportunity leader");
+    await add("Add a role or person", "PRD leader");
     expect(panel().getByRole("alert").textContent).toMatch(/may not have a leader yet/);
     expect(panel().getByRole("button", { name: "Save" })).toBeDisabled();
   });
