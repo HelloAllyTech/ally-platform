@@ -268,7 +268,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--ally-line-strong);
-  background: var(--ally-layer, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-iv__passage-text {
   white-space: pre-wrap;
