@@ -137,6 +137,25 @@ describe("CustomFieldValuesPanel — note (New note drawer) values", () => {
     expect(screen.getByDisplayValue("Exam stress")).toBeInTheDocument();
   });
 
+  it("ties each field's label to its control, as a library Field", () => {
+    render(
+      <CustomFieldValuesPanel
+        chatId={0}
+        canEdit
+        isCounsellor
+        variant="note"
+        externalFieldValues={[
+          field({ name: "Theme" }),
+          field({ fieldDefinitionId: "cf-2", name: "Opened on", fieldType: CustomFieldType.DATE }),
+        ]}
+        externalLocalValues={{ "cf-1": "Exam stress" }}
+        onValueChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Theme")).toHaveValue("Exam stress");
+    expect(screen.getByLabelText("Opened on")).toHaveAttribute("type", "date");
+  });
+
   it("selects the option for a value stored as its label (older mobile builds)", () => {
     render(
       <CustomFieldValuesPanel

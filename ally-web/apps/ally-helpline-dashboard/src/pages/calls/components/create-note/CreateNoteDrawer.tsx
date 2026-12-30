@@ -16,7 +16,6 @@ import {
 } from "@api";
 import { Drawer, SaveStatus } from "@components";
 import { Permissions } from "@constants";
-import { noteField } from "@constants/carbonFieldStyles";
 import {
   CUSTOM_CHANNEL,
   SUMMARY_CHANNEL,
@@ -736,7 +735,9 @@ const CreateNoteDrawer: FC<CreateNoteDrawerProps> = ({ open, onClose, onNoteRead
       <div className="mt-2 flex flex-col gap-8" data-testid="create-note-fields">
         {renderedSections.map(({ section, builtInFields }) => (
           <section key={section.key}>
-            <p className={noteField.sectionHeader}>{section.title}</p>
+            <p className="ds-type-label mb-4 border-b border-ds-line pb-2 uppercase tracking-wide text-ds-ink">
+              {section.title}
+            </p>
             <div className="flex flex-col gap-5">
               {builtInFields.map(field => (
                 <SummaryFieldInput
