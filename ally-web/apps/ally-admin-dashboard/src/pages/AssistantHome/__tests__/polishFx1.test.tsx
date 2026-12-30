@@ -7,7 +7,7 @@ import "@constants";
 
 import { Switch } from "@components/v2";
 
-import { SourceChip } from "../ui/SourceChip";
+import { SourceChip } from "@components/good-bots";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { exampleTime } from "../userLists/AssistantBlock";

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
 import { Button, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
-import { SourceChip } from "@components/v2";
+import { SourceChip } from "@components/good-bots";
 
 export interface LearnedCardLabels {
   edit: string;

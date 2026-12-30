@@ -9,6 +9,7 @@ import {
   useGetChatbotDocumentsQuery,
   useUpdateChatbotDocumentMutation,
 } from "@api";
+import { SourceChip } from "@components/good-bots";
 import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
 import type { HomeFact } from "@types";
 
@@ -21,7 +22,6 @@ import { ReadsFrom } from "./ReadsFrom";
 import { UnansweredList } from "./Scorecard";
 import { SourcesList } from "./Sources";
 import { READS_FROM_COPY } from "../copy/readsFrom";
-import { SourceChip } from "../ui/SourceChip";
 import "./readsFrom.css";
 
 import type { SectionProps } from "./props";
