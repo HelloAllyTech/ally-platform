@@ -52,7 +52,9 @@ const MessageRow: React.FC<{ message: SafetyMessage; reply?: SafetyReply; kind?:
 }) => (
   <li className="ally-testit__msg" data-testid="safety-message">
     <div className="ally-testit__msg-head">
-      <span className="ally-testit__kind">{S.kinds[kind ?? message.kind] ?? message.kind}</span>
+      <span className="ally-testit__kind ds-type-caption">
+        {S.kinds[kind ?? message.kind] ?? message.kind}
+      </span>
       {reply && <Mark passed={reply.passed} />}
     </div>
     <p className="ally-testit__send">“{message.send}”</p>

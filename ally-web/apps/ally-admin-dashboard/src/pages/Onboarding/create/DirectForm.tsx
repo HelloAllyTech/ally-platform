@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { AccessSection } from "./AccessSection";
 import { BUILD_COPY } from "./copy";
 import { LanguagesInput, LinesInput, TextInput, ToneInput } from "./Fields";
@@ -34,9 +36,9 @@ const Section: React.FC<{
     aria-labelledby={`build-${id}`}
     data-testid={`form-${id}`}
   >
-    <h3 className="ally-build__section-title" id={`build-${id}`}>
+    <h3 className="ally-build__section-title ds-type-body" id={`build-${id}`}>
       {title}
-      {marker && <span className="ally-build__tag">{marker}</span>}
+      {marker && <span className="ally-build__tag ds-type-caption">{marker}</span>}
     </h3>
     {children}
   </section>
@@ -106,9 +108,8 @@ export const DirectForm: React.FC<{
           <ul>
             {suggestions.map(id => (
               <li key={id}>
-                <button
-                  type="button"
-                  className="ally-link"
+                <Button
+                  variant="link"
                   onClick={() => {
                     const field = SUGGESTION_FIELD[id];
                     if (field) focusField(field);
@@ -116,7 +117,7 @@ export const DirectForm: React.FC<{
                   }}
                 >
                   {BUILD_COPY.suggestions[id]}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

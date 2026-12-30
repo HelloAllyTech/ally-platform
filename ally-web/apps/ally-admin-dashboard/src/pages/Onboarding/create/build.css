@@ -62,9 +62,6 @@
   background: var(--ally-accent-soft);
   color: var(--ally-ink);
 }
-.ally-build__mode-label {
-  font-size: 13px;
-}
 .ally-build__credits,
 .ally-build__pending {
   display: flex;
@@ -145,8 +142,6 @@
   display: inline-block;
   margin-left: 8px;
   padding: 1px 6px;
-  font-size: 11px;
-  font-weight: 500;
   background: var(--ally-sunken);
   color: var(--ally-muted);
 }
@@ -375,15 +370,6 @@
   margin: 2px 0;
 }
 
-/* UX2 (§7): reading text 16px on the builder; hints 14px. Labels, tags and the crumb keep theirs. */
-.ally-build .ally-build__section-title {
-  font-size: 16px;
-}
-.ally-build .ally-small,
-.ally-readfirst .ally-small {
-  font-size: 14px;
-}
-
 /* UX3: Test it shows what it sends and what it asks. */
 .ally-testit {
   display: flex;
@@ -442,7 +428,6 @@
 }
 .ally-testit__kind {
   font-family: var(--ally-font-label);
-  font-size: 12px;
   color: var(--ally-muted);
 }
 .ally-testit__send {
@@ -528,8 +513,6 @@
   min-width: 0;
   padding-top: 10px;
   border-top: 3px solid var(--ally-line);
-  font-size: 14px;
-  line-height: 1.3;
   color: var(--ally-muted);
 }
 .ally-create-steps__mark {
@@ -541,8 +524,6 @@
   height: 22px;
   border: 1px solid var(--ally-line-strong);
   border-radius: 50%;
-  font-size: 12px;
-  font-weight: 600;
   background: var(--ally-surface);
 }
 /* Labels wrap rather than cut off: the build half can be narrow. */
@@ -585,8 +566,6 @@
 }
 .ally-create__lede {
   margin: 0 0 4px;
-  font-size: 16px;
-  line-height: 1.5;
   color: var(--ally-ink-2);
 }
 /* Back to the previous choice: top left, the same arrow, whichever button component draws it. */
@@ -654,8 +633,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 18px;
-  font-weight: 600;
 }
 .ally-create__hero-arrow {
   flex: none;
@@ -663,21 +640,14 @@
 }
 .ally-create__badge {
   padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
   background: var(--ally-good-bg);
   color: var(--ally-good);
 }
 .ally-create__hint {
-  font-size: 14px;
-  line-height: 1.45;
   color: var(--ally-muted);
 }
 .ally-create__or {
   margin: 12px 0 0;
-  font-size: 13px;
-  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ally-muted);
@@ -718,10 +688,6 @@
 .ally-create__way-icon {
   margin-bottom: 4px;
   color: var(--ally-accent);
-}
-.ally-create__way-title {
-  font-size: 16px;
-  font-weight: 600;
 }
 
 /* Documents: a drop area with the same card as the read-first step. */

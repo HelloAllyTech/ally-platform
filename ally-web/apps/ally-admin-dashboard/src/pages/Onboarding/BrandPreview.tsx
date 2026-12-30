@@ -1,12 +1,10 @@
 import React, { useMemo } from "react";
 
 import { BotPagePreview } from "../../botPage/BotPagePreview";
-import { readableAccent } from "../../utils/colourPicks";
+import { DEFAULT_ACCENT, readableAccent } from "../../utils/colourPicks";
 
 import type { PublicBotPage } from "../../botPage/types";
 import type { BotPageBrand } from "../../types/botPage";
-
-const DEFAULT_ACCENT = "#3B3BD9";
 
 /**
  * The bot page as visitors will see it, from settings not yet published (chunk 20d): the draft's
