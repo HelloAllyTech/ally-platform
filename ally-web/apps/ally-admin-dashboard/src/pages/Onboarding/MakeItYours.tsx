@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 
 import {
+  ColorField,
+  InlineMessage,
+  ImagePicker,
   Input,
   PrimaryAction,
   Question,
+  Swatch,
   TabStrip,
   Textarea,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
-import { ColourPicker, ImageSlot, PhonePreview, Toast } from "@components/v2";
+import { PhonePreview, Toast } from "@components/v2";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";
@@ -42,45 +46,44 @@ const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ 
       ? COPY.make.logoFromSite
       : logo.fileName || COPY.make.logoFromSite;
   const swatches = colourSwatches(view.crawl.brand?.accentColour ?? brand.accent);
+  const accent = brand.accent ?? swatches[0];
   return (
     <>
       <div className="ally-field">
-        <span className="ally-field__label">{COPY.make.images}</span>
-        <div className="ally-make__images">
-          <div className="ally-make__logo">
-            <ImageSlot
-              name={COPY.make.images}
-              labels={{
-                empty: COPY.make.upload,
-                replace: COPY.make.upload,
-                remove: COPY.make.remove,
-              }}
-              src={logo?.urls[256]}
-              alt={logo?.alt}
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
-              height={120}
-              disabled={editor.uploading.logo}
-              progress={editor.uploading.logo ? 60 : null}
-              error={editor.errors.logo}
-              onFile={file => void editor.upload("logo", file)}
-              onRemove={() => editor.remove("logo")}
-            />
-            <span className="ally-small">{logoNote}</span>
-          </div>
-        </div>
+        <ImagePicker
+          title={COPY.make.images}
+          hint={logoNote}
+          buttonLabel={COPY.make.upload}
+          removeLabel={COPY.make.remove}
+          src={logo?.urls[256]}
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          disabled={editor.uploading.logo}
+          onFile={file => void editor.upload("logo", file)}
+          onRemove={() => editor.remove("logo")}
+        />
+        {editor.errors.logo && <InlineMessage tone="danger">{editor.errors.logo}</InlineMessage>}
         <span className="ally-field__hint">{MAKE_LOOK_COPY.imageHint}</span>
       </div>
       <div className="ally-field">
         <span className="ally-field__label">
           {COPY.make.colour} <span className="ally-field__hint">· {COPY.make.colourHint}</span>
         </span>
-        <ColourPicker
-          label={COPY.make.colour}
-          value={brand.accent ?? swatches[0]}
-          swatches={swatches}
-          customLabel={COPY.make.colour}
-          onChange={hex => editor.change({ accent: hex.toUpperCase() })}
-        />
+        <div className="ally-swatches" role="group" aria-label={COPY.make.colour}>
+          {swatches.map(hex => (
+            <Swatch
+              key={hex}
+              color={hex}
+              aria-label={hex}
+              selected={accent.toLowerCase() === hex.toLowerCase()}
+              onClick={() => editor.change({ accent: hex.toUpperCase() })}
+            />
+          ))}
+          <ColorField
+            aria-label={COPY.make.colour}
+            value={accent}
+            onValueChange={hex => editor.change({ accent: hex.toUpperCase() })}
+          />
+        </div>
       </div>
       {editor.changed && (
         <Toast

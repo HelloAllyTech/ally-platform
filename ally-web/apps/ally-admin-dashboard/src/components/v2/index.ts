@@ -9,7 +9,6 @@ import "./split.css";
 export * from "./core";
 export {
   BuildSteps,
-  ColourPicker,
   DesignCard,
   FindingLine,
   LearnedCard,
