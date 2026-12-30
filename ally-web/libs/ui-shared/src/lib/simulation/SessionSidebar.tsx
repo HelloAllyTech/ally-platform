@@ -1,9 +1,14 @@
 "use client";
 import { FC, ReactNode, useEffect, useMemo, useState } from "react";
 
-import { CallSidebar, Checklist, EventFeed, StateStepper } from "@ally-ui-mono/design-system";
+import {
+  CallSidebar,
+  Checklist,
+  EventFeed,
+  StateStepper,
+  SupervisorNotes,
+} from "@ally-ui-mono/design-system";
 
-import { SupervisorNotes } from "./SupervisorNotes";
 import { ChecklistMode, SessionSidebarProps } from "./types";
 import { getCurrentStateIndex } from "./utils";
 import { RichTextRenderer } from "../rich-text-renderer";

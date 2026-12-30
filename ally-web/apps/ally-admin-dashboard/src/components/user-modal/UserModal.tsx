@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
+import { Button as DsButton, Dialog, Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
 import {
-  Button,
   DropdownwithTag,
   CustomDropdown,
   CreditField,
   ProfileCard,
   ToggleSwitch,
 } from "@components";
-import { en, FieldOptions, KeyboardKeys, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
+import { en, FieldOptions, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
 
 import { ImageUploadField } from "../image-upload-field/ImageUploadField";
-import { ButtonVariant } from "../types";
 
 export const UserModal: React.FC<UserModalProps> = ({
   isOpen = true,
@@ -41,34 +39,9 @@ export const UserModal: React.FC<UserModalProps> = ({
   useEffect(() => {
     setActiveTab(tabOptions?.[0]?.id);
   }, [tabOptions]);
-  // Handle ESC key to close modal
-
-  useEffect(() => {
-    const onClose = () => {
-      setActiveTab(tabOptions?.[0]?.id);
-      onCloseProp();
-    };
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key === KeyboardKeys.ESCAPE && isOpen) return onClose();
-    };
-
-    if (isOpen) {
-      document.addEventListener(KeyboardKeys.KEYDOWN, handleEscKey);
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener(KeyboardKeys.KEYDOWN, handleEscKey);
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onCloseProp, tabOptions]);
-
   const control = formMethods?.control;
   const watchRoles = formMethods?.watch?.(USER_MODAL_FIELDS_IDS.ROLES) || [];
   const { isValid, isDirty } = formMethods?.formState || {};
-
-  const backdropMouseDownRef = useRef(false);
 
   const handlePrimaryAction = formMethods
     ? formMethods.handleSubmit((data: any) => {
@@ -98,19 +71,6 @@ export const UserModal: React.FC<UserModalProps> = ({
         shouldValidate: true,
       });
     }
-  };
-
-  const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    backdropMouseDownRef.current = e.target === e.currentTarget;
-  };
-
-  const handleBackdropMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-    const isBackdropTarget = e.target === e.currentTarget;
-    if (backdropMouseDownRef.current && isBackdropTarget) {
-      setActiveTab(tabOptions?.[0]?.id);
-      onCloseProp();
-    }
-    backdropMouseDownRef.current = false;
   };
 
   const renderInputField = (field: FieldProps, index: number) => {
@@ -359,19 +319,29 @@ export const UserModal: React.FC<UserModalProps> = ({
   const isPrimaryButtonDisabled = !isValid || !isDirty;
 
   return (
-    <div
-      // max-md:!mt-0: callers render this inside space-y-* stacks, whose sibling margin would
-      // otherwise push the phone overlay down and leave a strip of page showing above it.
-      className="fixed top-0 md:top-[-100px] max-md:!mt-0 inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-[1px]"
-      onMouseDown={handleBackdropMouseDown}
-      onMouseUp={handleBackdropMouseUp}
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open) handleCancel();
+      }}
+      title={title ?? ""}
+      footer={
+        <>
+          <DsButton variant="secondary" onClick={handleCancel} data-testid="cancel-button">
+            {en.userManagement.cancel}
+          </DsButton>
+          <DsButton
+            variant="primary"
+            data-testid="save-button"
+            onClick={handlePrimaryAction}
+            disabled={isPrimaryButtonDisabled}
+          >
+            {buttonName}
+          </DsButton>
+        </>
+      }
     >
-      <div className="p-4 md:py-5 md:px-6 bg-white w-[520px] max-w-[calc(100vw-2rem)] md:max-w-[90vw] max-h-[90dvh] flex flex-col gap-4 md:gap-5 relative font-primary rounded-none shadow-2xl animate-fadeIn">
-        {/* Header */}
-        <div className="text-typography-900 flex justify-center w-full text-xl md:text-2xl text-center font-primary relative flex-shrink-0">
-          {title}
-        </div>
-
+      <div className="flex flex-col gap-4 md:gap-5">
         {/* Tabs */}
         {showTabs && (
           <div className="w-full mb-2 md:mb-6 flex-shrink-0">
@@ -385,7 +355,7 @@ export const UserModal: React.FC<UserModalProps> = ({
         )}
 
         {/* Content */}
-        <div className="overflow-y-auto flex-1 min-h-0">
+        <div>
           {isFirstTab && (
             <div className="flex flex-col gap-5">
               {imageUpload && (
@@ -429,26 +399,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             </div>
           )}
         </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-3 py-2 flex-shrink-0">
-          <Button variant={ButtonVariant.SECONDARY} className="w-full" onClick={handleCancel}>
-            {en.userManagement.cancel}
-          </Button>
-          <Button
-            variant={ButtonVariant.PRIMARY}
-            className={`w-full ${
-              isPrimaryButtonDisabled
-                ? "bg-neutral-400 cursor-not-allowed"
-                : "bg-primary-500 hover:bg-primary-700"
-            }`}
-            onClick={handlePrimaryAction}
-            disabled={isPrimaryButtonDisabled}
-          >
-            {buttonName}
-          </Button>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 };

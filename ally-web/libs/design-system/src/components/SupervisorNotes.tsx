@@ -4,9 +4,25 @@ import { FC, useEffect, useRef } from "react";
 
 import { motion } from "framer-motion";
 
-import { Tag, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
+import { Tag } from "./Tag";
+import { Tooltip, TooltipProvider } from "./Tooltip";
 
-import { SupervisorNotesProps } from "./types";
+/** One note. `seq` is assigned per session by the agent and is the note's identity. */
+export interface SupervisorNoteType {
+  note: string;
+  seq: number;
+  turnIndex?: number;
+  timestamp?: string;
+}
+
+export interface SupervisorNotesProps {
+  notes: SupervisorNoteType[];
+  translations?: {
+    supervisorEmptyState?: string;
+    supervisorAiLabel?: string;
+    supervisorAiTooltip?: string;
+  };
+}
 
 const DEFAULT_EMPTY_STATE =
   "Your supervisor is listening — notes appear here when there's something useful.";

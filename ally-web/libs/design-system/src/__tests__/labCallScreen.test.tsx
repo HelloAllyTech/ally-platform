@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { CallScreen } from "../CallScreen";
-import { IDLE_CLOCK } from "../labCall";
+import { CallScreen } from "../components/lab-call/CallScreen";
+import { IDLE_CLOCK } from "@ally-ui-mono/shared/lab-call/labCall";
 
-import type { UseLabCallSession } from "../useLabCallSession";
+import type { UseLabCallSession } from "@ally-ui-mono/shared/lab-call/useLabCallSession";
 
 const session = (over: Partial<UseLabCallSession> = {}): Omit<UseLabCallSession, "start"> => ({
   phase: "live",

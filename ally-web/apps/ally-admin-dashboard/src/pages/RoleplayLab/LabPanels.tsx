@@ -5,14 +5,14 @@ import {
   ConversationList,
   FocusSkillReport,
   useStickToBottom,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { reportView, type CaptionLine, type LabActivity, type ReportView } from "./labProtocol";
 
 // The call screen's pieces live in ui-shared (shared with the helpline); the Lab's own panels
 // below are built from them.
-export { ErrorNote, FocusSkillReport } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+export { ErrorNote, FocusSkillReport } from "@ally-ui-mono/design-system";
 
 const panel = "flex flex-col min-h-0 rounded-lg border border-border-light";
 const panelTitle = "px-4 py-3 border-b border-border-light text-sm text-typography-900";

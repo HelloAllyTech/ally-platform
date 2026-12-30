@@ -53,8 +53,11 @@
   margin: 0;
   color: var(--ds-muted);
 }
+/* A link in a line of muted text is told apart by more than colour: underlined, in the text accent. */
 .hub__note a {
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .hub__views {
   display: flex;

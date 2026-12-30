@@ -6,19 +6,16 @@ import {
   useLabCallSession,
   type LabStartOptions,
   type UseLabCallSession,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+} from "@ally-ui-mono/shared/lab-call";
 import { useStartRoleplayLabSessionMutation, type RoleplayLabRoleplay } from "@api";
 import { LIVEKIT_CONFIG } from "@constants";
 
-export {
-  AGENT_JOIN_TIMEOUT_MS,
-  type LabError,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+export { AGENT_JOIN_TIMEOUT_MS, type LabError } from "@ally-ui-mono/shared/lab-call";
 
 export type UseRoleplayLabSession = UseLabCallSession<RoleplayLabRoleplay>;
 
 /**
- * One Roleplay Lab session in the tab: the shared call session (ui-shared), started through the
+ * One Roleplay Lab session in the tab: the shared call session (design system), started through the
  * Lab's own route (a run, `LAB-001-R12`, and a `lab-` room in the voice staff chose).
  */
 export const useRoleplayLabSession = ({

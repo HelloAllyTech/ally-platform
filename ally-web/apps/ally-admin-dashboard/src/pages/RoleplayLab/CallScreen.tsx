@@ -2,7 +2,7 @@ import React, { useContext } from "react";
 
 import { ReactReduxContext } from "react-redux";
 
-import { CallScreen as SharedCallScreen } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+import { CallScreen as SharedCallScreen } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
 import { CopyRef } from "./CopyRef";
@@ -21,7 +21,7 @@ const useSelfName = (): string => {
 };
 
 /**
- * The call, in the Lab: the shared call screen (ui-shared) with Behind the scenes (staff see
+ * The call, in the Lab: the shared call screen (design system) with Behind the scenes (staff see
  * what every agent does) and the run's reference to copy for Claude Code.
  */
 export const CallScreen: React.FC<{ lab: UseRoleplayLabSession }> = ({ lab }) => {
