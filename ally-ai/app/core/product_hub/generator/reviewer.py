@@ -79,6 +79,7 @@ from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
 from app.core.product_hub.generator.one_page import (
     CRITIC_AGAIN,
     DIRECT_CRITIC_ASK,
+    HOLDS,
     ONE_PAGE_FIX,
     critic_schema,
     is_direct,
@@ -540,6 +541,26 @@ async def duplicates_of(
         if p >= SAME_CHANGE_SHOWN
     ]
     return sorted(found, key=lambda o: -o["sameChange"])
+
+
+#: Finished work the critic compares a draft with.
+RELEASED_SHOWN = 6
+
+
+def released_near(draft: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The finished work a draft looks like, for the critic."""
+    found = {
+        o.get("code")
+        or o["title"]: {
+            "code": o.get("code"),
+            "title": o["title"],
+            "about": str(o.get("problem") or "")[:400],
+            "on": str(o.get("releasedAt") or "")[:10],
+        }
+        for o in [*(draft.get("duplicates") or []), *(draft.get("similar") or [])]
+        if str(o.get("stage") or "").lower() == "released"
+    }
+    return list(found.values())[:RELEASED_SHOWN]
 
 
 async def settled_first(
@@ -1249,6 +1270,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 if waiting
                 else {}
             ),
+            **({"released": done} if direct and (done := released_near(draft)) else {}),
             "signals": [
                 {"ref": s["ref"], "source": s.get("source"), "text": shown(s)}
                 for s in draft["signals"]
@@ -1275,19 +1297,26 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         # weighs them (12-30). Only work we won't do, or already have, is dropped.
         said = read_critique(out.value, wont_do, last=False)
         triage = read_triage(out.value, list(waiting) if direct else [])
-        wants = said.wants + ([triage.lost] if triage.lost else [])
+        wants = said.wants + [triage.lost] * bool(triage.lost)
+        # First: another number changes the rest of the page.
+        wants = [triage.weak_result] * bool(triage.weak_result) + wants
         # One a person asked for is never dropped for these: they read the doubt.
         c = by_key.get(key)
         asked_for = key in picked or bool(c and c.owner_comment)
         same = waiting[triage.same_as] if triage.same_as else None
-        same_said = f"Same root cause as \u201c{same['title']}\u201d." if same else ""
+        same_said = (
+            f"\u201c{same['title']}\u201d would already solve this." if same else ""
+        )
         doubts = list(verdict["doubts"])
         if asked_for and direct:
             has = {d["check"] for d in doubts}
-            if triage.bug and "not_good" not in has:
-                doubts.append(
-                    {"check": "not_good", "text": f"Only a bug fix: {triage.bug}"}
-                )
+            not_ours = (
+                f"Only a bug fix: {triage.bug}"
+                if triage.bug
+                else triage.internal and f"A decision for the team: {triage.internal}"
+            )
+            if not_ours and "not_good" not in has:
+                doubts.append({"check": "not_good", "text": not_ours})
             if same and "overlap" not in has:
                 doubts.append({"check": "overlap", "text": same_said})
         if said.broken:
@@ -1302,6 +1331,12 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             refusal = {
                 "failed": [WONT_DO],
                 "reason": f"This is only a bug fix, for Bug Hunter: {triage.bug}",
+            }
+        elif triage.internal and not asked_for:
+            refusal = {
+                "failed": [WONT_DO],
+                "reason": f"This is a decision for the team, not a change to the "
+                f"product: {triage.internal}",
             }
         elif same and not same["key"] and not asked_for:
             refusal = {"failed": [WONT_DO], "reason": same_said}
@@ -1331,7 +1366,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 "model": out.model,
                 **said.kept,
                 "open": wants,
-                "doubted": said.answers["believable"] != "yes" or bool(said.stops),
+                "doubted": said.answers["believable"] not in HOLDS
+                or bool(said.stops or triage.weak_result),
             },
         }
 

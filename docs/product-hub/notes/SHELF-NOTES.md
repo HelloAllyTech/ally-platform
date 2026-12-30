@@ -1,5 +1,22 @@
 # The shelf: one-page PRDs, each a bet on a metric (12-29)
 
+## A doubt that means something (12-30, owner, fourth change that day)
+All ten PRDs written the new way stood under Needs work, so the mark told the product owner nothing.
+- **The critic has degrees** (ally-ai `one_page.py`, `DIRECT_CRITIC_ASK`): `better` is polish, kept with its words
+  for whoever builds it; `fix` is what could make a product owner decide wrongly. Only a `fix` or a `no` earns
+  the rewrite, stands under "Still open", and puts a PRD under Needs work. A person's own page is judged as before.
+- **What its number counts** (`result_counts`): the work's own, the company metric in other words, or one that rises
+  by itself (use of the new thing, a wider count, help with the test). The last two get the rewrite, then a doubt.
+  Code refuses the plain case first (`counts_same`: a whole sentence of what a metric counts, said again).
+- **A repeat only when nothing would be left to do** (`still_needed`). "Same root cause" alone let one broad PRD
+  swallow others near it. Those dropped for it go back in line once (`recheckOld`).
+- **A policy or a decision for the team** is dropped as no change to the product (`internal`), unless a person asked.
+- **The critic reads the released work near a draft** (`released`), so a PRD says what is left.
+- **A rewrite drops the old text's unanswered questions.** They were kept, so a PRD could never look ready.
+- **Pages carry the rules they were written under** (`onePage.rules`, `ONE_PAGE_LIMITS.RULES`). Raising it sends
+  every older agent PRD back in line, except one a person edited, to start again from its evidence. Release
+  ally-ai before ally-be: a page is stamped by ally-be, whichever ally-ai wrote it.
+
 ## Better bets, fewer of them (12-30, owner, third change that day)
 Reading the first full shelf showed one pattern behind most weak PRDs: each promised a rise in a company metric that
 a handful of organisations or learners make up, so the target was invented, whatever the idea.

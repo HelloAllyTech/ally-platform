@@ -1,4 +1,5 @@
 import type { HubMetric } from '../shelf/metrics.rules';
+import { ONE_PAGE_LIMITS } from '../shelf/one-page.rules';
 import { directPage, METRIC, rawPage } from './shelf.fixtures';
 import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
@@ -2076,6 +2077,12 @@ describe('Hub agent run report size (12-17)', () => {
         }),
       ]);
       const run = w.store.runs[1];
+      // Written before: what was asked about that text and never answered goes with it.
+      const before = w.store.drafts.find((x) => x.id === w.id)!;
+      before.questions = [
+        { id: 'open', status: 'asked', holders: [], recipients: [] },
+        { id: 'told', status: 'answered', holders: [], recipients: [] },
+      ] as any;
       const res = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
         {
           runId: run.id,
@@ -2115,6 +2122,7 @@ describe('Hub agent run report size (12-17)', () => {
       expect(res.accepted).toEqual([{ themeKey: 'setup', draftId: w.id }]);
       const d = w.store.drafts.find((x) => x.id === w.id)!;
       expect(d.state).toBe('with_owner');
+      expect(d.questions.map((q) => q.id)).toEqual(['told']);
       expect(w.store.sentToOwners).toEqual([w.id]);
     });
 
@@ -2745,7 +2753,12 @@ describe('The shelf', () => {
     const old = { againAt: new Date(), prd: { problem: 'p' } };
     w.store.drafts.push(
       candidate(8, { ...old, onePage: rawPage() }),
+      // On its own number, and from before the rules it was written under were kept.
       candidate(9, { ...old, onePage: directPage() }),
+      candidate(10, {
+        ...old,
+        onePage: { ...directPage(), rules: ONE_PAGE_LIMITS.RULES },
+      }),
     );
     await w.service.tick(NOW);
     expect(w.posted[0].waitingPrds).toEqual([
@@ -2754,7 +2767,8 @@ describe('The shelf', () => {
     const sent = (n: number) =>
       w.posted[0].candidates!.find((c) => c.title === `Problem ${n}`)!;
     expect(sent(8).draft).toBeUndefined();
-    expect(sent(9).draft).toBeDefined();
+    expect(sent(9).draft).toBeUndefined();
+    expect(sent(10).draft).toBeDefined();
   });
 
   it("stops when enough wait, people's own included, and after a day's writing", async () => {
