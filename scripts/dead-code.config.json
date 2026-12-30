@@ -102,6 +102,21 @@
     },
     {
       "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Forms.tsx",
+      "name": "Switch",
+      "why": "The Assistant home and the chat now use the library Switch (SwitchRow). The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
+    },
+    {
+      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/core/Loading.tsx",
+      "name": "Loading",
+      "why": "The Assistant home and the chat now use the library Spinner. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
+    },
+    {
+      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/core/Notice.tsx",
+      "name": "Notice",
+      "why": "The Assistant home and the chat now use the library InlineMessage. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
+    },
+    {
+      "path": "ally-web/apps/ally-admin-dashboard/src/components/v2/Forms.tsx",
       "name": "Combobox",
       "why": "The Assistant home lists now use the library Combobox. The v2 components are deleted together in the last step of the v2 migration (V6), not one by one."
     },
