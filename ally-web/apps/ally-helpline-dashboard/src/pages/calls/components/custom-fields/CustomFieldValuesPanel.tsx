@@ -8,6 +8,7 @@ import {
   Combobox,
   DateField,
   Dropdown,
+  Field,
   Input,
   MultiCombobox,
   Select,
@@ -16,7 +17,6 @@ import {
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
-import { noteField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
@@ -275,17 +275,14 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     return null;
   };
 
-  // Legacy-style renderer (label above, gray fill, bottom border) for the
-  // "New note" drawer. Uses raw controls but the SAME value encoding as
-  // renderField (single-select stores option id, multi-select stores a JSON
-  // id array, date stores ISO, boolean stores "true"/"false").
+  // Renderer for the "New note" drawer: each field is a library Field (label
+  // above the control) with the SAME value encoding as renderField
+  // (single-select stores option id, multi-select stores a JSON id array,
+  // date stores ISO, boolean stores "true"/"false").
   const renderNoteField = (field: CustomFieldValue, isEditable: boolean, value: string | null) => {
-    const labelEl = <label className={noteField.label}>{fieldLabel(field)}</label>;
-
     if (field.fieldType === CustomFieldType.TEXT || field.fieldType === CustomFieldType.NUMBER) {
       return (
-        <div key={field.fieldDefinitionId} className={noteField.group}>
-          {labelEl}
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
           <Input
             type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
             disabled={!isEditable}
@@ -300,14 +297,17 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               }
             }}
           />
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.SINGLE_SELECT) {
       return (
-        <div key={field.fieldDefinitionId} className={noteField.group}>
-          {labelEl}
+        <Field
+          key={field.fieldDefinitionId}
+          label={fieldLabel(field)}
+          id={`cf-select-${field.fieldDefinitionId}`}
+        >
           {(() => {
             const selectOptions = [
               { value: "", label: "--" },
@@ -326,7 +326,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               <Select {...props} disabled={!isEditable} />
             );
           })()}
-        </div>
+        </Field>
       );
     }
 
@@ -339,9 +339,12 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
         handleChange(field.fieldDefinitionId, next.length ? JSON.stringify(next) : null);
       };
       return (
-        <div key={field.fieldDefinitionId} className={noteField.group}>
-          {labelEl}
-          <div className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3">
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
+          <div
+            role="group"
+            aria-label={fieldLabel(field)}
+            className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3"
+          >
             {(field.options ?? []).map(o => (
               <Checkbox
                 key={o.id}
@@ -352,14 +355,13 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               />
             ))}
           </div>
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.DATE) {
       return (
-        <div key={field.fieldDefinitionId} className={noteField.group}>
-          {labelEl}
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
           <Input
             type="date"
             disabled={!isEditable}
@@ -367,14 +369,17 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
             {...formFieldProtectionProps}
           />
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.BOOLEAN) {
       return (
-        <div key={field.fieldDefinitionId} className={noteField.group}>
-          {labelEl}
+        <Field
+          key={field.fieldDefinitionId}
+          label={fieldLabel(field)}
+          id={`cf-bool-${field.fieldDefinitionId}`}
+        >
           <Select
             id={`cf-bool-${field.fieldDefinitionId}`}
             aria-label={field.name}
@@ -387,7 +392,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             value={value ?? ""}
             onValueChange={v => handleChange(field.fieldDefinitionId, v || null)}
           />
-        </div>
+        </Field>
       );
     }
 

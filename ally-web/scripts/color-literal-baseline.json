@@ -6,7 +6,6 @@
   "apps/ally-helpline-dashboard/src/components/circular-progress/__tests__/CircularProgress.test.tsx": 4,
   "apps/ally-helpline-dashboard/src/components/custom-circular-progress/__test__/CustomCIrcularProgress.test.tsx": 1,
   "apps/ally-helpline-dashboard/src/components/tag-group/__test__/TagGroup.test.tsx": 18,
-  "apps/ally-helpline-dashboard/src/constants/carbonFieldStyles.ts": 27,
   "apps/ally-helpline-dashboard/src/constants/common.ts": 4,
   "apps/ally-helpline-dashboard/src/constants/rating.ts": 10,
   "apps/ally-helpline-dashboard/src/pages/analytics/statistics/statusStyle.ts": 12,
