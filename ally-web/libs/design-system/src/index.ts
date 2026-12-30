@@ -110,7 +110,6 @@ export { FileInput, type FileInputHandle, type FileInputProps } from "./componen
 export { ColorField, type ColorFieldProps } from "./components/ColorField";
 export { Scrim, type ScrimProps } from "./components/Scrim";
 export { TabStrip, type TabStripItem, type TabStripProps } from "./components/TabStrip";
-export { useScrollFade } from "./lib/useScrollFade";
 export { NumberField, type NumberFieldProps } from "./components/NumberField";
 export { Swatch, type SwatchProps } from "./components/Swatch";
 export { OptionCard, type OptionCardProps } from "./components/OptionCard";
@@ -271,5 +270,6 @@ export {
   type OptionListProps,
 } from "./components/OptionList";
 export { isTypingTarget, keysHintFor, optionKey, useEnterToSubmit } from "./lib/keys";
+export { useScrollFade } from "./lib/useScrollFade";
 export { ListNav, type ListNavItem, type ListNavProps } from "./components/ListNav";
 export { ChoiceInput, type ChoiceInputProps } from "./components/ChoiceInput";

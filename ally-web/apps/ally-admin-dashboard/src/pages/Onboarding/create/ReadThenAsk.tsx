@@ -2,10 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
-import { Button as DsButton, Input as DsInput } from "@ally-ui-mono/design-system";
+import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+} from "@ally-ui-mono/design-system";
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
-import { Button, Input } from "@components/v2";
+import { Button } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
@@ -65,7 +70,7 @@ export const ReadThenAsk: React.FC<{
   const [answers, setAnswers] = useState<TemplateAnswers>({});
   const [edited, setEdited] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   const [getAnswers] = useGetUseCaseAnswersMutation();
   useReportStage(step === "read" ? "info" : "yours");
 
@@ -181,16 +186,13 @@ export const ReadThenAsk: React.FC<{
         >
           <p className="ally-readfirst__label">{C.read.filesTitle}</p>
           <p className="ally-small">{C.read.filesHint}</p>
-          <Input
+          <FileInput
             ref={fileRef}
-            type="file"
             multiple
-            hidden
             accept={SOURCE_ACCEPT}
             data-testid="read-first-files"
-            onChange={event => {
-              const { files } = readableFiles(Array.from(event.target.files ?? []));
-              event.target.value = "";
+            onFiles={picked => {
+              const { files } = readableFiles(picked);
               if (files.length && filesOk(files)) void addFiles(files);
             }}
           />
@@ -198,7 +200,7 @@ export const ReadThenAsk: React.FC<{
             variant="secondary"
             type="button"
             disabled={creditsOut}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => fileRef.current?.open()}
           >
             {C.read.chooseFile}
           </DsButton>

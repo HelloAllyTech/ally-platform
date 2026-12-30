@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 
 import { Toaster } from "sonner";
 
+import { ToastProvider } from "@ally-ui-mono/design-system";
 import { LogViewer } from "@components/log-viewer";
 import { useColorMode } from "@hooks/useColorMode";
 import { RouteLayout } from "@routes/RouteLayout";
@@ -32,7 +33,7 @@ function App() {
     },
   };
   return (
-    <>
+    <ToastProvider>
       <RouteLayout />
       {import.meta.env.VITE_SHOW_LOG_TERMINAL === "true" && <LogViewer />}
       <Toaster
@@ -42,7 +43,7 @@ function App() {
         toastOptions={toastOptions}
         style={toastOptions.style}
       />
-    </>
+    </ToastProvider>
   );
 }
 

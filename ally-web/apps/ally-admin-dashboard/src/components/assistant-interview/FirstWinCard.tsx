@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Input, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetFirstWinStatusQuery,
   useLazyGetCopilotPassageQuery,
   useTestBotDraftMutation,
   useWriteFirstWinQuestionsMutation,
 } from "@api";
-import { Loading } from "@components/v2";
 import type { CopilotPassage, FirstWinView } from "@types";
 
 import { IV } from "./copy";
@@ -126,7 +125,7 @@ export const FirstWinCard: React.FC<{
           onClick={() => void getQuestions()}
           data-testid="first-win-get"
         >
-          {writing.isLoading ? <Loading label={F.writing} /> : F.getQuestions}
+          {writing.isLoading ? <Spinner label={F.writing} size="sm" showLabel /> : F.getQuestions}
         </Button>
       ) : (
         <>
@@ -179,7 +178,7 @@ export const FirstWinCard: React.FC<{
         >
           <p className="ally-small ally-iv__answer-q">{answer.question}</p>
           {asking ? (
-            <Loading label={F.asking} />
+            <Spinner label={F.asking} size="sm" showLabel />
           ) : answer.failed ? (
             <p className="ally-small">{F.answerFailed}</p>
           ) : (

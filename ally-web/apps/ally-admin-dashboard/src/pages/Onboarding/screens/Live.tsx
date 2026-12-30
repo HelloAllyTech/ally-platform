@@ -3,8 +3,13 @@ import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
+import {
+  Button as DsButton,
+  PrimaryAction,
+  Question,
+  useEnterToSubmit,
+} from "@ally-ui-mono/design-system";
+import { Button } from "@components/v2";
 
 import { COPY, fill } from "../copy";
 
@@ -87,12 +92,12 @@ export const LiveScreen: React.FC<{
             {published.link}
           </code>
           <div className="ally-btn-row">
-            <PrimaryButton
+            <PrimaryAction
               enterHint={COPY.frame.enterHint}
               onClick={() => void copyLink(published.link)}
             >
               {COPY.share.copyLink}
-            </PrimaryButton>
+            </PrimaryAction>
           </div>
           <div className="ally-btn-row">
             <DsButton variant="secondary" onClick={downloadQr}>

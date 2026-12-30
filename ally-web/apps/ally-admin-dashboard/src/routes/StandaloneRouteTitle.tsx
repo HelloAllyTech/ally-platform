@@ -7,8 +7,8 @@ import { ROUTES, en } from "@constants";
 import { useDocumentTitle } from "./useDocumentTitle";
 
 /**
- * Address → tab name for the pages AdminShell does not title: those outside the shell, and the
- * few inside it that its page table lacks (the public directory and the Roadmap pick write their own). Built on use, so a test that mocks `@constants`
+ * Address → tab name for the pages outside the shell (AdminShell titles the rest; the public
+ * directory and the Roadmap pick write their own). Built on use, so a test that mocks `@constants`
  * with only a few routes still loads.
  */
 const titles = (): [string | undefined, string][] => {
@@ -23,13 +23,8 @@ const titles = (): [string | undefined, string][] => {
     [ROUTES.EVALUATE_RECORDS, p?.evaluatorRecords],
     [ROUTES.EVALUATE_RECORD?.(":assignmentId"), p?.evaluatorRecord],
     [ROUTES.SIMULATION_PREVIEW?.(":id"), p?.roleplayPreview],
-    // Inside the shell, but not in its page table (`routeMeta`), so it leaves their names alone.
-    [ROUTES.DESIGN_SYSTEM, p?.designSystem],
-    [ROUTES.LANDING_PAGES, p?.landingPages],
-    [ROUTES.LANDING_PAGE, p?.landingPage],
+    // Inside the shell, but not in its page table (`routeMeta`).
     [ROUTES.BUG_HUNTER_V2_REPORT?.(":id"), p?.bugReport],
-    [ROUTES.COURSE_LAB, p?.courseLab],
-    [ROUTES.CONNECT_CLAUDE_CODE, p?.connectClaudeCode],
   ];
 };
 

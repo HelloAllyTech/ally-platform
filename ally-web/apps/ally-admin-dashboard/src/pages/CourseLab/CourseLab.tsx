@@ -16,6 +16,7 @@ import {
 } from "@ally-ui-mono/design-system";
 import { useGetCourseLabCoursesQuery, type CourseLabCourse } from "@api";
 import { en, ROUTES } from "@constants";
+import { useDocumentTitle } from "@routes/useDocumentTitle";
 
 import { BuildView } from "./BuildView";
 import { CheckList } from "./CheckList";
@@ -65,6 +66,7 @@ const Report: React.FC<{ course: CourseLabCourse }> = ({ course }) => (
  * its check report run again on the course as it is now (GET /v1/learn/admin/course-lab).
  */
 export const CourseLab: React.FC = () => {
+  useDocumentTitle(en.nav.items.courseLab);
   const [params, setParams] = useSearchParams();
   const view = params.get("view") === "build" ? "build" : "courses";
 

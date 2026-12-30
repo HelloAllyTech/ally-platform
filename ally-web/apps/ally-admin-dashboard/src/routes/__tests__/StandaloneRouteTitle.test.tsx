@@ -19,11 +19,6 @@ describe("StandaloneRouteTitle", () => {
     expect(document.title).toBe("Terms · Ally Admin");
   });
 
-  it("names the pages inside the shell that its page table lacks", () => {
-    at(ROUTES.DESIGN_SYSTEM);
-    expect(document.title).toBe("Design system · Ally Admin");
-  });
-
   it("leaves every other page's title to its owner", () => {
     document.title = "Users · Ally Admin";
     at(ROUTES.USER_MANAGEMENT);

@@ -2,8 +2,9 @@ import React from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
+import { AssistantLine, Orb } from "@ally-ui-mono/design-system";
 import { useGetTemplateOriginQuery } from "@api";
-import { AssistantLine, Orb, StepFrame, TellMeSomethingElse } from "@components/v2";
+import { StepFrame, TellMeSomethingElse } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CheckupScreen } from "./CheckupScreen";

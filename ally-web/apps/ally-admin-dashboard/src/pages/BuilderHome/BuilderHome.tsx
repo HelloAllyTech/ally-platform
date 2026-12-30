@@ -334,8 +334,6 @@ function TabStrip<T extends string>({
   panelId: string;
   sub?: boolean;
 }) {
-  // At phone width the row scrolls sideways: fade the end that has more, so it never reads as cut off.
-  const fade = useScrollFade<HTMLDivElement>();
   const onKeyDown = (event: React.KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
@@ -345,6 +343,8 @@ function TabStrip<T extends string>({
     onChange(next);
     document.getElementById(`${idPrefix}-${next}`)?.focus();
   };
+  // A row that clips at phone width fades the clipped edge, so it reads as "scroll for more".
+  const fade = useScrollFade<HTMLDivElement>();
   // The second row wears the template gallery's category tabs (label, count, accent underline).
   const row = (
     <div

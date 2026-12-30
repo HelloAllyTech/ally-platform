@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button as DsButton } from "@ally-ui-mono/design-system";
-import { Button } from "@components/v2";
+import { Button as DsButton, ToggleChip } from "@ally-ui-mono/design-system";
 
 import { IV } from "./copy";
 
@@ -18,15 +17,9 @@ const OpenChip: React.FC<{
   testId: string;
   children: React.ReactNode;
 }> = ({ onPick, disabled, testId, children }) => (
-  <Button
-    variant="bare"
-    className="ally-chip ally-press"
-    disabled={disabled}
-    onClick={onPick}
-    data-testid={testId}
-  >
+  <ToggleChip disabled={disabled} onClick={onPick} data-testid={testId}>
     {children}
-  </Button>
+  </ToggleChip>
 );
 
 export const BookStart: React.FC<{

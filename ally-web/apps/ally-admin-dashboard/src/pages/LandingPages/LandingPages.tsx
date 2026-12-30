@@ -16,6 +16,8 @@ import {
   TableRow,
   Tag,
 } from "@ally-ui-mono/design-system";
+import { en } from "@constants";
+import { useDocumentTitle } from "@routes/useDocumentTitle";
 
 import { errorMessage } from "./landingPageErrors";
 import { LandingPageFormDialog } from "./LandingPageFormDialog";
@@ -40,6 +42,7 @@ const formatDate = (iso: string): string =>
  * a new one. Opening a page opens the editor, which is the page itself.
  */
 export const LandingPages: FC = () => {
+  useDocumentTitle(en.nav.items.landingPages);
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("ALL");

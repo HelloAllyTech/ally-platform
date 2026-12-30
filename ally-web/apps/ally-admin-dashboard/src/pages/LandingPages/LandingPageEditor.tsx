@@ -11,6 +11,8 @@ import {
   LandingPageView,
   LandingTemplate,
 } from "@ally-ui-mono/design-system";
+import { en } from "@constants";
+import { useDocumentTitle } from "@routes/useDocumentTitle";
 
 import { EditorToolbar, EditorView } from "./EditorToolbar";
 import { errorMessage, publishProblems } from "./landingPageErrors";
@@ -37,6 +39,7 @@ const sameConfig = (a: LandingPageConfig | null, b: LandingPageConfig | null) =>
  * "Live" is the published copy, read-only.
  */
 export const LandingPageEditor: FC = () => {
+  useDocumentTitle(en.nav.pages.landingPageEditor);
   const { id = "" } = useParams();
   const navigate = useNavigate();
 
