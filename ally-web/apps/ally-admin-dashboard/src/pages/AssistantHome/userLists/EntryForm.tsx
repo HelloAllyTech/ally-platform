@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import {
   Button,
@@ -544,6 +544,25 @@ const LinkedPicker: React.FC<{
   // SV3-21 (E-31): what was typed, so a new person can be added under that name.
   const [typed, setTyped] = useState("");
 
+  const search = useCallback(
+    (query: string) => {
+      if (toPerson) {
+        setTyped(query);
+        void findPeople({ id: bot.id, search: query });
+      } else if (target)
+        void findEntries({
+          id: bot.id,
+          key: target.key,
+          query: { ...(query ? { search: query } : {}), limit: 20 },
+        });
+    },
+    [toPerson, target, bot.id, findPeople, findEntries],
+  );
+  // The library combobox only asks as the reader types, so load the first options up front.
+  useEffect(() => {
+    search("");
+  }, [search]);
+
   const options = useMemo<PickerOption[]>(() => {
     if (toPerson) {
       const found = (people.data?.contacts ?? []).map(c => ({
@@ -596,17 +615,7 @@ const LinkedPicker: React.FC<{
             : fill(t().form.chooseFrom, { list: target?.name ?? field.label })
         }
         emptyText={t().form.noMatches}
-        onQueryChange={query => {
-          if (toPerson) {
-            setTyped(query);
-            void findPeople({ id: bot.id, search: query });
-          } else if (target)
-            void findEntries({
-              id: bot.id,
-              key: target.key,
-              query: { ...(query ? { search: query } : {}), limit: 20 },
-            });
-        }}
+        onQueryChange={search}
         onValueChange={chosen => {
           const option = choices.find(o => o.value === chosen) ?? null;
           if (option?.value === NEW_PERSON) {
