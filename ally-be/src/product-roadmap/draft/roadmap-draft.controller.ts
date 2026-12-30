@@ -39,13 +39,15 @@ import {
   DICTATION_MAX_BYTES,
   RoadmapDictationService,
 } from './roadmap-dictation.service';
+import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
 /**
  * Roadmap v2 P3: New idea, My drafts, the draft page and dictation
  * (plans/roadmap-builder-merge §4.2, §4.4, §4.13, D3, D9). Roles are checked inside the
- * services. Contract: plans/roadmap-v2-build/P2-contract.md, "P3 routes".
+ * services. Since 12-30 drafts are read-only: only reading, archiving, restoring and deleting your
+ * own, and dictation (the Hub uses it), still work; the rest answer 410 (`@OldRoadmapClosed`). Contract: plans/roadmap-v2-build/P2-contract.md, "P3 routes".
  */
 @ApiTags('Roadmap v2')
 @ApiBearerAuth()
@@ -57,6 +59,7 @@ export class RoadmapDraftController {
     private readonly dictation: RoadmapDictationService,
   ) {}
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts')
   @ApiOperation({ summary: 'New idea: a private draft and its code, no AI' })
@@ -90,6 +93,7 @@ export class RoadmapDraftController {
 
   // `POST drafts/:code/claim` is a claim request now: RoadmapTransferController.
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Patch('drafts/:code')
   @ApiOperation({
@@ -130,6 +134,7 @@ export class RoadmapDraftController {
     return this.drafts.restore(user.id, code);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/turn')
   @HttpCode(HttpStatus.OK)
@@ -145,6 +150,7 @@ export class RoadmapDraftController {
     return this.drafts.turn(user.id, code, dto);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/idea-cap')
   @HttpCode(HttpStatus.OK)
@@ -160,6 +166,7 @@ export class RoadmapDraftController {
     return this.drafts.raiseIdeaCap(user.id, code, dto.ideaCeilingUsd);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/split')
   @HttpCode(HttpStatus.OK)
@@ -171,6 +178,7 @@ export class RoadmapDraftController {
     return this.drafts.split(user.id, code);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/checks/:checkId/reopen')
   @HttpCode(HttpStatus.OK)
@@ -202,6 +210,7 @@ export class RoadmapDraftController {
     return this.drafts.similar(user.id, code);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/add-to/:targetCode')
   @HttpCode(HttpStatus.OK)
@@ -216,6 +225,7 @@ export class RoadmapDraftController {
     return this.drafts.addTo(user.id, code, targetCode);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/submit')
   @HttpCode(HttpStatus.OK)

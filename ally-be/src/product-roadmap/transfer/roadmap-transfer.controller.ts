@@ -21,6 +21,7 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import { RequestRoadmapTransferDto } from './roadmap-transfer.dto';
 import { RoadmapTransferService } from './roadmap-transfer.service';
 import type { RoadmapPerson, TransferView } from './roadmap-transfer.types';
+import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };
 
@@ -51,6 +52,7 @@ export class RoadmapTransferController {
     return this.transfers.request(user.id, 'card', code, dto);
   }
 
+  @OldRoadmapClosed()
   @RequireFeatureToggle(FeatureToggleKey.PRODUCT_ROADMAP, VIEW)
   @Post('drafts/:code/transfer')
   @HttpCode(HttpStatus.OK)

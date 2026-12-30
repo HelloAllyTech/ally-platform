@@ -85,7 +85,6 @@ import { RoadmapStrategyGoalService } from './service/roadmap-strategy-goal.serv
 import { RoadmapGoalImpactService } from './service/roadmap-goal-impact.service';
 import { RoadmapVectorService } from './service/roadmap-vector.service';
 import { RoadmapBuilderSchedulerRegistrationService } from './service/roadmap-builder-scheduler-registration.service';
-import { RoadmapVoteGrantSchedulerRegistrationService } from './service/roadmap-vote-grant-scheduler-registration.service';
 import { RoadmapBugIntakeService } from './service/roadmap-bug-intake.service';
 
 import { RoadmapAdminController } from './controller/roadmap-admin.controller';
@@ -110,7 +109,6 @@ import {
   LoggingReleasePolicyOwnerNotifier,
   ReleasePolicyOwnerNotifier,
 } from './service/release-policy-notifier';
-import { ReleasePolicySchedulerRegistrationService } from './service/release-policy-scheduler-registration.service';
 import { AwsModule } from 'src/aws/aws.module';
 import { LlmAgentModule } from 'src/llm-agent/llm-agent.module';
 import { RoadmapDraftController } from './draft/roadmap-draft.controller';
@@ -330,7 +328,6 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapStrategyContextService,
     RoadmapCopilotToolsService,
     RoadmapCopilotService,
-    RoadmapVoteGrantSchedulerRegistrationService,
     // Bug reports: retry into Bug Hunter's queue and the reporter's own list (US-12).
     RoadmapBugIntakeService,
     RoadmapBuilderSchedulerRegistrationService,
@@ -347,7 +344,6 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
       provide: ReleasePolicyOwnerNotifier,
       useClass: LoggingReleasePolicyOwnerNotifier,
     },
-    ReleasePolicySchedulerRegistrationService,
     // Classifies a reported bug's repo at intake (RoadmapOpportunityService.create).
     // realtime
     RoadmapGateway,
