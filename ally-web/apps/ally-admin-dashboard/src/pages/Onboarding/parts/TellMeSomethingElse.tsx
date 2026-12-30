@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button } from "./core";
+import { Button, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 
 /**
  * "Tell me something else" (chunk-20d §2): a collapsed line under every screen that opens a
@@ -24,16 +24,15 @@ export const TellMeSomethingElse: React.FC<{
   if (!open) {
     return (
       <div className="ally-tell">
-        <button
+        <Button
           ref={toggle}
-          type="button"
-          className="ally-link"
+          variant="link"
           aria-expanded={false}
           disabled={disabled}
           onClick={() => setOpen(true)}
         >
           {labels.collapsed}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -48,9 +47,8 @@ export const TellMeSomethingElse: React.FC<{
           setText("");
         }}
       >
-        <input
+        <Input
           ref={input}
-          className="ally-input"
           aria-label={labels.collapsed}
           placeholder={labels.placeholder}
           value={text}
@@ -65,11 +63,13 @@ export const TellMeSomethingElse: React.FC<{
           }}
         />
         {busy ? (
-          <Button onClick={onStop}>{labels.stop}</Button>
-        ) : (
-          <Button type="submit" disabled={!text.trim() || disabled}>
-            {labels.send}
+          <Button variant="secondary" onClick={onStop}>
+            {labels.stop}
           </Button>
+        ) : (
+          <PrimaryAction type="submit" disabled={!text.trim() || disabled}>
+            {labels.send}
+          </PrimaryAction>
         )}
       </form>
     </div>

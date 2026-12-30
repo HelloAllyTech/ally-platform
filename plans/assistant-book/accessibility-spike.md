@@ -15,7 +15,7 @@ None of this is fixed here. No app code was changed.
 
 - `ally-web/apps/ally-admin-dashboard/src/components/agent-chat/QuestionCard.tsx`, the shared card
   used by Builder, Course Copilot and the roleplay interview, which P4 and P5 reuse.
-- `ally-web/apps/ally-admin-dashboard/src/components/v2/SplitBuild.tsx` with `split.css`, the
+- `ally-web/apps/ally-admin-dashboard/src/components/good-bots/SplitBuild.tsx` with `split.css`, the
   two-pane layout used by `pages/Onboarding/create/BuildScreen.tsx`, which P6 generalises.
 
 **Method:**

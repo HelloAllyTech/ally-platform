@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTO_ADVANCE_MS, OptionList, keysHintFor, useEnterToSubmit } from "../core";
-import { TellMeSomethingElse } from "../TellMeSomethingElse";
+import { TellMeSomethingElse } from "../../../pages/Onboarding/parts/TellMeSomethingElse";
 
 const options = [
   { id: "a", label: "Clients or customers" },

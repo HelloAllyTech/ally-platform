@@ -13,7 +13,7 @@ import {
   useEnterToSubmit,
   useToast,
 } from "@ally-ui-mono/design-system";
-import { PhonePreview } from "@components/v2";
+import { PhonePreview } from "@components/good-bots";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";

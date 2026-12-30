@@ -9,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunDraftCheckupMutation,
 } from "@api";
-import { CheckRow, GapCard } from "@components/v2";
+import { CheckRow, GapCard } from "@components/good-bots";
 
 import { COPY, fill } from "./copy";
 import { accuracyPct, gapsOf, hasTotals, statusOf } from "../AssistantHome/checkup";

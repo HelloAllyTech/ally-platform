@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from "react";
 
-import { Button, ProgressBar } from "./core";
+import { X } from "lucide-react";
+
+import { Button } from "@ally-ui-mono/design-system";
 
 export interface StepFrameLabels {
   saved: string;
@@ -80,18 +82,29 @@ export const StepFrame: React.FC<{
             )}
             {saved && <span className="ally-saved">{labels.saved}</span>}
             {onClose && (
-              <button
-                type="button"
-                className="ally-frame__close ally-press"
+              <Button
+                variant="ghost"
+                iconOnly
                 aria-label={labels.close ?? "Close"}
+                icon={<X aria-hidden />}
                 onClick={onClose}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
+              />
             )}
           </div>
         </div>
-        <ProgressBar value={progress} label={labels.progressLabel} />
+        <div
+          className="ally-progress"
+          role="progressbar"
+          aria-label={labels.progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+        >
+          <div
+            className="ally-progress__bar"
+            style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+          />
+        </div>
       </div>
       <main className="ally-frame__main">
         <div
