@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@constants";
 
-import { Switch } from "@components/v2";
-
 import { SourceChip } from "@components/good-bots";
+
+import { SwitchRow } from "../ui/SwitchRow";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
 import { exampleTime } from "../userLists/AssistantBlock";
@@ -44,7 +44,7 @@ describe("Save contact with nothing given (N20)", () => {
 describe("switches have names (N29)", () => {
   it("is named by its own words, the hint apart", () => {
     render(
-      <Switch
+      <SwitchRow
         label="Booking confirmations"
         hint="A message after a booking is made."
         checked={false}

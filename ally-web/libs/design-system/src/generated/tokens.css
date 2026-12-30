@@ -327,6 +327,44 @@
 [data-look="good-bots"] [data-ds="progress-fill"] {
   border-radius: 0;
 }
+/* A segmented control (the pill TabStrip, Tabs segmented): a quiet track with square boxes in it;
+   the chosen box is the surface with a faint lift. */
+[data-look="good-bots"] [role="tablist"]:is([data-pill], [data-segmented]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 4px;
+  gap: 4px;
+  background: var(--ds-sunken);
+  overflow: visible;
+}
+[data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]) {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ds-muted);
+}
+[data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]):hover {
+  background: transparent;
+  color: var(--ds-ink);
+}
+[data-look="good-bots"]
+  [role="tab"]:is([data-pill], [data-segmented]):is([aria-selected="true"], [data-state="active"]) {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-ink) 10%, transparent);
+}
+@media (max-width: 767px) {
+  [data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]) {
+    min-height: 44px;
+  }
+}
 /* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
    danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
    visitor page's brand (data-brand) inside a look keeps its accent primary. */
@@ -423,6 +461,44 @@
 }
 .ally-gb [data-ds="progress-fill"] {
   border-radius: 0;
+}
+/* A segmented control (the pill TabStrip, Tabs segmented): a quiet track with square boxes in it;
+   the chosen box is the surface with a faint lift. */
+.ally-gb [role="tablist"]:is([data-pill], [data-segmented]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 4px;
+  gap: 4px;
+  background: var(--ds-sunken);
+  overflow: visible;
+}
+.ally-gb [role="tab"]:is([data-pill], [data-segmented]) {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ds-muted);
+}
+.ally-gb [role="tab"]:is([data-pill], [data-segmented]):hover {
+  background: transparent;
+  color: var(--ds-ink);
+}
+.ally-gb
+  [role="tab"]:is([data-pill], [data-segmented]):is([aria-selected="true"], [data-state="active"]) {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-ink) 10%, transparent);
+}
+@media (max-width: 767px) {
+  .ally-gb [role="tab"]:is([data-pill], [data-segmented]) {
+    min-height: 44px;
+  }
 }
 
 /* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */

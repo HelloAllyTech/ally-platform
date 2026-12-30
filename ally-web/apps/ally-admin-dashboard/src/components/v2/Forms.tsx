@@ -174,43 +174,6 @@ export const Select: React.FC<{
   );
 };
 
-/** An on/off switch with its words beside it. */
-export const Switch: React.FC<{
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-}> = ({ label, hint, checked, onChange, disabled }) => {
-  const id = useId();
-  return (
-    <div className="ally-switch-row">
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        // FX1 N29 (TF2): named by its own words, the hint apart (it had no accessible name).
-        aria-labelledby={`${id}-label`}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="ally-switch"
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="ally-switch__thumb" aria-hidden="true" />
-      </button>
-      <label htmlFor={id} className="ally-switch-row__text">
-        <span id={`${id}-label`}>{label}</span>
-        {hint && (
-          <span id={`${id}-hint`} className="ally-field__hint">
-            {hint}
-          </span>
-        )}
-      </label>
-    </div>
-  );
-};
-
 // ---- Date and time --------------------------------------------------------------------------
 
 export interface PickerLabels {

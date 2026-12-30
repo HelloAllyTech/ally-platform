@@ -1,5 +1,5 @@
-import "../v2/v2.css";
-import "../v2/split.css";
+import "./good-bots.css";
+import "./split.css";
 
 export { CheckRow } from "./CheckRow";
 export type { CheckRowLabels, CheckStatus } from "./CheckRow";

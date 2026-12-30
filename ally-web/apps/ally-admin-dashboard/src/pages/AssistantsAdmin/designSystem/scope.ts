@@ -8,6 +8,7 @@
  */
 export const GOOD_BOTS_SURFACES: readonly string[] = [
   "components/v2/",
+  "components/good-bots/",
   "components/agent-chat/",
   "components/context-citation/",
   "components/markdown/",

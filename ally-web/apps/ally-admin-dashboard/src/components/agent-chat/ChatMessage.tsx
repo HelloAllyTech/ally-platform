@@ -3,7 +3,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import {
   AgentChatMessage,
@@ -15,7 +15,6 @@ import {
 import { AgentAnswerPayload, QuestionCard } from "./QuestionCard";
 import { citationMarkdownComponents, linkCitations } from "../context-citation";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
-import { Loading, Notice } from "../v2";
 
 import "./agentChat.css";
 
@@ -143,7 +142,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {/* Nothing written yet: a small inline "Thinking…" rather than an empty box. */}
       {showBubble && !hasBody && message.isStreaming && !message.interrupted && (
         <div className="ally-chat__thinking" data-testid="agent-thinking">
-          <Loading label={strings.thinking} />
+          <Spinner size="sm" showLabel label={strings.thinking} />
         </div>
       )}
 
@@ -159,7 +158,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               </ReactMarkdown>
             </div>
           ) : message.isStreaming ? (
-            <Loading label={strings.thinking} />
+            <Spinner size="sm" showLabel label={strings.thinking} />
           ) : null}
           {message.interrupted && <p className="ally-chat__interrupted">{strings.interrupted}</p>}
         </div>
@@ -206,7 +205,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
       {message.error && (
         <div className="ally-chat__error">
-          <Notice kind="error" title={message.error} />
+          <InlineMessage tone="danger">{message.error}</InlineMessage>
           {canRetry && (
             <Button variant="secondary" disabled={disabled} onClick={onRetry}>
               {strings.retry}
