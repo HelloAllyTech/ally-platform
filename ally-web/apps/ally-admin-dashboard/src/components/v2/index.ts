@@ -10,5 +10,5 @@ export * from "./core";
 export { SourceChip } from "./Cards";
 export { GapCard, PhonePreview, SafetyCard, SplitBuild } from "../good-bots";
 export type { GapCardLabels, SplitBuildLabels } from "../good-bots";
-export { DatePicker, Select, Switch, TimePicker, timesOfDay } from "./Forms";
+export { DatePicker, Select, TimePicker, timesOfDay } from "./Forms";
 export type { PickerLabels, SelectOption } from "./Forms";
