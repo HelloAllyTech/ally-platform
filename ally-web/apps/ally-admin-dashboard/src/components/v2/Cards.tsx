@@ -358,34 +358,3 @@ export const Segmented = <T extends string>({
     ))}
   </div>
 );
-
-/**
- * Colour swatches (chunk-20d §2): the first from the logo, then a few harmonious picks, then a
- * custom picker. Values are hex.
- */
-export const ColourPicker: React.FC<{
-  label: string;
-  value: string;
-  swatches: string[];
-  customLabel: string;
-  onChange: (hex: string) => void;
-}> = ({ label, value, swatches, customLabel, onChange }) => (
-  <div className="ally-swatches" role="radiogroup" aria-label={label}>
-    {swatches.map(hex => (
-      <button
-        key={hex}
-        type="button"
-        role="radio"
-        aria-checked={value.toLowerCase() === hex.toLowerCase()}
-        aria-label={hex}
-        className="ally-swatch ally-press"
-        style={{ background: hex }}
-        onClick={() => onChange(hex)}
-      />
-    ))}
-    <label className="ally-swatch-custom" title={customLabel}>
-      <span className="ally-sr-only">{customLabel}</span>
-      <input type="color" value={value} onChange={event => onChange(event.target.value)} />
-    </label>
-  </div>
-);

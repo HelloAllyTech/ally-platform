@@ -403,33 +403,6 @@ a.ally-source:hover {
   align-items: center;
   gap: 10px;
 }
-.ally-swatch {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ally-radius-pill);
-  border: 2px solid var(--ally-surface);
-  box-shadow: 0 0 0 1px var(--ally-line-strong);
-  cursor: pointer;
-  padding: 0;
-}
-.ally-swatch[aria-checked="true"] {
-  box-shadow: 0 0 0 2px var(--ally-ink);
-}
-.ally-swatch-custom {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ally-radius-pill);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--ally-line-strong);
-  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
-}
-.ally-swatch-custom input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 .ally-segmented {
   display: inline-flex;
   /* AF3: five options (History) are wider than a phone: wrap instead of widening the page. */

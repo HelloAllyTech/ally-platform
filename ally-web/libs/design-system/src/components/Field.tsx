@@ -53,7 +53,7 @@ export function Field({
   const msgId = `${id}-msg`;
   const message = error ?? hint;
   const labelEl = (
-    <label htmlFor={id} className="ds-type-label text-ds-ink">
+    <label htmlFor={id} data-ds="field-label" className="ds-type-label text-ds-ink">
       {label}
       {required && (
         <span aria-hidden className="text-ds-danger">
