@@ -87,6 +87,15 @@ describe("overlay sizes", () => {
     render(<SidePanel open onOpenChange={() => undefined} title="Wide panel" size="lg" />);
     expect(screen.getByRole("dialog", { name: "Wide panel" }).className).toContain("max-w-4xl");
   });
+  it.each(["sm", "md", "lg"] as const)(
+    "keeps a %s side panel's limit at every width",
+    async size => {
+      const { SidePanel } = await import("../index");
+      render(<SidePanel open onOpenChange={() => undefined} title="Panel" size={size} />);
+      // A second, responsive max-width would win over the size on a desktop.
+      expect(screen.getByRole("dialog").className.match(/\S*max-w-\S+/g)).toHaveLength(1);
+    },
+  );
 });
 
 describe("MultiCombobox", () => {
