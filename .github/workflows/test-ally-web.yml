@@ -41,7 +41,6 @@ jobs:
           - { name: "admin 3/3", project: ally-admin-dashboard, heap: 5120, shard: "3/3" }
           - { name: "helpline 1/2", project: ally-helpline-dashboard, heap: 5120, shard: "1/2" }
           - { name: "helpline 2/2", project: ally-helpline-dashboard, heap: 5120, shard: "2/2" }
-          - { name: "ui-shared", project: ui-shared, heap: 4096, shard: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,8 +111,6 @@ jobs:
         run: npx tsc --noEmit -p apps/ally-admin-dashboard/tsconfig.app.json
       - name: Typecheck helpline dashboard
         run: npx tsc --noEmit -p apps/ally-helpline-dashboard/tsconfig.app.json
-      - name: Typecheck ui-shared
-        run: npx tsc --noEmit -p libs/ui-shared/tsconfig.lib.json
       - name: Typecheck and test shared
         run: |
           npx tsc --noEmit -p libs/shared/tsconfig.lib.json

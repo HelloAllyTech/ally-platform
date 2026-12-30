@@ -1,5 +1,4 @@
 import type { InteractionMode } from "@ally-ui-mono/shared";
-import { triggerWarning } from "@ally-ui-mono/ui-shared/types";
 import { Citation, Thread, LanguageOption } from "@types";
 
 export enum ScenarioStatus {
@@ -571,4 +570,11 @@ export interface SubmitDebriefFeedbackResponse {
   comment: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface triggerWarning {
+  id: string;
+  name: string;
+  createdAt?: string;
+  updatedAt?: string;
 }

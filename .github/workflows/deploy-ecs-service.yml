@@ -131,9 +131,6 @@ jobs:
             echo ":information_source: Skipping tests for ${{ inputs.service_name }} - not yet implemented" >> $GITHUB_STEP_SUMMARY
           fi
 
-          # Run tests for ui-shared library (dependency)
-          npm run test:ui-shared
-
           echo ":white_check_mark: All tests completed successfully" >> $GITHUB_STEP_SUMMARY
 
       - name: Test Results Summary
@@ -146,7 +143,6 @@ jobs:
             else
               echo "- ${{ inputs.service_name }} tests: ⏭️ (not implemented)" >> $GITHUB_STEP_SUMMARY
             fi
-            echo "- ui-shared library tests: ✅" >> $GITHUB_STEP_SUMMARY
           else
             echo ":x: **Test Status**: Tests failed" >> $GITHUB_STEP_SUMMARY
             echo "Deployment will be blocked until all tests pass." >> $GITHUB_STEP_SUMMARY
