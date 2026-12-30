@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 
-import { Button, Input, PrimaryAction } from "@ally-ui-mono/design-system";
+import { Button, InlineMessage, Input, PrimaryAction, useToast } from "@ally-ui-mono/design-system";
 import {
   useDecideShelfSuggestionMutation,
   useGetStaffShelfPartsQuery,
@@ -10,7 +10,6 @@ import {
   useSignOffShelfPartMutation,
 } from "@api";
 import type { StaffShelfPart } from "@api";
-import { Notice, Toast } from "@components/v2";
 
 import { ASSISTANTS_ADMIN_COPY as COPY } from "../copy";
 
@@ -40,12 +39,10 @@ export const ShelfPartsPanel: React.FC = () => {
   // FX21 TA-30: failures stay in an error notice; a finished seed is a confirmation (the ink toast),
   // never the pink error box.
   const [message, setMessage] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const clearDone = useCallback(() => setDone(null), []);
+  const toast = useToast();
 
   const run = async (fn: () => Promise<unknown>) => {
     setMessage(null);
-    setDone(null);
     try {
       await fn();
     } catch (e) {
@@ -57,14 +54,18 @@ export const ShelfPartsPanel: React.FC = () => {
   return (
     <section data-testid="shelf-parts-panel">
       <p className="aa__lede">{T.lede}</p>
-      {error && <Notice kind="warning" title={T.off} />}
-      {message && <Notice kind="error" title={message} onClose={() => setMessage(null)} />}
+      {error && <InlineMessage tone="warning">{T.off}</InlineMessage>}
+      {message && (
+        <InlineMessage tone="danger" onClose={() => setMessage(null)}>
+          {message}
+        </InlineMessage>
+      )}
       <PrimaryAction
         disabled={seeding.isLoading}
         onClick={() =>
           run(async () => {
             const r = await seed().unwrap();
-            setDone(`${T.seeded} ${r.added}`);
+            toast(`${T.seeded} ${r.added}`);
           })
         }
       >
@@ -104,7 +105,6 @@ export const ShelfPartsPanel: React.FC = () => {
           ))}
         </tbody>
       </table>
-      {done && <Toast message={done} onDone={clearDone} />}
     </section>
   );
 };
