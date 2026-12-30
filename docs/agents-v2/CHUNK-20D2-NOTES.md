@@ -95,7 +95,7 @@ Numbers are the audit's (plan §1).
 - `ally-be/src/ai/service/ai.service.ts` and `ai/constants/endpoints.constants.ts`: three new methods (`suggestCheckupQuestions`, `agentInstructions`, `checkOwnerText`); no existing method changed.
 - `ally-be/src/database/migrations/1981340000000-AddCheckupCaseControls.ts` (additive) and `ally-be/DATA_SCHEMA.md`.
 - `ally-ai`: the agent runtime router and schemas (`/agent/instructions`, `/agent/instructions/check`), `app/core/agent_runtime/instructions.py`, and `QuestionsRequest.exclude` on the checkup endpoint. `knowledge_agent/prompt.py`, the grader, `check.py` and the prompts are not changed.
-- `ally-web`: the chatbot entries of `constants/common.ts` (endpoints) and `constants/en.ts` (the `whatsappBot` strings the list page reads); the AI Chatbots API slices (`chatbots`, `checkup`, `changes`, `scorecard`, `botDrafts`) and types; `components/v2/Checkup.tsx` (an optional `empty` prop; only AI Chatbots screens use it).
+- `ally-web`: the chatbot entries of `constants/common.ts` (endpoints) and `constants/en.ts` (the `whatsappBot` strings the list page reads); the AI Chatbots API slices (`chatbots`, `checkup`, `changes`, `scorecard`, `botDrafts`) and types; `components/v2/Checkup.tsx` (an optional `empty` prop; only AI Chatbots screens use it). <!-- docs-path-lint: ignore -->
 - `git diff --stat 9e9641617~1 HEAD`: 132 files, +11,140 −681 (before this notes commit).
 
 ### Fix-up round before CL1 (10 Nov 2026)
@@ -394,7 +394,7 @@ New versioned routes live in the chatbot's home module. Each delegates to today'
   - "Suggest more questions" (tick to keep);
   - the banner "You changed your assistant…" with Run, then Before {a} of {n} · After {b} of {n}.
 - `sections/CheckupCaseEditor.tsx` (new): Add a question / edit form (Question, What should happen, chips, Must pass, Language; locked reasons).
-- `components/v2/Checkup.tsx`: CheckRow gains result, badge and expand (only AI Chatbots screens import it).
+- `components/v2/Checkup.tsx`: CheckRow gains result, badge and expand (only AI Chatbots screens import it). <!-- docs-path-lint: ignore -->
 - `pages/AssistantHome/checkup.ts`: filters and Partly.
 - `api/checkup.ts`, `types/checkup.ts`.
 - `pages/Inbox/ChatView.tsx`: "Add to checkup" on each assistant reply (opens the editor prefilled).

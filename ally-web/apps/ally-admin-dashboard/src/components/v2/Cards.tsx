@@ -14,30 +14,3 @@ export const SourceChip: React.FC<{ label: string; href?: string | null }> = ({ 
   ) : (
     <span className="ally-source">{label}</span>
   );
-
-/** A segmented single choice (Warm · Balanced · Formal; Light · Dark · Auto). */
-export const Segmented = <T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) => (
-  <div className="ally-segmented" role="radiogroup" aria-label={label}>
-    {options.map(option => (
-      <button
-        key={option.id}
-        type="button"
-        role="radio"
-        aria-checked={value === option.id}
-        onClick={() => onChange(option.id)}
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
-);
