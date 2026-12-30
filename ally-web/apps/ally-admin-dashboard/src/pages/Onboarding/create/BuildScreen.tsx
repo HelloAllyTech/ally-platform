@@ -20,8 +20,8 @@ import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { TemplateWelcome } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
 import { AssistantWorkspace } from "@components/assistant-workspace";
+import { SplitBuild } from "@components/good-bots";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { SplitBuild } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@types";
 

@@ -909,3 +909,23 @@ a.ally-source:hover {
     min-height: 0;
   }
 }
+
+/* Composites moved out of v2 (parts of Onboarding and components/good-bots). */
+.ally-flush {
+  margin: 0;
+}
+.ally-safety .ally-safety__title {
+  font-size: 22px;
+}
+.ally-safety__body {
+  margin: 2px 0 0;
+}
+.ally-design__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ally-design__choose {
+  margin-top: auto;
+}

@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 
 import { AssistantLine, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
-import { DesignCard as DesignCardView } from "@components/v2";
 
 import { COPY } from "../copy";
+import { DesignCard as DesignCardView } from "../parts";
 
 import type { DesignCard } from "../types";
 

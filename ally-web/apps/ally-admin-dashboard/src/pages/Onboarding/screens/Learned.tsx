@@ -12,9 +12,9 @@ import {
   Textarea,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
-import { LearnedCard as LearnedRow } from "@components/v2";
 
 import { COPY, fill } from "../copy";
+import { LearnedCard as LearnedRow } from "../parts";
 import { ACCEPTED_FILES } from "../useDraftUpload";
 
 import type { BotDraftView, LearnedFact, LearnedSection, PatchOp } from "../types";

@@ -1,3 +1,5 @@
+import type { CheckStatus } from "@components/good-bots";
+
 import type { CheckupResult, CheckupRunView, CheckupTotals } from "../../types/checkup";
 
 /**

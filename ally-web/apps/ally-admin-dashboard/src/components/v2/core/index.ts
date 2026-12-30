@@ -3,7 +3,7 @@
  * no framer-motion) so the public bot page can import them by relative path and stay inside its
  * size budget. Import `./tokens.css`, `./fonts.css` and `./core.css` once per entry.
  */
-export { AssistantLine, ProgressBar } from "./Text";
+export { AssistantLine } from "./Text";
 export { Button, Kbd, PrimaryButton } from "./Button";
 export type { ButtonVariant } from "./Button";
 export { Input, Textarea } from "./Input";
