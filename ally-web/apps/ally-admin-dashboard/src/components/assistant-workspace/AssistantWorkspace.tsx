@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { Menu, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 
+import { BarButton, Button, Tabs, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
@@ -22,7 +24,6 @@ import {
   useKnowledgeBookEnabled,
 } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { Button, Button as V2Button } from "@components/v2";
 import type { RootState } from "@store";
 import type { AssistantChangeHistoryRow, AssistantCopilotRequest, InterviewState } from "@types";
 
@@ -732,22 +733,17 @@ export const AssistantWorkspace: React.FC<{
   );
 
   const modeSwitch = (
-    <div className="ally-ws__mode" role="radiogroup" aria-label={WS.mode.label}>
-      {(["copilot", "hand"] as CentreMode[]).map(m => (
-        <Button
-          key={m}
-          variant="bare"
-          type="button"
-          role="radio"
-          aria-checked={mode === m}
-          className="ally-ws__mode-option"
-          onClick={() => setMode(m)}
-          data-testid={`mode-${m}`}
-        >
-          {WS.mode[m]}
-        </Button>
-      ))}
-    </div>
+    <Tabs
+      variant="segmented"
+      label={WS.mode.label}
+      value={mode}
+      onValueChange={value => setMode(value as CentreMode)}
+      items={(["copilot", "hand"] as CentreMode[]).map(m => ({
+        value: m,
+        label: WS.mode[m],
+        content: null,
+      }))}
+    />
   );
 
   const testColumn = (
@@ -759,14 +755,13 @@ export const AssistantWorkspace: React.FC<{
           <span className="ally-ws__note-mark" aria-hidden="true" />
           <span className="ally-ws__note-text">{WS.preview.changed(previewNote.summary)}</span>
           <Button
-            variant="bare"
-            type="button"
-            className="ally-ws__note-close"
+            variant="ghost"
+            size="xs"
+            iconOnly
+            icon={<X aria-hidden />}
             aria-label={WS.preview.dismiss}
             onClick={() => setNoteDismissed(previewNote.id)}
-          >
-            ×
-          </Button>
+          />
         </p>
       )}
       {testPane}
@@ -810,19 +805,17 @@ export const AssistantWorkspace: React.FC<{
       </div>
       <div className="ally-ws__bottom-tabs" role="tablist" aria-label={WS.nav.tabsLabel}>
         {(["setup", "copilot", "test"] as PhoneTab[]).map(t => (
-          <Button
+          <BarButton
             key={t}
-            variant="bare"
-            type="button"
             role="tab"
+            active={phoneTab === t}
             aria-selected={phoneTab === t}
             aria-controls="ws-phone-panel"
-            className="ally-ws__bottom-tab"
             onClick={() => setPhoneTab(t)}
             data-testid={`tab-${t}`}
           >
             {WS.nav.tabs[t]}
-          </Button>
+          </BarButton>
         ))}
       </div>
     </div>
@@ -911,9 +904,9 @@ export const AssistantWorkspace: React.FC<{
           <h2 className="ally-heading ally-ws__drawer-title">
             {open === "waiting" ? WS.waiting.title : WS.history.title}
           </h2>
-          <V2Button variant="ghost" onClick={() => setOpen(null)}>
+          <Button variant="ghost" onClick={() => setOpen(null)}>
             {WS.head.close}
-          </V2Button>
+          </Button>
         </div>
         <ChangeCentre
           chatbotId={chatbotId}
@@ -960,9 +953,9 @@ export const AssistantWorkspace: React.FC<{
             <WorkingIndicator chatbotId={chatbotId} />
           )}
           {canResume && !shell.resumeInHeader && !shell.split && (
-            <V2Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
+            <Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
               {INTERVIEW_COPY.resume}
-            </V2Button>
+            </Button>
           )}
         </div>
         {emergency}
@@ -977,6 +970,7 @@ export const AssistantWorkspace: React.FC<{
         <div
           ref={root}
           className="ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell ally-ws--split"
+          data-look="good-bots"
           data-testid="assistant-workspace"
           data-layout="shell"
           data-split={shell.form ? (shell.copilot === false ? "form-only" : "form") : "chat"}
@@ -1068,24 +1062,16 @@ export const AssistantWorkspace: React.FC<{
                     if (event.key === "Escape") setTocOpen(false);
                   }}
                 >
-                  <V2Button
-                    variant="bare"
-                    className="ally-ws__toc-btn"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<Menu aria-hidden />}
                     aria-label={WS.shell.sections}
                     aria-expanded={tocOpen}
                     data-testid="form-sections"
                     onClick={() => tocHold(true)}
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <path
-                        d="M4 6h16M4 12h10M4 18h16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </V2Button>
+                  />
                   {tocOpen && (
                     <div className="ally-ws__toc-pop" onClick={() => setTocOpen(false)}>
                       {shell.menu ?? slots?.menu}
@@ -1162,6 +1148,7 @@ export const AssistantWorkspace: React.FC<{
         className={`ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell${
           shell.phone ? " ally-ws--shell-phone" : ""
         }`}
+        data-look="good-bots"
         data-testid="assistant-workspace"
         data-layout="shell"
         data-panel={panel ?? "none"}
@@ -1192,21 +1179,19 @@ export const AssistantWorkspace: React.FC<{
             <div className="ally-ws__side-head">
               <h2 className="ally-ws__side-title">{panelTitle}</h2>
               {panel === "copilot" && shell.openHistory && (
-                <V2Button variant="ghost" onClick={shell.openHistory} data-testid="side-history">
+                <Button variant="ghost" onClick={shell.openHistory} data-testid="side-history">
                   {WS.head.history}
-                </V2Button>
+                </Button>
               )}
               <Button
-                variant="bare"
-                type="button"
-                className="ally-ws__side-close"
+                variant="ghost"
+                iconOnly
+                icon={<X aria-hidden />}
                 aria-label={WS.head.close}
                 title={WS.head.close}
                 onClick={() => shell.setPanel(null)}
                 data-testid="side-close"
-              >
-                <span aria-hidden="true">×</span>
-              </Button>
+              />
             </div>
             <div className="ally-ws__side-body ally-ws__col--copilot" hidden={panel !== "copilot"}>
               {copilot}
@@ -1226,6 +1211,7 @@ export const AssistantWorkspace: React.FC<{
     <div
       ref={root}
       className="ally-v2 ally-gb ally-ws ally-ws--builder"
+      data-look="good-bots"
       data-testid="assistant-workspace"
       data-layout={layout}
       aria-label={WS.region}
@@ -1235,16 +1221,14 @@ export const AssistantWorkspace: React.FC<{
       <header className="ally-ws__head">
         {layout === "menu" && setupShown && (
           <Button
-            variant="bare"
-            type="button"
-            className="ally-ws__menu-button"
+            variant="ghost"
+            icon={<Menu aria-hidden />}
             aria-label={WS.nav.menu}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(o => !o)}
             data-testid="open-setup-menu"
           >
-            <span aria-hidden="true">☰</span>
-            <span>{WS.nav.label}</span>
+            {WS.nav.label}
           </Button>
         )}
         {book.enabled ? (
@@ -1256,9 +1240,9 @@ export const AssistantWorkspace: React.FC<{
           <WorkingIndicator chatbotId={chatbotId} />
         )}
         {canResume && (
-          <V2Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
+          <Button variant="secondary" onClick={resumeInterview} data-testid="resume-interview">
             {INTERVIEW_COPY.resume}
-          </V2Button>
+          </Button>
         )}
         {layout === "full" && (
           <div className="ally-ws__pane-toggles" role="group" aria-label={WS.panes.toggles}>
@@ -1266,10 +1250,9 @@ export const AssistantWorkspace: React.FC<{
               const open = panesOpen.includes(id);
               const label = WS.panes[id];
               return (
-                <V2Button
+                <ToggleChip
                   key={id}
-                  variant="ghost"
-                  aria-pressed={open}
+                  selected={open}
                   // At least one pane always stays open.
                   disabled={open && panesOpen.length === 1}
                   title={WS.panes.toggleHint(label, open)}
@@ -1281,7 +1264,7 @@ export const AssistantWorkspace: React.FC<{
                   data-testid={`pane-${id}`}
                 >
                   {label}
-                </V2Button>
+                </ToggleChip>
               );
             })}
           </div>
@@ -1289,23 +1272,21 @@ export const AssistantWorkspace: React.FC<{
         {changeCentre && (
           <div className="ally-ws__head-actions">
             {live && (
-              <V2Button
-                variant="secondary"
-                aria-pressed={drawer === "waiting"}
+              <ToggleChip
+                selected={drawer === "waiting"}
                 onClick={() => setDrawer(d => (d === "waiting" ? null : "waiting"))}
                 data-testid="open-waiting"
               >
                 {WS.head.waiting(waitingCount)}
-              </V2Button>
+              </ToggleChip>
             )}
-            <V2Button
-              variant="ghost"
-              aria-pressed={drawer === "history"}
+            <ToggleChip
+              selected={drawer === "history"}
               onClick={() => setDrawer(d => (d === "history" ? null : "history"))}
               data-testid="open-history"
             >
               {WS.head.history}
-            </V2Button>
+            </ToggleChip>
           </div>
         )}
       </header>

@@ -11,6 +11,7 @@ export const PL1_COPY = {
     allDone: "All done. Try it with Preview.", // P-L7
     show: "Show the parts", // P-L8
     settings: "Settings", // P-L9
+    botWide: "Settings and preview",
     preview: "Preview", // P-L10
   },
   rows: {

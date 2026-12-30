@@ -288,6 +288,12 @@ describe("SessionEditor (SS1 S11)", () => {
 });
 
 const P = S.practice;
+
+/** Opens a library dropdown: jsdom has no pointer events, so Radix opens it on a plain click. */
+const openSelect = (trigger: HTMLElement) =>
+  act(async () => {
+    fireEvent.click(trigger);
+  });
 const ADD_PRACTICE = `+ ${S.kinds.practice}`;
 
 /** A session with a practice step, as stored. */
@@ -320,14 +326,17 @@ describe("SessionEditor: practice steps (Good Bots phase 5)", () => {
     vi.useRealTimers();
   });
 
-  it("never offers a practice step while practice steps are off", () => {
+  it("never offers a practice step while practice steps are off", async () => {
+    vi.useRealTimers();
     editor(SCRIPT);
     expect(screen.queryByText(ADD_PRACTICE)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: `${fill(S.kindOf, 1)}: ${S.kinds.say}` }));
+    await openSelect(screen.getByRole("combobox", { name: fill(S.kindOf, 1) }));
+    expect(screen.getAllByRole("option")).not.toHaveLength(0);
     expect(screen.queryByRole("option", { name: S.kinds.practice })).toBeNull();
   });
 
   it("adds one, with its character, difficulty, turns and twists, and saves them", async () => {
+    vi.useRealTimers();
     const save = vi.fn(
       async (value: unknown): Promise<SaveOutcome> => ({ status: "saved", version: "v2", value }),
     );
@@ -344,12 +353,9 @@ describe("SessionEditor: practice steps (Good Bots phase 5)", () => {
     fireEvent.change(step.getByLabelText(P.snags), {
       target: { value: "She says it's urgent.\n\n" },
     });
-    fireEvent.click(step.getByRole("button", { name: `${P.turns} ${fill(P.turnsOption, 4)}` }));
+    await openSelect(step.getByRole("combobox", { name: P.turns }));
     fireEvent.click(screen.getByRole("option", { name: fill(P.turnsOption, 6) }));
-    await act(async () => {
-      vi.advanceTimersByTime(CHECK_DELAY_MS);
-    });
-    await waitFor(() => expect(h.check).toHaveBeenCalled());
+    await waitFor(() => expect(h.check).toHaveBeenCalled(), { timeout: CHECK_DELAY_MS * 4 });
     fireEvent.click(screen.getByText(S.save));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const [value] = save.mock.calls[0] as unknown as [{ steps: Record<string, unknown>[] }];
@@ -466,6 +472,6 @@ describe("AlwaysReadPicker (SS1 S11)", () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith(null, "v1"));
     fireEvent.click(screen.getByLabelText("Getting help"));
     expect(await screen.findByText("Not that one.")).toBeTruthy();
-    expect((screen.getByLabelText("Getting help") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "Getting help" })).not.toBeChecked();
   });
 });

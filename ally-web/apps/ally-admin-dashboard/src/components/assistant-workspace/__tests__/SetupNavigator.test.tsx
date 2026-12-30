@@ -50,7 +50,7 @@ describe("SetupNavigator (OX1 §1, Good Bots phase 2)", () => {
         "Running it",
       ].map(t => expect.stringContaining(t)),
     );
-    expect(screen.getByTestId("nav-exactAnswers").className).toContain("ally-ws-nav__item--within");
+    expect(screen.getByTestId("nav-exactAnswers").className).toContain("pl-ds-8");
   });
 
   it("names the groups as the settings carry them, and leaves out a group with nothing to show", () => {

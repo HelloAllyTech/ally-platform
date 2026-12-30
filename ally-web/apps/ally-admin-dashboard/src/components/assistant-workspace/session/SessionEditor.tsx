@@ -1,7 +1,7 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import { Button, Checkbox, Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { useCheckSessionScriptMutation, useSignOffSessionMutation } from "@api";
-import { Button, Input, Select, Textarea } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { SESSION_COPY as S } from "./copy";
@@ -215,14 +215,14 @@ export const SessionEditor: React.FC<{
             onChange={title => edit({ ...draft, title })}
           />
           <div className="ally-ws__session-row">
-            <Select
-              label={S.language}
-              value={draft.language}
-              disabled={disabled}
-              options={languageChoices(draft.language)}
-              onChange={language => edit({ ...draft, language })}
-            />
-            <p className="ally-small ally-ws__hint">{S.languageHint}</p>
+            <Field label={S.language} hint={S.languageHint}>
+              <Dropdown
+                value={draft.language}
+                disabled={disabled}
+                options={languageChoices(draft.language)}
+                onValueChange={language => edit({ ...draft, language })}
+              />
+            </Field>
           </div>
           <h4 className="ally-label">{S.steps}</h4>
           <ol className="ally-ws__steps">
@@ -377,23 +377,13 @@ const TextInput: React.FC<{
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
-}> = ({ label, hint, value, disabled, onChange }) => {
-  const id = useId();
-  return (
-    <div className="ally-ws__session-row">
-      <label className="ally-small" htmlFor={id}>
-        {label}
-      </label>
-      <Input
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={event => onChange(event.target.value)}
-      />
-      {hint && <p className="ally-small ally-ws__hint">{hint}</p>}
-    </div>
-  );
-};
+}> = ({ label, hint, value, disabled, onChange }) => (
+  <div className="ally-ws__session-row">
+    <Field label={label} hint={hint}>
+      <Input value={value} disabled={disabled} onChange={event => onChange(event.target.value)} />
+    </Field>
+  </div>
+);
 
 const StepEditor: React.FC<{
   step: SessionStep;
@@ -409,7 +399,6 @@ const StepEditor: React.FC<{
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
 }> = ({ step, index, last, disabled, practice, orgName, problems, onChange, onMove, onRemove }) => {
-  const id = useId();
   const n = index + 1;
   const isPractice = step.kind === "practice";
   return (
@@ -420,41 +409,33 @@ const StepEditor: React.FC<{
     >
       <div className="ally-ws__field-head">
         <span className="ally-label">{fill(S.step, { n })}</span>
-        <Select
-          label={fill(S.kindOf, { n })}
-          showLabel={false}
-          compact
+        <Dropdown
+          aria-label={fill(S.kindOf, { n })}
           value={step.kind}
           disabled={disabled}
           options={kindsFor(practice, step.kind).map(kind => ({
             value: kind,
             label: S.kinds[kind],
           }))}
-          onChange={kind => onChange({ kind: kind as StepKind })}
+          onValueChange={kind => onChange({ kind: kind as StepKind })}
         />
         <Help text={S.kindHints[step.kind]} />
       </div>
-      <label className="ally-small" htmlFor={`${id}-text`}>
-        {isPractice ? S.practice.setup : S.text}
-      </label>
-      <Textarea
-        id={`${id}-text`}
-        className="ally-ws__area"
-        rows={isPractice ? 2 : 3}
-        value={step.text}
-        disabled={disabled || (isPractice && !practice)}
-        aria-invalid={problems.length > 0}
-        aria-describedby={isPractice ? `${id}-setup-hint` : undefined}
-        onChange={event => onChange({ text: event.target.value })}
-      />
+      <Field
+        label={isPractice ? S.practice.setup : S.text}
+        hint={isPractice ? S.practice.setupHint : undefined}
+      >
+        <Textarea
+          rows={isPractice ? 2 : 3}
+          value={step.text}
+          disabled={disabled || (isPractice && !practice)}
+          aria-invalid={problems.length > 0 || undefined}
+          onChange={event => onChange({ text: event.target.value })}
+        />
+      </Field>
       {step.text.includes("{name}") && (
         <p className="ally-small ally-ws__hint">
           {fill(S.nameBecomes, { token: "{name}", org: namedForPreview("{name}", orgName) })}
-        </p>
-      )}
-      {isPractice && (
-        <p id={`${id}-setup-hint`} className="ally-small ally-ws__hint">
-          {S.practice.setupHint}
         </p>
       )}
       {isPractice && (
@@ -469,70 +450,65 @@ const StepEditor: React.FC<{
       )}
       {step.kind === "ask" && (
         <>
-          <label className="ally-small" htmlFor={`${id}-choices`}>
-            {S.choices}
-          </label>
-          <Textarea
-            id={`${id}-choices`}
-            className="ally-ws__area"
-            rows={2}
-            value={(step.choices ?? []).join("\n")}
-            disabled={disabled}
-            onChange={event =>
-              onChange({
-                choices: event.target.value ? event.target.value.split("\n") : undefined,
-              })
-            }
-          />
+          <Field label={S.choices}>
+            <Textarea
+              rows={2}
+              value={(step.choices ?? []).join("\n")}
+              disabled={disabled}
+              onChange={event =>
+                onChange({
+                  choices: event.target.value ? event.target.value.split("\n") : undefined,
+                })
+              }
+            />
+          </Field>
         </>
       )}
       {step.kind === "rating" && (
-        <Select
-          label={S.measure}
-          compact
-          value={step.measure ?? ""}
-          disabled={disabled}
-          options={[
-            { value: "", label: S.measures.none },
-            { value: "before", label: S.measures.before },
-            { value: "after", label: S.measures.after },
-          ]}
-          onChange={measure =>
-            onChange({ measure: (measure || undefined) as SessionStep["measure"] })
-          }
-        />
+        <Field label={S.measure}>
+          <Dropdown
+            value={step.measure ?? ""}
+            disabled={disabled}
+            options={[
+              { value: "", label: S.measures.none },
+              { value: "before", label: S.measures.before },
+              { value: "after", label: S.measures.after },
+            ]}
+            onValueChange={measure =>
+              onChange({ measure: (measure || undefined) as SessionStep["measure"] })
+            }
+          />
+        </Field>
       )}
       {step.kind === "plan" && (
         <fieldset className="ally-ws__session-row">
           <legend className="ally-small">{S.fields}</legend>
           {PLAN_FIELDS.map(name => (
-            <label key={name} className="ally-small ally-ws__inline">
-              <Input
-                type="checkbox"
-                checked={step.fields?.includes(name) ?? false}
-                disabled={disabled || name === "what"}
-                onChange={event => {
-                  const fields = new Set<PlanField>(step.fields ?? []);
-                  if (event.target.checked) fields.add(name);
-                  else fields.delete(name);
-                  onChange({ fields: PLAN_FIELDS.filter(f => fields.has(f)) });
-                }}
-              />{" "}
-              {S.fieldNames[name]}
-            </label>
+            <Checkbox
+              key={name}
+              label={S.fieldNames[name]}
+              checked={step.fields?.includes(name) ?? false}
+              disabled={disabled || name === "what"}
+              onCheckedChange={checked => {
+                const fields = new Set<PlanField>(step.fields ?? []);
+                if (checked) fields.add(name);
+                else fields.delete(name);
+                onChange({ fields: PLAN_FIELDS.filter(f => fields.has(f)) });
+              }}
+            />
           ))}
         </fieldset>
       )}
       {step.kind !== "safety" && (
-        <label className="ally-small ally-ws__inline">
-          <Input
-            type="checkbox"
+        <span className="ally-ws__inline">
+          <Checkbox
+            label={S.important}
             checked={step.important === true}
             disabled={disabled}
-            onChange={event => onChange({ important: event.target.checked || undefined })}
-          />{" "}
-          {S.important} <Help text={S.importantHint} />
-        </label>
+            onCheckedChange={checked => onChange({ important: checked || undefined })}
+          />
+          <Help text={S.importantHint} />
+        </span>
       )}
       {problems.map(p => (
         <p key={`${p.path}-${p.message}`} className="ally-error ally-small">

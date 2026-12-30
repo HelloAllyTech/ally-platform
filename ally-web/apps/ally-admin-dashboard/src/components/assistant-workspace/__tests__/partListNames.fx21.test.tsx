@@ -3,7 +3,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { PartList, rowName } from "../parts/PartListView";
+import { PartList } from "../parts/PartListView";
 
 import type { PartRow } from "../parts/partList";
 
@@ -34,33 +34,25 @@ describe("Parts sidebar: every button has a name (TA-27)", () => {
   it("names each row with its label first, then its state", () => {
     renderList();
     expect(screen.getByTestId("part-row-knowledge")).toHaveAccessibleName(
-      "Knowledge, Needs something",
+      "Knowledge Needs something",
     );
-    expect(screen.getByTestId("part-row-instructions")).toHaveAccessibleName("Instructions, Done");
+    expect(screen.getByTestId("part-row-instructions")).toHaveAccessibleName("Instructions Done");
     expect(screen.getByTestId("part-row-lists")).toHaveAccessibleName("Lists (2)");
     expect(screen.getByTestId("part-row-safety")).toHaveAccessibleName(
-      "Safety, Done, Set by its safety pack",
+      "Safety Done Set by its safety pack",
     );
     expect(screen.getByTestId("part-row-settings")).toHaveAccessibleName(
-      "Settings, Needs something",
+      "Settings Needs something",
     );
     expect(screen.getByTestId("part-row-preview")).toHaveAccessibleName("Preview");
   });
 
-  it("leaves no button in the list without a name, and gives each row its label as a tooltip", () => {
+  it("leaves no button in the list without a name", () => {
     renderList();
     const buttons = screen.getAllByRole("button");
     expect(buttons.length).toBeGreaterThan(5);
     for (const b of buttons) {
-      expect(b.getAttribute("aria-label") ?? b.textContent ?? "").not.toBe("");
+      expect(b).toHaveAccessibleName();
     }
-    expect(screen.getByTestId("part-row-knowledge").getAttribute("title")).toBe("Knowledge");
-  });
-
-  it("builds the name from the existing words only", () => {
-    expect(rowName("Knowledge", null)).toBe("Knowledge");
-    expect(rowName("Knowledge", "needs", true)).toBe(
-      "Knowledge, Needs something, Set by its safety pack",
-    );
   });
 });
