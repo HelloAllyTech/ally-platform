@@ -11,7 +11,7 @@ exports[`ActionDialog snapshot > matches the snapshot 1`] = `
   tabindex="-1"
 >
   <div
-    class="flex flex-col gap-ds-1 border-b border-ds-line p-ds-5 pr-ds-10"
+    class="flex flex-col gap-ds-1 border-b border-ds-line p-ds-5 pr-ds-10 max-md:pr-ds-12"
   >
     <h2
       class="ds-type-h3"
@@ -47,7 +47,7 @@ exports[`ActionDialog snapshot > matches the snapshot 1`] = `
   </div>
   <button
     aria-label="Close"
-    class="absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent"
+    class="absolute right-ds-3 top-ds-3 rounded-ds-sm p-ds-1 text-ds-muted hover:text-ds-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-accent max-md:right-ds-1 max-md:top-ds-1 max-md:inline-flex max-md:min-h-ds-control max-md:min-w-ds-control max-md:items-center max-md:justify-center"
     type="button"
   >
     <svg

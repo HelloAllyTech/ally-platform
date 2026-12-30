@@ -1091,7 +1091,7 @@ export const DesignSystemTab = () => {
               open={open}
               onOpenChange={setOpen}
               title="Delete this bot?"
-              description="This cannot be undone."
+              description="This cannot be undone. On a phone its close button is a 44px target."
               footer={
                 <Button variant="danger" onClick={() => setOpen(false)}>
                   Delete

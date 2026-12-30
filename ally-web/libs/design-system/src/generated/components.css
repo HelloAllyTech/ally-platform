@@ -1745,6 +1745,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     .max-md\:left-ds-4 {
         left: var(--ds-space-4)
     }
+    .max-md\:right-ds-1 {
+        right: var(--ds-space-1)
+    }
+    .max-md\:top-ds-1 {
+        top: var(--ds-space-1)
+    }
     .max-md\:inline-flex {
         display: inline-flex
     }
@@ -1759,6 +1765,12 @@ button,input,textarea{box-sizing:border-box;border-style:solid;border-width:0}
     }
     .max-md\:items-center {
         align-items: center
+    }
+    .max-md\:justify-center {
+        justify-content: center
+    }
+    .max-md\:pr-ds-12 {
+        padding-right: var(--ds-space-12)
     }
 }
 @media not all and (min-width: 640px) {
