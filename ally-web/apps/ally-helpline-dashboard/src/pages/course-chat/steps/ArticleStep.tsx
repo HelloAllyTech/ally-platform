@@ -11,8 +11,17 @@ import { ArticleProse } from "../../track-player/components/players/article/Arti
 import { prepareArticleHtml } from "../../track-player/components/players/articleHtml";
 import { ArticleQuestionCard } from "../../track-player/components/players/ArticleQuestionCard";
 import { articlePieces } from "../articlePieces";
-import { AllyBubble, NextMove, StepFailed, StepLoading } from "../Bubbles";
+import {
+  AllyBubble,
+  AllyReaction,
+  LearnerBubble,
+  NextMove,
+  ReplyChips,
+  StepFailed,
+  StepLoading,
+} from "../Bubbles";
 import { serverMessage } from "../serverMessage";
+import { chipKeysFor, useTypingPause, variantFor } from "../voice";
 
 /**
  * An article told as a conversation: its own text, a short message at a time, with its questions
@@ -30,11 +39,17 @@ export const ArticleStep: FC<StepProps> = ({
   const { t } = useTranslation();
   const { payload, failed, start } = useStartItem(item.id, true);
   const [markArticleRead, { isLoading: isMarking }] = useMarkArticleReadMutation();
-  const wasDone = item.status === TrackItemStatus.COMPLETED;
+  // Whether the reading was already finished when it was opened here. Kept as it was then: the
+  // conversation the learner just had must not be redrawn as an old, finished reading the moment
+  // it completes.
+  const [wasDone] = useState(item.status === TrackItemStatus.COMPLETED);
   const [done, setDone] = useState(wasDone);
   const [shownOverride, setShownOverride] = useState<number | null>(null);
   const [answered, setAnswered] = useState<Set<string>>(new Set());
   const [refusal, setRefusal] = useState<string | null>(null);
+  /** What the learner replied after each message, by its position (this visit only). */
+  const [replies, setReplies] = useState<Record<number, string>>({});
+  const { typing, after } = useTypingPause();
 
   const article = payload?.type === TrackItemType.ARTICLE ? payload : null;
   const sayLabel = t("tracks2.article.callout.say");
@@ -66,10 +81,17 @@ export const ArticleStep: FC<StepProps> = ({
   const takeaways = article.takeaways ?? [];
   const resources = article.resources ?? [];
 
-  const showMore = () => {
+  /** The two replies offered under the message at `index`, in the course's language. */
+  const chipsFor = (index: number) => chipKeysFor(index).map(key => t(`courseChat.chips.${key}`));
+
+  // The learner's reply goes up first, Ally "types" for a moment, then the next message shows.
+  const showMore = (reply: string) => {
     const next = shown + 1;
-    setShownOverride(next);
-    onStep(next);
+    setReplies(prev => ({ ...prev, [shown - 1]: reply }));
+    after(() => {
+      setShownOverride(next);
+      onStep(next);
+    });
   };
 
   const markRead = async () => {
@@ -104,8 +126,14 @@ export const ArticleStep: FC<StepProps> = ({
             )}
           </AllyBubble>
           {askedAt(index + 1, index + 1 === shown)}
+          {/* The learner's side of the conversation: what they said to move on from this message. */}
+          {!wasDone && (index < shown - 1 || typing) && (
+            <LearnerBubble>{replies[index] ?? chipsFor(index)[0]}</LearnerBubble>
+          )}
         </div>
       ))}
+
+      {typing && <StepLoading label={t("courseChat.typing")} testId="ally-typing" />}
 
       {atEnd && !waitingOnAnswer && (takeaways.length > 0 || resources.length > 0) && (
         <AllyBubble testId="article-end">
@@ -141,7 +169,13 @@ export const ArticleStep: FC<StepProps> = ({
         </AllyBubble>
       )}
 
-      {done ? (
+      {done && !wasDone && (
+        <AllyReaction testId="reaction">
+          {t(`courseChat.react.articleDone${variantFor(item.id, 3)}`)}
+        </AllyReaction>
+      )}
+
+      {typing ? null : done ? (
         hasNext && <NextMove label={t("courseChat.carryOn")} onClick={onNext} testId="carry-on" />
       ) : waitingOnAnswer ? (
         <p className="text-right text-sm text-typography-700">
@@ -156,7 +190,7 @@ export const ArticleStep: FC<StepProps> = ({
           testId="mark-read"
         />
       ) : (
-        <NextMove label={t("courseChat.continue")} onClick={showMore} testId="continue" />
+        <ReplyChips options={chipsFor(shown - 1)} onPick={showMore} testId="continue" />
       )}
     </>
   );
