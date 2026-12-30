@@ -32,7 +32,7 @@ The applications integrate with the `ally-be` backend (REST + Socket.IO) and wit
 | --- | --- |
 | Dashboard framework | Vite `^5.4.11` + React 18.3.1 |
 | Language | TypeScript `~5.9.3` |
-| Styling | Tailwind CSS `3.4.3` with the design system's preset (`@ally-ui-mono/design-system/tailwind-preset`), `tailwind-merge`, `tailwindcss-animate`; components are Radix primitives, icons `lucide-react`, charts Recharts. MUI `@mui/material` v7 and `@carbon/react` are legacy and being removed (**in progress**) |
+| Styling | Tailwind CSS `3.4.3` with the design system's preset (`@ally-ui-mono/design-system/tailwind-preset`), `tailwind-merge`, `tailwindcss-animate`; components are Radix primitives, icons `lucide-react`, charts Recharts. MUI and Carbon are gone: no `@mui/*` or `@carbon/*` package is installed, and lint rejects an import of `@carbon/*` |
 | State management | Redux Toolkit `^2.11.2` / RTK Query, `react-redux`, `redux-persist` |
 | Routing | `react-router` / `react-router-dom` v7 |
 | Real-time | `socket.io-client` `^4.8.3`, `livekit-client` `^2.17.0`, `@livekit/components-react` |
@@ -79,7 +79,7 @@ One library, `libs/design-system` (`@ally-ui-mono/design-system`), styles every 
 - **The Design System tab** (`/design-system`, admin profile menu, platform admins with system access) shows every library component live, with a theme and density switch. It is read-only: to change the system, change the library. Rules for engineers and agents: `apps/ally-admin-dashboard/src/design-system/README.md`.
 - **Browser tests.** Playwright (`apps/ally-admin-dashboard/e2e/`, baselines in `__screenshots__/{desktop,phone}`) takes screenshots at 1440 and 390 px; the key admin screens also have dark-mode screenshots (`dark.e2e.ts`).
 
-**In progress.** `libs/ui-shared` is being dismantled (the visual components move to the design system or are deleted as their last screen moves), and the Carbon packages (`@carbon/react` and friends) are still installed: a few files (the old theme provider and table wrappers in `ui-shared`, the helpline's Carbon stylesheet, the Bug Hunter pipeline rail's motion helper) still use them until they move. Do not add new uses of either. Plan and decisions: `docs/design-system/MIGRATION-PLAN.md` and `DECISIONS.md` in the monorepo.
+**In progress.** `libs/ui-shared` is being dismantled (the visual components move to the design system or are deleted as their last screen moves), and the Carbon packages are already gone (none is installed, and lint rejects an import of `@carbon/*`). Do not add anything to `ui-shared`. Plan and decisions: `docs/design-system/MIGRATION-PLAN.md` and `DECISIONS.md` in the monorepo.
 
 ### ally-helpline-dashboard — Counselor Dashboard (Vite+React, port 8080)
 Dashboard for mental health counselors. Features: real-time chat, LiveKit voice sessions, appointment/calendar management, case management/documentation, analytics and reporting (with PDF export via `jspdf`), dark/light theme, and i18n. Source is organized into `api/`, `components/`, `containers/`, `hooks/`, `pages/`, `reducer/`, `routes/`, `store/`, and `types/`. Reads `VITE_API_BASE_URL`.
