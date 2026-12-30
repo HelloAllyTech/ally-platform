@@ -6,9 +6,6 @@
 export { Button, Kbd, PrimaryButton } from "./Button";
 export type { ButtonVariant } from "./Button";
 export { Input, Textarea } from "./Input";
-export { Loading } from "./Loading";
-export { Notice } from "./Notice";
-export type { NoticeKind } from "./Notice";
 export { isTypingTarget, optionKey, useEnterToSubmit } from "./keys";
 export { AUTO_ADVANCE_MS, OptionList, keysHintFor } from "./Option";
 export type { OptionItem } from "./Option";

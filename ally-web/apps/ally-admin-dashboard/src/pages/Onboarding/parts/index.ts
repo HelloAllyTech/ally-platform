@@ -1,4 +1,4 @@
-import "@components/v2/v2.css";
+import "@components/good-bots/good-bots.css";
 
 export { BuildSteps } from "./BuildSteps";
 export { DesignCard } from "./DesignCard";

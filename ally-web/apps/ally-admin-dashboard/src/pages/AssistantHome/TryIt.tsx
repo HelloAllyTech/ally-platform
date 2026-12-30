@@ -10,7 +10,7 @@ import {
 } from "@api";
 import type { WorkingCopyView } from "@api";
 import { UsedChips, improveRequestFor } from "@components/assistant-copilot";
-import { PhonePreview } from "@components/v2";
+import { PhonePreview } from "@components/good-bots";
 import { ApiEndpoints, en } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type {
