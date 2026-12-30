@@ -4,12 +4,11 @@ import {
   Button as DsButton,
   ChoiceInput,
   Input as DsInput,
+  OptionCard,
   Textarea,
 } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AgentQuestionEvent, AgentQuestionOption, AgentStructuredAnswer } from "@types";
-
-import { Button } from "../v2";
 
 import "./agentChat.css";
 
@@ -539,10 +538,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {options.map(option => {
               const optionId = ids.option(option.id);
               return (
-                <Button
+                <OptionCard
                   key={option.id}
-                  variant="bare"
                   data-option-id={option.id}
+                  data-recommended={option.recommended || undefined}
                   // Q7: still in the tab order while a reply streams, with the reason.
                   aria-disabled={disabled || undefined}
                   aria-labelledby={`${optionId}-label${option.recommended ? ` ${optionId}-rec` : ""}`}
@@ -552,11 +551,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       .join(" ") || undefined
                   }
                   onClick={() => submitSingle(option)}
-                  className={
-                    option.recommended
-                      ? "ally-chat__option ally-chat__option--recommended"
-                      : "ally-chat__option"
-                  }
                 >
                   <span className="ally-chat__option-head">
                     <span id={`${optionId}-label`} className="ally-chat__option-label">
@@ -584,7 +578,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       {option.description}
                     </span>
                   )}
-                </Button>
+                </OptionCard>
               );
             })}
             {question.allowNone && (
