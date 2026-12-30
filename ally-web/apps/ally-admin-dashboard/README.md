@@ -88,7 +88,6 @@ apps/ally-admin-dashboard/
 │   │   └── svg/               # SVG icons
 │   ├── components/             # Reusable UI components
 │   │   ├── button/            # Custom button component
-│   │   ├── custom-dropdown/   # Dropdown component
 │   │   ├── emoji-picker/      # Emoji picker for simulations
 │   │   ├── event-side-panel/  # Event editing panel
 │   │   ├── file-upload/       # File upload with drag & drop

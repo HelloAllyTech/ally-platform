@@ -13,10 +13,14 @@ vi.mock("@api", () => ({
 
 vi.mock("@components", () => ({
   Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-  CustomDropdown: ({ label, options }: any) => (
-    <div data-testid={`dropdown-${label}`}>
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  Dropdown: ({ options, placeholder }: any) => (
+    <div data-testid={`dropdown-${placeholder}`}>
       {options.map((o: any) => (
-        <span key={o.id}>{o.value}</span>
+        <span key={o.value}>{o.label}</span>
       ))}
     </div>
   ),

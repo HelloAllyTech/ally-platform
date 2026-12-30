@@ -10,7 +10,6 @@ import {
   useGetPersonMemoryQuery,
   type MemoryLine,
 } from "@api";
-import { Button } from "@components/v2";
 
 import { INBOX, fill } from "./copy";
 import { useReadOnly } from "../AssistantHome/readOnly";
@@ -172,10 +171,9 @@ const ForgetPersonDialog: React.FC<{
           <DsButton variant="secondary" type="button" onClick={onClose}>
             {t.keep}
           </DsButton>
-          <Button
-            variant="bare"
+          <DsButton
+            variant="danger"
             type="button"
-            className="ally-remove__confirm"
             disabled={isLoading}
             onClick={async () => {
               setFailed(false);
@@ -188,7 +186,7 @@ const ForgetPersonDialog: React.FC<{
             }}
           >
             {t.confirm}
-          </Button>
+          </DsButton>
         </div>
       </div>
     </Sheet>

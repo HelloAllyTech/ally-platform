@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   type SafetyCheckView,
   type SafetyJobView,
@@ -16,7 +16,6 @@ import {
 } from "@api";
 import type { RehearsalPlan, RehearsalReport } from "@api";
 import { countMoved, useConfirmBulk } from "@components/confirm-dialog";
-import { Select } from "@components/v2";
 
 import { fill } from "../../AssistantHome/copy";
 import { MESH3_COPY } from "../../AssistantHome/copy/mesh3";
@@ -129,14 +128,14 @@ const SafetyJob: React.FC<{
       <p className="ally-field__label">
         {label}: {current || "—"}
       </p>
-      <Select
-        label={G.pick}
-        value={model}
-        options={models.map(m => ({ value: m, label: m }))}
-        onChange={setModel}
-        disabled={job.reason !== null}
-        testId={`safety-job-${job.job}-model`}
-      />
+      <Field label={G.pick}>
+        <Dropdown
+          value={model}
+          options={models.map(m => ({ value: m, label: m }))}
+          onValueChange={setModel}
+          disabled={job.reason !== null}
+        />
+      </Field>
       {job.reason && (
         // MESH3-FX D (M3-5): the server's reason, never a silent grey picker.
         <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>

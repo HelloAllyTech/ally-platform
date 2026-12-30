@@ -2,15 +2,15 @@ import { FC, useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { Field, Input } from "@ally-ui-mono/design-system";
+import { Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useGetScenarioLanguagesQuery,
   useGetSimulationsQuery,
   useStartV2VTestMutation,
 } from "@api";
-import { Button, CustomDropdown } from "@components";
+import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
-import { Option, ScenarioLanguage } from "@types";
+import { ScenarioLanguage } from "@types";
 
 interface V2VTestModalProps {
   open: boolean;
@@ -23,8 +23,8 @@ interface V2VTestModalProps {
  * up in the session logs like a real session.
  */
 export const V2VTestModal: FC<V2VTestModalProps> = ({ open, onClose }) => {
-  const [scenarioId, setScenarioId] = useState<string | number>("");
-  const [languageId, setLanguageId] = useState<string | number>("");
+  const [scenarioId, setScenarioId] = useState("");
+  const [languageId, setLanguageId] = useState("");
   const [maxExchanges, setMaxExchanges] = useState<number>(12);
 
   // The list is searched on the server and shown newest first. It used to
@@ -47,12 +47,9 @@ export const V2VTestModal: FC<V2VTestModalProps> = ({ open, onClose }) => {
   }) as { data: ScenarioLanguage[] };
   const [startV2VTest, { isLoading }] = useStartV2VTestMutation();
 
-  const scenarioOptions: Option[] =
-    simulations?.data?.map(s => ({ id: s.id, value: `#${s.id} · ${s.title}` })) ?? [];
-  const languageOptions: Option[] = languages.map(l => ({
-    id: l.language_id,
-    value: l.label,
-  }));
+  const scenarioOptions =
+    simulations?.data?.map(s => ({ value: String(s.id), label: `#${s.id} · ${s.title}` })) ?? [];
+  const languageOptions = languages.map(l => ({ value: String(l.language_id), label: l.label }));
 
   const canStart = Boolean(scenarioId) && Boolean(languageId) && maxExchanges > 0 && !isLoading;
 
@@ -101,24 +98,23 @@ export const V2VTestModal: FC<V2VTestModalProps> = ({ open, onClose }) => {
           </span>
         </div>
 
-        <CustomDropdown
-          label="Scenario"
-          required
-          searchable
-          options={scenarioOptions}
-          value={scenarioId}
-          onChange={setScenarioId}
-          placeholder="Select a scenario"
-        />
+        <Field label="Scenario" required>
+          <Dropdown
+            options={scenarioOptions}
+            value={scenarioId}
+            onValueChange={setScenarioId}
+            placeholder="Select a scenario"
+          />
+        </Field>
 
-        <CustomDropdown
-          label="Language"
-          required
-          options={languageOptions}
-          value={languageId}
-          onChange={setLanguageId}
-          placeholder="Select a language"
-        />
+        <Field label="Language" required>
+          <Dropdown
+            options={languageOptions}
+            value={languageId}
+            onValueChange={setLanguageId}
+            placeholder="Select a language"
+          />
+        </Field>
 
         <div className="flex flex-col gap-2">
           <Field label="Max exchanges">
