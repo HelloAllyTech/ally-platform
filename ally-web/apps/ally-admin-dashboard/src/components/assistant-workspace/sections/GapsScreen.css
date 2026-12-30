@@ -26,8 +26,8 @@
   font-size: 14px;
 }
 .ally-gaps__notice--error {
-  border-color: #b42318;
-  color: #b42318;
+  border-color: var(--ds-danger);
+  color: var(--ds-danger);
 }
 .ally-gaps__list {
   display: flex;
