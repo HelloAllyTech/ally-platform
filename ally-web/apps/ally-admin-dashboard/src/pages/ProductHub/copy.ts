@@ -71,6 +71,7 @@ export const hubCopy = {
   },
   tools: {
     oldRoadmap: "Old Roadmap",
+    builder: "Builder",
     strategy: "Strategy",
     pmAgent: "PM Agent",
     bugs: "Bugs",
@@ -86,6 +87,7 @@ export const hubCopy = {
       manual: "What the product does today",
       updates: "What shipped",
       roadmap: "The Roadmap from before the Hub.",
+      builder: "What it is building, its rules and its settings",
     },
     leaves: "Opens outside the Hub",
   },
