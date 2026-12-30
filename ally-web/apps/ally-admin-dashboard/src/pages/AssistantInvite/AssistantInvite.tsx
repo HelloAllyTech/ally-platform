@@ -11,9 +11,7 @@ import {
 import type { AcceptedInvite, InvitePreview } from "@api";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
 
-import "../../components/v2/core/styles.css";
-import "../AssistantHome/home.css";
-import "../AssistantHome/ui/scale.css";
+import "./assistantInvite.css";
 import { sortRoles } from "../AssistantHome/access";
 import { fill } from "../AssistantHome/copy";
 import { PEOPLE } from "../AssistantHome/copy/people";
@@ -123,7 +121,7 @@ export const AssistantInvite: React.FC = () => {
     const { accepted, wasSignedIn } = done;
     body = (
       <>
-        <p className="ally-body" role="status">
+        <p className="ds-type-body assistant-invite__lead" role="status">
           {fill(t.accepted, { name: accepted.chatbotName })}
         </p>
         {wasSignedIn ? (
@@ -132,7 +130,9 @@ export const AssistantInvite: React.FC = () => {
           </Button>
         ) : (
           <>
-            <p className="ally-body">{fill(t.signInNext, { email: accepted.email })}</p>
+            <p className="ds-type-body assistant-invite__lead">
+              {fill(t.signInNext, { email: accepted.email })}
+            </p>
             <Button variant="primary" type="button" onClick={() => goSignIn(accepted)}>
               {t.signIn}
             </Button>
@@ -141,20 +141,22 @@ export const AssistantInvite: React.FC = () => {
       </>
     );
   } else if (state === "loading" || previewing.isLoading) {
-    body = <p className="ally-body">{t.loading}</p>;
+    body = <p className="ds-type-body assistant-invite__lead">{t.loading}</p>;
   } else if (state === "gone" || !invite) {
-    body = <p className="ally-body">{token ? t.gone : t.noToken}</p>;
+    body = <p className="ds-type-body assistant-invite__lead">{token ? t.gone : t.noToken}</p>;
   } else {
     body = (
       <>
-        <p className="ally-body">
+        <p className="ds-type-body assistant-invite__lead">
           {fill(t.summary, { name: invite.chatbotName, roles: roleWords(invite.roles) })}
         </p>
-        <p className="ally-small">{fill(t.sentTo, { email: invite.email })}</p>
+        <p className="ds-type-caption assistant-invite__note">
+          {fill(t.sentTo, { email: invite.email })}
+        </p>
         {!useEmail ? (
           <>
-            <p className="ally-small">{t.signedInAs}</p>
-            <div className="ally-btn-row">
+            <p className="ds-type-caption assistant-invite__note">{t.signedInAs}</p>
+            <div className="assistant-invite__actions">
               <Button
                 variant="primary"
                 type="button"
@@ -175,7 +177,7 @@ export const AssistantInvite: React.FC = () => {
               void acceptByEmail();
             }}
           >
-            <label htmlFor="invite-email" className="ally-small">
+            <label htmlFor="invite-email" className="ds-type-caption assistant-invite__note">
               {t.emailHint}
             </label>
             <Input
@@ -188,7 +190,7 @@ export const AssistantInvite: React.FC = () => {
               maxLength={254}
               onChange={event => setEmail(event.target.value)}
             />
-            <div className="ally-btn-row">
+            <div className="assistant-invite__actions">
               <Button variant="primary" type="submit" disabled={!email.trim() || acceptingEmail}>
                 {acceptingEmail ? t.accepting : t.accept}
               </Button>
@@ -200,16 +202,9 @@ export const AssistantInvite: React.FC = () => {
   }
 
   return (
-    <main
-      data-look="good-bots"
-      className="ally-v2 ally-gb ally-home"
-      data-testid="assistant-invite"
-    >
-      <div
-        className="ally-home__stack"
-        style={{ maxWidth: 520, margin: "0 auto", paddingTop: "10vh" }}
-      >
-        <h1 className="ally-heading">{t.title}</h1>
+    <main data-look="good-bots" className="assistant-invite" data-testid="assistant-invite">
+      <div className="assistant-invite__stack">
+        <h1 className="ds-type-h2">{t.title}</h1>
         {body}
         <ListError error={error} />
       </div>
