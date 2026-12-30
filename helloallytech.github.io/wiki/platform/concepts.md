@@ -783,6 +783,7 @@ left off the cards on purpose.
 - `ally-be/src/factory/` — provider factory picking the analytics integration
 - `ally-be/src/health/` — health endpoint
 - `ally-be/src/redis/` — Redis client and cache controller
+- `ally-be/src/speech-to-text/` — turns a short recorded clip into text, for the Product Hub, learner journal and Roadmap mics
 - `ally-be/src/rate-limit/` — throttler guards and decorators
 - `ally-be/src/logger/` — app logger singleton
 - `ally-be/src/test/` — repo-wide env, load and lint-performance specs (not [Agent testing](#agent-testing))

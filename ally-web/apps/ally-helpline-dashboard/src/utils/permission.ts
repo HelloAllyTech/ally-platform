@@ -3,7 +3,6 @@ import {
   Permissions,
   ROLEPLAY_LOGS_PERMISSIONS,
   SCRIBE_LOGS_PERMISSIONS,
-  SESSION_LOGS_PERMISSIONS,
 } from "@constants";
 
 export const hasCallPermission = (permissions: Permissions[]) =>
@@ -11,9 +10,6 @@ export const hasCallPermission = (permissions: Permissions[]) =>
 
 export const hasLearnPermission = (permissions: Permissions[]) =>
   permissions?.find(permission => permission === Permissions.EDIT_SCENARIO_SESSION);
-
-export const hasSessionLogsPermission = (permissions: Permissions[]) =>
-  permissions?.some(permission => SESSION_LOGS_PERMISSIONS.includes(permission));
 
 export const hasScribeLogsPermission = (permissions: Permissions[]) =>
   permissions?.some(permission => SCRIBE_LOGS_PERMISSIONS.includes(permission));

@@ -86,6 +86,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       <Textarea
         ref={field}
         id="agent-chat-composer"
+        aria-label={strings.messageLabel}
         className="ally-chat__field"
         rows={1}
         value={value}

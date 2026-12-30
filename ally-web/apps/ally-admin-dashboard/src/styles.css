@@ -78,12 +78,7 @@
     font-size: 20px;
     line-height: 30px;
   }
-  /* Carbon's field labels and helper lines are 12px; on a phone they read at 14px. */
-  .hub-sans :is(.cds--label, .cds--form__helper-text, .cds--form-requirement) {
-    font-size: 14px;
-    line-height: 20px;
-  }
-  /* Text with no size class (a document's body, Carbon's own controls) reads at 16px too. */
+  /* Text with no size class (a document's body) reads at 16px too. */
   .hub-sans [data-testid="hub-page"] {
     font-size: 16px;
   }
@@ -248,19 +243,6 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
   }
 }
 
-/* Carbon's inline/actionable notifications are a fixed 18rem on small
- * screens. Inside a card, a two-up tile or a padded panel on a phone that is
- * wider than the space they sit in, so an error state pushes the page
- * sideways. On phones they fill whatever width they are given instead. */
-@media (max-width: 767px) {
-  /* :root lifts specificity over Carbon's own rule, whatever the load order. */
-  :root .cds--inline-notification,
-  :root .cds--actionable-notification {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-}
-
 /* ── Idea capture (global mic-and-bulb) ─────────────────────────────────────────────────────── */
 .idea-aurora {
   position: absolute;
@@ -373,7 +355,7 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
 }
 
 /* ---------------------------------------------------------------------------------------
-   Dark mode — the top-bar switch puts `dark` (and Carbon's `cds--g100` zone) on <html>.
+   Dark mode — the top-bar switch puts `dark` on <html>.
    Tailwind colour classes re-theme through the variables in dark-mode.tailwind.js; this
    block only covers what isn't a Tailwind class.
    --------------------------------------------------------------------------------------- */

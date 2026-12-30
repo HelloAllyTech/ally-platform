@@ -2,24 +2,6 @@ import { ReactNode } from "react";
 
 import { userStatus } from "@constants";
 
-export interface UserRowData {
-  id: number;
-  name: string;
-  email: string;
-  username: string;
-  telephonyId: string;
-  status: string;
-  role: string;
-  metadata: Record<string, unknown>;
-  organization: string | null;
-  tenantId: string;
-  createdAt: string;
-  updatedAt: string;
-  roles: string[];
-  maxCredits: number | null;
-  usedCredits: number | null;
-}
-
 // Tenant/Organization shape from backend
 export interface Tenant {
   id: string;
@@ -195,16 +177,6 @@ export interface UsersParams {
    * it when the viewer is one.
    */
   includePlatformAdmins?: boolean;
-}
-
-export interface TenantResponse {
-  data: Tenant[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
 }
 
 export interface CreateTenantBody {

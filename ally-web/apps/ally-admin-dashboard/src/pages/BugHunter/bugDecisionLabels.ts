@@ -50,18 +50,6 @@ export const decisionVetoLabel = (decision: BugHuntDecision): string | null => {
   return en.bugHunter.decisions.veto.replace("{by}", veto.by).replace("{reason}", veto.reason);
 };
 
-/** Points in the order they happen on a case. */
-export const DECISION_POINT_ORDER: BugHuntDecisionPoint[] = [
-  "D1",
-  "D2",
-  "D3",
-  "D4",
-  "D5",
-  "D6",
-  "D7",
-  "D8",
-];
-
 /** Decisions oldest first, so a case reads top to bottom. */
 export const sortDecisions = (decisions: BugHuntDecision[]): BugHuntDecision[] =>
   [...decisions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));

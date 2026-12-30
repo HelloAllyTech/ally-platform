@@ -6,7 +6,7 @@ import { toFile } from 'openai';
 
 import { AppConfigService } from 'src/config/config.service';
 
-import { RoadmapIdeaTranscriptionService } from '../roadmap-idea-transcription.service';
+import { SpeechToTextService } from '../speech-to-text.service';
 
 const mockTranscriptionsCreate = jest.fn();
 
@@ -29,12 +29,12 @@ const clip = (mimetype: string, bytes = 'audio') =>
     mimetype,
   }) as Express.Multer.File;
 
-describe('RoadmapIdeaTranscriptionService', () => {
-  let service: RoadmapIdeaTranscriptionService;
+describe('SpeechToTextService', () => {
+  let service: SpeechToTextService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new RoadmapIdeaTranscriptionService(config);
+    service = new SpeechToTextService(config);
   });
 
   it('transcribes a clip with the configured model and trims the text', async () => {

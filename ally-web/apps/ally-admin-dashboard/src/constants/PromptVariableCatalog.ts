@@ -200,12 +200,3 @@ export const VARIABLES_USED_OUTSIDE_THE_PROMPT: Record<string, string> = {
   custom_fields_text:
     "Used even if this prompt leaves it out: event branch instructions can refer to a custom field by name, and session reports score against custom fields.",
 };
-
-/** Human-readable header for a catalog group. */
-export const PROMPT_CATALOG_GROUP_LABELS: Record<PromptCatalogEntry["group"], string> = {
-  scenario: "Scenario",
-  persona: "Persona",
-  character: "Character",
-  behavior: "Behavior & Session",
-  system: "System-computed",
-};

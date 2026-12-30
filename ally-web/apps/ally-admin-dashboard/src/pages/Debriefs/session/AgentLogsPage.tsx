@@ -627,5 +627,3 @@ export const AgentLogsPage: React.FC = () => {
     </div>
   );
 };
-
-export default AgentLogsPage;

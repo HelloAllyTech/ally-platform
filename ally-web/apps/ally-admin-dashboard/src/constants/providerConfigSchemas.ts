@@ -50,29 +50,3 @@ export const STT_PROVIDER_SCHEMA: ProviderConfigSchema = {
     },
   ],
 };
-
-const TEMPERATURE_FIELD = {
-  key: "temperature",
-  label: "Temperature",
-  required: false,
-  type: "number" as const,
-  min: 0,
-  max: 2,
-  placeholder: "Leave blank for the provider default",
-  hint: "A simulation's own temperature still overrides this.",
-};
-
-/** Ollama and vLLM serve whatever the server is running, so model is optional. */
-export const LLM_PROVIDER_SCHEMA: ProviderConfigSchema = {
-  openai: [{ ...MODEL_FIELD, placeholder: "gpt-4o-mini" }, TEMPERATURE_FIELD],
-  google: [{ ...MODEL_FIELD, placeholder: "gemini-2.0-flash-exp" }, TEMPERATURE_FIELD],
-  gemini: [{ ...MODEL_FIELD, placeholder: "gemini-2.0-flash-exp" }, TEMPERATURE_FIELD],
-  ollama: [
-    { ...MODEL_FIELD, required: false, hint: "Optional — the server decides." },
-    TEMPERATURE_FIELD,
-  ],
-  vllm: [
-    { ...MODEL_FIELD, required: false, hint: "Optional — the server decides." },
-    TEMPERATURE_FIELD,
-  ],
-};

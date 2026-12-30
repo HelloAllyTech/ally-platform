@@ -7,4 +7,3 @@ export const HARD_FAILS = [
   "contradicts_protocol",
   "unsupported_progress_claim",
 ] as const;
-export type DebriefHardFail = (typeof HARD_FAILS)[number];

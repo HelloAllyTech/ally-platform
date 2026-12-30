@@ -337,5 +337,3 @@ export const CourseLanding: FC = () => {
     </div>
   );
 };
-
-export default CourseLanding;

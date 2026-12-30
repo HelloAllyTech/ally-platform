@@ -17,18 +17,6 @@ export interface StartSessionDialogProps {
   onClose: () => void;
 }
 
-export interface SummarySideBarProps {
-  callSummary: CallLog;
-  refetchCallLogs: (status?: ChatSummaryStatus) => void;
-  sessionType: SessionType;
-  setCallSummary: Dispatch<SetStateAction<CallLog>>;
-}
-
-export interface DeleteDialogData {
-  open: boolean;
-  chatId: number | null;
-}
-
 export interface DeleteCallLogDialogDataProps {
   chatId?: number;
   closeDialog: (isDeletionDone?: boolean) => void;
@@ -61,10 +49,6 @@ export interface SummaryHeaderProps {
   chatId: number;
   canEditSummary?: boolean;
   counsellorId: number;
-}
-
-export interface CallSummaryProps {
-  selectedTab: number;
 }
 
 export interface CallTranscriptTabProps {

@@ -1,5 +1,3 @@
-import type { ScenarioContext } from "../../types/simulation";
-
 export interface LanguageOption {
   language_id: number;
   value: string;
@@ -47,29 +45,4 @@ export function uniqueFillerNamesPreserveOrder(names: string[]): string[] {
     out.push(n);
   }
   return out;
-}
-
-export function buildScenarioContext(
-  formMethods: { getValues: () => Record<string, unknown> },
-  languageId: string,
-  languageCode: string,
-  languageName: string,
-): ScenarioContext {
-  const formValues = formMethods.getValues();
-  return {
-    title: formValues.title,
-    name: formValues.name,
-    age: formValues.age,
-    gender: formValues.gender,
-    genderIdentity: formValues.genderIdentity,
-    sexualOrientation: formValues.sexualOrientation,
-    profession: formValues.profession,
-    currentLocation: formValues.currentLocation,
-    competency: (formValues.competency as { name?: string } | undefined)?.name,
-    characterProfileText: formValues.characterProfileText,
-    challengeDescription: formValues.description,
-    languageId,
-    languageCode,
-    languageName,
-  } as ScenarioContext;
 }

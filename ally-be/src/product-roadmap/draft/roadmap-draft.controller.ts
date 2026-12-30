@@ -35,10 +35,8 @@ import {
   SubmitRoadmapDraftDto,
 } from './roadmap-draft.dto';
 import { RoadmapDraftService } from './roadmap-draft.service';
-import {
-  DICTATION_MAX_BYTES,
-  RoadmapDictationService,
-} from './roadmap-dictation.service';
+import { RoadmapDictationService } from './roadmap-dictation.service';
+import { DICTATION_MAX_BYTES } from 'src/speech-to-text/clip-limits';
 import { OldRoadmapClosed } from '../closed/old-roadmap-closed.guard';
 
 const VIEW = { permissions: [PERMISSIONS.VIEW_PRODUCT_ROADMAP] };

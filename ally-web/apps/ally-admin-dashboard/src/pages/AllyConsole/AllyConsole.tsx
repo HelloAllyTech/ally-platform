@@ -201,5 +201,3 @@ export const AllyConsole: React.FC = () => {
     </div>
   );
 };
-
-export default AllyConsole;

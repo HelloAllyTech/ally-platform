@@ -1,4 +1,4 @@
-import type { RoadmapItemsQuery, RoadmapQueueSort, RoadmapQueueView } from "@types";
+import type { RoadmapItemsQuery, RoadmapQueueSort } from "@types";
 
 import { displayCode, storedCode } from "./ideaCode";
 
@@ -61,8 +61,6 @@ export const LIVE_STAGES = [
   "released",
   "not_pursuing",
 ] as const;
-
-export const QUEUE_VIEWS: RoadmapQueueView[] = ["for-you", "leading", "to-triage", "all"];
 
 export const QUEUE_SORTS: RoadmapQueueSort[] = [
   "rank",
@@ -184,7 +182,7 @@ export const defaultSortFor = (view: string): RoadmapQueueSort =>
 
 /** Legacy: the old For you view came back in sections. Nothing is sectioned any more. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const isSectionedView = (_view: string): boolean => false;
+const isSectionedView = (_view: string): boolean => false;
 
 /**
  * A view name from an old link, a remembered view or a saved view, read as the default view and

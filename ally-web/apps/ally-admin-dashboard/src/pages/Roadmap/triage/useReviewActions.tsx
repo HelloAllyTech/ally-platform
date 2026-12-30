@@ -13,7 +13,7 @@ import {
   useStartRoadmapPlanningMutation,
   useUndoRoadmapReviewMutation,
 } from "../../../api/roadmapV2Flow";
-import { haptic, motionTransition, useReducedMotionPreference } from "../../../motion";
+import { haptic, useReducedMotionPreference } from "../../../motion";
 import { errorCode, errorMessage, errorStatus } from "../drafts/draftUtils";
 import { useRoadmapJobTimer } from "../hooks/useRoadmapJobTimer";
 import { startPlanningToast } from "../utils/startPlanning";
@@ -235,6 +235,3 @@ export const triageExit = (decision: "assign" | "decline" | null, reduced: boole
   if (!decision || reduced) return { opacity: 0 };
   return { x: decision === "assign" ? 24 : -24, opacity: 0 };
 };
-
-export const triageTransition = (reduced: boolean) =>
-  motionTransition("moderate", "productive", reduced);

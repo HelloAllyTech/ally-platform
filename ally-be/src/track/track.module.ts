@@ -35,7 +35,7 @@ import { TrackMemoryService } from './service/track-memory.service';
 import { TrackJournalService } from './service/track-journal.service';
 import { TrackJournalDictationService } from './service/track-journal-dictation.service';
 import { TrackCourseFileService } from './service/track-course-file.service';
-import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { TrackProgressDashboardService } from './service/track-progress-dashboard.service';
 import { TrackProgressDashboardRepository } from './repository/track-progress-dashboard.repository';
 import { TrackRepository } from './repository/track.repository';
@@ -97,7 +97,7 @@ import { TrackTranslationGateway } from './gateway/track-translation.gateway';
     TrackJournalDictationService,
     TrackCourseFileService,
     // Stateless (config only), provided here as Product Hub does rather than importing the roadmap module.
-    RoadmapIdeaTranscriptionService,
+    SpeechToTextService,
     TrackProgressDashboardService,
     TrackProgressDashboardRepository,
     TrackRepository,

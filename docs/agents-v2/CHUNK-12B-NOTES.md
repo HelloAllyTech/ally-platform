@@ -69,7 +69,7 @@ Plan approved 2026-11-07 at `~/.claude/plans/pasted-content-id-f834-we-re-contin
   - `hooks/useChatbotTestStream.ts`:
     - a module-local `fetchWithReauth` (admin bearer token plus one refresh);
     - a `TextDecoder` reader loop;
-    - `parseCopilotSse`, imported from `hooks/useRoadmapCopilotStream.ts:27-51`, which pulls `logger` from the heavy `@utils` barrel.
+    - `parseCopilotSse`, imported from `hooks/useRoadmapCopilotStream.ts:27-51`, which pulls `logger` from the heavy `@utils` barrel. <!-- docs-path-lint: ignore -->
   - `pages/WhatsAppBot/ChatbotTestTab.tsx` has the reveal pacing (`REVEAL_MS`, `MAX_REVEAL_MS`), `ActivityFeed`, `TypingDots` and `PendingBubble`, all Tailwind-only. <!-- docs-path-lint: ignore -->
   - Helpline has a cleaner generic `utils/sseStream.ts`.
 - **ally-be:**

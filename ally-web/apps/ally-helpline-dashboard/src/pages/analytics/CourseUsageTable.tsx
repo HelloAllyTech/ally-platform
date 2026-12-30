@@ -377,5 +377,3 @@ export const CourseUsageTable: FunctionComponent = () => {
     </div>
   );
 };
-
-export default CourseUsageTable;

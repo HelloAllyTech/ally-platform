@@ -10,7 +10,7 @@ import { en } from "@constants";
 import { PmReport, PmReportChanged, PmReportKind, PmReportListItem } from "@types";
 
 import { inWords } from "../consoleLabels";
-import { changesPath, pmReportPath } from "../consoleRoutes";
+import { changesPath } from "../consoleRoutes";
 import { TruncatedTitle } from "../consoleRows";
 
 // --- Choosing a report (pure, tested) ------------------------------------------------
@@ -71,29 +71,6 @@ const longDate = (iso: string) => fmt(iso, { day: "numeric", month: "short", yea
 const shortDate = (iso: string) => fmt(iso, { day: "numeric", month: "short" });
 /** "Monday 9 Nov" */
 const dayDate = (iso: string) => `${fmt(iso, { weekday: "long" })} ${shortDate(iso)}`;
-
-// --- Latest report line on Ideas -----------------------------------------------------
-
-/** Ideas: "Latest report: Week of 9 Nov · October review", each linking to Reports. Only what exists. */
-export const LatestReportLine: React.FC = () => {
-  const p = en.debriefs.pmPage;
-  const { data } = useGetPmAgentReportsQuery();
-  const items = data ?? [];
-  const week = reportsOfKind(items, "weekly").find(i => i.hasReview);
-  const month = reportsOfKind(items, "monthly").find(i => i.hasReview);
-  if (!week && !month) return null;
-  return (
-    <p className="text-sm text-neutral-700" data-testid="pm-latest-report">
-      {p.latestReport} {week && <Link to={pmReportPath("weekly", week.period)}>{week.title}</Link>}
-      {week && month && " · "}
-      {month && (
-        <Link to={pmReportPath("monthly", month.period)}>
-          {p.monthReview(month.title.split(" ")[0])}
-        </Link>
-      )}
-    </p>
-  );
-};
 
 // --- The report ----------------------------------------------------------------------
 

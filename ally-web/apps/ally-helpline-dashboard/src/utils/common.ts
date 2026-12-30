@@ -62,16 +62,6 @@ export const decodeUint8ToJson = (payload: unknown): unknown => {
   return null;
 };
 
-export const formatSizeInBytes = (sizeInBytes: number, targetUnit: "KB" | "MB" | "GB") => {
-  if (targetUnit === "KB") {
-    return sizeInBytes / 1024;
-  }
-  if (targetUnit === "MB") {
-    return sizeInBytes / 1024 / 1024;
-  }
-  return sizeInBytes / 1024 / 1024 / 1024;
-};
-
 export const formatSizeByByteSize = (sizeInBytes: number) => {
   if (sizeInBytes < 1024) {
     return `${sizeInBytes} bytes`;
@@ -81,15 +71,6 @@ export const formatSizeByByteSize = (sizeInBytes: number) => {
   }
   if (sizeInBytes < 1024 * 1024 * 1024) return `${sizeInBytes / (1024 * 1024)} MB`;
   return `${(sizeInBytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-};
-
-export const isNonEmptyObject = (value: any): boolean => {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    Object.keys(value).length > 0
-  );
 };
 
 const SECONDS_IN = {
