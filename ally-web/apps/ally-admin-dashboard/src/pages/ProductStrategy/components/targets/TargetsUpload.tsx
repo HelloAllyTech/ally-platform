@@ -7,7 +7,7 @@ import { useImportStrategyTargetsMutation } from "@api";
 import type { StrategyTargetsImportResult } from "@types";
 import { getErrorMessage } from "@utils";
 
-import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../../copy";
 import { csvFileProblem } from "../../targets";
 

@@ -5,11 +5,11 @@ import { Link } from "react-router-dom";
 import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetRoadmapProductGoalsQuery, useGetStrategyAgentStateQuery } from "@api";
 import { ROUTES } from "@constants";
+import { SettingsView } from "@pages/ProductStrategy/components/SettingsView";
+import { StrategyView } from "@pages/ProductStrategy/components/StrategyView";
+import { TargetsView } from "@pages/ProductStrategy/components/targets/TargetsView";
 import { ProductGoalsManager } from "@pages/Roadmap/settings/ProductGoalsManager";
 import { StrategyRankingManager } from "@pages/Roadmap/settings/StrategyRankingManager";
-import { SettingsView } from "@pages/Roadmap/strategy/components/SettingsView";
-import { StrategyView } from "@pages/Roadmap/strategy/components/StrategyView";
-import { TargetsView } from "@pages/Roadmap/strategy/components/targets/TargetsView";
 
 import { HUB_STRATEGY_POLL_MS, useHubStrategy, useStrategyView } from "./access";
 import { strategyHubCopy as c } from "./copy";

@@ -4,7 +4,7 @@ import { Filter, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Button as DsButton, Spinner } from "@ally-ui-mono/design-system";
-import { TreeRail } from "@pages/Roadmap/manual/components/TreeRail";
+import { TreeRail } from "@pages/ProductManual/components/TreeRail";
 
 import { hubPath } from "../hubRoutes";
 import { manualCopy as c } from "./copy";

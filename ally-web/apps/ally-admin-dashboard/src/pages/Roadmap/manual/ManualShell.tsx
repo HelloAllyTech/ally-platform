@@ -16,33 +16,33 @@ import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { ROUTES, TAG_TYPES, en } from "@constants";
 
 import "../../../components/v2/core/tokens.css";
-import "./manual.css";
-import { motionTransition, useReducedMotionPreference } from "../../../motion";
-import { BottomSheet } from "../components/BottomSheet";
-import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
-import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
-import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
-import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
-import { AdminDrawer } from "./components/AdminDrawer";
-import { ChangeLogPanel } from "./components/ChangeLogPanel";
-import { ChatPanel } from "./components/ChatPanel";
-import { ManualHome } from "./components/ManualHome";
-import { MapPanel } from "./components/MapPanel";
+import "../../ProductManual/manual.css";
 import { PageSkeleton, PageView } from "./components/PageView";
-import { SearchPalette } from "./components/SearchPalette";
+import { motionTransition, useReducedMotionPreference } from "../../../motion";
+import { AdminDrawer } from "../../ProductManual/components/AdminDrawer";
+import { ChangeLogPanel } from "../../ProductManual/components/ChangeLogPanel";
+import { ChatPanel } from "../../ProductManual/components/ChatPanel";
+import { ManualHome } from "../../ProductManual/components/ManualHome";
+import { MapPanel } from "../../ProductManual/components/MapPanel";
+import { SearchPalette } from "../../ProductManual/components/SearchPalette";
 import {
   MANUAL_RUN_POLL_MS,
   MANUAL_STATE_POLL_MS,
   StateBanner,
   StateFooter,
-} from "./components/StateBanner";
-import { ManualMessage } from "./components/StateViews";
-import { TreeRail } from "./components/TreeRail";
-import { useManualChatStream } from "./hooks/useManualChatStream";
-import { ManualDataContext, usePageVisible } from "./hooks/useManualData";
-import { useRecentPages } from "./hooks/useRecentPages";
+} from "../../ProductManual/components/StateBanner";
+import { ManualMessage } from "../../ProductManual/components/StateViews";
+import { TreeRail } from "../../ProductManual/components/TreeRail";
+import { useManualChatStream } from "../../ProductManual/hooks/useManualChatStream";
+import { ManualDataContext, usePageVisible } from "../../ProductManual/hooks/useManualData";
+import { useRecentPages } from "../../ProductManual/hooks/useRecentPages";
+import { BottomSheet } from "../components/BottomSheet";
+import { CONCEPTS_WIKI_URL } from "../components/ConceptsLink";
+import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
+import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
+import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 
-import type { ManualChatServerEvent } from "./utils/chatState";
+import type { ManualChatServerEvent } from "../../ProductManual/utils/chatState";
 
 export type ManualMode = "read" | "split";
 export type ManualView = "reader" | "map";

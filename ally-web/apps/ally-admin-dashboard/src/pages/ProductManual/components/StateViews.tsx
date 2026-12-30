@@ -4,7 +4,11 @@ import { motion } from "framer-motion";
 
 import { Button } from "@ally-ui-mono/design-system";
 
-import { fadeUpVariants, motionTransition, useReducedMotionPreference } from "../../../../motion";
+import {
+  fadeUpVariants,
+  motionTransition,
+  useReducedMotionPreference,
+} from "../../../motion/index";
 
 /**
  * The manual's calm empty / not-found / failed state: one plain sentence, an optional second line,

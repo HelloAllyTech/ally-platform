@@ -13,7 +13,7 @@ import {
 import { useGetStrategyTargetsQuery } from "@api";
 import type { StrategyTargetOrg, StrategyTargetsQuery } from "@types";
 
-import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../../copy";
 import { pageRange } from "../../targets";
 

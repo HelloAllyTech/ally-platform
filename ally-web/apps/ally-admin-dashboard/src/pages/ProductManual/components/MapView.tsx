@@ -17,7 +17,7 @@ import "@xyflow/react/dist/style.css";
 import { en } from "@constants";
 import type { ManualGraph } from "@types";
 
-import { useReducedMotionPreference } from "../../../../motion";
+import { useReducedMotionPreference } from "../../../motion/index";
 import { MAP_HEADER, MAP_ROW_HEIGHT, mapColumns, mapGrid, neighboursOf } from "../utils/mapLayout";
 
 /** Carbon white-theme values for the canvas, which styles nodes inline rather than by class. */

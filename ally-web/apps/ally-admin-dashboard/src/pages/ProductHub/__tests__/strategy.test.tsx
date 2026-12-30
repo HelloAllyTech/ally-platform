@@ -58,15 +58,15 @@ vi.mock("../../../hooks/useStrategyAgentSocket", () => ({
 vi.mock("@pages/Roadmap/strategy/components/QuestionsView", () => ({
   QuestionsView: () => <div data-testid="view-questions" />,
 }));
-vi.mock("@pages/Roadmap/strategy/components/StrategyView", () => ({
+vi.mock("@pages/ProductStrategy/components/StrategyView", () => ({
   StrategyView: ({ isOwner }: { isOwner: boolean }) => (
     <div data-testid="view-strategy">{isOwner ? "owner" : "reader"}</div>
   ),
 }));
-vi.mock("@pages/Roadmap/strategy/components/targets/TargetsView", () => ({
+vi.mock("@pages/ProductStrategy/components/targets/TargetsView", () => ({
   TargetsView: () => <div data-testid="view-targets" />,
 }));
-vi.mock("@pages/Roadmap/strategy/components/SettingsView", () => ({
+vi.mock("@pages/ProductStrategy/components/SettingsView", () => ({
   SettingsView: () => <div data-testid="view-settings" />,
 }));
 vi.mock("@pages/Roadmap/settings/ProductGoalsManager", () => ({

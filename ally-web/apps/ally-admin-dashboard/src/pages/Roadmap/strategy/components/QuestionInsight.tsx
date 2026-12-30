@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { Button, Tag } from "@ally-ui-mono/design-system";
 import type { StrategyQuestionInsight } from "@types";
 
-import { copy } from "../copy";
-import { EvidenceChip } from "./EvidenceChip";
+import { EvidenceChip } from "../../../ProductStrategy/components/EvidenceChip";
+import { copy } from "../../../ProductStrategy/copy";
 
 const t = copy.questions.insight;
 
