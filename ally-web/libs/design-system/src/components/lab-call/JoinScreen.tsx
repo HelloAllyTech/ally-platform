@@ -1,16 +1,17 @@
 import React from "react";
 
-import { Button, Field, Select } from "@ally-ui-mono/design-system";
+import { characterName } from "@ally-ui-mono/shared/lab-call/labCall";
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call/strings";
+import type { LabCallRoleplay } from "@ally-ui-mono/shared/lab-call/types";
+import { useMicCheck, useMicLevel } from "@ally-ui-mono/shared/lab-call/useCallMedia";
+import type { LabError } from "@ally-ui-mono/shared/lab-call/useLabCallSession";
 
+import { Button } from "../Button";
+import { Field } from "../Field";
+import { Select } from "../Select";
 import { CallOverview } from "./CallOverview";
-import { characterName } from "./labCall";
 import { ErrorNote } from "./LabCallPanels";
 import { LabPortrait } from "./LabPortrait";
-import { LAB_CALL_STRINGS } from "./strings";
-import { useMicCheck, useMicLevel } from "./useCallMedia";
-
-import type { LabCallRoleplay } from "./types";
-import type { LabError } from "./useLabCallSession";
 
 const METER_BARS = 12;
 
@@ -24,13 +25,13 @@ export const MicMeter: React.FC<{ level: number; label: string }> = ({ level, la
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(level * 100)}
-      className="flex h-3 items-center gap-1"
+      className="flex h-3 items-center gap-ds-1"
     >
       {Array.from({ length: METER_BARS }, (_, bar) => (
         <span
           key={bar}
-          className={`h-full flex-1 rounded-sm transition-colors ${
-            bar < lit ? "bg-success-400" : "bg-neutral-200"
+          className={`h-full flex-1 rounded-ds-sm transition-colors ${
+            bar < lit ? "bg-ds-success" : "bg-ds-line-strong"
           }`}
         />
       ))}
@@ -72,14 +73,17 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
   return (
     <section
       aria-labelledby="lab-join-heading"
-      className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+      className="grid grid-cols-1 items-start gap-ds-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-xl bg-neutral-900 p-6">
-          <LabPortrait roleplay={roleplay} src={portraitSrc} size="lg" tone="dark" />
-          <p className="font-secondary text-lg text-white">{name}</p>
+      <div className="flex flex-col gap-ds-4">
+        <div
+          data-theme="dark"
+          className="flex aspect-video flex-col items-center justify-center gap-ds-3 rounded-ds-card bg-ds-immersive-bg p-ds-6"
+        >
+          <LabPortrait roleplay={roleplay} src={portraitSrc} size="lg" />
+          <p className="ds-type-h3 text-ds-immersive-ink">{name}</p>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-ds-2">
           <Field label={j.microphone} id="lab-join-microphone">
             <Select
               id="lab-join-microphone"
@@ -98,26 +102,26 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({
           </Field>
           <MicMeter level={level} label={j.micLevel} />
           {mic.problem && (
-            <p className="text-sm text-ds-warning">
+            <p className="ds-type-body-compact text-ds-warning">
               {mic.problem === "blocked" ? j.micBlocked : j.micUnavailable}
             </p>
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="lab-join-heading" className="font-secondary text-2xl text-typography-900">
+      <div className="flex flex-col gap-ds-4">
+        <div className="flex flex-col gap-ds-1">
+          <h2 id="lab-join-heading" className="ds-type-h2 text-ds-ink">
             {j.heading}
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-base text-typography-700">{roleplay.title}</p>
+          <div className="flex flex-wrap items-center gap-ds-2">
+            <p className="ds-type-body text-ds-ink-2">{roleplay.title}</p>
             {badge}
           </div>
         </div>
         <CallOverview roleplay={roleplay} />
-        <p className="text-xs text-ds-muted max-w-[65ch]">{j.hint}</p>
+        <p className="ds-type-caption max-w-[65ch] text-ds-muted">{j.hint}</p>
         {error && <ErrorNote>{t.errors[error]}</ErrorNote>}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-ds-2">
           <Button variant="primary" size="md" onClick={() => onJoin(mic.deviceId || undefined)}>
             {j.joinCall}
           </Button>

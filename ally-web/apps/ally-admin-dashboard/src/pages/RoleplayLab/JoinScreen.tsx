@@ -1,6 +1,6 @@
 import React from "react";
 
-import { JoinScreen as SharedJoinScreen } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+import { JoinScreen as SharedJoinScreen } from "@ally-ui-mono/design-system";
 import type { RoleplayLabRoleplay } from "@api";
 import { en } from "@constants";
 
@@ -10,7 +10,7 @@ import { useLabPortraitSrc } from "./LabPortrait";
 import type { LabError } from "./useRoleplayLabSession";
 
 /**
- * Before the call, in the Lab: the shared join screen (ui-shared), with the roleplay's code to
+ * Before the call, in the Lab: the shared join screen (design system), with the roleplay's code to
  * copy for Claude Code and the portrait fetched with the admin's token.
  */
 export const JoinScreen: React.FC<{

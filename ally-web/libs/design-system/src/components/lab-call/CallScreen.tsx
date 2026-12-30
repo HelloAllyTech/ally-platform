@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Dialog, Tag } from "@ally-ui-mono/design-system";
-
-import { CallIcon, type CallIconName } from "./CallIcons";
-import { CallOverview } from "./CallOverview";
 import {
   callShortcut,
   characterName,
@@ -11,63 +7,26 @@ import {
   formatElapsed,
   initialsOf,
   type CallShortcut,
-} from "./labCall";
+} from "@ally-ui-mono/shared/lab-call/labCall";
+import { behindTheScenes, coachNotes } from "@ally-ui-mono/shared/lab-call/labProtocol";
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call/strings";
+import { useMicLevel, useNow } from "@ally-ui-mono/shared/lab-call/useCallMedia";
+import type { UseLabCallSession } from "@ally-ui-mono/shared/lab-call/useLabCallSession";
+
+import { Button } from "../Button";
+import { CallControlButton } from "../CallControlButton";
+import { Dialog } from "../Overlay";
+import { SupervisorNotes } from "../SupervisorNotes";
+import { Tag } from "../Tag";
+import { CallIcon, type CallIconName } from "./CallIcons";
+import { CallOverview } from "./CallOverview";
 import { ActivityList, ConversationList, ErrorNote, useStickToBottom } from "./LabCallPanels";
 import { LabPortrait } from "./LabPortrait";
-import { behindTheScenes, coachNotes } from "./labProtocol";
-import { LAB_CALL_STRINGS } from "./strings";
-import { useMicLevel, useNow } from "./useCallMedia";
-import { SupervisorNotes } from "../simulation/SupervisorNotes";
-
-import type { UseLabCallSession } from "./useLabCallSession";
 
 /** The side panel's views; one shows at a time. */
 export type CallPanel = "transcript" | "coach" | "overview" | "behind";
 
-type ControlTone = "default" | "pressed" | "primary" | "danger" | "muted";
-
-const CONTROL_TONES: Record<ControlTone, string> = {
-  default: "bg-neutral-700 text-white hover:bg-neutral-600",
-  pressed: "bg-primary-100 text-primary-800 hover:bg-primary-200",
-  primary: "bg-primary-500 text-white hover:bg-primary-600",
-  danger: "bg-destructive-500 text-white hover:bg-destructive-600",
-  muted: "bg-destructive-500 text-white hover:bg-destructive-600",
-};
-
-const ControlButton: React.FC<{
-  icon: CallIconName;
-  label: string;
-  onClick: () => void;
-  tone?: ControlTone;
-  /** A toggle's state; leave out for a plain button. */
-  pressed?: boolean;
-  disabled?: boolean;
-  shortcut?: string;
-  /** An unread dot, with words for screen readers. */
-  dot?: string | null;
-}> = ({ icon, label, onClick, tone = "default", pressed, disabled, shortcut, dot }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    aria-pressed={pressed}
-    aria-keyshortcuts={shortcut}
-    title={shortcut ? `${label} (${shortcut})` : label}
-    className={`relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40 ${CONTROL_TONES[tone]}`}
-  >
-    <CallIcon name={icon} />
-    <span>{label}</span>
-    {dot && (
-      <>
-        <span
-          aria-hidden="true"
-          className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-primary-300 ring-2 ring-neutral-950"
-        />
-        <span className="sr-only">, {dot}</span>
-      </>
-    )}
-  </button>
-);
+const CONTROL_ICON = (name: CallIconName) => <CallIcon name={name} />;
 
 /**
  * The call, like a video call with the camera off: the character's portrait large on a dark
@@ -194,31 +153,32 @@ export const CallScreen: React.FC<CallScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-ds-3">
       {lab.error && <ErrorNote>{lab.errorDetail ?? t.errors[lab.error]}</ErrorNote>}
       <section
         aria-label={c.label(name)}
-        className="flex min-h-[560px] flex-col gap-3 rounded-xl bg-neutral-950 p-3 sm:p-4 md:h-[calc(100dvh-220px)]"
+        data-theme="dark"
+        className="flex min-h-[560px] flex-col gap-ds-3 rounded-ds-card bg-ds-immersive-bg p-ds-3 text-ds-immersive-ink sm:p-ds-4 md:h-[calc(100dvh-220px)]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 className="truncate font-secondary text-base text-white">{roleplay.title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-ds-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-ds-2">
+            <h2 className="ds-type-h4 truncate">{roleplay.title}</h2>
             {badge}
             <Tag tone={live ? "success" : "neutral"}>{t.status[lab.phase]}</Tag>
           </div>
           <span
             role="timer"
             aria-label={c.timer(elapsed)}
-            className="font-mono text-sm tabular-nums text-white/80"
+            className="ds-type-code tabular-nums text-ds-immersive-muted"
           >
             {elapsed}
           </span>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
-          <div className="relative flex min-h-[300px] flex-1 flex-col items-center justify-center gap-4 rounded-xl bg-neutral-900 px-4 pb-28 pt-8 md:pb-8">
+        <div className="flex min-h-0 flex-1 flex-col gap-ds-3 md:flex-row">
+          <div className="relative flex min-h-[300px] flex-1 flex-col items-center justify-center gap-ds-4 rounded-ds-card bg-ds-immersive-surface px-ds-4 pb-28 pt-ds-8 md:pb-ds-8">
             <div
-              className={`flex flex-col items-center gap-3 transition-opacity ${
+              className={`flex flex-col items-center gap-ds-3 transition-opacity ${
                 lab.paused ? "opacity-40" : ""
               }`}
             >
@@ -226,42 +186,41 @@ export const CallScreen: React.FC<CallScreenProps> = ({
                 {speaking && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-primary-300/40 motion-safe:animate-breathe"
+                    className="absolute -inset-3 rounded-full bg-ds-immersive-accent opacity-30 motion-safe:animate-pulse"
                   />
                 )}
                 <div
                   data-speaking={speaking}
-                  className={`relative rounded-full ring-offset-4 ring-offset-neutral-900 transition-shadow ${
-                    speaking ? "ring-4 ring-primary-300" : ""
+                  className={`relative rounded-full border-4 p-1 transition-colors ${
+                    speaking ? "border-ds-immersive-accent" : "border-transparent"
                   }`}
                 >
-                  <LabPortrait roleplay={roleplay} src={portraitSrc} size="xl" tone="dark" />
+                  <LabPortrait roleplay={roleplay} src={portraitSrc} size="xl" />
                 </div>
               </div>
-              <p className="font-secondary text-xl text-white">{name}</p>
+              <p className="ds-type-h3">{name}</p>
             </div>
             {lab.paused && (
               <p
                 role="status"
-                className="rounded-full bg-white/10 px-4 py-1 text-sm uppercase tracking-wide text-white"
+                className="ds-type-label rounded-full border border-ds-immersive-line px-ds-4 py-ds-1 uppercase tracking-wide"
               >
                 {c.paused}
               </p>
             )}
-            <div className="absolute bottom-3 right-3 flex w-28 flex-col items-center gap-2 rounded-lg bg-neutral-700 px-3 py-3 shadow-lg sm:w-32">
-              <div
-                aria-hidden="true"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-500 text-base text-white transition-shadow"
-                style={{
-                  boxShadow:
-                    lab.micEnabled && level > 0.02
-                      ? `0 0 0 ${2 + Math.round(level * 10)}px rgba(126, 162, 221, 0.5)`
-                      : "none",
-                }}
-              >
-                {selfInitials || <CallIcon name="mic" />}
+            <div className="absolute bottom-3 right-3 flex w-28 flex-col items-center gap-ds-2 rounded-ds-card bg-ds-immersive-hover px-ds-3 py-ds-3 shadow-ds-float sm:w-32">
+              <div aria-hidden="true" className="relative h-12 w-12">
+                {lab.micEnabled && level > 0.02 && (
+                  <span
+                    className="absolute inset-0 rounded-full bg-ds-immersive-accent opacity-40"
+                    style={{ transform: `scale(${1.1 + level * 0.4})` }}
+                  />
+                )}
+                <div className="ds-type-label relative flex h-full w-full items-center justify-center rounded-full bg-ds-immersive-accent text-ds-immersive-on-accent">
+                  {selfInitials || <CallIcon name="mic" />}
+                </div>
               </div>
-              <p className="flex items-center gap-1 text-xs text-white">
+              <p className="ds-type-caption flex items-center gap-ds-1">
                 {!lab.micEnabled && <CallIcon name="micOff" className="h-3.5 w-3.5" />}
                 {c.you}
                 {!lab.micEnabled && <span className="sr-only">, {c.micOff}</span>}
@@ -272,23 +231,21 @@ export const CallScreen: React.FC<CallScreenProps> = ({
           {panel && (
             <aside
               aria-labelledby="lab-call-panel-title"
-              className="flex max-h-[45dvh] min-h-0 w-full flex-col rounded-xl bg-neutral-900 md:max-h-none md:w-[340px] lg:w-[380px]"
+              className="flex max-h-[45dvh] min-h-0 w-full flex-col rounded-ds-card bg-ds-immersive-surface md:max-h-none md:w-[340px] lg:w-[380px]"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-                <h3 id="lab-call-panel-title" className="text-sm text-white">
+              <div className="flex items-center justify-between gap-ds-2 border-b border-ds-immersive-line px-ds-4 py-ds-2">
+                <h3 id="lab-call-panel-title" className="ds-type-label">
                   {panelTitle[panel]}
                 </h3>
-                <button
-                  type="button"
-                  aria-label={c.closePanel}
+                <CallControlButton
+                  icon={CONTROL_ICON("close")}
+                  label={c.closePanel}
+                  iconOnly
                   onClick={() => togglePanel(panel)}
-                  className="cursor-pointer rounded p-1 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  <CallIcon name="close" className="h-4 w-4" />
-                </button>
+                />
               </div>
-              <div ref={panelBodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                {panel === "transcript" && <ConversationList lines={lab.captions} tone="dark" />}
+              <div ref={panelBodyRef} className="min-h-0 flex-1 overflow-y-auto px-ds-4 py-ds-3">
+                {panel === "transcript" && <ConversationList lines={lab.captions} />}
                 {panel === "coach" && (
                   <SupervisorNotes
                     notes={notes.map(note => ({ seq: note.seq, note: note.text }))}
@@ -299,13 +256,11 @@ export const CallScreen: React.FC<CallScreenProps> = ({
                     }}
                   />
                 )}
-                {panel === "overview" && (
-                  <CallOverview roleplay={roleplay} voice={lab.voice} tone="dark" />
-                )}
+                {panel === "overview" && <CallOverview roleplay={roleplay} voice={lab.voice} />}
                 {panel === "behind" && showBehindTheScenes && (
-                  <div className="flex flex-col gap-3">
-                    <p className="text-xs text-white/60">{c.behindHelp}</p>
-                    <ActivityList entries={feed} tone="dark" />
+                  <div className="flex flex-col gap-ds-3">
+                    <p className="ds-type-caption text-ds-muted">{c.behindHelp}</p>
+                    <ActivityList entries={feed} />
                   </div>
                 )}
               </div>
@@ -313,72 +268,75 @@ export const CallScreen: React.FC<CallScreenProps> = ({
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-ds-2">
           <div
             role="group"
             aria-label={c.controls}
-            className="flex flex-wrap items-center justify-center gap-2"
+            className="flex flex-wrap items-center justify-center gap-ds-2"
           >
-            <ControlButton
-              icon={lab.micEnabled ? "mic" : "micOff"}
+            <CallControlButton
+              icon={CONTROL_ICON(lab.micEnabled ? "mic" : "micOff")}
               label={c.mute}
-              pressed={!lab.micEnabled}
-              tone={lab.micEnabled ? "default" : "muted"}
+              aria-pressed={!lab.micEnabled}
+              tone={lab.micEnabled ? "default" : "danger"}
               disabled={!canMute}
-              shortcut="M"
+              aria-keyshortcuts="M"
+              title={`${c.mute} (M)`}
               onClick={() => void lab.toggleMic()}
             />
-            <ControlButton
-              icon={lab.paused ? "play" : "pause"}
+            <CallControlButton
+              icon={CONTROL_ICON(lab.paused ? "play" : "pause")}
               label={lab.paused ? c.resume : c.pause}
-              tone={lab.paused ? "primary" : "default"}
+              tone={lab.paused ? "active" : "default"}
               disabled={!live}
-              shortcut="P"
+              aria-keyshortcuts="P"
+              title={`${lab.paused ? c.resume : c.pause} (P)`}
               onClick={() => void lab.togglePause()}
             />
-            <ControlButton
-              icon="transcript"
+            <CallControlButton
+              icon={CONTROL_ICON("transcript")}
               label={c.transcript}
-              pressed={panel === "transcript"}
-              tone={panel === "transcript" ? "pressed" : "default"}
-              shortcut="T"
+              aria-pressed={panel === "transcript"}
+              tone={panel === "transcript" ? "active" : "default"}
+              aria-keyshortcuts="T"
+              title={`${c.transcript} (T)`}
               onClick={() => togglePanel("transcript")}
             />
             {coachOffered && (
-              <ControlButton
-                icon="coach"
+              <CallControlButton
+                icon={CONTROL_ICON("coach")}
                 label={c.coach}
-                pressed={panel === "coach"}
-                tone={panel === "coach" ? "pressed" : "default"}
+                aria-pressed={panel === "coach"}
+                tone={panel === "coach" ? "active" : "default"}
                 dot={unread ? c.coachUnread : null}
                 onClick={toggleCoach}
               />
             )}
-            <ControlButton
-              icon="overview"
+            <CallControlButton
+              icon={CONTROL_ICON("overview")}
               label={c.overview}
-              pressed={panel === "overview"}
-              tone={panel === "overview" ? "pressed" : "default"}
+              aria-pressed={panel === "overview"}
+              tone={panel === "overview" ? "active" : "default"}
               onClick={() => togglePanel("overview")}
             />
             {showBehindTheScenes && (
-              <ControlButton
-                icon="behind"
+              <CallControlButton
+                icon={CONTROL_ICON("behind")}
                 label={c.behind}
-                pressed={panel === "behind"}
-                tone={panel === "behind" ? "pressed" : "default"}
+                aria-pressed={panel === "behind"}
+                tone={panel === "behind" ? "active" : "default"}
                 onClick={() => togglePanel("behind")}
               />
             )}
-            <ControlButton
-              icon="end"
+            <CallControlButton
+              icon={CONTROL_ICON("end")}
               label={c.end}
               tone="danger"
               disabled={lab.phase === "starting"}
               onClick={() => setConfirmEnd(true)}
             />
           </div>
-          <p className="text-xs text-white/50">
+          <p className="ds-type-caption text-ds-immersive-muted">
             {lab.coachEnabled || !coachOffered ? c.keys : `${c.coachHidden} ${c.keys}`}
           </p>
         </div>
@@ -408,7 +366,7 @@ export const CallScreen: React.FC<CallScreenProps> = ({
             </>
           }
         >
-          <p className="text-sm text-typography-700">{c.endBody}</p>
+          <p className="ds-type-body-compact text-ds-ink-2">{c.endBody}</p>
         </Dialog>
       )}
     </div>

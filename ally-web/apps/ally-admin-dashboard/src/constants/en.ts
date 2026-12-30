@@ -1,4 +1,4 @@
-import { LAB_CALL_STRINGS } from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call/strings";
+import { LAB_CALL_STRINGS } from "@ally-ui-mono/shared/lab-call/strings";
 
 import { displayCode, displayCodesIn } from "./ideaCode";
 import { IDEA_STAGE_WORDS } from "./ideaStages";
@@ -19655,7 +19655,7 @@ export const en = {
     budget: (seconds: number, calls: number) =>
       `Aims to reply within ${seconds}s, with up to ${calls} model calls a turn.`,
     play: "Play",
-    // The call screens' words are shared with the helpline's Lab roleplays (ui-shared).
+    // The call screens' words are shared with the helpline's Lab roleplays (design system).
     status: LAB_CALL_STRINGS.status,
     portraitOf: LAB_CALL_STRINGS.portraitOf,
     overview: LAB_CALL_STRINGS.overview,
