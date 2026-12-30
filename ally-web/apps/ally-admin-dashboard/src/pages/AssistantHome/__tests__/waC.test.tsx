@@ -213,12 +213,11 @@ describe("WA-C: the preview, the one step before Send", () => {
     await screen.findByTestId("wa-campaign-will-send");
     fireEvent.click(screen.getByText(WA_C.preview.later));
     expect(screen.getByText("In the good bot's time zone (Asia/Kolkata).")).toBeTruthy();
-    // The v2 pickers: choose today in the calendar, then 09:00 from the time list.
+    // Choose today in the calendar, then 09:00 in the time field.
     const at = within(screen.getByTestId("wa-campaign-at"));
     fireEvent.click(at.getByRole("button", { name: /^Choose a date/ }));
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
-    fireEvent.click(at.getByRole("button", { name: /^Time/ }));
-    fireEvent.click(screen.getByRole("option", { name: "09:00" }));
+    fireEvent.change(at.getByLabelText(/^Time/), { target: { value: "09:00" } });
     fireEvent.click(screen.getByTestId("wa-campaign-send"));
     await waitFor(() =>
       expect(api.send).toHaveBeenCalledWith({

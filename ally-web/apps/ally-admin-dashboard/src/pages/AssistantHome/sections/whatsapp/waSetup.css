@@ -58,8 +58,9 @@ html.dark .wa-setup {
   border-radius: 50%;
   background: var(--ws-ok);
 }
-.wa-setup__close {
+.wa-setup__top > button[data-variant] {
   margin-left: auto;
+  height: 44px;
 }
 .wa-setup__progress {
   height: 2px;
@@ -129,18 +130,20 @@ html.dark .wa-setup {
 /* Buttons are the dashboard's shared Button (primary, tertiary, text); the setup only sets the
    mock's 48px tap height and lets the choice cards and chips keep their card look. */
 .wa-setup .wa-setup__link {
-  height: auto;
+  margin: 0;
+}
+.wa-setup .wa-setup__link button[data-variant="link"] {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding: 0;
   color: var(--ally-accent);
-  text-decoration: underline;
   text-underline-offset: 3px;
 }
-.wa-setup .wa-setup__link--quiet {
+.wa-setup .wa-setup__link--quiet button[data-variant="link"] {
   color: var(--ally-muted);
 }
-.wa-setup .wa-setup__link:hover {
-  background: none;
+.wa-setup__cancel {
+  margin-top: var(--ds-space-6);
 }
 .wa-setup :focus-visible {
   outline: 2px solid var(--ally-accent);
@@ -152,33 +155,17 @@ html.dark .wa-setup {
   flex-direction: column;
   gap: 10px;
 }
-.wa-setup .wa-setup__opt {
-  height: auto;
-  white-space: normal;
-  justify-content: flex-start;
-  align-items: flex-start;
-  text-align: left;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  padding: 16px;
-  cursor: pointer;
-  font: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.wa-setup .wa-setup__opt:hover {
-  background: var(--ally-surface);
-}
-.wa-setup .wa-setup__opt[aria-pressed="true"] {
-  border-color: var(--ally-accent);
-  background: var(--ally-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--ally-accent);
-}
-.wa-setup .wa-setup__opt[aria-disabled="true"] {
+/* The choice cards are the library OptionCard; this lays out what is inside one. */
+.wa-setup__opts > button[aria-disabled="true"] {
   cursor: not-allowed;
   background: var(--ally-surface-2);
+}
+.wa-setup__opt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+  font: inherit;
 }
 .wa-setup__opt-title {
   font-weight: 600;
@@ -260,26 +247,17 @@ html.dark .wa-setup {
   place-items: center;
 }
 
+.wa-setup__field--spaced {
+  margin-top: var(--ds-space-5);
+}
 .wa-setup__field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 16px;
 }
-.wa-setup__field label,
 .wa-setup__label {
   font-weight: 500;
-}
-.wa-setup .wa-setup__input {
-  height: auto;
-  border: 0;
-  border-bottom: 1px solid var(--ally-ink-2);
-  background: var(--ally-surface-2);
-  color: var(--ally-ink);
-  padding: 12px 14px;
-  min-height: 48px;
-  width: 100%;
-  font: inherit;
 }
 .wa-setup__where {
   font-size: 14px;
@@ -308,25 +286,6 @@ html.dark .wa-setup {
   gap: 8px;
   flex-wrap: wrap;
 }
-.wa-setup .wa-setup__chip {
-  height: auto;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  padding: 8px 14px;
-  cursor: pointer;
-  min-height: 44px;
-  font: inherit;
-}
-.wa-setup .wa-setup__chip:hover {
-  background: var(--ally-surface);
-}
-.wa-setup .wa-setup__chip[aria-pressed="true"] {
-  background: var(--ally-ink);
-  color: var(--ally-bg);
-  border-color: var(--ally-ink);
-}
-
 .wa-setup__check {
   list-style: none;
   padding: 0;
@@ -479,7 +438,7 @@ html.dark .wa-setup {
   .wa-setup__sub {
     font-size: 16px;
   }
-  .wa-setup__actions .wa-setup__tap {
+  .wa-setup__actions button[data-variant] {
     flex: 1 1 auto;
     justify-content: center;
   }
@@ -512,17 +471,6 @@ html.dark .wa-setup {
   margin-top: 20px;
   cursor: pointer;
   min-height: 44px;
-}
-.wa-setup__confirm input {
-  /* The shared Input is a text field by default; as a tick box it keeps only the box. */
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  background: none;
-  margin-top: 3px;
-  flex: none;
-  accent-color: var(--ally-accent);
 }
 /* WA-G2: "Replace the Gupshup key", inside the numbers list rather than a full screen. */
 .wa-setup--inline {

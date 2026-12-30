@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import {
   useGetWaAnalyticsLanguagesQuery,
   useGetWaAnalyticsOverviewQuery,
   useGetWaAnalyticsTimeseriesQuery,
   useGetWaCorpusCoverageQuery,
 } from "@api";
-import { Segmented } from "@components/v2";
 import type { WaAnalyticsBucket } from "@types";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
@@ -104,11 +103,12 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
 
   return (
     <div className="ally-numbers" data-testid="all-numbers">
-      <Segmented
+      <Tabs
+        variant="segmented"
         label={HOME.overview.numbersPeriod}
-        options={PERIODS.map(p => ({ id: p.id, label: p.label }))}
+        items={PERIODS.map(p => ({ value: p.id, label: p.label, content: null }))}
         value={period}
-        onChange={id => setPeriod(id as Period)}
+        onValueChange={id => setPeriod(id as Period)}
       />
 
       {failed ? (

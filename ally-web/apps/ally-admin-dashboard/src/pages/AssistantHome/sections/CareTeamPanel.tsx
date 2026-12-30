@@ -1,12 +1,11 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   useApproveCareTeamDocumentsMutation,
   useGetCareTeamQuery,
   useSetCareTeamProcedureMutation,
 } from "@api";
-import { Input } from "@components/v2";
 
 import { fill } from "../copy";
 import { MD1 } from "../copy/md1";
@@ -94,24 +93,15 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
             }
           }}
         >
-          <label className="ally-field__label" htmlFor={nameId}>
-            {t.nameLabel}
-          </label>
-          <Input
-            id={nameId}
-            value={name}
-            maxLength={120}
-            onChange={event => setName(event.target.value)}
+          <Field label={t.nameLabel} id={nameId}>
+            <Input value={name} maxLength={120} onChange={event => setName(event.target.value)} />
+          </Field>
+          <Checkbox
+            label={t.tick}
+            checked={ticked}
+            onCheckedChange={setTicked}
+            data-testid="care-team-tick"
           />
-          <label className="ally-home__choice">
-            <Input
-              type="checkbox"
-              checked={ticked}
-              onChange={event => setTicked(event.target.checked)}
-              data-testid="care-team-tick"
-            />
-            <span>{t.tick}</span>
-          </label>
           <Button
             type="submit"
             variant="primary"

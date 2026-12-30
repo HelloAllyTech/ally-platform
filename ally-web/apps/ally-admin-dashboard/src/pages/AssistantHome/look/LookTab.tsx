@@ -1,13 +1,12 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, ImagePicker, RowButton, Swatch, Tabs } from "@ally-ui-mono/design-system";
 import {
   useGetBotImagesQuery,
   useGetBotPageQuery,
   useGetMediaLibraryQuery,
   useUploadBotImageMutation,
 } from "@api";
-import { ChoiceRows, ImageSlot, Segmented, SwatchPicker } from "@components/v2";
 
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
@@ -40,6 +39,29 @@ const SLOT_KIND: Record<"logo" | "coverImage" | "avatar", BotImageKind> = {
   coverImage: "cover",
   avatar: "avatar",
 };
+
+/** A short either-or choice (a segmented control): the tabs carry no panels. */
+const Choose = <T extends string>({
+  label,
+  options,
+  value,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  disabled?: boolean;
+  onChange: (next: T) => void;
+}) => (
+  <Tabs
+    variant="segmented"
+    label={label}
+    items={options.map(o => ({ value: o.id, label: o.label, content: null, disabled }))}
+    value={value}
+    onValueChange={next => onChange(next as T)}
+  />
+);
 
 /** A text box held on screen until it loses focus, as the home's `TextField` expects. */
 const useLocalField = (
@@ -175,7 +197,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   );
   const previewControls = (withDevice: boolean) => (
     <div className="cp1-pv__controls">
-      <Segmented
+      <Choose
         label={C.preview.label}
         options={[
           { id: "start" as const, label: C.preview.start },
@@ -186,7 +208,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         onChange={setScreen}
       />
       {withDevice && (
-        <Segmented
+        <Choose
           label={C.preview.label}
           options={[
             { id: "phone" as const, label: C.preview.phone },
@@ -201,21 +223,27 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
   const slot = (
     key: "logo" | "coverImage" | "avatar",
+    title: string,
     labels: { add: string; change: string; remove: string },
-    height: number,
   ) => (
-    <ImageSlot
-      name={key}
-      labels={{ empty: labels.add, replace: labels.change, remove: labels.remove }}
-      src={src(look[key])}
-      accept="image/png,image/jpeg,image/webp"
-      height={height}
-      disabled={disabled || uploading === key}
-      progress={uploading === key ? 60 : null}
-      error={slotError[key]}
-      onFile={file => void onFile(key, file)}
-      onRemove={() => set({ [key]: null } as Partial<PageLook>)}
-    />
+    <div className="cp1-slot">
+      <ImagePicker
+        title={title}
+        src={src(look[key]) ?? undefined}
+        buttonLabel={src(look[key]) ? labels.change : labels.add}
+        removeLabel={labels.remove}
+        accept="image/png,image/jpeg,image/webp"
+        disabled={disabled || uploading === key}
+        data-testid={`slot-input-${key}`}
+        onFile={file => void onFile(key, file)}
+        onRemove={() => set({ [key]: null } as Partial<PageLook>)}
+      />
+      {slotError[key] && (
+        <p className="ally-error" role="alert">
+          {slotError[key]}
+        </p>
+      )}
+    </div>
   );
 
   const pickShade = (hex: string) => {
@@ -235,24 +263,22 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         )}
 
         <Group title={C.logo.title} hint={C.logo.hint} testId="look-logo">
-          <div className="cp1-row">
-            <div style={{ width: 96, flex: "none" }}>{slot("logo", C.logo, 96)}</div>
-          </div>
+          {slot("logo", C.logo.title, C.logo)}
         </Group>
 
         <Group title={C.colour.title} hint={C.colour.hint} testId="look-colour">
-          <SwatchPicker
-            label={C.colour.title}
-            value={accentNow}
-            disabled={disabled}
-            onChange={hex => set({ accent: hex })}
-            swatches={[preset.accent, ...SWATCHES.filter(s => s !== preset.accent)].map(
-              (hex, i) => ({
-                hex,
-                name: i === 0 ? fill(C.colour.presetColour, { preset: presetName }) : hex,
-              }),
-            )}
-          />
+          <div className="cp1-swatches" role="group" aria-label={C.colour.title}>
+            {[preset.accent, ...SWATCHES.filter(hex => hex !== preset.accent)].map((hex, i) => (
+              <Swatch
+                key={hex}
+                color={hex}
+                selected={accentNow.toUpperCase() === hex.toUpperCase()}
+                aria-label={i === 0 ? fill(C.colour.presetColour, { preset: presetName }) : hex}
+                disabled={disabled}
+                onClick={() => set({ accent: hex })}
+              />
+            ))}
+          </div>
           {onAccent && (
             <p className="ally-small cp1-ok">
               {onAccent === "#FFFFFF" ? C.colour.readsWith.white : C.colour.readsWith.ink}
@@ -313,13 +339,13 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         </Group>
 
         <Group title={C.cover.title} hint={C.cover.hint} testId="look-cover">
-          {slot("coverImage", C.cover, 120)}
+          {slot("coverImage", C.cover.title, C.cover)}
           {look.coverImage && <p className="ally-small">{C.cover.cropNote}</p>}
         </Group>
 
         <Group title={C.assistant.title} hint={C.assistant.hint} testId="look-assistant">
           <div className="cp1-row cp1-row--top">
-            <div style={{ width: 96, flex: "none" }}>{slot("avatar", C.assistant, 96)}</div>
+            {slot("avatar", C.assistant.photo, C.assistant)}
             <div className="cp1-grow">
               {!look.avatar && <p className="ally-small">{C.assistant.noPhoto}</p>}
               <TextField label={C.assistant.name} field={name} disabled={disabled} maxLength={60} />
@@ -392,7 +418,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         </Group>
 
         <Group title={C.theme.title} hint={C.theme.hint} testId="look-theme">
-          <Segmented
+          <Choose
             label={C.theme.title}
             options={[
               { id: "light" as const, label: C.theme.light },
@@ -406,7 +432,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
         <Group title={C.bubble.title} hint={C.bubble.hint} testId="look-bubble">
           <span className="ally-field__label">{C.bubble.colour}</span>
-          <Segmented
+          <Choose
             label={C.bubble.colour}
             options={[
               { id: "brand" as const, label: C.bubble.sameColour },
@@ -416,7 +442,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             onChange={bubbleColour => !disabled && set({ bubbleColour })}
           />
           <span className="ally-field__label">{C.bubble.position}</span>
-          <Segmented
+          <Choose
             label={C.bubble.position}
             options={[
               { id: "left" as const, label: C.bubble.left },
@@ -503,14 +529,19 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             </h2>
             <p className="ally-small">{C.welcome.pickHint}</p>
             {media.length ? (
-              <ChoiceRows
-                label={C.welcome.pickTitle}
-                rows={media.map(m => ({ id: m.id, name: m.title }))}
-                onChange={mediaId => {
-                  set({ welcomeMediaId: mediaId });
-                  setPicker(false);
-                }}
-              />
+              <div className="cp1-pick" role="group" aria-label={C.welcome.pickTitle}>
+                {media.map(m => (
+                  <RowButton
+                    key={m.id}
+                    onClick={() => {
+                      set({ welcomeMediaId: m.id });
+                      setPicker(false);
+                    }}
+                  >
+                    {m.title}
+                  </RowButton>
+                ))}
+              </div>
             ) : (
               <p className="ally-body">{C.welcome.none}</p>
             )}
