@@ -247,6 +247,8 @@ export enum LlmTask {
   PRODUCT_HUB_GENERATOR = 'product_hub_generator',
   /** 12-29: the product owner's question about a PRD on the shelf. */
   PRODUCT_HUB_SHELF_ANSWER = 'product_hub_shelf_answer',
+  /** 12-30: questions to the product owner whose answers make the next PRDs better. */
+  PRODUCT_HUB_OWNER_QUESTIONS = 'product_hub_owner_questions',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own

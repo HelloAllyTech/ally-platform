@@ -1,6 +1,8 @@
 import { DecisionCardsService } from '../decision-cards/decision-cards.service';
 import {
   bestFirst,
+  nextToday,
+  PRD_QUESTIONS_KEPT,
   questionDay,
   QUESTION_RANK,
   questionKey,
@@ -39,7 +41,7 @@ class MemoryBudget implements QuestionBudgetStorePort {
   }
   async fill(u: number, d: string, best: readonly OpenQuestion[], n: number) {
     const day = this.day(u, d);
-    for (const q of best) if (day.size < n) day.add(questionKey(q));
+    for (const q of nextToday(best, day, n)) day.add(questionKey(q));
     return new Set(day);
   }
   async keep(u: number, d: string, q: OpenQuestion) {
@@ -56,6 +58,45 @@ const q = (
   id,
   rank,
   since: new Date(Date.UTC(2026, 11, day)),
+});
+
+describe('questions for PRDs always wait (12-30)', () => {
+  const spare = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...q(`s${from + i}`, 2, 20),
+      prd: 'spare' as const,
+    }));
+  const rest = Array.from({ length: 14 }, (_, i) => q(`r${i}`, 2, i + 1));
+  const ids = (open: OpenQuestion[]) => open.map((x) => x.id);
+  const asked = (...open: OpenQuestion[]) => new Set(open.map(questionKey));
+
+  it('shows five of them, and the best of the rest in the places left', () => {
+    const next = nextToday([...rest, ...spare(10)], new Set(), 10);
+    expect(ids(next)).toEqual([...ids(spare(5)), ...ids(rest.slice(0, 5))]);
+  });
+
+  it('brings the next one when one is answered, though the day is used up', () => {
+    const day = asked(...spare(5), ...rest.slice(0, 5));
+    // s0 was answered; so was r0, whose place stays used.
+    const next = nextToday([...rest.slice(1), ...spare(9, 1)], day, 10);
+    expect(ids(next)).toEqual(['s5']);
+  });
+
+  it('counts the agent’s own PRD questions first, and never shows more spare ones', () => {
+    const own = { ...q('own'), prd: 'asked' as const };
+    const next = nextToday([own, ...spare(10)], new Set(), 10);
+    expect(ids(next)).toEqual(['own', ...ids(spare(4))]);
+  });
+
+  it('never goes over what Settings allows on a small day', () => {
+    expect(nextToday(spare(10), new Set(), 3)).toHaveLength(3);
+    expect(PRD_QUESTIONS_KEPT).toBe(5);
+  });
+
+  it('does not say spare ones wait', () => {
+    const day = questionDay([...rest, ...spare(10)], asked(rest[0]), 10);
+    expect(day.waiting).toBe(13);
+  });
 });
 
 describe('the day’s questions (12-29)', () => {
