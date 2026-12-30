@@ -446,6 +446,8 @@
         "generateError": "Couldn't generate notes from the recording. Please try again.",
         "generated": "Notes generated from your recording",
         "nothingExtracted": "We transcribed the audio but couldn't fill any fields from it.",
+        "extractionFailed": "We saved what you dictated, but couldn't fill the fields from it. Please fill them in below, or try recording again.",
+        "notEnabled": "Voice notes aren't switched on for your organisation. Ask an administrator to enable them.",
         "processing": {
           "transcribing": "Transcribing your recording…",
           "extracting": "Extracting note details…",
