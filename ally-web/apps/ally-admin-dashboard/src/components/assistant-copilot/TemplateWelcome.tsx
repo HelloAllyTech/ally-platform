@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { TemplateCard } from "@types";
 

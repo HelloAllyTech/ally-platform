@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 
+import { Button, HelpPopover, InlineMessage, Switch } from "@ally-ui-mono/design-system";
 import {
   useAddAssistantCopilotReviewNoticeMutation,
   useGetAssistantCopilotCheckQuery,
   useSetAssistantCopilotReadingMutation,
 } from "@api";
-import { Button, HelpTip, Notice, Switch } from "@components/v2";
 import { en } from "@constants";
 import { AssistantCopilotQuote } from "@types";
 
@@ -79,14 +79,14 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
               label={S.readingToggle}
               checked={data.reading !== "off"}
               disabled={changing}
-              onChange={on => {
+              onCheckedChange={on => {
                 setError(null);
                 void setReading({ chatbotId, on })
                   .unwrap()
                   .catch(() => setError(S.failed));
               }}
             />
-            <HelpTip label={S.readingHelp} />
+            <HelpPopover>{S.readingHelp}</HelpPopover>
           </div>
           {data.reading === "no_notice" && (
             <div>
@@ -111,7 +111,7 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
       {!data.canManage && data.reading !== "on" && (
         <p className="ally-copilot__small">{S.ownerOnly}</p>
       )}
-      {error && <Notice kind="error" title={error} />}
+      {error && <InlineMessage tone="danger">{error}</InlineMessage>}
       {!readOnly && (
         <div className="ally-copilot__actions">
           <Button
