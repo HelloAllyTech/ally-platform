@@ -11,6 +11,7 @@ import { StepProps } from "./stepTypes";
 import { useStartItem } from "./useStartItem";
 import { AllyBubble, LearnerBubble, NextMove, StepFailed, StepLoading } from "../Bubbles";
 import { serverMessage } from "../serverMessage";
+import { variantFor } from "../voice";
 
 /**
  * A written reflection as a conversation: Ally asks each prompt, the learner replies. Every reply
@@ -135,7 +136,7 @@ export const JournalStep: FC<StepProps> = ({ item, onNext, hasNext, askedAt }) =
 
       {submitted && (
         <AllyBubble testId="journal-done">
-          <p>{t("courseChat.journal.handedIn")}</p>
+          <p>{t(`courseChat.react.journal${variantFor(item.id, 3)}`)}</p>
         </AllyBubble>
       )}
 

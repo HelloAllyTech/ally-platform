@@ -31,8 +31,16 @@ import { McqQuestion } from "../../track-player/components/players/quiz/widgets/
 import { OpenEndedQuestion } from "../../track-player/components/players/quiz/widgets/OpenEndedQuestion";
 import { OrderingQuestion } from "../../track-player/components/players/quiz/widgets/OrderingQuestion";
 import { TrueFalseQuestion } from "../../track-player/components/players/quiz/widgets/TrueFalseQuestion";
-import { AllyBubble, LearnerBubble, NextMove, StepFailed, StepLoading } from "../Bubbles";
+import {
+  AllyBubble,
+  AllyReaction,
+  LearnerBubble,
+  NextMove,
+  StepFailed,
+  StepLoading,
+} from "../Bubbles";
 import { serverMessage } from "../serverMessage";
+import { variantFor } from "../voice";
 
 interface SavedQuiz {
   current: number;
@@ -233,6 +241,28 @@ export const QuizStep: FC<StepProps> = ({ item, languageCode, onNext, hasNext, a
           </div>
         );
       })}
+
+      {/* Ally's own word on how it went, before the marked answers. Nothing is said about a quiz
+          with no score (a survey) or one whose feedback is hidden. */}
+      {result && !result.feedbackHidden && result.scorePct != null && result.passed && (
+        <AllyReaction testId="reaction">
+          {t(`courseChat.react.quizPassed${variantFor(item.id, 3)}`, {
+            score: Math.round(result.scorePct),
+          })}
+        </AllyReaction>
+      )}
+      {result &&
+        !result.feedbackHidden &&
+        result.scorePct != null &&
+        !result.passed &&
+        attemptsLeft > 0 && (
+          <AllyReaction testId="reaction">
+            {t("courseChat.react.quizRetry", {
+              score: Math.round(result.scorePct),
+              pass: result.passScore,
+            })}
+          </AllyReaction>
+        )}
 
       {result && (
         <AllyBubble wide testId="quiz-result">
