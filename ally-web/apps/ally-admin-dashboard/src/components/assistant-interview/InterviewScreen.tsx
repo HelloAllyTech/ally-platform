@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 
 import {
   Button as DsButton,
+  Progress,
   FileInput,
   type FileInputHandle,
   Input as DsInput,
@@ -27,7 +28,6 @@ import {
 } from "@components/agent-chat";
 import { ConfirmCard } from "@components/assistant-copilot/AssistantCopilotPanel";
 import { CopilotNotices } from "@components/assistant-copilot/CopilotNotices";
-import { Button, ProgressBar } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as copilotActions } from "@reducer/assistantCopilotReducer";
@@ -394,9 +394,8 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         <p className="ally-iv__stage" data-testid="interview-stage">
           {stageLine}
         </p>
-        <ProgressBar
-          value={state.essentialsDone}
-          max={Math.max(1, state.essentialsTotal)}
+        <Progress
+          value={(100 * state.essentialsDone) / Math.max(1, state.essentialsTotal)}
           label={IV.progressLabel(state.essentialsDone, state.essentialsTotal)}
         />
         <InterviewSteps
@@ -638,16 +637,15 @@ const InterviewSteps: React.FC<{
           return (
             <li key={e.id}>
               {e.done && filled.has(e.id) && !current ? (
-                <Button
-                  variant="bare"
-                  className={cls}
+                <DsButton
+                  variant="link"
                   disabled={disabled}
                   aria-label={IV.change(e.label)}
                   onClick={() => onChange(e.id)}
                 >
                   <span aria-hidden="true">✓</span>
                   {e.label}
-                </Button>
+                </DsButton>
               ) : (
                 <span className={cls} aria-current={current ? "step" : undefined}>
                   {e.done && <span aria-hidden="true">✓</span>}
