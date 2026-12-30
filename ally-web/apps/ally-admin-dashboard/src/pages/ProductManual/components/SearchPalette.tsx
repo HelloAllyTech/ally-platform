@@ -9,8 +9,8 @@ import { useSearchManualQuery } from "@api";
 import { en } from "@constants";
 import type { ManualPageRef, ManualSearchHit } from "@types";
 
-import { motionTransition, useReducedMotionPreference } from "../../../../motion";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { motionTransition, useReducedMotionPreference } from "../../../motion/index";
+import { useDebouncedValue } from "../../Roadmap/hooks/useDebouncedValue";
 import { parseSnippet } from "../utils/snippet";
 
 export const SEARCH_DEBOUNCE_MS = 150;

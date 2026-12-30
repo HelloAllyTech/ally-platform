@@ -13,8 +13,8 @@ import {
   motionTransition,
   popVariants,
   useReducedMotionPreference,
-} from "../../../../motion";
-import { ThinkingLine } from "../../drafts/DraftConversation";
+} from "../../../motion/index";
+import { ThinkingLine } from "../../Roadmap/drafts/DraftConversation";
 import { useManualHref } from "../hooks/useManualData";
 import { ManualChatEdit, ManualChatMessage, activityText } from "../utils/chatState";
 

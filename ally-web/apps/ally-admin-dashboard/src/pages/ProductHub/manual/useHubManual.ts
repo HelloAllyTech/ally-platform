@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import { useGetManualTreeQuery } from "@api";
-import type { ManualDataValue } from "@pages/Roadmap/manual/hooks/useManualData";
+import type { ManualDataValue } from "@pages/ProductManual/hooks/useManualData";
 
 import { hubPath } from "../hubRoutes";
 

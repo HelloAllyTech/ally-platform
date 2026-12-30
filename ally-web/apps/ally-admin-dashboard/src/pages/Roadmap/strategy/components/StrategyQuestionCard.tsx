@@ -14,6 +14,7 @@ import {
 } from "@ally-ui-mono/design-system";
 import type { StrategyAnswerBody, StrategyQuestionOption, StrategyQuestionView } from "@types";
 
+import { QuestionInsight } from "./QuestionInsight";
 import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { isTypingTarget } from "../../../PmAgent/format";
 import {
@@ -33,10 +34,9 @@ import {
   scaleBounds,
   scaleSteps,
   togglePick,
-} from "../answer";
-import { copy } from "../copy";
-import { EvidenceChip } from "./EvidenceChip";
-import { QuestionInsight } from "./QuestionInsight";
+} from "../../../ProductStrategy/answer";
+import { EvidenceChip } from "../../../ProductStrategy/components/EvidenceChip";
+import { copy } from "../../../ProductStrategy/copy";
 
 const q = copy.questions;
 

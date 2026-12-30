@@ -19,8 +19,8 @@ import {
 
 import { RoadmapEvents } from '../enum/roadmap-events.enum';
 import { normaliseOpportunityCode } from '../util/item-release.util';
-import { RoadmapEvent } from '../type/roadmap-event.type';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapEvent } from 'src/product-planning/type/roadmap-event.type';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 
 const BOARD_ROOM = 'roadmap:board';
 /** Roadmap v2's per-idea room, keyed by code: the idea page and the reading pane. */

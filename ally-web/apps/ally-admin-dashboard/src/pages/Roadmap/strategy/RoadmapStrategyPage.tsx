@@ -10,11 +10,11 @@ import { RoadmapAreaHeader } from "../components/RoadmapAreaHeader";
 import { RoadmapBottomBar } from "../components/RoadmapBottomBar";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { QuestionsView } from "./components/QuestionsView";
-import { SettingsView } from "./components/SettingsView";
-import { StrategyView } from "./components/StrategyView";
-import { TargetsView } from "./components/targets/TargetsView";
-import { copy } from "./copy";
 import { useStrategyAccess } from "./hooks/useStrategyAccess";
+import { SettingsView } from "../../ProductStrategy/components/SettingsView";
+import { StrategyView } from "../../ProductStrategy/components/StrategyView";
+import { TargetsView } from "../../ProductStrategy/components/targets/TargetsView";
+import { copy } from "../../ProductStrategy/copy";
 
 export const STATE_POLL_MS = 30_000;
 

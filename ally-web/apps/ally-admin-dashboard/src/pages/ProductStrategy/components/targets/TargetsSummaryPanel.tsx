@@ -3,7 +3,7 @@ import React from "react";
 import { Spinner } from "@ally-ui-mono/design-system";
 import type { StrategyTargetDimension, StrategyTargetsSummary } from "@types";
 
-import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../../copy";
 import { shortDate } from "../../format";
 

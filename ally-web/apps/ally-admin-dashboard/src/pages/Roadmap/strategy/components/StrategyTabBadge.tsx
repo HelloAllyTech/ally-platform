@@ -2,7 +2,7 @@ import React from "react";
 
 import { useGetStrategyAgentMeQuery, useGetStrategyAgentStateQuery } from "@api";
 
-import { copy } from "../copy";
+import { copy } from "../../../ProductStrategy/copy";
 
 const STATE_POLL_MS = 30_000;
 

@@ -14,10 +14,10 @@ import {
 import { NewIdeaButton } from "./NewIdeaButton";
 import { RoadmapMoreMenu, RoleTabKey, tabLabel } from "./RoadmapAreaNav";
 import { RoadmapNavBadge as NeedsYouCount } from "../../../components/sidebar/RoadmapNavBadge";
+import { copy as strategyCopy } from "../../ProductStrategy/copy";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
 import { useRoadmapRole } from "../RoadmapGate";
 import { StrategyTabBadge } from "../strategy/components/StrategyTabBadge";
-import { copy as strategyCopy } from "../strategy/copy";
 
 type TopTab =
   | "queue"

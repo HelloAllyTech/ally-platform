@@ -11,7 +11,7 @@ import {
   listStaggerDelay,
   motionTransition,
   useReducedMotionPreference,
-} from "../../../../motion";
+} from "../../../motion/index";
 import { useManualData, useManualHref } from "../hooks/useManualData";
 import { buildTree } from "../utils/tree";
 

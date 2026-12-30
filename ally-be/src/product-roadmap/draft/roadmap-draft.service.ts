@@ -45,7 +45,7 @@ import { RoadmapAllocationService } from '../service/roadmap-allocation.service'
 import { RoadmapBuilderService } from '../service/roadmap-builder.service';
 import { RoadmapCommentService } from '../service/roadmap-comment.service';
 import { RoadmapCopilotService } from '../service/roadmap-copilot.service';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
 import { RoadmapReadinessTokenService } from '../service/roadmap-readiness-token.service';
 import { normaliseOpportunityCode } from '../util/item-release.util';

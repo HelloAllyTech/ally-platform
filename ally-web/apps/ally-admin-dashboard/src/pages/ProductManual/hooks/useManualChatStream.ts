@@ -4,8 +4,8 @@ import { ApiEndpoints, en } from "@constants";
 import type { ManualChatContext, ManualConversation } from "@types";
 import { logger } from "@utils";
 
-import { fetchWithReauth } from "../../../../hooks/chatStream/fetchWithReauth";
-import { readSse } from "../../../../hooks/chatStream/sse";
+import { fetchWithReauth } from "../../../hooks/chatStream/fetchWithReauth";
+import { readSse } from "../../../hooks/chatStream/sse";
 import {
   ManualChatServerEvent,
   ManualChatState,

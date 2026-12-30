@@ -11,8 +11,8 @@ import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap, oldRoadmapClosed } 
 
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
+import { copy as strategyCopy } from "../../ProductStrategy/copy";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
-import { copy as strategyCopy } from "../strategy/copy";
 import { canSeeAgent, canSeeMeasures, canSeeSettings } from "../utils/redirects";
 
 export type RoleTabKey = "agent" | "settings" | "measures";

@@ -14,8 +14,8 @@ import {
   listStaggerDelay,
   motionTransition,
   useReducedMotionPreference,
-} from "../../../../motion";
-import { hubPath } from "../../../ProductHub/hubRoutes";
+} from "../../../motion/index";
+import { hubPath } from "../../ProductHub/hubRoutes";
 import { useManualHref } from "../hooks/useManualData";
 import { visibleDrafts } from "../utils/chatState";
 

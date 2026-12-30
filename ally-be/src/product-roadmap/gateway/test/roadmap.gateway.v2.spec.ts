@@ -1,6 +1,6 @@
 import { RoadmapGateway } from '../roadmap.gateway';
 import { RoadmapEvents } from '../../enum/roadmap-events.enum';
-import { RoadmapEvent } from '../../type/roadmap-event.type';
+import { RoadmapEvent } from 'src/product-planning/type/roadmap-event.type';
 
 /** Roadmap v2's idea rooms, presence relay and item-changed fan-out (§4.12, §5.7b). */
 function build() {

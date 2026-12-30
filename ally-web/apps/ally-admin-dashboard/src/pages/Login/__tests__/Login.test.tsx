@@ -308,6 +308,14 @@ describe("Login", () => {
       expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
+    it("has exactly one main landmark, holding the sign-in form", () => {
+      renderLogin();
+
+      const mains = screen.getAllByRole("main");
+      expect(mains).toHaveLength(1);
+      expect(within(mains[0]).getByRole("textbox")).toBeInTheDocument();
+    });
+
     it("should render email input field", () => {
       renderLogin();
 
