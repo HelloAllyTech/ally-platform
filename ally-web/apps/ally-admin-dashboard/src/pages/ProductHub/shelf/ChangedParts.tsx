@@ -3,17 +3,19 @@ import React from "react";
 import type { HubBetPart, HubBetSide } from "@api/productHubShelf";
 
 import { changeCopy as c, effortLabel } from "./copy";
-import { dayLabel, withUnit } from "./prdWords";
+import { dayLabel, goalOf, withUnit } from "./prdWords";
 
 const ORDER: HubBetPart[] = ["metric", "goal", "who", "size"];
 
-const valueOf = (part: HubBetPart, { bet, metric, effort }: HubBetSide): string =>
-  ({
+const valueOf = (part: HubBetPart, { bet, metric, effort }: HubBetSide): string => {
+  const g = goalOf(bet, metric);
+  return {
     metric: metric.name,
-    goal: (bet.to === null ? c.noNumber : withUnit(bet.to, metric.unit)) + c.by(dayLabel(bet.by)),
+    goal: (g.to === null ? c.noNumber : withUnit(g.to, g.unit)) + c.by(dayLabel(bet.by)),
     who: bet.who,
     size: effortLabel[effort],
-  })[part];
+  }[part];
+};
 
 /** What a change alters, old above new, in words as well as weight. Nothing that stays is listed. */
 export const ChangedParts: React.FC<{

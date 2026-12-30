@@ -1,3 +1,4 @@
+import { asMeasured } from './connectors/quality-judges.connector';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import {
   BadRequestException,
@@ -612,8 +613,8 @@ export class HubGeneratorService
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
   /**
-   * 12-30: too few researched problems are left to choose from: look for more, once a day. When what
-   * is left would not fill even one day, look again every few hours.
+   * 12-30: too few researched problems are left to choose from: look for more, once a day. Fewer PRDs
+   * is a fine outcome of a day with little to go on.
    */
   private async lookForMore(
     now: Date,
@@ -625,15 +626,10 @@ export class HubGeneratorService
       { ...s, autoDraft: true, minPerDay: 1 },
       0,
     );
-    const left = await this.shelf!.backlog();
-    if (left >= SHELF.BACKLOG_MIN) return null;
-    if (date && !(await this.store.scheduledRunTaken('daily_min', date)))
-      return this.start('daily_min', date, null, s, now);
-    const since = new Date(now.getTime() - SHELF.LOOK_AGAIN_MS);
-    if (left >= SHELF.PLACES || (await this.shelf!.looksSince(since)))
+    if ((await this.shelf!.backlog()) >= SHELF.BACKLOG_MIN) return null;
+    if (!date || (await this.store.scheduledRunTaken('daily_min', date)))
       return null;
-    if ('skip' in runBudget(s, await this.monthSpent(s, now))) return null;
-    return this.start('manual', null, null, s, now);
+    return this.start('daily_min', date, null, s, now);
   }
 
   private async sweepStale(now: Date) {
@@ -752,9 +748,7 @@ export class HubGeneratorService
       trigger === 'new_notes' ||
         trigger === 'daily_min' ||
         // A few PRDs, not a week's work.
-        (metrics && trigger === 'candidate') ||
-        // The shelf's own extra look, not a person's Run now.
-        (trigger === 'manual' && requestedBy === null)
+        (metrics && trigger === 'candidate')
         ? dailyRunCapUsd(s)
         : undefined,
     );
@@ -769,7 +763,10 @@ export class HubGeneratorService
     if (mode === 'draft_candidates') {
       liked = await this.withEarlierAnswers(liked);
       await this.packLiked(packed, liked);
-      if (metrics) packed.refs.metrics = metrics;
+      if (metrics) {
+        packed.refs.metrics = metrics;
+        packed.refs.directResult = true;
+      }
     }
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
@@ -905,7 +902,11 @@ export class HubGeneratorService
           : {}),
         // Someone pressed Run now, or the day is short: look again even when nothing new came in.
         freshLook: trigger === 'manual' || wider,
-        questionLimits: { min: s.questionsMin, max: s.questionsMax },
+        // A PRD with a bet asks only what it truly needs: an open question holds up the decision.
+        questionLimits: {
+          min: metrics && mode === 'draft_candidates' ? 0 : s.questionsMin,
+          max: s.questionsMax,
+        },
         mode,
         goalSpec: packed.goalSpec,
         ...(mode === 'candidates'
@@ -928,7 +929,13 @@ export class HubGeneratorService
               ownerChosen: chosen.some((c) => c.reactedBy !== null),
               ...(metrics
                 ? {
-                    metrics: metrics.map((m) => ({
+                    directResult: true,
+                    waitingPrds: ((await this.store.waitingPrds?.()) ?? [])
+                      .filter((p) => !chosen.some((c) => c.id === p.id))
+                      .map(({ title, summary }) => ({ title, summary })),
+                    metrics: (
+                      (await this.metrics?.forWriting?.(now)) ?? metrics
+                    ).map((m) => ({
                       id: m.id,
                       name: m.name,
                       unit: m.unit,
@@ -937,6 +944,7 @@ export class HubGeneratorService
                       direction: m.direction,
                       how: m.how,
                       goalId: m.goalId,
+                      madeOf: m.madeOf ?? '',
                     })),
                     pastBets: await this.pastBets(),
                   }
@@ -984,7 +992,7 @@ export class HubGeneratorService
     if (!live || (await this.store.runningRun())) return null;
     const shelf = await this.betMetrics();
     const open = await this.store.openDraftCount();
-    // 12-30: ten wait at all times (more when asked), written a few at a time so a day's worth is
+    // 12-30: at most ten wait (more when asked), written a few at a time so a day's worth is
     // ready in minutes.
     const room = shelf
       ? Math.min(
@@ -1213,7 +1221,11 @@ export class HubGeneratorService
           : {}),
         ...(answers.has(c.id) ? { answers: answers.get(c.id) } : {}),
         // 12-25: written before it asked: it goes on from there.
-        ...((c.waiting || c.againAt) && Object.keys(c.prd ?? {}).length
+        // One written the way we no longer write them starts again from its evidence, unless the
+        // product owner sent it back: their comment is about that text.
+        ...((c.waiting ||
+          (c.againAt && (c.againComment || c.onePage?.bet.result))) &&
+        Object.keys(c.prd ?? {}).length
           ? {
               draft: {
                 summary: c.summary,
@@ -1230,7 +1242,7 @@ export class HubGeneratorService
           sourceRef: x.sourceRef,
           noteId: x.noteId,
           seenAt: new Date(x.seenAt ?? c.createdAt).toISOString(),
-          quote: x.quote,
+          quote: asMeasured(x.quote),
           authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
           ...(x.notePlan ? { plan: true as const } : {}),
         })),
@@ -1828,7 +1840,9 @@ export class HubGeneratorService
         sources: new Set(r.sources),
       })),
       laneIds: new Set(refs.laneIds ?? []),
-      ...(refs.metrics?.length ? { metrics: refs.metrics } : {}),
+      ...(refs.metrics?.length
+        ? { metrics: refs.metrics, directResult: !!refs.directResult }
+        : {}),
       ...(refs.mode === 'draft_candidates'
         ? {
             candidates: new Map(
@@ -2988,7 +3002,7 @@ export class HubGeneratorService
         sourceRef: s.sourceRef,
         noteId: s.noteId,
         seenAt: s.seenAt,
-        quote: s.quote,
+        quote: asMeasured(s.quote),
         note: s.noteId
           ? { body: s.noteBody ?? null, authorName: s.noteAuthorName ?? null }
           : null,

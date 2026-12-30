@@ -109,6 +109,26 @@ describe('Metrics Ally reads by itself (12-30)', () => {
     });
   });
 
+  it('says what a value is made of, without a name, and nothing when it breaks', async () => {
+    const w = world();
+    Object.assign(w.trend, { improving: 1, classifiable: 8 });
+    expect(await w.service.madeOf({ key: 'practice_rating' }, NOW)).toBe(
+      'The plain average of 2 organisations, each counted once: 4.0 (40 ratings), 3.0 (10 ratings). One organisation rising by 1 moves it by 0.50.',
+    );
+    expect(await w.service.madeOf({ key: 'learners_improving' }, NOW)).toBe(
+      '1 of 8 learners. One more learner moves it by 12.5 points.',
+    );
+    expect(await w.service.madeOf({ key: 'practice_cost' }, NOW)).toBe('');
+    w.rated.splice(0, 3);
+    expect(await w.service.madeOf({ key: 'practice_rating' }, NOW)).toBe('');
+    Object.defineProperty(w.trend, 'classifiable', {
+      get: () => {
+        throw new Error('db');
+      },
+    });
+    expect(await w.service.madeOf({ key: 'learners_improving' }, NOW)).toBe('');
+  });
+
   it('one that breaks is said, and does not stop the next', async () => {
     const w = world();
     w.store.activeOrgs.mockRejectedValue(new Error('db'));

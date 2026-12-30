@@ -43,12 +43,14 @@ from app.core.product_hub.generator.mini_prd import (
 )
 from app.core.product_hub.generator.one_page import (
     AGAIN_ASK,
+    DIRECT_PAGE_ASK,
     ONE_PAGE_ASK,
-    ONE_PAGE_SCHEMA,
     PAST_ASK,
     RECHECK_ASK,
+    is_direct,
     metric_of,
     metrics_shown,
+    page_schema,
     past_shown,
     read_one_page,
     today_utc,
@@ -83,6 +85,7 @@ def draft_schema(
     labels: Optional[Dict[str, str]] = None,
     type_keys: Optional[List[str]] = None,
     one_page: bool = False,
+    direct: bool = False,
 ) -> Dict[str, Any]:
     labels = labels or {}
     question_props: Dict[str, Any] = {
@@ -169,7 +172,7 @@ def draft_schema(
         }
         schema["required"].append("typeKey")
     if one_page:
-        schema["properties"]["onePage"] = ONE_PAGE_SCHEMA
+        schema["properties"]["onePage"] = page_schema(direct)
         schema["required"].append("onePage")
     return schema
 
@@ -418,7 +421,11 @@ def build_drafter_graph(
         role = run.roles["drafter"].model_copy(
             update={
                 "answer_schema": draft_schema(
-                    sections, labels, [t.key for t in req.types], bool(req.metrics)
+                    sections,
+                    labels,
+                    [t.key for t in req.types],
+                    bool(req.metrics),
+                    is_direct(req),
                 ),
                 "schema_name": "submit_draft",
             }
@@ -486,13 +493,14 @@ def build_drafter_graph(
             ]
             if before.draft:
                 body["earlierVersion"] = before.draft.model_dump(by_alias=True)
+        page_ask = DIRECT_PAGE_ASK if is_direct(req) else ONE_PAGE_ASK
         out = await run.guard.structured(
             "drafter",
             role,
             "Write the draft Opportunity for this theme."
             + (GO_ON_ASK if answered else "")
             + (READ_ASK if learned else "")
-            + (ONE_PAGE_ASK if req.metrics else "")
+            + (page_ask if req.metrics else "")
             + (PAST_ASK if req.metrics and req.past_bets else "")
             + again_ask(before if again else None, bool(req.metrics))
             + "\n\n"

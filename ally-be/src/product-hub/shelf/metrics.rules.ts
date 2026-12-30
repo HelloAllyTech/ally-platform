@@ -16,6 +16,8 @@ export interface HubMetric {
   /** Today's value: the newest measurement. Null: nobody has measured it yet. */
   value: number | null;
   measuredOn: string | null;
+  /** What today's value is made of, in words. Only when it was asked for (a run that writes PRDs). */
+  madeOf?: string;
 }
 
 /** 12-30: how a metric reads itself, for the Metrics page only. */

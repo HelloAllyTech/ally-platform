@@ -20,6 +20,19 @@ export interface HubShelfMetric {
   measuredOn: string | null;
 }
 
+/** The number the work itself moves, which its bet is judged on. */
+export interface HubDirectResult {
+  what: string;
+  unit: string;
+  better: "up" | "down";
+  /** Null: nobody has counted it yet, and `collect` says how we will. */
+  from: number | null;
+  to: number | null;
+  /** The signal (its ref) or the metric (its id) that says `from`. */
+  sourceRef?: string;
+  collect: string;
+}
+
 export interface HubBet {
   build: string;
   who: string;
@@ -32,6 +45,8 @@ export interface HubBet {
   becauseRefs: string[];
   /** How we get a first value, when the metric has none. */
   collect: string;
+  /** 12-30: absent on a person's PRD and on older ones, which promise the metric's own number. */
+  result?: HubDirectResult;
 }
 
 export type HubEffortSize = "small" | "medium" | "large";
@@ -120,6 +135,9 @@ export type HubShelfItem =
       since: string;
       /** What the critic doubts most. Absent from an older ally-be. */
       doubt?: string | null;
+      /** False: doubted, or a question about it is open. Absent from an older ally-be. */
+      ready?: boolean;
+      openQuestions?: number;
       sentBackWith: string | null;
       /** Changes with every edit. Absent from an older ally-be. */
       version?: string;
