@@ -607,9 +607,9 @@ export const Login: React.FC = () => {
             </span>
           </div>
         </div>
-        <div className="flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 pb-8 pt-4">
+        <main className="flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 pb-8 pt-4">
           <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
-        </div>
+        </main>
         <LegalDrawer kind={legalOpen} onClose={closeLegal} />
       </div>
     );
@@ -635,11 +635,11 @@ export const Login: React.FC = () => {
 
       {/* Below md the photo is hidden, so the card sits in the page flow at full width instead
           of floating over it in the middle 50%. */}
-      <div className="flex-1 static md:absolute min-h-[35vh] p-4 md:p-5 rounded-none bottom-[10%] right-[25%] left-[25%] lg:static bg-ds-paper flex flex-col items-center justify-center md:min-h-auto">
+      <main className="flex-1 static md:absolute min-h-[35vh] p-4 md:p-5 rounded-none bottom-[10%] right-[25%] left-[25%] lg:static bg-ds-paper flex flex-col items-center justify-center md:min-h-auto">
         <div className="w-full max-w-md flex flex-col gap-4 sm:gap-6">
           <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
