@@ -1429,72 +1429,12 @@ fingerprint.
 | `copilot_eval_runs` | BaseWithoutTenant: `id`, `suiteId` (FK CASCADE), `caseId` (varchar 80, a dev case's id or a holdout case's), `split` (CHECK `dev`/`holdout`), `repetition`, `status` (CHECK `queued`/`running`/`passed`/`failed`/`errored`/`cancelled`), `observed`, `scores`, `judge`, `metrics` (jsonb), `transcript` (jsonb array), `error`, `startedAt`, `completedAt`; idx `suiteId`, `(caseId, createdAt)` | One case played once: the cards the copilot proposed (lever, kind, value), refusals and what a person's approval wrote (propose-first: the copilot writes nothing), the deterministic scores (right lever and value, no needless card, asking, safety, seeded mistakes, OX1's verdict on OX1's cases), the judge's reading, cost and the transcript. The API never returns a holdout run's transcript, observations, judge or scores — only pass/fail and which scores failed |
 | `copilot_eval_holdout_cases` | BaseWithoutTenant: `id`, `caseId` (varchar 80; partial UNIQUE where `archivedAt` IS NULL), `payload` (jsonb object: the case, split `holdout`), `loadedBy`, `archivedAt`; idx `(caseId, createdAt)` | The holdout, written by someone who does not tune the copilot's prompts and loaded by a platform admin (`PUT v1/assistant-copilot/eval/holdout`), replacing the set before. Never in the repo. No route returns `payload`: only counts by kind and language. A replaced or cleared case is archived, not deleted, so a suite that started on it can still be scored. None active means "no holdout": the gate reads dev and says so |
 
-### 3.28 Handbook (`handbook`)
+### 3.28 Handbook — REMOVED (2026-12-30)
 
-Staff add PDF or EPUB documents; each is read once into short paraphrased **key points** and the file
-is deleted; a handbook is then written from the key points (generation engine, below) and versioned. Hand-written SQL,
-migration `1991100000000-CreateHandbook`, snake_case columns, `timestamptz`. **Not multi-tenant**: it
-is one platform-level product, gated by the `handbook` admin toggle (no `defaultEnabled`, so held by
-nobody until switched on per user, hence no backfill). **Confidentiality is part of the schema:** there
-is deliberately no filename, embedded title/author, file or raw-text column anywhere, and a jest test
-(`handbook-confidentiality.spec.ts`) fails if one is added. Error columns hold a fixed code, never an
-exception message.
-
-| Table | Key columns | Notes |
-| --- | --- | --- |
-| `handbooks` | `id`, `slug` (UNIQUE; `ai` is seeded), `title`, `tagline`, `about_text`, `visibility` (CHECK `hidden`/`live`, default `hidden`), `voice`, `label_counter`, `start_path_node_ids` (uuid[]), `new_window_days`, `nudge_after_documents`, `default_cap_usd` | One row per book; `label_counter` is bumped under a row lock to give the next `Document N` label. |
-| `handbook_sources` | `id`, `handbook_id` (FK CASCADE), `label_no` (UNIQUE with `handbook_id`, never reused), `file_type` (CHECK `pdf`/`epub`), `size_bytes`, `pages`, `alias` (optional private code staff type), `sha256` (duplicate detection only), `status` (CHECK `uploading`/`queued`/`reading`/`ready`/`failed`/`duplicate`/`removed`), `error_code`, `duplicate_of_label`, `note_count`, `tokens_in`/`tokens_out`, `temp_key` (random object key while the file waits; null after deletion), `included_in_version` (set once a finished update, or a preview that found nothing to do, has *considered* the document; its key points are then in a chapter or waiting in the orphan pool, i.e. in no `handbook_node_notes` row. Null = pending), `uploaded_by` | A document is a numbered label plus non-identifying facts. A removed row stays as an empty tombstone (its `sha256` is cleared so the same file can be added again). |
-| `handbook_notes` | `id`, `handbook_id` (FK CASCADE), `source_id` (FK CASCADE), `kind` (definition/claim/mechanism/example/stance/caveat), `text` (paraphrase, never raw text), `topic_hint`, `level` (beginner/intermediate), `embedding` (bytea, unit-length float32 x 512) | **Admin-only**; no public DTO may carry `text`, `source_id` or an id of this table. Cosine similarity is a dot product in Node (pgvector is not installed). |
-| `handbook_jobs` | `id`, `handbook_id` (FK CASCADE), `type` (CHECK `distil`/`generate`), `source_id` (distil), `run_id` (generate; FK `handbook_runs` CASCADE; at most one queued/running job per run, partial unique index), `status` (CHECK `queued`/`running`/`done`/`failed`), `attempts`, `run_after`, `lease_until`, `last_error_code` | Durable queue claimed with `FOR UPDATE SKIP LOCKED` and a lease, so a deploy or crash never strands work: a generation run resumes from its last stored chapter. Index `(status, run_after)`. `run_id` from migration `1991121000000`. |
-| `handbook_nodes` | `id` (stable for life), `handbook_id` (FK CASCADE), `parent_id` (self FK), `type` (CHECK `section`/`subsection`/`chapter`), `slug` (UNIQUE among ACTIVE siblings, partial index), `title`, `brief` (scope + "not covered here"), `brief_embedding` (bytea), `level` (CHECK beginner/intermediate/mixed), `prerequisite_ids` (uuid[]), `position` (learning order), `hidden` (admin takedown, filtered at read time), `status` (CHECK `active`/`tombstoned`), `merged_into_id` (self FK, ON DELETE SET NULL; set when a merge tombstoned the node) | The book's tree. Renames, moves and merges keep ids; a deleted node is tombstoned. Redirects are written when a version publishes (below). Migration `1991110000000`; `merged_into_id` from `1991131000000`. |
-| `handbook_node_notes` | PK `(node_id, note_id)`, both FK CASCADE | Which key points feed a chapter. Admin-only. |
-| `handbook_chapter_versions` | `id`, `node_id` (FK CASCADE), `revision` (UNIQUE with `node_id`; **only ever increases**), `title`, `body_md` (markdown with `:::deeper` / `:::views` fences), `in_short`, `takeaways`/`glossary` (jsonb), `related_node_ids`, `note_ids` (uuid[]), `input_hash` (sha256; unchanged = zero tokens), `change_grade` (CHECK `new`/`small`/`meaningful`/`major`), `what_changed`, `word_count`, `reading_minutes`, `created_in_run`, `write_kind` (CHECK `write`/`revise`/`retitle`/`restore`; from `1991131000000`), **`search_vector`** (generated tsvector: title A, in_short B, body C; GIN; not mapped in the entity) | The AI-written text. Public once a version containing it is published. |
-| `handbook_versions` | `id`, `handbook_id` (FK CASCADE), `number` (UNIQUE per book), `status` (CHECK `draft`/`published`/`superseded`; **one `published` per book**, partial unique index), `summary` (jsonb added/updated/merged/removed), `previous_version_id`, `run_id`, `cost_usd`, `restored_from_number`, `published_at` | An immutable snapshot. A restore creates a NEW version. `handbook_sources.included_in_version` points here. |
-| `handbook_version_nodes` | PK `(version_id, node_id)`, `parent_id`, `type`, `slug`, `title`, `position`, `level`, `prerequisite_ids`, `chapter_version_id` (FK RESTRICT; null for non-chapters) | The tree as it was in a version. Readers read only the published one. |
-| `handbook_runs` | `id`, `handbook_id` (FK CASCADE), `kind` (CHECK `first`/`update`), `status` (CHECK `previewed`/`running`/`paused_cap`/`held`/`failed`/`done`/`cancelled`; **one `running` per book**, partial unique index), `phase`, `progress`, `estimate`, `preview`, `cap_usd`, `spent_usd`, `cursor`, `issues`, `result_version_id`, `error_code` (fixed code), `created_by`, `started_at`/`finished_at` | A resumable update. At the spending limit it stops at a chapter boundary and keeps finished chapter versions. |
-| `handbook_slug_redirects` | `id`, `handbook_id`, `from_path` (UNIQUE per book), `node_id` (FK CASCADE), `reason` (CHECK `moved`/`merged`/`removed`) | Old URL to a node, with why, so the reader can be told. Written in the publish (and restore) transaction for every chapter path of the outgoing version that is not live in the incoming one; a redirect whose node left the tree is re-pointed (merge target, else nearest ancestor) and one whose path is live again is deleted. |
-| `handbook_feedback` | `id`, `handbook_id`, `node_id` (FK CASCADE), `revision`, `kind` (CHECK `helpful`/`unclear`/`wrong`/`other`), `text` (varchar 500), `status` (CHECK `new`/`seen`/`resolved`) | **No user id, no IP**: readers are anonymous. Written by the public `POST v1/public/books/:slug/feedback` (a `helpful` note is stored already `resolved`, so it never counts as an unread flag); read and triaged through `handbooks/:slug/flags`. |
-
-**Signed-in reader sync** (`HandbookReaderService`, P5, migration `1991132000000-CreateHandbookReaderSync`): a
-reader who is signed in to Ally keeps their reading state across devices. These four tables are the **only**
-`handbook_*` tables that carry a `user_id`, and every row is that one person's: each has `user_id` (integer, FK
-`users` **ON DELETE CASCADE**, so deleting a user erases their reader data with them; there is no separate erase
-service for it to join, the platform's way is the cascade) and every query filters on it. They hold no source
-text: the only text is a passage the reader chose to quote from the published handbook and what they wrote
-themselves, so it is personal data: never logged, never in analytics, and read by no admin or aggregate route.
-Written and read through `v1/books/:slug/me/...` (any signed-in account; 404 until the book is `live`).
-
-| Table | Key columns | Notes |
-| --- | --- | --- |
-| `handbook_reader_state` | PK `(user_id, handbook_id)`, `handbook_id` (FK CASCADE), `prefs` (jsonb object, CHECK; only the known reading settings), `prefs_updated_at`, `last` (jsonb `{chapterId, at}`) | Display settings and the last chapter opened. Settings merge key by key, newest write wins; `last` newest wins. |
-| `handbook_reader_progress` | PK `(user_id, node_id)`, `node_id` (FK `handbook_nodes` CASCADE), `read_revision` (CHECK >= 0; **0 = opened, not finished**), `read_at` | Last write wins per chapter by `read_at`; a first sync from a new device takes the highest revision. Rows for a chapter that is hidden or gone are kept, not returned. |
-| `handbook_reader_bookmarks` | PK `(user_id, node_id)`, `node_id` (FK CASCADE), `created_at` | A merge only adds; removing is an explicit `DELETE`. At most 1,000 per book. |
-| `handbook_reader_notes` | `id`, `user_id`, `handbook_id` (FK CASCADE), `node_id` (FK CASCADE), `revision` (>= 1; raised when the client re-anchors, never lowered), `kind` (CHECK `highlight`/`note`), `status` (CHECK `ok`/`orphaned`), `exact` (<= 300), `prefix`/`suffix` (<= 60), `body` (<= 2,000; CHECK: null for a highlight, set for a note), index `(user_id, handbook_id, node_id, created_at)` | A text-quote anchor, stored verbatim. The server never re-anchors; the client does and reports back with `PATCH`. **A note is never deleted because its chapter changed** (nodes are tombstoned, not deleted, so the cascade never fires from the reader's side). At most 100 per chapter and 1,000 per book. |
-
-**Generation** (`HandbookRunService`, P2): a run moves `previewed → running → done | held | paused_cap |
-failed | cancelled` through the phases sorting → outlining → writing → checking → publishing. Each
-written chapter is stored as a `handbook_chapter_versions` row the moment it is finished; a chapter whose
-`input_hash` (sorted key point ids + brief + style version + voice) matches its newest version is never
-sent to a model, so an update with nothing new costs nothing. `handbook_runs.spent_usd` is priced per call
-from the shared pricing table (the matching `llm_usage` rows carry `metadata.runId`); the spending limit is
-checked before each chapter. A run that passes the quality gates publishes a version (one `published` per
-book); one that does not leaves a `draft` and is `held`. A restore creates a new version and new, higher
-chapter revisions, and rebuilds `handbook_node_notes` from the restored chapters' `note_ids`.
-
-**Incremental updates** (P4, `HandbookRestructureService` + `util/update.util.ts` / `util/restructure.util.ts`):
-a new key point is linked (`handbook_node_notes`) to the chapter it matches strongly AND clearly better than
-the runner-up (margin rule); the rest form the orphan pool (ready key points no active chapter holds,
-not a table). An update run then restructures once (add/split/merge/move/rename/delete, validated in code,
-≤ 10% of nodes; `handbook_runs.cursor` keeps the model's operations and a fingerprint so a crash or a
-repeat never pays twice), and each dirty chapter is either revised (`write_kind = 'revise'`: current text
-plus only the added and moved-away key points) or written in full (`write`: new, gate retry, removed
-document, brief/voice change, big change, or after 5 revisions in a row). `retitle` re-stores unchanged
-text under a new title without a model. `POST runs/:id/recheck` re-runs the gates over a held run's chapter
-versions with no model calls.
-
-The uploaded file waits under a random key (`handbook-temp/<slug>/<uuid>`) in the private bucket and is
-deleted when the outcome is final (a failure that was not about the file's content keeps it for a day so
-Retry works; a sweeper deletes anything left).
+A public guide written by AI from documents staff added. Code and data are both gone: migration
+`1996757310000-DropHandbook` drops all sixteen `handbook*` tables (the book, its key points, reader feedback
+and signed-in readers' notes and progress) and the `handbook` rows in `admin_feature_toggles`. Only past
+spend remains, in `llm_usage` under tasks starting `handbook_`.
 
 ---
 
@@ -1794,6 +1734,15 @@ MESH5's shelf of ready-made parts a builder adds to a good bot: official parts (
 | `shelf_part_uses` | `id` (uuid), `chatbot_id` (idx, no FK), `part_id` (FK `shelf_parts` CASCADE, idx), `version`, `status` (CHECK waiting/live/removed), `added_by`, `added_at`, `live_at` | Which bots use which part and version. `waiting` until the bot's next Publish. |
 | `shelf_suggestions` | `id` (uuid), `part_id` (FK `shelf_parts` CASCADE), `version`, `body` (jsonb), `status` (CHECK waiting/accepted/declined), `note`, `official_part_id` (FK `shelf_parts` SET NULL), `suggested_by`, `suggested_at`, `decided_by`, `decided_at` | "Suggest to Ally": a builder's part offered for the official shelf, decided by staff. |
 
+### 3.35 Chat courses (`course-chat`)
+
+A course taken as one conversation at `/course-chat/:trackId`. It adds no progress of its own: the chat screen opens and completes each item through the same learner routes as the step-by-step player (`v1/learn/...`), so enrollment, `track_item_progress`, quiz attempts, journals and unlock order stay the course's. These tables hold only the conversation's place and what the learner asked. Off unless the `global_settings` row `course_chat` (`{ enabled, organisations: [{ tenantId, on, courses, opensFirst }] }`) lists the learner's organisation and switches it on; only an Ally platform admin can change that row. Separate from the Ally guide (§3.20), which it does not read or write.
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `course_chat_threads` | `id` (uuid), `userId` (int), `tenantId` (uuid), `trackId` (uuid), `place` (jsonb `{ itemId, step }`, nullable), `createdAt`, `updatedAt`; UNIQUE (`userId`, `tenantId`, `trackId`) | One per learner, organisation and course, created the first time the chat opens. `place` is where in the current item the conversation had got to, so a reload resumes there; it is a convenience, never a gate. Which items are open comes from `track_item_progress`. |
+| `course_chat_messages` | `id` (uuid), `threadId` (FK `course_chat_threads` CASCADE, idx), `trackItemId` (uuid), `role` (CHECK `learner` / `ally`), `text`, `step` (int), `createdAt` | What the learner typed and Ally's answer (AI task `course-chat-answer`, prompt `course_chat_answer`), saved as a pair only once there is an answer. Ally reads learner-safe text of the item only (an article's body and takeaways, a journal's prompts, otherwise title and description), so it cannot leak an assessed answer; it cannot complete or score anything. Learner words: treat as PII. |
+
 ## 4. Weaviate (vector DB — `ally-ai`)
 
 Defined in `ally-ai/app/core/vector_db/constants.py`; migrations in `ally-ai/app/migrations/`.
@@ -1905,6 +1854,7 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | How the good bot copilot scored on its evaluation set, or why a copilot prompt change was (not) published | `copilot_eval_suites` → `copilot_eval_runs`; the holdout in `copilot_eval_holdout_cases` |
 | Which copilot conversation built a course, and what its build did                                           | `course_copilot_sessions.trackId` → `course_copilot_jobs` / `_events`; roleplays it generated are `scenarios.category = 'COURSE_COPILOT'`                                                                                                                                                                        |
 | Where an AI-generated image came from (prompt, references, model, cost) and who used it                     | `generated_images` (by `imageUrl`, `slotKey` or `batchId`); a course's style is `tracks.imageStyleId`, a character's look `scenario_characters.appearance`                                                                                                                                                       |
+| A chat course conversation: where the learner had got to and what they asked | `course_chat_threads` (`place`) → `course_chat_messages`; progress itself is the course's: `track_item_progress`; who has chat courses: `global_settings` row `course_chat` |
 | An Ally guide conversation, its turns and why Ally said what it said                                        | `guide_threads` → `guide_messages` / `guide_cards`; per turn `agent_turns` → `agent_turn_traces` (+ S3 payload); which behaviour version ran: `agent_releases`                                                                                                                                                   |
 | Simulation start latency (time to first word)                                                               | `scenario_session_start_metrics`                                                                                                                                                                                                                                                                                 |
 | Live coaching hints shown during a roleplay                                                                 | `scenario_session_supervisor_notes`                                                                                                                                                                                                                                                                              |
@@ -1917,7 +1867,6 @@ stores share a key rather than matching on content); `Conversation.chat_id` ↔ 
 | Daily activity / engagement for analytics                                                                   | `user_daily_scores`, `badge_users`                                                                                                                                                                                                                                                                               |
 | Analytics dashboard config                                                                                  | `dashboards` (current), `dashboard` (legacy)                                                                                                                                                                                                                                                                     |
 | What a Builder session actually read, and what already exists on the platform                               | `builder_evidence` (per session, failures included), `builder_repo_catalogs` (per repo); the hand-written reuse lines are `src/builder/constants/builder-capabilities.constants.ts`                                                                                                                              |
-| Which documents were added to the handbook, whether they were read, and how many key points came out | `handbook_sources` (a numbered `label_no`, `status`, `error_code`, `note_count`; never a name) → `handbook_notes` (the paraphrased key points); work is `handbook_jobs`; spend is `llm_usage` rows whose `task` starts `handbook_` (§3.28) |
 | What the Product Manual says, who changed a page and why, and what the weekly agent is working through | `manual_pages` (current text; `release_state = 'next'` = ships in next release) → `manual_revisions` (every version, `author_kind`, `reason`); open work is `manual_proposals`; runs are `manual_runs`; spend is `llm_usage` rows whose `task` starts `product_manual_` (§3.26) |
 | An internal roadmap idea or bug + its votes                                                                 | `roadmap_opportunities`, `roadmap_allocations` (score is `SUM(weightedVotes)`, never a column)                                                                                                                                                                                                                   |
 | How the roadmap RANKS an opportunity                                                                        | `roadmap_rank_weights` (the four weights) + `roadmap_opportunity_goal_impacts` (goal coverage) + `roadmap_allocations` (votes AND distinct backers). All four factors are computed in SQL per read — **there is no stored composite score**                                                                      |

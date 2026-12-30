@@ -2,16 +2,20 @@ import { useEffect, useState } from "react";
 
 import { Controller } from "react-hook-form";
 
-import { Button as DsButton, Dialog, Input, TabStrip, Textarea } from "@ally-ui-mono/design-system";
 import {
-  DropdownwithTag,
-  CustomDropdown,
-  CreditField,
-  ProfileCard,
-  ToggleSwitch,
-} from "@components";
+  Button as DsButton,
+  Dialog,
+  Dropdown,
+  Field,
+  Input,
+  MultiCombobox,
+  TabStrip,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import { CreditField, ProfileCard, ToggleSwitch } from "@components";
 import { en, FieldOptions, USER_MODAL_FIELDS_IDS, UserRole } from "@constants";
 import { UserModalProps, FieldProps } from "@types";
+import { formatCapitalizedEnum } from "@utils";
 
 import { ImageUploadField } from "../image-upload-field/ImageUploadField";
 
@@ -126,18 +130,29 @@ export const UserModal: React.FC<UserModalProps> = ({
           required: field.required,
         }}
         defaultValue={details?.[field.id] ?? ""}
-        render={({ field: controllerField }) => (
-          <CustomDropdown
-            label={field.label}
-            options={field.options ?? []}
-            value={controllerField.value?.toString() || ""}
-            onChange={value => controllerField.onChange(value)}
-            placeholder={en.userManagement.selectOrg}
-            required={field.required}
-            loading={field.loading}
-            verbatim
-          />
-        )}
+        render={({ field: controllerField }) => {
+          // An option is a bare id and a name (an organisation's), shown exactly as written.
+          const options = (field.options ?? []).map(option => ({
+            id: option.id,
+            value: String(option.id),
+            label: "value" in option ? option.value : option.name,
+          }));
+          return (
+            <Field label={field.label} required={field.required}>
+              <Dropdown
+                options={options}
+                value={controllerField.value?.toString() || ""}
+                onValueChange={value =>
+                  controllerField.onChange(options.find(o => o.value === value)?.id ?? value)
+                }
+                placeholder={en.userManagement.selectOrg}
+                loading={field.loading}
+                emptyText={en.common.noOptionsAvailable}
+                loadingText={en.common.loading}
+              />
+            </Field>
+          );
+        }}
       />
     );
   };
@@ -174,22 +189,41 @@ export const UserModal: React.FC<UserModalProps> = ({
               en.userManagement.changeRoleErrorMessage,
           }}
           render={({ field: controllerField, fieldState }) => (
-            <div className="flex flex-col gap-1">
-              <DropdownwithTag
-                label={field.label}
-                options={field.options ?? []}
-                initialValue={heldOfferedRoles}
-                onChange={(selectedRoles: string[]) => {
-                  controllerField.onChange(selectedRoles);
-                  handleLearnerRoleChange(selectedRoles);
-                }}
-                placeholder={field.placeholder}
-                required={field.required}
-                loading={field.loading}
-              />
-              {fieldState.error && (
-                <span className="text-destructive-500 text-xs">{fieldState.error.message}</span>
+            <div className="flex flex-col gap-3">
+              {heldOfferedRoles.length > 0 && (
+                <p className="ds-type-body text-ds-ink">
+                  {en.userManagement.currentRoles}{" "}
+                  <span className="text-ds-ink-2">
+                    {heldOfferedRoles.map(formatCapitalizedEnum).join(", ")}
+                  </span>
+                </p>
               )}
+              <Field
+                label={field.label}
+                required={field.required}
+                error={fieldState.error?.message}
+              >
+                <MultiCombobox
+                  options={(field.options ?? []).map(option => {
+                    const name = ("name" in option && option.name) || option.value;
+                    return { value: name, label: formatCapitalizedEnum(name) };
+                  })}
+                  // Only the roles this picker offers are shown and sent back; the form's own
+                  // value can also hold ones it never shows (see above).
+                  values={(controllerField.value ?? heldOfferedRoles).filter((role: string) =>
+                    offeredRoles.has(role),
+                  )}
+                  onValuesChange={(selectedRoles: string[]) => {
+                    controllerField.onChange(selectedRoles);
+                    handleLearnerRoleChange(selectedRoles);
+                  }}
+                  placeholder={field.placeholder}
+                  removeLabel="Remove"
+                  loading={field.loading}
+                  emptyText={en.common.noOptionsAvailable}
+                  loadingText={en.common.loading}
+                />
+              </Field>
             </div>
           )}
         />

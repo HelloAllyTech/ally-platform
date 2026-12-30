@@ -28,7 +28,6 @@ import { StrategyAgentModule } from './strategy-agent/strategy-agent.module';
 import { ProductHubModule } from './product-hub/product-hub.module';
 import { ProductManualAgentModule } from './product-manual/product-manual-agent.module';
 import { ProductManualModule } from './product-manual/product-manual.module';
-import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
 import { AllyMcpModule } from './ally-mcp/ally-mcp.module';
 import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
@@ -37,6 +36,7 @@ import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
 import { CourseCopilotModule } from './course-copilot/course-copilot.module';
 import { CourseLabModule } from './course-lab/course-lab.module';
+import { CourseChatModule } from './course-chat/course-chat.module';
 import { GuideModule } from './guide/guide.module';
 import { DebriefModule } from './debrief/debrief.module';
 import { GuideLearningModule } from './guide-learning/guide-learning.module';
@@ -152,6 +152,7 @@ import { ShelfModule } from './shelf/shelf.module';
     ContextLibraryModule,
     CourseCopilotModule,
     CourseLabModule,
+    CourseChatModule,
     // The Ally guide (plans/ally-guide/plan.md) — off until its kill switch is on.
     GuideModule,
     DebriefModule,
@@ -215,7 +216,6 @@ import { ShelfModule } from './shelf/shelf.module';
     ProductRoadmapModule,
     RoadmapPairsModule,
     ProductManualModule,
-    HandbookModule,
     RoleplayLabModule,
     AllyMcpModule,
     RoleplayLabReleaseModule,

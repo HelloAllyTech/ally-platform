@@ -31,3 +31,4 @@ export * from "./useCanViewAnalytics";
 export * from "./useCanUseTextHelpline";
 export * from "./useHelplineSocket";
 export * from "./useCanEditOrgBranding";
+export * from "./useCourseChatAccess";

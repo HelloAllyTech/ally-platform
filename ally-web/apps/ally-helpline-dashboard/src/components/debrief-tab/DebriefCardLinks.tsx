@@ -28,8 +28,10 @@ export const practicePath = (scenario: { id: number; trackItemId?: string; engin
   if (scenario.trackItemId) {
     try {
       const raw = sessionStorage.getItem(ACTIVE_TRACK_CONTEXT_KEY);
-      const trackId = raw ? (JSON.parse(raw) as { trackId?: string })?.trackId : null;
-      if (trackId) return `/track/${trackId}/item/${scenario.trackItemId}`;
+      const context = raw ? (JSON.parse(raw) as { trackId?: string; returnTo?: string }) : null;
+      // A chat course practises again in the conversation, which reopens on this part.
+      if (context?.trackId && context.returnTo === "chat") return `/course-chat/${context.trackId}`;
+      if (context?.trackId) return `/track/${context.trackId}/item/${scenario.trackItemId}`;
     } catch {
       // sessionStorage unavailable: the roleplay's own page.
     }

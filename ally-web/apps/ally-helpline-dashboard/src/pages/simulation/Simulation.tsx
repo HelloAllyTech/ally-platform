@@ -11,7 +11,7 @@ import { useEndSimulationMutation, useGetLatestDebriefPointsQuery } from "@api";
 import { SimulationWarningIllustration } from "@assets";
 import { ButtonVariant, ConfirmationDialog } from "@components";
 import { ErrorBoundary } from "@components/error-boundary/ErrorBoundary";
-import { buildJourneyRoute, ROUTES } from "@constants";
+import { buildCourseChatRoute, buildJourneyRoute, ROUTES } from "@constants";
 import { useLiveKitRoom } from "@hooks";
 import { RoomStatus } from "@types";
 import { readTrackContext } from "@utils/trackContext";
@@ -132,6 +132,7 @@ export const Simulation = () => {
   // handleRoomDisconnected's summary route would land on an empty debrief.
   // A roleplay Ally's guided journey launched goes back to Ally instead, who
   // acknowledges it without judgement (plan §11 C-5).
+  // One a chat course launched goes back to the conversation, on the same part.
   const handleExitSimulation = () => {
     const trackContext = readTrackContext();
     navigate(
@@ -140,7 +141,9 @@ export const Simulation = () => {
             returned: trackContext.cardId,
             outcome: "aborted",
           })
-        : ROUTES.LEARN,
+        : trackContext?.returnTo === "chat"
+          ? buildCourseChatRoute(trackContext.trackId)
+          : ROUTES.LEARN,
       { replace: true },
     );
   };
