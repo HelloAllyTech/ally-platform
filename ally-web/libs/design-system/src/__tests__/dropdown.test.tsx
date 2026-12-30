@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Dropdown } from "../index";
+import { Dropdown, Field } from "../index";
 
 const few = [
   { value: "en", label: "English" },
@@ -139,4 +139,40 @@ describe("Dropdown with nothing to pick", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Orgs" }));
     expect(await screen.findByText("No options")).toBeInTheDocument();
   });
+
+  for (const [kind, options] of [
+    ["listbox", few],
+    ["searchable list", many],
+  ] as const) {
+    it(`the ${kind} takes its hint and error association from the surrounding Field`, () => {
+      render(
+        <Field label="Language" error="Pick one">
+          <Dropdown options={options} onValueChange={() => {}} />
+        </Field>,
+      );
+      const control = screen.getByRole("combobox", { name: /Language/ });
+      expect(control).toHaveAttribute("aria-invalid", "true");
+      const described = control.getAttribute("aria-describedby");
+      expect(described).toBeTruthy();
+      expect(document.getElementById(described as string)).toHaveTextContent("Pick one");
+    });
+
+    it(`the ${kind} accepts aria-describedby and aria-invalid directly`, () => {
+      render(
+        <>
+          <p id="why">Used for reminders</p>
+          <Dropdown
+            aria-label="Language"
+            aria-describedby="why"
+            aria-invalid
+            options={options}
+            onValueChange={() => {}}
+          />
+        </>,
+      );
+      const control = screen.getByRole("combobox", { name: "Language" });
+      expect(control).toHaveAttribute("aria-describedby", "why");
+      expect(control).toHaveAttribute("aria-invalid", "true");
+    });
+  }
 });

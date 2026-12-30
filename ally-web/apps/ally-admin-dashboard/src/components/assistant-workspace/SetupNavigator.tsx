@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
+import { ListNav } from "@ally-ui-mono/design-system";
 import { useGetGoLiveChecklistQuery } from "@api";
-import { Button } from "@components/v2";
 import type { AssistantLeverGroupInfo } from "@types";
 
 import { WS } from "./copy";
@@ -162,49 +162,23 @@ export const SetupNavigator: React.FC<{
     N.sections[id] ??
     id;
   return (
-    <nav
-      className={`ally-ws-nav${collapsed ? " ally-ws-nav--collapsed" : ""}`}
-      aria-label={N.label}
-      data-testid="setup-navigator"
-    >
-      <ul className="ally-ws-nav__list">
-        {WORKSPACE_SECTIONS.filter(section => !hidden.includes(section.id)).map(section => {
-          const label = labelOf(section.id);
-          return (
-            <li key={section.id}>
-              <Button
-                variant="bare"
-                type="button"
-                className={`ally-ws-nav__item${section.within ? " ally-ws-nav__item--within" : ""}`}
-                aria-current={current === section.id ? "page" : undefined}
-                title={collapsed ? label : undefined}
-                onClick={() => onSelect(section.id)}
-                data-testid={`nav-${section.id}`}
-              >
-                <Icon id={section.id} />
-                <span className={collapsed ? "ally-sr-only" : "ally-ws-nav__label"}>{label}</span>
-                <Mark state={sectionState(section, items)} locked={section.locked} />
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-      {onCollapse && (
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-ws-nav__fold"
-          aria-expanded={!collapsed}
-          title={collapsed ? N.show : undefined}
-          onClick={() => onCollapse(!collapsed)}
-          data-testid="nav-fold"
-        >
-          <span aria-hidden="true">{collapsed ? "»" : "«"}</span>
-          <span className={collapsed ? "ally-sr-only" : undefined}>
-            {collapsed ? N.show : N.hide}
-          </span>
-        </Button>
-      )}
-    </nav>
+    <ListNav
+      label={N.label}
+      testId="setup-navigator"
+      current={current}
+      onSelect={id => onSelect(id as WorkspaceSectionId)}
+      collapsed={collapsed}
+      onCollapse={onCollapse}
+      hideLabel={N.hide}
+      showLabel={N.show}
+      items={WORKSPACE_SECTIONS.filter(section => !hidden.includes(section.id)).map(section => ({
+        id: section.id,
+        label: labelOf(section.id),
+        icon: <Icon id={section.id} />,
+        mark: <Mark state={sectionState(section, items)} locked={section.locked} />,
+        indent: Boolean(section.within),
+        testId: `nav-${section.id}`,
+      }))}
+    />
   );
 };

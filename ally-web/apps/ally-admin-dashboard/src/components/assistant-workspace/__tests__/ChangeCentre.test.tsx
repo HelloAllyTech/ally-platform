@@ -6,6 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ChangeCentre } from "../ChangeCentre";
 
+/** A library tab switches on mouse-down (what Radix listens for), not on click. */
+const pickTab = (name: string | RegExp) =>
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+
 const { undo, restore, applyAll, discard, row, extraRows } = vi.hoisted(() => {
   const undo = vi.fn(() => ({ unwrap: async () => ({}) }));
   const restore = vi.fn(() => ({ unwrap: async () => ({}) }));
@@ -163,9 +167,9 @@ describe("ChangeCentre (story C7)", () => {
 
   it("filters by source", () => {
     render(<ChangeCentre chatbotId="bot" canEdit live={false} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Form" }));
+    pickTab("Form");
     expect(screen.getAllByTestId("history-row")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("radio", { name: "Knowledge" }));
+    pickTab("Knowledge");
     expect(screen.getByText("Added 41 passages")).toBeTruthy();
   });
 
@@ -257,7 +261,7 @@ describe("ChangeCentre (story C7)", () => {
   it("a controlled tab reports the switch, so the drawer's title can follow it (P8)", () => {
     const onTab = vi.fn();
     render(<ChangeCentre chatbotId="bot" canEdit live tab="waiting" onTab={onTab} />);
-    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    pickTab("History");
     expect(onTab).toHaveBeenCalledWith("history");
   });
 
@@ -287,7 +291,7 @@ describe("ChangeCentre (story C7)", () => {
       }));
       const onChanged = vi.fn();
       render(<ChangeCentre chatbotId="bot" canEdit live onChanged={onChanged} />);
-      fireEvent.click(screen.getByRole("radio", { name: "History" }));
+      pickTab("History");
       const button = screen.getByRole("button", {
         name: "Undo: Switched to the reorganised knowledge: 12 chapter(s), was 30",
       });
@@ -355,7 +359,7 @@ describe("ChangeCentre (story C7)", () => {
         <ChangeCentre chatbotId="bot" canEdit live={false} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Copilot · all your bots" }));
+    pickTab("Copilot · all your bots");
     const rows = screen.getAllByTestId("action-log-row");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain(

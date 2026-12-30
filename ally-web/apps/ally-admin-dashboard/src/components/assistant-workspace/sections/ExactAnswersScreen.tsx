@@ -1,5 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 
+import { Button, Field, Input, Skeleton, Switch, Textarea } from "@ally-ui-mono/design-system";
 import { useGetAssistantConfigQuery, useSaveAssistantConfigFieldMutation } from "@api";
 import {
   type ExactAnswerItem,
@@ -7,7 +8,6 @@ import {
   useDraftExactAnswerMutation,
 } from "@api/assistantGaps";
 import { useConfirm } from "@components/confirm-dialog";
-import { Button, Input, Skeleton, Switch, Textarea } from "@components/v2";
 
 import { outcomeOfError } from "../RegistryForm";
 import { EA, STATES } from "./exactAnswersGapsCopy";
@@ -293,7 +293,7 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
                   label={EA.useThis}
                   checked={item.on}
                   disabled={!editable || busy}
-                  onChange={on => toggle(item, on)}
+                  onCheckedChange={on => toggle(item, on)}
                 />
                 {editable && !draft && (
                   <span className="ally-ea__actions">
@@ -325,7 +325,6 @@ const DraftForm: React.FC<{
   /** Only for a saved answer (E6, E8). */
   onSuggest?: (need: ("wordings" | "hi" | "hinglish")[]) => void;
 }> = ({ draft, setDraft, busy, onSave, onCancel, drafting, onSuggest }) => {
-  const id = useId();
   const set = (patch: Partial<Draft>) => setDraft(d => (d ? { ...d, ...patch } : d));
   const setAnswer = (language: ExactAnswerLanguage, text: string) =>
     setDraft(d => (d ? { ...d, answers: { ...d.answers, [language]: text } } : d));
@@ -337,32 +336,22 @@ const DraftForm: React.FC<{
         onSave();
       }}
     >
-      <label className="ally-ea__label" htmlFor={`${id}-q`}>
-        {EA.question}
-      </label>
-      <Input
-        id={`${id}-q`}
-        className="ally-ea__input"
-        value={draft.question}
-        placeholder={EA.questionPlaceholder}
-        maxLength={300}
-        onChange={event => set({ question: event.target.value })}
-      />
+      <Field label={EA.question}>
+        <Input
+          value={draft.question}
+          placeholder={EA.questionPlaceholder}
+          maxLength={300}
+          onChange={event => set({ question: event.target.value })}
+        />
+      </Field>
 
-      <label className="ally-ea__label" htmlFor={`${id}-w`}>
-        {EA.wordings}
-      </label>
-      <span className="ally-ea__hint" id={`${id}-w-hint`}>
-        {EA.wordingsHint}
-      </span>
-      <Textarea
-        id={`${id}-w`}
-        className="ally-ea__text"
-        rows={3}
-        aria-describedby={`${id}-w-hint`}
-        value={draft.wordings}
-        onChange={event => set({ wordings: event.target.value })}
-      />
+      <Field label={EA.wordings} hint={EA.wordingsHint}>
+        <Textarea
+          rows={3}
+          value={draft.wordings}
+          onChange={event => set({ wordings: event.target.value })}
+        />
+      </Field>
       {onSuggest && (
         <Button
           type="button"
@@ -375,20 +364,15 @@ const DraftForm: React.FC<{
       )}
 
       {LANGUAGES.map(language => (
-        <React.Fragment key={language}>
-          <label className="ally-ea__label" htmlFor={`${id}-${language}`}>
-            {EA.answerLabels[language]}
-          </label>
+        <Field key={language} label={EA.answerLabels[language]}>
           <Textarea
-            id={`${id}-${language}`}
-            className="ally-ea__text"
             rows={3}
             maxLength={2000}
             lang={language === "hi" ? "hi" : language === "hi-latn" ? "hi-Latn" : "en"}
             value={draft.answers[language]}
             onChange={event => setAnswer(language, event.target.value)}
           />
-        </React.Fragment>
+        </Field>
       ))}
       {onSuggest && (
         <Button
