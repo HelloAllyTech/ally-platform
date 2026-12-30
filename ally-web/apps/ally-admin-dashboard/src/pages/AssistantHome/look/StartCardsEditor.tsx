@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 
 import { Button } from "@ally-ui-mono/design-system";
-import { Segmented, Select, Switch } from "@components/v2";
+import { Segmented, Select } from "@components/v2";
 
 import { fill } from "../copy";
 import { START_CARDS_COPY as C } from "../copy/startCards";
 import { TextField } from "../fields";
+import { SwitchRow } from "../ui/SwitchRow";
 
 import type {
   ChosenStartCard,
@@ -352,7 +353,7 @@ export const StartCardsEditor: React.FC<{
         </div>
       )}
 
-      <Switch
+      <SwitchRow
         label={C.person}
         hint={C.personHint}
         checked={choice.person}

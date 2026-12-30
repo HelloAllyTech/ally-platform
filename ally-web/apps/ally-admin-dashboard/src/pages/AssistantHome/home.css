@@ -1859,3 +1859,10 @@ button.ally-home__part:focus-visible {
 .ally-field__label-row > .ally-field__row-note {
   flex-basis: 100%;
 }
+
+/* A library Switch with its hint line underneath (ui/SwitchRow). */
+.ally-switchrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}

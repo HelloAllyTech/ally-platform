@@ -1,9 +1,9 @@
 import React from "react";
 
 import { useGetChatbotSettingsQuery, useUpdateChatbotSettingsMutation } from "@api";
-import { Switch } from "@components/v2";
 
 import { HOME } from "../copy";
+import { SwitchRow } from "../ui/SwitchRow";
 
 const t = () => HOME.userLists.tools;
 
@@ -25,7 +25,7 @@ export const HandOverAbility: React.FC<{ botId: string; canManage: boolean }> = 
 
   return (
     <div data-testid="handover-ability">
-      <Switch
+      <SwitchRow
         label={t().handoverAbility}
         hint={t().handoverAbilityHint}
         checked={on}

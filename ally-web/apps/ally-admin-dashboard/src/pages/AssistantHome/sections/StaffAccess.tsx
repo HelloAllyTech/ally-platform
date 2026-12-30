@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { Input, Select } from "@components/v2";
+import { Button, Input } from "@ally-ui-mono/design-system";
+import { Select } from "@components/v2";
 
 import { STAFF_SUPPORT_COPY } from "../../ChatbotSupport/copy";
 import {

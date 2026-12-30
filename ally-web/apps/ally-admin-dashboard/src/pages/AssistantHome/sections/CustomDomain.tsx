@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   useAddBotPageDomainMutation,
   useCheckBotPageDomainMutation,
@@ -8,7 +8,6 @@ import {
   useRemoveBotPageDomainMutation,
 } from "@api";
 import type { BotPageDomain, DomainStepResult } from "@api";
-import { Input } from "@components/v2";
 
 import { fill } from "../../Onboarding/copy";
 import { CHANNELS_COPY } from "../copy/channels";
