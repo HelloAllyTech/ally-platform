@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Dropdown, Image } from "@ally-ui-mono/design-system";
-import { SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
+import { Button, Dropdown, Image, SimulationDetailsDialog } from "@ally-ui-mono/design-system";
+import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import {
   useGetScenarioPathwayDetailsQuery,
   useLazyGetScenarioSessionByPathItemQuery,
@@ -359,24 +359,24 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
     if (!selectedScenario) return null;
 
     return (
-      <SimulationDetailsModal
-        isOpen={isModalOpen}
+      <SimulationDetailsDialog
+        open={isModalOpen}
+        onClose={handleCloseModal}
+        heading={`${t("common.simulation")} ${t("common.details")}`}
         title={selectedScenario.title}
-        description={selectedScenario.description}
+        description={<RichTextRenderer content={selectedScenario.description} />}
         coverImageUrl={selectedScenario.coverImageUrl}
         coverVideoUrl={selectedScenario.coverVideoUrl}
-        headerTitle={t("common.simulation")}
-        headerSubtitle={t("common.details")}
         scenarioLabel={t("learn.scenario.scenarioLabel")}
-        primaryButtonText={isStarting ? t("common.starting") : t("common.startSimulation")}
-        secondaryButtonText={t("common.cancel")}
-        onPrimaryClick={handleStartSimulation}
-        onSecondaryClick={handleCloseModal}
-        onClickOutside={handleCloseModal}
-        isPrimaryLoading={isStarting}
         triggerWarnings={selectedScenario.triggerWarnings}
         triggerWarningsLabel={t("common.triggerWarnings")}
-        renderAdditionalContent={renderLanguageDropdown}
+        extra={renderLanguageDropdown()}
+        primary={{
+          label: isStarting ? t("common.starting") : t("common.startSimulation"),
+          onClick: handleStartSimulation,
+          loading: isStarting,
+        }}
+        secondary={{ label: t("common.cancel"), onClick: handleCloseModal }}
       />
     );
   };
