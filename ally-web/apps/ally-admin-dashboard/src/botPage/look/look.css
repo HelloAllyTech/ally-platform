@@ -298,6 +298,14 @@
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+/* Where the cursor is in the message box: a solid 2px ring in the accent that is guaranteed readable
+   on the page (the text accent), not the faint glow the page-wide rule above would have drawn (and
+   that this look's `box-shadow: none !important` strips). Outlines are not shadows, so it stays. */
+.bp-root .bp-composer__box:focus-within {
+  border-color: var(--brand-accent-text, var(--brand-accent));
+  outline: 2px solid var(--brand-accent-text, var(--brand-accent));
+  outline-offset: 1px;
+}
 .bp-root[data-head] .bp-header {
   background: var(--brand-bg);
   border-bottom: 1px solid var(--brand-line-strong);
