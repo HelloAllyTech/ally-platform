@@ -260,7 +260,6 @@ const buildTable = (): RouteMetaEntry[] => {
     },
     { path: ROUTES.MOBILE_RELEASES, title: i.mobileReleases, section: "product" },
     { path: ROUTES.CONTEXT_LIBRARY, title: i.contextLibrary, section: "product" },
-    { path: ROUTES.HANDBOOK, title: i.handbook, section: "product" },
     { path: ROUTES.STAFF_TODO, title: i.todo, section: "product" },
     {
       path: ROUTES.STAFF_TODO_TASK(":todoId"),

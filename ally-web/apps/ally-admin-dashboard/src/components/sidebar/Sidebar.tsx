@@ -36,7 +36,6 @@ import {
   Tools,
 } from "@icons";
 import {
-  BookOpenText,
   Compass,
   ContactRound,
   BookOpenCheck,
@@ -449,10 +448,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // A checklist: the team's shared to-do list.
       case SIDEBAR_ITEMS.STAFF_TODO:
         return <ListTodo size={20} strokeWidth={1.5} aria-hidden />;
-      // An open book with text: the handbook readers follow. Not Context Library's shelved volumes,
-      // which sit beside it in the nav, nor the Book glyph Roleplays use.
-      case SIDEBAR_ITEMS.HANDBOOK:
-        return <BookOpenText size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.ROADMAP_V2:
         return <Roadmap size={20} />;
       case SIDEBAR_ITEMS.PRODUCT_HUB:

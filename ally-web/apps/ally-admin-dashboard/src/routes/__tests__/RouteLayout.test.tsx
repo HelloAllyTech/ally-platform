@@ -160,12 +160,8 @@ vi.mock("../../pages/Onboarding", () => ({
   NewAssistantSession: () => <div>NewAssistantSessionPage</div>,
 }));
 
-// The Handbook is lazy-loaded; its own suite covers the screen.
 vi.mock("../../pages/ProductHub/ProductHub", () => ({
   ProductHub: () => <div>ProductHubPage</div>,
-}));
-vi.mock("../../pages/Handbook/Handbook", () => ({
-  Handbook: () => <div>HandbookPage</div>,
 }));
 // To-do is lazy-loaded too; its own suite covers the screen.
 vi.mock("../../pages/StaffTodo/StaffTodo", () => ({
@@ -314,16 +310,6 @@ describe("RouteLayout", () => {
     render(<RouteLayout />);
     expect(await screen.findByText("StaffTodoPage")).toBeInTheDocument();
     expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.STAFF_TODO);
-  });
-
-  it("renders the Handbook at /book/ai, gated on the handbook toggle alone", async () => {
-    privateLayoutCalls.props.length = 0;
-    window.history.pushState({}, "", ROUTES.HANDBOOK);
-    render(<RouteLayout />);
-    expect(await screen.findByText("HandbookPage")).toBeInTheDocument();
-    const gate = privateLayoutCalls.props.at(-1);
-    expect(gate?.requiredFeature).toBe(FeatureToggleKey.HANDBOOK);
-    expect(gate?.requiredPermissions).toBeUndefined();
   });
 
   it.each([

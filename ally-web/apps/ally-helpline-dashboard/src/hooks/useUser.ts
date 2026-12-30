@@ -13,7 +13,7 @@ import { LOCAL_STORAGE_KEYS, Permissions } from "@constants";
 import { setUser, authenticate, unauthenticate, setPermissions } from "@reducer";
 import { RootState, store } from "@store";
 
-import { clearSyncedBookData } from "../pages/book/state/bookLocalState";
+import { clearSyncedBookData } from "../utils/retiredBookData";
 
 /**
  * Outcome of checking the stored session against the server.
@@ -147,7 +147,7 @@ export const useUser = () => {
     // purpose: every way back to the login page, from any tab, then goes to
     // the partner's own login. Signing in through Ally's own login forgets it.
 
-    // …and must not find this reader's saved handbook chapters, highlights and notes.
+    // …and must not find notes this reader kept in the Handbook, now retired.
     clearSyncedBookData(localStorage);
   };
 

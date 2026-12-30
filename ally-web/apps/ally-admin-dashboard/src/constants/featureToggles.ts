@@ -91,9 +91,6 @@ export const FeatureToggleKey = {
   COMPONENT_LIBRARY: "component_library",
   // Roadmap → Product Manual: the guide to the whole product, its chat and drafts tray. Mirrors ally-be.
   PRODUCT_MANUAL: "product_manual",
-  // The Handbook: the staff screen for the public handbook (`/book/ai`). Ships off, granted per
-  // person, never backfilled. Mirrors ally-be FeatureToggleKey.HANDBOOK.
-  HANDBOOK: "handbook",
   // Roleplay Lab (`/roleplay-lab`): play roleplays written as code by voice and watch their agents
   // work. Ships off, granted per person. Mirrors ally-be FeatureToggleKey.ROLEPLAY_LAB.
   ROLEPLAY_LAB: "roleplay_lab",
@@ -176,9 +173,6 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.ROLEPLAY_SESSION_LOGS, FeatureToggleKey.ROLEPLAY_SESSION_LOGS],
     [sidebarItems.SCENARIO_LANGUAGES, FeatureToggleKey.MANAGE_SCENARIO_LANGUAGES],
     [sidebarItems.COMPONENT_LIBRARY, FeatureToggleKey.COMPONENT_LIBRARY],
-    // The Handbook's toggle alone: this map is exclusive (a key here ends the permission path), and
-    // the screen needs nothing else.
-    [sidebarItems.HANDBOOK, FeatureToggleKey.HANDBOOK],
     // Roleplay Lab: its own toggle alone; the screen needs nothing else.
     [sidebarItems.ROLEPLAY_LAB, FeatureToggleKey.ROLEPLAY_LAB],
     // Course Lab: the Lab's toggle too (its builders are the same people). The route also needs
@@ -273,7 +267,6 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.PRODUCT_ROADMAP]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.PRODUCT_ROADMAP_MANAGE]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
   [FeatureToggleKey.PRODUCT_MANUAL]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,
-  [FeatureToggleKey.HANDBOOK]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   // Where the editor already put them (DEFAULT_FEATURE_TOGGLE_SECTION): nothing moves.
   [FeatureToggleKey.PRODUCT_HUB]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.PRODUCT_HUB_SETTINGS]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
