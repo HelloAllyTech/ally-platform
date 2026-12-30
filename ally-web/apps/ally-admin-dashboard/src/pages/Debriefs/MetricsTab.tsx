@@ -1,4 +1,4 @@
-import "../Analytics/analytics-carbon.scss";
+import "../Analytics/analytics.css";
 import React, { useState } from "react";
 
 import { useGetDebriefMetricsQuery } from "@api";

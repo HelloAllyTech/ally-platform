@@ -3,7 +3,7 @@ import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 
-import "./analytics-carbon.scss";
+import "./analytics.css";
 
 import {
   Button as DsButton,
