@@ -26,11 +26,6 @@
   min-height: auto;
   background: transparent;
 }
-.ally-home-menu__setup .ally-ws-nav {
-  height: auto;
-  padding: 0;
-  gap: 2px;
-}
 /*
  * TE1 UI audit (W3): one look for every row, no icons. Setup's items had them, Go live and More's
  * pages did not; the ✓ and needs-you dot stay (they carry words for screen readers). Exact answers
@@ -39,12 +34,7 @@
 .ally-home-menu__setup .ally-ws-nav__icon {
   display: none;
 }
-.ally-ws .ally-home-menu__setup .ally-ws-nav__item--within {
-  padding-left: 22px;
-}
-.ally-ws .ally-home-menu__setup > button {
-  width: 100%;
-  height: auto;
+.ally-ws .ally-home-menu__golive {
   margin-top: 2px;
   justify-content: flex-start;
   gap: 10px;

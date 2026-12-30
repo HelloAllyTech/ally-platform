@@ -9,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunCheckupMutation,
 } from "@api";
-import { GapCard, MeasureCard } from "@components/v2";
+import { GapCard } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY, fill } from "../../Onboarding/copy";
@@ -20,6 +20,7 @@ import { dateTime } from "../dates";
 import { Collapsed, Group, SectionHead } from "../fields";
 import { CheckupCases } from "./CheckupCases";
 import { packChangeLine } from "./Safety";
+import { MeasureCard } from "../ui/MeasureCard";
 
 import type { SectionProps } from "./props";
 
@@ -300,7 +301,6 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
                   meaning={fill(m.meaning, { fallback })}
                   explanation={fill(m.explanation, { gaps: view.totals.gaps })}
                   explain={explain}
-                  tone={key === "safety" ? "good" : "accent"}
                   empty={c.measureEmpty}
                 />
               );
