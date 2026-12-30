@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { en } from "@constants";
 import type { RoadmapIdeaStage, RoadmapItemRow } from "@types";
 
-import { RoadmapDropdown } from "./RoadmapDropdown";
 import { useSetRoadmapItemStageMutation } from "../../../api/roadmapV2Flow";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 import { ideaStageOf } from "../utils/copy";
 import { BEFORE_BUILDING } from "../utils/queueState";
 

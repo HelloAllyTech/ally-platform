@@ -56,7 +56,7 @@ export {
   type FeedbackTone,
   type InlineMessageProps,
 } from "./components/Feedback";
-export { EmptyState, LoadingRegion, Skeleton, Spinner } from "./components/Loading";
+export { EmptyState, Skeleton, Spinner } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
 export {
   DataTable,

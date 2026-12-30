@@ -11,7 +11,7 @@ import {
 import type { StrategyChangeNote, StrategyElement, StrategySection } from "@types";
 import { getErrorMessage } from "@utils";
 
-import { InfoTip } from "../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../components/ally-guide/InfoTip";
 import { MAX_FREE_TEXT } from "../answer";
 import { copy } from "../copy";
 import { percentOf } from "../format";

@@ -10,8 +10,8 @@ import { ROUTES, en } from "@constants";
 
 import { fixedTabRoute } from "./QueueLeadTabs";
 import { QuickOpen } from "./QuickOpen";
-import { RoadmapDropdown } from "./RoadmapDropdown";
 import { SearchButton } from "./ViewBar";
+import { RoadmapDropdown } from "../../ProductHub/components/RoadmapDropdown";
 import { useRoadmapBreakpoint } from "../hooks/useRoadmapBreakpoint";
 import { DEFAULT_VIEW_IDS } from "../utils/queueState";
 

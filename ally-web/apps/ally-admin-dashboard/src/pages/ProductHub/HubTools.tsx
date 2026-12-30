@@ -15,7 +15,7 @@ import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
 /**
  * The old Roadmap's tools the person can open today, for the Tools menu during the transition: since it
- * closed (12-30), Builder's pages and settings, for whoever runs the Hub's Settings, until they move.
+ * closed (12-30), Builder's pages and settings, for whoever has Builder, until they move.
  * User Interviews, Bugs, the Product Manual and Strategy are not among them: they are in the Hub's own
  * panel (chunks 10e, 10l, 10j).
  */
@@ -25,11 +25,13 @@ export const hubToolLinks = (
 ): { key: string; label: string; to: string }[] => {
   const roadmap =
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP) &&
-    hasFeature(features, FeatureToggleKey.PRODUCT_HUB_SETTINGS);
+    hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
   if (!roadmap) return [];
   const t = hubCopy.tools;
-  if (oldRoadmapClosed.on) return [{ key: "builder", label: t.builder, to: ROUTES.ROADMAP_AGENT }];
+  if (oldRoadmapClosed.on)
+    return hasFeature(features, FeatureToggleKey.BUILDER)
+      ? [{ key: "builder", label: t.builder, to: ROUTES.ROADMAP_AGENT }]
+      : [];
   // Strategy is in the Hub's own panel since 11 Dec; the old Roadmap still has it under its tabs.
   return [{ key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP }];
 };

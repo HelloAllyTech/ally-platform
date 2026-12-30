@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "@constants";
 
 const mockFetch = vi.fn();
-vi.mock("../../../../hooks/chatStream/fetchWithReauth", () => ({
+vi.mock("../../../hooks/chatStream/fetchWithReauth", () => ({
   fetchWithReauth: (...args: unknown[]) => mockFetch(...args),
 }));
 

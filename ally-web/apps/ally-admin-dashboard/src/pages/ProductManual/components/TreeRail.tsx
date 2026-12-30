@@ -7,7 +7,11 @@ import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import type { ManualPageRow } from "@types";
 
-import { motionTransition, springTransition, useReducedMotionPreference } from "../../../../motion";
+import {
+  motionTransition,
+  springTransition,
+  useReducedMotionPreference,
+} from "../../../motion/index";
 import {
   ManualTreeFilters,
   ManualTreeNode,

@@ -29,8 +29,8 @@ import type {
 } from "@types";
 import { getErrorMessage } from "@utils";
 
-import { InfoTip } from "../../../../components/ally-guide/InfoTip";
-import { absoluteTime, relativeTime } from "../../../PmAgent/format";
+import { InfoTip } from "../../../components/ally-guide/InfoTip";
+import { absoluteTime, relativeTime } from "../../PmAgent/format";
 import { copy } from "../copy";
 import { formatUsd, shortDate } from "../format";
 

@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 
-import { motionTransition, popVariants, useReducedMotionPreference } from "../../../../motion";
+import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion/index";
 
 import type { ManualSelection } from "../hooks/useSelectionMenu";
 

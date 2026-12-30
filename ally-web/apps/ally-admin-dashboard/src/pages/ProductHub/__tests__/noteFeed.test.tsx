@@ -51,7 +51,7 @@ vi.mock("@api/productHubNotes", () => ({
     { isLoading: false },
   ],
 }));
-vi.mock("@pages/Roadmap/components/RoadmapDropdown", () => ({
+vi.mock("@pages/ProductHub/components/RoadmapDropdown", () => ({
   RoadmapDropdown: (p: {
     id: string;
     value: string;

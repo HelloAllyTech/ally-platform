@@ -81,6 +81,13 @@ export class ProductHubSettings extends BaseWithoutTenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   watchSuggestAt?: Date | null;
 
+  /** 12-30: how many PRDs to keep waiting on `shelfPlacesOn`, when someone asked for more that day. */
+  @Column({ type: 'int', nullable: true })
+  shelfPlaces?: number | null;
+
+  @Column({ type: 'date', nullable: true })
+  shelfPlacesOn?: string | null;
+
   @Column({ type: 'int', nullable: true })
   updatedBy?: number | null;
 }

@@ -131,7 +131,7 @@ vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 // The chat's stream: what the composer sends is all this suite checks.
-vi.mock("@pages/Roadmap/manual/hooks/useManualChatStream", () => ({
+vi.mock("@pages/ProductManual/hooks/useManualChatStream", () => ({
   MANUAL_MESSAGE_MAX: 4000,
   useManualChatStream: () => ({
     state: { conversationId: null, messages: [], drafts: [], streaming: false },
@@ -143,7 +143,7 @@ vi.mock("@pages/Roadmap/manual/hooks/useManualChatStream", () => ({
   }),
 }));
 // The settings sections have their own suites (AdminDrawer's); here they only say who they are.
-vi.mock("@pages/Roadmap/manual/components/AdminDrawer", () => ({
+vi.mock("@pages/ProductManual/components/AdminDrawer", () => ({
   ManualAdminSections: () => <p>manual settings sections</p>,
 }));
 // The update toast (board F §2) has its own suite (shellDeclutter.test.tsx).

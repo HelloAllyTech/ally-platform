@@ -16,7 +16,7 @@ import remarkGfm from "remark-gfm";
 import { sharedMarkdownComponents } from "@components/markdown";
 import { en } from "@constants";
 
-import { motionTransition, popVariants, useReducedMotionPreference } from "../../../../motion";
+import { motionTransition, popVariants, useReducedMotionPreference } from "../../../motion/index";
 import { useManualData, useManualHref } from "../hooks/useManualData";
 import { headingId, preprocessWikilinks, slugFromManualHref } from "../utils/wikilinks";
 

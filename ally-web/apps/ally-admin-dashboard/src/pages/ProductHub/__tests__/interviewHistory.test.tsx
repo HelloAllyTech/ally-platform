@@ -43,7 +43,7 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useUndoHubComposerActionMutation: () => [vi.fn(), { isLoading: false }],
   useSendHubComposerMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
+vi.mock("@pages/ProductHub/report-bug/bugReportContext", () => ({
   collectBugReportContext: () => ({}),
 }));
 vi.mock("../needs-you/PassPanels", () => ({ PassPanel: () => null }));

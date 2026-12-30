@@ -7,7 +7,7 @@ import { useSetStrategyTargetsFocusMutation } from "@api";
 import type { StrategyTargetFocus, StrategyTargetsSummary } from "@types";
 import { getErrorMessage } from "@utils";
 
-import { InfoTip } from "../../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../../components/ally-guide/InfoTip";
 import { copy } from "../../copy";
 import { focusFormOf, focusLabel, focusOfForm, sameFocus, type FocusForm } from "../../targets";
 

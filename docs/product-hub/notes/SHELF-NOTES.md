@@ -1,4 +1,20 @@
-# The shelf: three one-page PRDs, each a bet on a metric (12-29)
+# The shelf: one-page PRDs, each a bet on a metric (12-29)
+
+## Ten a day, and doubts are shown (12-30, owner)
+The first day in use showed nothing: the critic refused every PRD, and the day's 12 writings were gone.
+- **At least ten wait** (`SHELF.PLACES`), all of them shown. **Write 5 more** (`POST shelf/more`, product
+  owner only) raises the number for that day (`product_hub_settings.shelfPlaces`, `shelfPlacesOn`).
+- **The critic advises, it does not block.** After the one rewrite a PRD it still doubts is shown, after the
+  ones it believes, with the doubt on its card ("Weakest point", `critic.open`, `critic.doubted`). Only work
+  Ally said it won't do, or already has, is dropped, as are pages that are missing parts.
+  A person's own PRD must still pass before it is sent (`page_check.py`).
+- Up to five are written in one run (`AT_ONCE`). `WRITES_PER_DAY` (60) counts PRDs, and is only a stop for a
+  day when everything goes wrong. The monthly budget still holds.
+- The agent looks for more problems when fewer than 20 are unwritten, once a day, and every four hours when
+  fewer than ten are left.
+- PRDs hidden earlier because of the critic's doubt go back in line by themselves (`recheckOld`).
+
+The rest of this page is as first built; where it differs, the lines above win.
 
 Branch `feat/product-hub-new-loop`. Stage 1 of the owner's plan (kept privately, not here).
 

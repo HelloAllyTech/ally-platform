@@ -12,7 +12,7 @@ import {
 import { sharedMarkdownComponents } from "@components/markdown";
 import type { StrategyChangeNote, StrategyIssueSeverity, StrategyOpenIssue } from "@types";
 
-import { InfoTip } from "../../../../components/ally-guide/InfoTip";
+import { InfoTip } from "../../../components/ally-guide/InfoTip";
 import { copy } from "../copy";
 import { changesSince, shortDate } from "../format";
 import { EvidenceDialog } from "./Evidence";
