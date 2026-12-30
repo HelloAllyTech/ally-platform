@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateChatbotInviteMutation,
   useGetChatbotInvitesQuery,
@@ -12,7 +12,6 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";
@@ -210,16 +209,14 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
       <p className="ally-small">{others.length ? PEOPLE.transferHint : PEOPLE.transferNobody}</p>
       {others.length > 0 && (
         <div className="ally-add-row">
-          <Select
-            label={PEOPLE.transferChoose}
-            showLabel={false}
-            compact
+          <Dropdown
+            aria-label={PEOPLE.transferChoose}
             value={target}
             options={[
               { value: "", label: PEOPLE.transferChoose },
               ...others.map(member => ({ value: String(member.userId), label: nameOf(member) })),
             ]}
-            onChange={value => {
+            onValueChange={value => {
               setTarget(value);
               setConfirming(false);
             }}

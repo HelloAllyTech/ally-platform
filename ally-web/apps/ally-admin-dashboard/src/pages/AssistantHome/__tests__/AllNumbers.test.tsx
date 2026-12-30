@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
@@ -94,14 +95,14 @@ describe("All numbers", () => {
     expect(screen.getByText(t.unidentified)).toBeTruthy();
   });
 
-  it("asks for the last 30 days, then the period chosen, for this assistant", () => {
+  it("asks for the last 30 days, then the period chosen, for this assistant", async () => {
     render(<AllNumbers botId="bot-1" />);
     const first = queries.overview.mock.lastCall?.[0] as { from: string; chatbotId: string };
     expect(first.chatbotId).toBe("bot-1");
     const days = (from: string) => Math.round((Date.now() - Date.parse(from)) / 86_400_000);
     expect(days(first.from)).toBe(30);
 
-    fireEvent.click(screen.getByRole("radio", { name: t.last90 }));
+    await userEvent.click(screen.getByRole("tab", { name: t.last90 }));
     const next = queries.overview.mock.lastCall?.[0] as { from: string };
     expect(days(next.from)).toBe(90);
     // Every query asks for the same window.

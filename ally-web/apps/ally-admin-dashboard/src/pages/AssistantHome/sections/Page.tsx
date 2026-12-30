@@ -1,7 +1,6 @@
-import React, { useId } from "react";
+import React from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { Input, Select } from "@components/v2";
+import { Button, Checkbox, Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import { ChatbotStatus } from "@types";
 import type { BotPageLimits, PrechatField } from "@types";
 
@@ -32,28 +31,24 @@ const Question: React.FC<{
   onRemove: () => void;
   onBlur: () => void;
 }> = ({ field, index, disabled, onChange, onRemove, onBlur }) => {
-  const id = useId();
   return (
     <li className="ally-card ally-home__question" data-testid={`prechat-${field.id}`}>
-      <div className="ally-field">
-        <label htmlFor={`${id}-label`}>{fill(t.question, { n: index + 1 })}</label>
+      <Field label={fill(t.question, { n: index + 1 })}>
         <Input
-          id={`${id}-label`}
           value={field.label}
           disabled={disabled}
           maxLength={200}
           onChange={event => onChange({ ...field, label: event.target.value })}
           onBlur={onBlur}
         />
-      </div>
+      </Field>
       <div className="ally-home__row">
-        <Select
-          label={t.types[field.type]}
-          showLabel={false}
+        <Dropdown
+          aria-label={t.types[field.type]}
           value={field.type}
           disabled={disabled}
           options={TYPES.map(type => ({ value: type, label: t.types[type] }))}
-          onChange={value => {
+          onValueChange={value => {
             const type = value as PrechatField["type"];
             onChange(
               {
@@ -69,45 +64,38 @@ const Question: React.FC<{
           }}
         />
         {field.type !== "consent" && (
-          <label className="ally-home__check">
-            <Input
-              type="checkbox"
-              checked={field.required}
-              disabled={disabled}
-              onChange={event => onChange({ ...field, required: event.target.checked }, true)}
-            />
-            {t.required}
-          </label>
+          <Checkbox
+            label={t.required}
+            checked={field.required}
+            disabled={disabled}
+            onCheckedChange={required => onChange({ ...field, required }, true)}
+          />
         )}
         {!disabled && (
-          <button
+          <Button
+            variant="link"
             type="button"
-            className="ally-link"
             aria-label={`${HOME.safety.remove}: ${field.label || fill(t.question, { n: index + 1 })}`}
             onClick={onRemove}
           >
             {HOME.safety.remove}
-          </button>
+          </Button>
         )}
       </div>
       {field.type === "choice" && (
-        <div className="ally-field">
-          <label htmlFor={`${id}-options`}>{t.options}</label>
+        <Field label={t.options}>
           <Textarea
-            id={`${id}-options`}
             rows={3}
             disabled={disabled}
             value={(field.options ?? []).join("\n")}
             onChange={event => onChange({ ...field, options: event.target.value.split("\n") })}
             onBlur={onBlur}
           />
-        </div>
+        </Field>
       )}
       {field.type === "consent" && (
-        <div className="ally-field">
-          <label htmlFor={`${id}-consent`}>{t.consentText}</label>
+        <Field label={t.consentText}>
           <Textarea
-            id={`${id}-consent`}
             rows={2}
             disabled={disabled}
             value={field.consentText ?? ""}
@@ -115,7 +103,7 @@ const Question: React.FC<{
             onChange={event => onChange({ ...field, consentText: event.target.value })}
             onBlur={onBlur}
           />
-        </div>
+        </Field>
       )}
     </li>
   );
@@ -201,13 +189,10 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
   field,
   disabled,
 }) => {
-  const id = useId();
   const limits = field.value;
   const row = (key: keyof BotPageLimits, label: string, min: number, max: number) => (
-    <div className="ally-field ally-home__limit">
-      <label htmlFor={`${id}-${key}`}>{label}</label>
+    <Field label={label}>
       <Input
-        id={`${id}-${key}`}
         type="number"
         inputMode="numeric"
         min={min}
@@ -217,7 +202,7 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
         onChange={event => field.set({ ...limits, [key]: Number(event.target.value) })}
         onBlur={field.flush}
       />
-    </div>
+    </Field>
   );
   return (
     <>

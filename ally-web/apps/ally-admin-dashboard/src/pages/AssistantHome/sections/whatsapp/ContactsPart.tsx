@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useGetContactTagsQuery,
@@ -8,7 +8,6 @@ import {
   type ContactListItem,
   type OutboundPurpose,
 } from "@api";
-import { Select } from "@components/v2";
 
 import { ContactSheet } from "./ContactSheet";
 import { ImportSheet } from "./ImportSheet";
@@ -64,26 +63,26 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               data-testid="wa-contacts-search"
             />
           </label>
-          <Select
-            label={t.tag}
-            value={tag}
-            options={[
-              { value: "", label: t.anyTag },
-              ...(tags ?? []).map(x => ({ value: x.tag, label: `${x.tag} (${x.count})` })),
-            ]}
-            onChange={setTag}
-            compact
-          />
-          <Select
-            label={t.agreedTo}
-            value={agreed}
-            options={[
-              { value: "", label: t.anyone },
-              ...OUTBOUND_PURPOSES.map(p => ({ value: p, label: WA_B.purposes[p] })),
-            ]}
-            onChange={value => setAgreed(value as OutboundPurpose | "")}
-            compact
-          />
+          <Field label={t.tag}>
+            <Dropdown
+              value={tag}
+              options={[
+                { value: "", label: t.anyTag },
+                ...(tags ?? []).map(x => ({ value: x.tag, label: `${x.tag} (${x.count})` })),
+              ]}
+              onValueChange={setTag}
+            />
+          </Field>
+          <Field label={t.agreedTo}>
+            <Dropdown
+              value={agreed}
+              options={[
+                { value: "", label: t.anyone },
+                ...OUTBOUND_PURPOSES.map(p => ({ value: p, label: WA_B.purposes[p] })),
+              ]}
+              onValueChange={value => setAgreed(value as OutboundPurpose | "")}
+            />
+          </Field>
           {canEdit && (
             <Button
               variant="primary"

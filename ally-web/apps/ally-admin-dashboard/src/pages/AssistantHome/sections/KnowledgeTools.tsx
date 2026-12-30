@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Dropdown } from "@ally-ui-mono/design-system";
 import {
   useAddKnowledgeFromPoolMutation,
   useApproveKnowledgeMutation,
@@ -13,7 +13,6 @@ import {
   useGetKnowledgeReviewQuery,
   useReadSourceAgainMutation,
 } from "@api";
-import { Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import { SAFETY_PRIVACY_COPY } from "../copy/safetyPrivacy";
@@ -195,19 +194,16 @@ const CopyFrom: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdi
   );
   return (
     <Group title={K.copyTitle} hint={K.copyHint} testId="knowledge-copy">
-      <div className="ally-field">
-        <Select
-          label={K.copyPick}
-          showLabel={false}
-          value={otherId}
-          disabled={!canEdit}
-          options={[
-            { value: "", label: K.copyPick },
-            ...others.map(b => ({ value: b.id, label: b.name })),
-          ]}
-          onChange={setOtherId}
-        />
-      </div>
+      <Dropdown
+        aria-label={K.copyPick}
+        value={otherId}
+        disabled={!canEdit}
+        options={[
+          { value: "", label: K.copyPick },
+          ...others.map(b => ({ value: b.id, label: b.name })),
+        ]}
+        onValueChange={setOtherId}
+      />
       <div>
         <Button
           variant="secondary"

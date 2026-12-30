@@ -329,3 +329,22 @@
   border: 1px solid var(--ally-line);
   border-radius: var(--ally-radius-xs, 10px);
 }
+
+/* Colour choices: one library Swatch each. */
+.cp1-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+/* A picture slot and its error line. */
+.cp1-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+/* Things to pick from (the welcome files), one full-width row each. */
+.cp1-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}

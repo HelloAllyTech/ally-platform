@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { DateField, Field } from "@ally-ui-mono/design-system";
 import {
   useGetOutboundSendsQuery,
   useGetOutboundSettingsQuery,
   useSaveOutboundSettingsMutation,
   type OutboundSettings,
 } from "@api";
-import { TimePicker } from "@components/v2";
 
 import { shortDate } from "./shared";
 import { WA_B } from "../../copy/waB";
@@ -76,18 +76,26 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
         <h4 className="ally-home__group-title">{t.quietTitle}</h4>
         <p className="ally-field__hint">{t.quietHint}</p>
         <div className="ally-home__row" data-testid="wa-quiet-hours">
-          <TimePicker
-            label={t.quietFrom}
-            value={settings.quietHours.start}
-            disabled={!canEdit}
-            onChange={start => change({ quietHours: { ...settings.quietHours, start } })}
-          />
-          <TimePicker
-            label={t.quietUntil}
-            value={settings.quietHours.end}
-            disabled={!canEdit}
-            onChange={end => change({ quietHours: { ...settings.quietHours, end } })}
-          />
+          <Field label={t.quietFrom}>
+            <DateField
+              kind="time"
+              value={settings.quietHours.start}
+              disabled={!canEdit}
+              onChange={e =>
+                change({ quietHours: { ...settings.quietHours, start: e.target.value } })
+              }
+            />
+          </Field>
+          <Field label={t.quietUntil}>
+            <DateField
+              kind="time"
+              value={settings.quietHours.end}
+              disabled={!canEdit}
+              onChange={e =>
+                change({ quietHours: { ...settings.quietHours, end: e.target.value } })
+              }
+            />
+          </Field>
         </div>
         {error && (
           <p className="ally-error" role="alert">

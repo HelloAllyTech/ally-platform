@@ -1,6 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,10 +75,12 @@ describe("Owner: Ally support", () => {
     expect(refetch).toHaveBeenCalled();
   });
 
-  it("offers nothing longer than 7 days", () => {
+  it("offers nothing longer than 7 days", async () => {
     render(<StaffAccessPanel botId={BOT} />);
     const { durations, allowLabel } = STAFF_SUPPORT_COPY.owner;
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${allowLabel}`) }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("combobox", { name: new RegExp(`^${allowLabel}`) }));
     const offered = screen.getAllByRole("option").map(o => o.textContent);
     expect(offered).toEqual(durations.map(d => d.label));
     expect(Math.max(...durations.map(d => d.hours))).toBe(168);

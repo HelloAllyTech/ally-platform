@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, FilePicker, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useImportContactsMutation,
@@ -10,7 +10,6 @@ import {
   type ImportResult,
   type OutboundPurpose,
 } from "@api";
-import { Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -110,40 +109,33 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
   return (
     <div className="ally-home__stack" data-testid="wa-import">
       <p>{t.step1}</p>
-      <label className="ally-btn ally-btn--secondary">
-        {t.choose}
-        <Input
-          type="file"
-          accept=".csv,.txt,text/csv,text/plain"
-          className="ally-sr-only"
-          data-testid="wa-import-file"
-          onChange={async e => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const text = await file.text();
-            setCsv(text);
-            setPreview(null);
-            void read(text);
-          }}
-        />
-      </label>
-      <label className="ally-field">
-        <span>{t.paste}</span>
+      <FilePicker
+        label={t.choose}
+        accept=".csv,.txt,text/csv,text/plain"
+        data-testid="wa-import-file"
+        onFiles={async ([file]) => {
+          if (!file) return;
+          const text = await file.text();
+          setCsv(text);
+          setPreview(null);
+          void read(text);
+        }}
+      />
+      <Field label={t.paste}>
         <Textarea
           rows={4}
           value={csv}
           onChange={e => setCsv(e.target.value)}
           data-testid="wa-import-paste"
         />
-      </label>
-      <label className="ally-field">
-        <span>{t.countryCode}</span>
+      </Field>
+      <Field label={t.countryCode}>
         <Input
           inputMode="numeric"
           value={countryCode}
           onChange={e => setCountryCode(e.target.value.replace(/\D/g, "").slice(0, 3))}
         />
-      </label>
+      </Field>
       <Button
         variant="secondary"
         onClick={() => void read(csv)}
@@ -156,24 +148,27 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
       {preview && (
         <>
           <div className="ally-home__row" data-testid="wa-import-mapping">
-            <Select
-              label={t.phoneColumn}
-              value={String(mapping.phone)}
-              options={columnOptions(false)}
-              onChange={v => setColumn("phone", v)}
-            />
-            <Select
-              label={t.nameColumn}
-              value={mapping.name === undefined ? "" : String(mapping.name)}
-              options={columnOptions(true)}
-              onChange={v => setColumn("name", v)}
-            />
-            <Select
-              label={t.tagsColumn}
-              value={mapping.tags === undefined ? "" : String(mapping.tags)}
-              options={columnOptions(true)}
-              onChange={v => setColumn("tags", v)}
-            />
+            <Field label={t.phoneColumn}>
+              <Dropdown
+                value={String(mapping.phone)}
+                options={columnOptions(false)}
+                onValueChange={v => setColumn("phone", v)}
+              />
+            </Field>
+            <Field label={t.nameColumn}>
+              <Dropdown
+                value={mapping.name === undefined ? "" : String(mapping.name)}
+                options={columnOptions(true)}
+                onValueChange={v => setColumn("name", v)}
+              />
+            </Field>
+            <Field label={t.tagsColumn}>
+              <Dropdown
+                value={mapping.tags === undefined ? "" : String(mapping.tags)}
+                options={columnOptions(true)}
+                onValueChange={v => setColumn("tags", v)}
+              />
+            </Field>
           </div>
           <div role="status" data-testid="wa-import-summary">
             <p>{fill(t.willImport, { n: preview.rows.length })}</p>
@@ -211,20 +206,17 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
               />
             ))}
           </fieldset>
-          <label className="ally-field">
-            <span>{t.statement}</span>
-            <span className="ally-field__hint">{t.statementHint}</span>
+          <Field label={t.statement} hint={t.statementHint}>
             <Textarea
               rows={3}
               value={statement}
               onChange={e => setStatement(e.target.value)}
               data-testid="wa-import-statement"
             />
-          </label>
-          <label className="ally-field">
-            <span>{t.extraTags}</span>
+          </Field>
+          <Field label={t.extraTags}>
             <Input value={extraTags} onChange={e => setExtraTags(e.target.value)} />
-          </label>
+          </Field>
           <Button
             variant="primary"
             disabled={!canImport || importing.isLoading}

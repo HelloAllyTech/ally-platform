@@ -3,6 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
+  Button,
+  Field,
+  Input,
+  OptionCard,
+  Textarea,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
+import {
   useAskAllyWaSetupMutation,
   useCancelWaSetupMutation,
   useConnectWaOwnAppMutation,
@@ -12,7 +20,6 @@ import {
   useStartWaSetupMutation,
 } from "@api";
 import type { SetupRoute, SetupStep, StepState, WaSetup } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 
 import {
   GUPSHUP_OWN_SCREENS,
@@ -372,7 +379,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   const actions = (primary: React.ReactNode, withBack = true) => (
     <div className="wa-setup__actions">
       {withBack && (
-        <Button type="button" variant="secondary" className="wa-setup__tap" onClick={back}>
+        <Button type="button" variant="secondary" onClick={back}>
           {T.common.back}
         </Button>
       )}
@@ -382,13 +389,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   );
 
   const primary = (label: string, onClick: () => void, disabled = false) => (
-    <Button
-      type="button"
-      variant="primary"
-      className="wa-setup__tap"
-      onClick={onClick}
-      disabled={disabled}
-    >
+    <Button type="button" variant="primary" onClick={onClick} disabled={disabled}>
       {label}
     </Button>
   );
@@ -418,17 +419,12 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         <p className="wa-setup__sub">{T.q1.sub}</p>
         <div className="wa-setup__opts" role="group" aria-label={T.q1.title}>
           {Q1_KEYS.map(key => (
-            <Button
-              key={key}
-              type="button"
-              variant="bare"
-              className="wa-setup__opt"
-              aria-pressed={q1 === key}
-              onClick={() => setQ1(key)}
-            >
-              <span className="wa-setup__opt-title">{T.q1.options[key].title}</span>
-              <span className="wa-setup__opt-body">{T.q1.options[key].body}</span>
-            </Button>
+            <OptionCard key={key} selected={q1 === key} onClick={() => setQ1(key)}>
+              <span className="wa-setup__opt">
+                <span className="wa-setup__opt-title">{T.q1.options[key].title}</span>
+                <span className="wa-setup__opt-body">{T.q1.options[key].body}</span>
+              </span>
+            </OptionCard>
           ))}
         </div>
         {more && (
@@ -452,31 +448,30 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       const o = key === "gupshup_own" ? WA_G2.q2.gupshup_own : T.q2.options[key];
       const closed = key === "gupshup" && !gupshupOpen;
       return (
-        <Button
+        <OptionCard
           key={key}
-          type="button"
-          variant="bare"
-          className="wa-setup__opt"
-          aria-pressed={route === key}
+          selected={route === key}
           aria-disabled={closed || undefined}
           data-testid={`wa-setup-route-${key}`}
           onClick={() => {
             if (!closed) setRoute(key);
           }}
         >
-          <span className="wa-setup__opt-title">
-            {o.title}
-            {key === "gupshup" &&
-              (closed ? (
-                <span className="wa-setup__tag wa-setup__tag--closed">{T.q2.notOpen}</span>
-              ) : (
-                <span className="wa-setup__tag wa-setup__tag--rec">{T.q2.recommended}</span>
-              ))}
+          <span className="wa-setup__opt">
+            <span className="wa-setup__opt-title">
+              {o.title}
+              {key === "gupshup" &&
+                (closed ? (
+                  <span className="wa-setup__tag wa-setup__tag--closed">{T.q2.notOpen}</span>
+                ) : (
+                  <span className="wa-setup__tag wa-setup__tag--rec">{T.q2.recommended}</span>
+                ))}
+            </span>
+            <span className="wa-setup__opt-body">
+              {closed && "closed" in o ? (o.closed as string) : o.body}
+            </span>
           </span>
-          <span className="wa-setup__opt-body">
-            {closed && "closed" in o ? (o.closed as string) : o.body}
-          </span>
-        </Button>
+        </OptionCard>
       );
     };
     // WA-G2: "I already use Gupshup" only while it is open; the closed partner route goes last.
@@ -511,24 +506,16 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       {waitingWindow && (
         <>
           <p className="wa-setup__wait">{T.connect.waiting}</p>
-          <Button
-            type="button"
-            variant="bare"
-            className="wa-setup__link"
-            onClick={() => void connectWithMeta()}
-          >
-            {T.connect.reopen}
-          </Button>
+          <p className="wa-setup__link">
+            <Button type="button" variant="link" onClick={() => void connectWithMeta()}>
+              {T.connect.reopen}
+            </Button>
+          </p>
         </>
       )}
       {actions(primary(`${T.connect.action} ↗`, () => void connectWithMeta(), opening))}
-      <p>
-        <Button
-          type="button"
-          variant="bare"
-          className="wa-setup__link wa-setup__link--quiet"
-          onClick={() => void toAskAlly()}
-        >
+      <p className="wa-setup__link wa-setup__link--quiet">
+        <Button type="button" variant="link" onClick={() => void toAskAlly()}>
           {T.connect.noFacebook}
         </Button>
       </p>
@@ -549,20 +536,15 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         </p>
         {heading(f.label)}
         <div className="wa-setup__field">
-          <label htmlFor="wa-setup-field">{f.label}</label>
-          <Input
-            id="wa-setup-field"
-            className="wa-setup__input"
-            type={secret ? "password" : "text"}
-            autoComplete="off"
-            spellCheck={false}
-            value={value}
-            aria-describedby="wa-setup-where"
-            onChange={e => setFields(prev => ({ ...prev, [key]: e.target.value }))}
-          />
-          <span id="wa-setup-where" className="wa-setup__where">
-            {f.where}
-          </span>
+          <Field label={f.label} id="wa-setup-field" hint={f.where}>
+            <Input
+              type={secret ? "password" : "text"}
+              autoComplete="off"
+              spellCheck={false}
+              value={value}
+              onChange={e => setFields(prev => ({ ...prev, [key]: e.target.value }))}
+            />
+          </Field>
         </div>
         {actions(
           last
@@ -588,12 +570,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         </span>
         <div className="wa-setup__copy">
           <code aria-labelledby={`wa-setup-${id}`}>{value}</code>
-          <Button
-            type="button"
-            variant="secondary"
-            className="wa-setup__tap"
-            onClick={() => copy(id, value)}
-          >
+          <Button type="button" variant="secondary" onClick={() => copy(id, value)}>
             {copied === id ? T.ownApp.copied : T.ownApp.copy}
           </Button>
         </div>
@@ -616,19 +593,14 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       <p className="wa-setup__eyebrow">{counter("ask", T.askAlly.eyebrow)}</p>
       {heading(T.askAlly.title)}
       <div className="wa-setup__field">
-        <label htmlFor="wa-setup-number">{T.askAlly.number}</label>
-        <Input
-          id="wa-setup-number"
-          className="wa-setup__input"
-          inputMode="tel"
-          autoComplete="tel"
-          value={ask.number}
-          aria-describedby="wa-setup-number-hint"
-          onChange={e => setAsk(a => ({ ...a, number: e.target.value }))}
-        />
-        <span id="wa-setup-number-hint" className="wa-setup__where">
-          {T.askAlly.numberHint}
-        </span>
+        <Field label={T.askAlly.number} id="wa-setup-number" hint={T.askAlly.numberHint}>
+          <Input
+            inputMode="tel"
+            autoComplete="tel"
+            value={ask.number}
+            onChange={e => setAsk(a => ({ ...a, number: e.target.value }))}
+          />
+        </Field>
       </div>
       <div className="wa-setup__field">
         <span className="wa-setup__label" id="wa-setup-when">
@@ -636,28 +608,24 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         </span>
         <div className="wa-setup__chips" role="group" aria-labelledby="wa-setup-when">
           {CALL_TIMES.map(key => (
-            <Button
+            <ToggleChip
               key={key}
-              type="button"
-              variant="bare"
-              className="wa-setup__chip"
-              aria-pressed={ask.callTime === key}
+              selected={ask.callTime === key}
               onClick={() => setAsk(a => ({ ...a, callTime: key }))}
             >
               {A.callTimes[key]}
-            </Button>
+            </ToggleChip>
           ))}
         </div>
       </div>
       <div className="wa-setup__field">
-        <label htmlFor="wa-setup-note">{T.askAlly.note}</label>
-        <Textarea
-          id="wa-setup-note"
-          className="wa-setup__input"
-          rows={2}
-          value={ask.note}
-          onChange={e => setAsk(a => ({ ...a, note: e.target.value }))}
-        />
+        <Field label={T.askAlly.note} id="wa-setup-note">
+          <Textarea
+            rows={2}
+            value={ask.note}
+            onChange={e => setAsk(a => ({ ...a, note: e.target.value }))}
+          />
+        </Field>
       </div>
       <h2 className="wa-setup__label" style={{ fontSize: 20, margin: "28px 0 12px" }}>
         {T.askAlly.nextTitle}
@@ -746,7 +714,6 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
                       <Button
                         type="button"
                         variant="secondary"
-                        className="wa-setup__tap"
                         onClick={() => doIt(reason as string)}
                       >
                         {action}
@@ -765,7 +732,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
             false,
           )}
         {isOpen(setup) && (
-          <div style={{ marginTop: 24 }}>
+          <div className="wa-setup__link wa-setup__link--quiet wa-setup__cancel">
             {confirmingCancel ? (
               <InlineConfirm
                 question={c.cancelConfirm}
@@ -775,12 +742,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
                 onCancel={() => setConfirmingCancel(false)}
               />
             ) : (
-              <Button
-                type="button"
-                variant="bare"
-                className="wa-setup__link wa-setup__link--quiet"
-                onClick={() => setConfirmingCancel(true)}
-              >
+              <Button type="button" variant="link" onClick={() => setConfirmingCancel(true)}>
                 {c.cancel}
               </Button>
             )}
@@ -856,20 +818,10 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         {shareBlock(T.done.link)}
         {waLink && (
           <div className="wa-setup__actions" style={{ marginTop: 12 }}>
-            <Button
-              type="button"
-              variant="secondary"
-              className="wa-setup__tap"
-              onClick={() => copy("link", waLink)}
-            >
+            <Button type="button" variant="secondary" onClick={() => copy("link", waLink)}>
               {copied === "link" ? T.ownApp.copied : T.done.copyLink}
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className="wa-setup__tap"
-              onClick={downloadQr}
-            >
+            <Button type="button" variant="secondary" onClick={downloadQr}>
               {T.done.downloadQr}
             </Button>
           </div>
@@ -932,12 +884,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     >
       <header className="wa-setup__top">
         {screen && screen !== "start" && <span className="wa-setup__saved">{T.common.saved}</span>}
-        <Button
-          type="button"
-          variant="bare"
-          className="wa-setup__tap wa-setup__close"
-          onClick={onClose}
-        >
+        <Button type="button" variant="ghost" onClick={onClose}>
           {A.close}
         </Button>
       </header>
@@ -949,14 +896,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           {isError ? (
             <div className="wa-setup__error">
               <p>{A.loadFailed}</p>
-              <Button
-                type="button"
-                variant="bare"
-                className="wa-setup__link"
-                onClick={() => void refetch()}
-              >
-                {A.retry}
-              </Button>
+              <p className="wa-setup__link">
+                <Button type="button" variant="link" onClick={() => void refetch()}>
+                  {A.retry}
+                </Button>
+              </p>
             </div>
           ) : !screen ? (
             <p className="wa-setup__small">{A.loading}</p>

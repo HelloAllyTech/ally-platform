@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Input } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotBudgetQuery,
   useSetChatbotBudgetMutation,
@@ -15,7 +15,6 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Input, Select } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, moneyBreakdown, parseDollars } from "../../Credits/format";
@@ -184,31 +183,22 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
       {canManage && (
         <>
           <form onSubmit={doTopUp} noValidate>
-            <label className="ally-field__label" htmlFor={`budget-add-${bot.id}`}>
-              {C.topUp.label}
-            </label>
-            <Input
-              id={`budget-add-${bot.id}`}
-              inputMode="decimal"
-              placeholder={C.topUp.placeholder}
-              value={add}
-              onChange={e => setAdd(e.target.value)}
-            />
+            <Field label={C.topUp.label} id={`budget-add-${bot.id}`}>
+              <Input
+                inputMode="decimal"
+                placeholder={C.topUp.placeholder}
+                value={add}
+                onChange={e => setAdd(e.target.value)}
+              />
+            </Field>
             <Button variant="secondary" type="submit">
               {C.topUp.action}
             </Button>
           </form>
           <form onSubmit={doSet} noValidate>
-            <label className="ally-field__label" htmlFor={`budget-total-${bot.id}`}>
-              {C.setAside.label}
-            </label>
-            <Input
-              id={`budget-total-${bot.id}`}
-              inputMode="decimal"
-              value={total}
-              onChange={e => setTotal(e.target.value)}
-            />
-            <p className="ally-field__hint">{C.setAside.hint}</p>
+            <Field label={C.setAside.label} id={`budget-total-${bot.id}`} hint={C.setAside.hint}>
+              <Input inputMode="decimal" value={total} onChange={e => setTotal(e.target.value)} />
+            </Field>
             <Button variant="secondary" type="submit">
               {C.setAside.action}
             </Button>
@@ -342,10 +332,9 @@ const SharingForm: React.FC<{
       <label className="ally-field__label" htmlFor={capId}>
         {S.cap}
       </label>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+      <div className="ally-home__cap-row">
         <Input
           id={capId}
-          className="!w-40"
           inputMode="decimal"
           placeholder="$"
           value={cap}
@@ -353,17 +342,17 @@ const SharingForm: React.FC<{
           onChange={e => setCap(e.target.value)}
           data-testid="sharing-cap"
         />
-        <Select
-          label={S.capPeriod}
-          showLabel={false}
-          value={period}
-          options={[
-            { value: "day", label: S.periods.day },
-            { value: "month", label: S.periods.month },
-          ]}
-          onChange={value => setPeriod(value as VisitorCapPeriod)}
-          testId="sharing-cap-period"
-        />
+        <div data-testid="sharing-cap-period">
+          <Dropdown
+            aria-label={S.capPeriod}
+            value={period}
+            options={[
+              { value: "day", label: S.periods.day },
+              { value: "month", label: S.periods.month },
+            ]}
+            onValueChange={value => setPeriod(value as VisitorCapPeriod)}
+          />
+        </div>
       </div>
       <p className="ally-field__hint" id={`${capId}-hint`}>
         {S.capHint}
