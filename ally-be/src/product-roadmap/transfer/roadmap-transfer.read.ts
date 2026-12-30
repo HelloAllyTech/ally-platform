@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import { firstLine } from '../draft/roadmap-draft.util';
+import { firstLine } from '../util/roadmap-first-line.util';
 import { titleOf } from '../item/roadmap-item-query.util';
 import type {
   TransferPerson,

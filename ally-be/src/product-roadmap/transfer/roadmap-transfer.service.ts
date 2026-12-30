@@ -12,7 +12,7 @@ import { RoadmapNotificationKind } from 'src/product-planning/enum/product-plann
 import { RoadmapInboxService } from 'src/product-planning/service/roadmap-inbox.service';
 import { RoadmapRoleService } from 'src/product-planning/service/roadmap-role.service';
 import { roleAtLeast } from 'src/product-planning/util/roadmap-role.util';
-import { RoadmapDraftService } from '../draft/roadmap-draft.service';
+import { RoadmapDraftAccessService } from '../draft/roadmap-draft-access.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
 import { RoadmapRoleAdminService } from '../item/roadmap-role-admin.service';
 import { RoadmapReviewService } from '../review/roadmap-review.service';
@@ -69,7 +69,7 @@ const WORDS: Record<TransferSubject, { holder: string; thing: string }> = {
  *
  * Applying sets the builder through `RoadmapReviewService.transferBuilder`, which deliberately
  * skips today's builder rules (plan closed first, Owner-only, Builder role), or the author through
- * `RoadmapDraftService.transferAuthor`. Both compare-and-set on the holder the request was made
+ * `RoadmapDraftAccessService.transferAuthor`. Both compare-and-set on the holder the request was made
  * against: if it changed meanwhile the request is `superseded`.
  */
 @Injectable()
@@ -83,7 +83,7 @@ export class RoadmapTransferService {
     private readonly roles: RoadmapRoleService,
     private readonly lookup: RoadmapItemLookupService,
     private readonly review: RoadmapReviewService,
-    private readonly drafts: RoadmapDraftService,
+    private readonly drafts: RoadmapDraftAccessService,
     private readonly roleAdmin: RoadmapRoleAdminService,
     private readonly inbox: RoadmapInboxService,
     private readonly broadcast: RoadmapNotificationService,

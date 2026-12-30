@@ -50,11 +50,11 @@ import type {
   PersonRef,
 } from '../item/roadmap-item.types';
 import {
-  RoadmapDraftService,
+  RoadmapSimilarIdeasService,
   SimilarIdea,
-} from '../draft/roadmap-draft.service';
-import { REVIEW_REASON_MAX } from '../draft/roadmap-draft.dto';
-import { firstLine } from '../draft/roadmap-draft.util';
+} from '../item/roadmap-similar-ideas.service';
+import { REVIEW_REASON_MAX } from './roadmap-review.dto';
+import { firstLine } from '../util/roadmap-first-line.util';
 import {
   readReviewUndo,
   REVIEW_UNDO_TTL_MS,
@@ -115,7 +115,7 @@ export class RoadmapReviewService {
     private readonly roles: RoadmapRoleService,
     private readonly lookup: RoadmapItemLookupService,
     private readonly reader: RoadmapItemReadService,
-    private readonly drafts: RoadmapDraftService,
+    private readonly similarIdeas: RoadmapSimilarIdeasService,
     private readonly store: PlanSessionStore,
     private readonly stage: PlanStageService,
     private readonly events: PlanEventService,
@@ -1034,7 +1034,7 @@ export class RoadmapReviewService {
       `SELECT description, "productGoal" FROM "roadmap_opportunities" WHERE id = $1`,
       [ref.id],
     );
-    return this.drafts.similarTo(
+    return this.similarIdeas.similarTo(
       userId,
       row?.description ?? '',
       row?.productGoal ?? undefined,

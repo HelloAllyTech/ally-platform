@@ -1,5 +1,4 @@
 import { reviewDueDates } from '../plan-outcome.service';
-import { suggestionFingerprint } from '../plan-discovery.service';
 import {
   checkFactsHash,
   HIGH_REASON_MIN,
@@ -13,12 +12,6 @@ describe('plan flow units', () => {
     expect(
       reviewDueDates(new Date('2026-03-01T00:00:00Z'), [45, 14, 14]),
     ).toEqual(['2026-03-15', '2026-04-15']);
-  });
-
-  it('suppresses a suggestion whatever its word order or punctuation', () => {
-    expect(suggestionFingerprint('Learners drop off, after missed week')).toBe(
-      suggestionFingerprint('after a missed week learners drop off'),
-    );
   });
 
   it('notices a changed PRD and finds the repo paths it names', () => {

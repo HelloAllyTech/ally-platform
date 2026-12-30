@@ -7,15 +7,12 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, IsNull } from 'typeorm';
 
-import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import dayjs, {
   BUSINESS_TIMEZONE,
   toBusinessDateString,
 } from 'src/common/util/date.util';
 import { LoggerService } from 'src/logger/logger.service';
 import { scheduledTaskRegistry } from 'src/scheduler/registry/scheduled-task.registry';
-import { UserStatus } from 'src/user/constants/user-status.constants';
 
 import { ROADMAP_PAIRS } from '../constants/product-roadmap.constants';
 import {
@@ -48,13 +45,6 @@ export interface DailyPair {
   slot: number;
   a: PairIdeaDto;
   b: PairIdeaDto;
-}
-
-/** Someone who can take part: holds the roadmap vote permission and has an email. */
-export interface PairStaffMember {
-  userId: number;
-  email: string;
-  name: string;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -93,44 +83,6 @@ export class RoadmapPairService implements OnModuleInit {
         await this.recompute();
       },
     );
-  }
-
-  // ── Who takes part ─────────────────────────────────────────────────────────
-
-  /**
-   * Everyone the pick endpoint lets through, so nobody is sent a pair they cannot answer: the
-   * roadmap vote permission AND Roadmap access. Access is the `product_roadmap` toggle, given per
-   * person since the one-role change (no default, no org exception), so it is an enabled row.
-   */
-  async eligibleStaff(): Promise<PairStaffMember[]> {
-    const rows = await this.dataSource.query<
-      { userId: number; email: string | null; name: string | null }[]
-    >(
-      `SELECT DISTINCT u.id AS "userId", u.email, u.name
-         FROM user_groups ug
-         JOIN group_permissions gp ON gp."groupId" = ug."groupId"
-         JOIN permissions p ON p.id = gp."permissionId"
-         JOIN users u ON u.id = ug."userId"
-        WHERE p.name = $1
-          AND u.status = $2
-          AND EXISTS (
-                SELECT 1 FROM admin_feature_toggles t
-                 WHERE t."userId" = u.id AND t."featureKey" = $3 AND t.enabled = true
-              )
-        ORDER BY u.id`,
-      [
-        PERMISSIONS.VOTE_PRODUCT_ROADMAP,
-        UserStatus.ACTIVE,
-        FeatureToggleKey.PRODUCT_ROADMAP,
-      ],
-    );
-    return rows
-      .filter((row) => !!row.email)
-      .map((row) => ({
-        userId: Number(row.userId),
-        email: String(row.email).trim().toLowerCase(),
-        name: (row.name ?? '').trim(),
-      }));
   }
 
   // ── Today's pairs ──────────────────────────────────────────────────────────

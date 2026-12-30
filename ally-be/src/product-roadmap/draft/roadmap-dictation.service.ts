@@ -21,7 +21,7 @@ import {
 } from 'src/speech-to-text/clip-limits';
 import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
-import { RoadmapDraftService } from './roadmap-draft.service';
+import { RoadmapDraftAccessService } from './roadmap-draft-access.service';
 
 /** A little grace over the clip limit for the recorder's own timing. */
 const DICTATION_GRACE_MS = 1_500;
@@ -55,7 +55,7 @@ export class RoadmapDictationService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly transcription: SpeechToTextService,
-    private readonly drafts: RoadmapDraftService,
+    private readonly drafts: RoadmapDraftAccessService,
     private readonly reader: RoadmapItemReadService,
     private readonly roles: RoadmapRoleService,
     private readonly spend: PlanSpendService,

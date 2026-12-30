@@ -25,7 +25,7 @@ import { PERMISSIONS } from 'src/authorization/constants/permissions.constants';
 import {
   CreateSavedViewDto,
   UpdateSavedViewDto,
-} from '../dto/roadmap-content.dto';
+} from '../dto/roadmap-saved-view.dto';
 import { RoadmapSavedViewService } from '../service/roadmap-saved-view.service';
 import { RoadmapAccessService } from '../service/roadmap-access.service';
 

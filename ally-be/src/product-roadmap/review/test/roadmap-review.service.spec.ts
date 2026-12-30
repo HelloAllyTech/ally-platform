@@ -100,7 +100,7 @@ function build(
         ids.map((id) => ({ code: id })),
       ),
     },
-    drafts: { similarTo: jest.fn() },
+    similarIdeas: { similarTo: jest.fn() },
     store: {
       find: jest.fn(async (id: string) => ({
         id,

@@ -60,7 +60,7 @@ import { ManualStateService } from './service/manual-state.service';
       ManualSyncState,
       ManualSyncDraft,
     ]),
-    // RoadmapDraftService + RoadmapItemReadService, for the chat half.
+    // RoadmapItemReadService, for the chat half.
     ProductRoadmapModule,
     // RoadmapRoleService (roleOf).
     ProductPlanningModule,

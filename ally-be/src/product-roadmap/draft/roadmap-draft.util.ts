@@ -6,6 +6,7 @@ import {
   ReadinessItem,
 } from '../util/roadmap-readiness.util';
 import type { PlanIdeaState } from 'src/product-planning/type/plan-record.type';
+import { firstLine } from '../util/roadmap-first-line.util';
 
 /**
  * The checks in the order the draft page lists them (§4.2: who, the pain, why,
@@ -211,11 +212,6 @@ export function composeDescription(
     })
     .filter((line): line is string => !!line);
   return lines.length ? `${body}\n\n${lines.join('\n')}` : body;
-}
-
-export function firstLine(text: string): string {
-  const line = (text ?? '').trim().split('\n')[0].trim();
-  return (line || 'New idea').slice(0, 120);
 }
 
 /** A suggested title kept to about a headline. */

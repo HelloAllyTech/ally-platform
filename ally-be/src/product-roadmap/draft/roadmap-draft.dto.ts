@@ -1,10 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  ArrayMinSize,
   IsBoolean,
-  IsArray,
   IsIn,
   IsInt,
   IsNumber,
@@ -15,7 +12,6 @@ import {
   Min,
   MinLength,
   ValidateIf,
-  ValidateNested,
 } from 'class-validator';
 import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
 import { SELF_CHECK_FIELD_MAX } from './roadmap-draft.util';
@@ -162,87 +158,4 @@ export class SubmitRoadmapDraftDto {
   @IsOptional()
   @IsBoolean()
   skipAgentCheck?: boolean;
-}
-
-export class RoadmapDictationDto {
-  @ApiProperty({ description: 'Clip length in ms, as recorded (max 120000)' })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  durationMs!: number;
-
-  @ApiPropertyOptional({
-    description: 'The draft or idea the mic is on; its spend is charged there',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  code?: string;
-}
-
-// ── Review ───────────────────────────────────────────────────────────────────
-
-export const REVIEW_REASON_MAX = 300;
-
-export class RoadmapReviewDto {
-  @ApiProperty({ enum: ['accept', 'decline', 'reopen'] })
-  @IsIn(['accept', 'decline', 'reopen'])
-  decision!: 'accept' | 'decline' | 'reopen';
-
-  @ApiPropertyOptional({ description: 'accept only: assign this lead too' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  leadUserId?: number;
-
-  @ApiPropertyOptional({
-    maxLength: REVIEW_REASON_MAX,
-    description: 'decline only, required; the author alone sees it',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(REVIEW_REASON_MAX)
-  reason?: string;
-}
-
-export class RoadmapBatchReviewItemDto extends RoadmapReviewDto {
-  @ApiProperty()
-  @IsString()
-  @MaxLength(64)
-  code!: string;
-}
-
-export class RoadmapBatchReviewDto {
-  @ApiProperty({ type: [RoadmapBatchReviewItemDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(50)
-  @ValidateNested({ each: true })
-  @Type(() => RoadmapBatchReviewItemDto)
-  items!: RoadmapBatchReviewItemDto[];
-}
-
-export class RoadmapReviewUndoDto {
-  @ApiProperty()
-  @IsString()
-  @MaxLength(8000)
-  undoToken!: string;
-}
-
-export class RoadmapLeadDto {
-  @ApiProperty({ enum: ['assign', 'handBack'] })
-  @IsIn(['assign', 'handBack'])
-  action!: 'assign' | 'handBack';
-
-  @ApiPropertyOptional({ description: 'assign only' })
-  @ValidateIf((dto) => dto.action === 'assign')
-  @Type(() => Number)
-  @IsInt()
-  leadUserId?: number;
-
-  @ApiPropertyOptional({ maxLength: 500, description: 'handBack only' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  note?: string;
 }

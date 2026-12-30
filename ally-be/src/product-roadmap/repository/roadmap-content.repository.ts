@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
 import { RoadmapOpportunityComment } from '../entity/roadmap-opportunity-comment.entity';
 import { RoadmapInterviewNote } from '../entity/roadmap-interview-note.entity';
-import { RoadmapUserTabOrder } from '../entity/roadmap-user-tab-order.entity';
 
 @Injectable()
 export class RoadmapOpportunityCommentRepository extends Repository<RoadmapOpportunityComment> {
@@ -43,12 +42,5 @@ export class RoadmapInterviewNoteRepository extends Repository<RoadmapInterviewN
       .limit(limit)
       .offset(offset)
       .getManyAndCount();
-  }
-}
-
-@Injectable()
-export class RoadmapUserTabOrderRepository extends Repository<RoadmapUserTabOrder> {
-  constructor(private readonly dataSource: DataSource) {
-    super(RoadmapUserTabOrder, dataSource.createEntityManager());
   }
 }

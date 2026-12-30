@@ -23,7 +23,7 @@ import {
   RoadmapLeadDto,
   RoadmapReviewDto,
   RoadmapReviewUndoDto,
-} from '../draft/roadmap-draft.dto';
+} from './roadmap-review.dto';
 import { RoadmapClosePlanDto } from '../plan/plan-gate.dto';
 import { RoadmapReviewService } from './roadmap-review.service';
 

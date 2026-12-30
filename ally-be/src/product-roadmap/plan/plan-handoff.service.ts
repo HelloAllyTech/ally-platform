@@ -5,7 +5,7 @@ import { BuilderSessionService } from 'src/builder/service/builder-session.servi
 import { RoadmapCommentService } from '../service/roadmap-comment.service';
 import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
 import { RoadmapItemReadService } from '../item/roadmap-item-read.service';
-import { RoadmapDraftService } from '../draft/roadmap-draft.service';
+import { RoadmapSimilarIdeasService } from '../item/roadmap-similar-ideas.service';
 import {
   RoadmapFilingInterviewMessage,
   RoadmapOpportunityBrief,
@@ -150,7 +150,7 @@ export class PlanHandoffService {
     private readonly dataSource: DataSource,
     private readonly builderSessions: BuilderSessionService,
     private readonly reader: RoadmapItemReadService,
-    private readonly drafts: RoadmapDraftService,
+    private readonly similarIdeas: RoadmapSimilarIdeasService,
     private readonly opportunities: RoadmapOpportunityService,
     private readonly comments: RoadmapCommentService,
   ) {}
@@ -194,7 +194,7 @@ export class PlanHandoffService {
     const [voters, comments, similar] = await Promise.all([
       this.opportunities.getVoters(opp.id).catch(() => []),
       this.comments.list(opp.id).catch(() => []),
-      this.drafts
+      this.similarIdeas
         .similarTo(userId, opp.description, item.goal?.name, opp.id)
         .then((r) => r.matches)
         .catch((error) => {

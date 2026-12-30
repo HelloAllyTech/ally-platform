@@ -26,8 +26,8 @@ import { RoadmapVoteGrantRepository } from './repository/roadmap-vote-grant.repo
 import {
   RoadmapInterviewNoteRepository,
   RoadmapOpportunityCommentRepository,
-  RoadmapUserTabOrderRepository,
 } from './repository/roadmap-content.repository';
+import { RoadmapUserTabOrderRepository } from './repository/roadmap-user-tab-order.repository';
 import { RoadmapOpportunityRepository } from './repository/roadmap-opportunity.repository';
 import { RoadmapSavedViewRepository } from './repository/roadmap-saved-view.repository';
 import { RoadmapProductGoalRepository } from './repository/roadmap-taxonomy.repository';
@@ -89,6 +89,7 @@ import { RoadmapBugIntakeService } from './service/roadmap-bug-intake.service';
 
 import { RoadmapAdminController } from './controller/roadmap-admin.controller';
 import { RoadmapCollaborationController } from './controller/roadmap-collaboration.controller';
+import { RoadmapOldBoardController } from './controller/roadmap-old-board.controller';
 import { RoadmapOpportunityController } from './controller/roadmap-opportunity.controller';
 import { RoadmapGateway } from './gateway/roadmap.gateway';
 import { RoadmapItemReleaseController } from './controller/roadmap-item-release.controller';
@@ -116,6 +117,9 @@ import { RoadmapDraftService } from './draft/roadmap-draft.service';
 import { RoadmapTransfer } from './entity/roadmap-transfer.entity';
 import { RoadmapTransferController } from './transfer/roadmap-transfer.controller';
 import { RoadmapTransferService } from './transfer/roadmap-transfer.service';
+import { RoadmapDraftAccessService } from './draft/roadmap-draft-access.service';
+import { RoadmapSimilarIdeasService } from './item/roadmap-similar-ideas.service';
+import { RoadmapDictationController } from './draft/roadmap-dictation.controller';
 import { RoadmapDictationService } from './draft/roadmap-dictation.service';
 import { RoadmapReviewController } from './review/roadmap-review.controller';
 import { RoadmapPlanGateController } from './plan/roadmap-plan-gate.controller';
@@ -234,6 +238,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapItemController,
     // P3: New idea, drafts, dictation, review and the lead.
     RoadmapDraftController,
+    RoadmapDictationController,
     // Hand over or claim a card or draft (2026-12-02).
     RoadmapTransferController,
     RoadmapReviewController,
@@ -244,6 +249,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapItemBuildController,
     RoadmapPeopleController,
     RoadmapOpportunityController,
+    RoadmapOldBoardController,
     RoadmapCollaborationController,
     RoadmapAdminController,
     RoadmapUpNextController,
@@ -261,6 +267,8 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapNeedsYouService,
     RoadmapItemEditService,
     // Roadmap v2 P3: drafts, dictation, review and the lead.
+    RoadmapDraftAccessService,
+    RoadmapSimilarIdeasService,
     RoadmapDraftService,
     RoadmapDictationService,
     RoadmapReviewService,
@@ -366,8 +374,7 @@ import { RepoClassifierService } from 'src/bug-hunter-approvals/service/repo-cla
     RoadmapStrategyContextService,
     RoadmapStrategyGoalRepository,
     RoadmapGoalImpactRepository,
-    // The Product Manual's chat saves drafts and reads roadmap items through these.
-    RoadmapDraftService,
+    // The Product Manual's chat reads roadmap items through this.
     RoadmapItemReadService,
   ],
 })

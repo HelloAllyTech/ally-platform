@@ -102,7 +102,7 @@ describe('PlanHandoffService.attachAtStart', () => {
           declineReason: 'never shown',
         })),
       },
-      drafts: {
+      similarIdeas: {
         similarTo: jest.fn(async () => {
           throw new Error('ally-ai down');
         }),
