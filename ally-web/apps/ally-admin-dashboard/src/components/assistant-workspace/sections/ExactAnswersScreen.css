@@ -111,29 +111,6 @@
   border-radius: var(--ally-radius-md);
   background: var(--ally-surface);
 }
-.ally-ea__label {
-  margin-top: 6px;
-  font-weight: 600;
-  font-size: 14px;
-}
-.ally-ea .ally-ea__input,
-.ally-ea__text {
-  width: 100%;
-  box-sizing: border-box;
-}
-.ally-ea__text {
-  padding: 8px 10px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  font: 14px/1.45 var(--ally-font-ui);
-  resize: vertical;
-}
-.ally-ea__text:focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: 1px;
-}
 .ally-ea__form-actions {
   display: flex;
   gap: 8px;
