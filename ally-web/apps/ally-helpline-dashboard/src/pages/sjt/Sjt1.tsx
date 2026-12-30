@@ -17,7 +17,7 @@ import "./sjt.css";
  *
  * Deliberately standalone: no nav bar, no sign-in, no API calls, and its own
  * styling in sjt.css — Claude's design system, serif-only — rather than the
- * app's Carbon tokens, so the page
+ * app's legacy tokens, so the page
  * is meant to be handed to a teacher as a link and work on the first tap.
  *
  * Two things are persisted, both in this browser only and nowhere else: the

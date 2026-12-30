@@ -653,7 +653,7 @@ export const PlatformSubTab = ({ query }: AnalyticsTabFilters) => {
   /* ------------------------------ options --------------------------------- */
   //
   // Memoised on the chart's own grain: the axis title is the only thing in these
-  // that varies, and a fresh options object on every render makes Carbon re-apply
+  // that varies, and a fresh options object on every render makes legacy re-apply
   // (and re-animate) the chart.
 
   const xpOpts = useMemo(

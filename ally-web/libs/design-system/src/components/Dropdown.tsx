@@ -28,6 +28,12 @@ export interface DropdownProps {
    * (so `onValueChange("")` means "none").
    */
   clearLabel?: string;
+  /** Shown in the open list when there are no options. Defaults to "No options". */
+  emptyText?: string;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
+  /** Shown while `loading`. Defaults to "Loading…". */
+  loadingText?: string;
 }
 
 /**

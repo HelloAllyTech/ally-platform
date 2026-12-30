@@ -57,7 +57,7 @@ describe("applyBranding", () => {
     expect(root().getPropertyValue("--color-primary-500")).toBe("142 38 38");
     expect(root().getPropertyValue("--color-primary-DEFAULT")).toBe("142 38 38");
     expect(root().getPropertyValue("--color-primary-foreground")).toBe("250 249 245");
-    // Nothing in the app draws a Carbon component any more, so no Carbon token is painted.
+    // Nothing in the app draws a legacy component any more, so no legacy token is painted.
     expect(root().getPropertyValue("--cds-interactive")).toBe("");
     expect(document.title).toBe("Acme Helpline");
     expect(document.head.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe(

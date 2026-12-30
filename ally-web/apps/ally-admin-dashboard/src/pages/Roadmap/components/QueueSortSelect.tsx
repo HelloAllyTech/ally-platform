@@ -8,7 +8,7 @@ import { QUEUE_SORTS } from "../utils/queueState";
 
 /**
  * Sort, for whichever view you are on, default or saved: the order the list is in. On a default
- * view it is remembered for you; on a saved view it is part of the view. A Carbon Dropdown, so its
+ * view it is remembered for you; on a saved view it is part of the view. A legacy Dropdown, so its
  * list is the app's own serif listbox rather than the operating system's menu.
  */
 export const QueueSortSelect: React.FC<{

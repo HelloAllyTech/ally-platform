@@ -9,7 +9,7 @@ import { Help, SaveOutcome } from "./RegistryField";
 const F = WS.form;
 const H = WS.held;
 
-/** A choice's stand-in for null ("reply with its words"): Carbon's controls take strings. */
+/** A choice's stand-in for null ("reply with its words"): the legacy system's controls take strings. */
 const NONE = "__none__";
 /** Up to this many choices show as radio buttons; more as a dropdown. */
 const RADIO_MAX = 3;
@@ -65,7 +65,7 @@ type Status =
 
 /**
  * Good Bots phase 1: a setting merged from several stored ones ("Who can chat", "Reaching a
- * person", "How much it reads" …), edited part by part with Carbon controls. Each save sends only
+ * person", "How much it reads" …), edited part by part with legacy controls. Each save sends only
  * the part that changed, so the server writes that part alone, through its own rules (confirm-first,
  * owner-only loosening, the cost lock), and the rest stay as they are.
  *

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BuilderEvalChecklistItem } from "@types";
 
-// Real controls throughout: the checklist is a form, and mocked ones would hide the
+// Real legacy throughout: the checklist is a form, and a mocked ui-shared would hide the
 // controls' real behaviour. @constants reads off the @components barrel at module-eval time.
 vi.mock("@components", () => ({ cellTypes: {} }));
 

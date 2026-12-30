@@ -1,7 +1,7 @@
 /*
  * WA-G: the guided WhatsApp setup (Share → On WhatsApp → Connect), as in the approved mock
  * (docs/agents-v2/wa-g/mock/setup.html). It uses the admin skin's tokens, and brings its own dark
- * values (Carbon Gray 100, as the app shell's dark mode), since the v2 skin has none.
+ * values (legacy Gray 100, as the app shell's dark mode), since the v2 skin has none.
  */
 .wa-setup {
   --ws-ok: var(--ally-good);

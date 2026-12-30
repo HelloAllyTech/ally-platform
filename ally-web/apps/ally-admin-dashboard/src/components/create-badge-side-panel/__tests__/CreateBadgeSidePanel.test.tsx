@@ -243,7 +243,7 @@ describe("CreateBadgeSidePanel", () => {
       renderComponent();
 
       // "Name"/"Description" now appear twice: the visible <Field> label and
-      // the Carbon TextInput's (visually hidden) accessible label.
+      // the legacy TextInput's (visually hidden) accessible label.
       expect(screen.getAllByText("Name").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Description").length).toBeGreaterThan(0);
       expect(screen.getByText("Default org-level visibility")).toBeInTheDocument();

@@ -8,7 +8,7 @@ import { KbDocumentStatus } from "@types";
  * Visual grouping — the several in-flight statuses share one appearance, because the distinction
  * between "extracting" and "chunking" matters to nobody but the queue.
  *
- * Carbon Tag types rather than a hand-rolled colour map: the same three states are chipped this way
+ * Legacy Tag types rather than a hand-rolled colour map: the same three states are chipped this way
  * everywhere else in this admin, and a local map drifts from the palette the moment the theme moves.
  */
 const TAG_TONE: Record<KbDocumentStatus, TagTone> = {

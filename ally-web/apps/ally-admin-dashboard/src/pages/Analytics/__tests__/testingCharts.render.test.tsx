@@ -48,14 +48,14 @@ import {
  * Mounts every chart on the Testing tab with data shaped exactly as the server
  * returns it.
  *
- * The typechecker cannot see inside a Carbon options object — `axes.bottom.mapsTo`
+ * The typechecker cannot see inside a legacy options object — `axes.bottom.mapsTo`
  * and the scale types are plain strings to it — so a chart can typecheck and still
  * draw nothing. That matters most for the two shapes this tab introduces: a
  * scatter with two measured axes (the only chart here whose x-axis is a quantity)
  * and a 100%-stacked bar built from client-computed shares.
  *
  * The series come from the real builders rather than hand-written literals, so a
- * builder that starts emitting a field Carbon does not understand fails here.
+ * builder that starts emitting a field legacy does not understand fails here.
  */
 
 describe("Testing tab charts render with server-shaped data", () => {

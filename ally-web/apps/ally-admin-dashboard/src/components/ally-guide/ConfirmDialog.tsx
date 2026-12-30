@@ -9,7 +9,7 @@ interface ConfirmDialogProps {
   children: React.ReactNode;
   cancelLabel: string;
   confirmLabel: string;
-  /** A destructive or hard-to-reverse action wears Carbon's danger button. */
+  /** A destructive or hard-to-reverse action wears the legacy system's danger button. */
   danger?: boolean;
   /** Extra gate on the confirm button (a required checkbox, a minimum length). */
   confirmDisabled?: boolean;
@@ -20,7 +20,7 @@ interface ConfirmDialogProps {
 }
 
 /**
- * The console's one confirm dialog: Carbon's modal with a heading, the consequences in plain words,
+ * The console's one confirm dialog: the legacy system's modal with a heading, the consequences in plain words,
  * and Cancel beside the action. Used for everything that changes what learners experience.
  *
  * Cancel is always on the left and always reachable, including while a request is in flight on the

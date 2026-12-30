@@ -27,7 +27,7 @@ interface AndroidReleasePipelineProps {
   onUpdateMinVersion: () => void;
 }
 
-// The release helpers name a tag's colour in Carbon's words; the design system's tag takes a tone.
+// The release helpers name a tag's colour in the legacy system's words; the design system's tag takes a tone.
 const TAG_TONE: Record<string, TagTone> = {
   green: "success",
   red: "danger",

@@ -103,7 +103,7 @@ const TextField: FC<TextFieldProps> = ({
         // `relative` is load-bearing: adornments (the Enhance wand) pin
         // themselves with `absolute bottom-2 right-2`, which needs THIS row to
         // be their containing block. MUI's InputBase used to provide that; the
-        // Carbon migration dropped it, and Carbon's autoAlign Tooltip wrapper
+        // Legacy migration dropped it, and the legacy system's autoAlign Tooltip wrapper
         // deliberately does not set `position: relative` either — so every
         // field's wand escaped and stacked in the corner of the page's
         // `relative` scroll panel, where only the last one in DOM order was

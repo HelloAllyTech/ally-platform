@@ -25,7 +25,7 @@ export const HelpTip: FC<{ label: string; ariaLabel: string; align?: Align }> = 
 );
 
 /**
- * Explains a control (e.g. why it's disabled) without renaming it: Carbon's
+ * Explains a control (e.g. why it's disabled) without renaming it: the legacy system's
  * `label` would make the tooltip text the button's accessible name, so this
  * uses `description`, which becomes its aria-describedby instead.
  */

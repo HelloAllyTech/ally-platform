@@ -8,7 +8,7 @@ import type { BuilderEvalFixture, BuilderEvalSuite } from "@types";
 import { evalSuite, evalSuiteDetail, interviewFixture, reviewFixture } from "./evalTestData";
 
 // @constants reads off the @components barrel at module-eval time, so the barrel is stubbed. The
-// page itself renders real Carbon: the tables are exactly what this test is about.
+// page itself renders the real components: the tables are exactly what this test is about.
 vi.mock("@components", () => ({ cellTypes: {} }));
 
 const toastSuccess = vi.fn();

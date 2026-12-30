@@ -100,3 +100,43 @@ describe("Dropdown", () => {
     expect(onValueChange).toHaveBeenCalledWith("kn");
   });
 });
+
+describe("Dropdown with nothing to pick", () => {
+  it("a plain list with no options says so when opened", async () => {
+    render(<Dropdown aria-label="Role" options={[]} onValueChange={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Role" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+  });
+
+  it("takes its own words and a loading state", async () => {
+    const { rerender } = render(
+      <Dropdown aria-label="Org" options={[]} onValueChange={() => {}} emptyText="Nothing here" />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Org" }));
+    expect(await screen.findByText("Nothing here")).toBeInTheDocument();
+    rerender(<Dropdown aria-label="Org" options={[]} onValueChange={() => {}} loading />);
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
+  });
+
+  it("a searchable list with no options says No options, not No matches", async () => {
+    render(
+      <Dropdown
+        aria-label="Place"
+        options={[]}
+        onValueChange={() => {}}
+        onQueryChange={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Place" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("combobox", { name: "Place" }), "x");
+    expect(await screen.findByText("No matches")).toBeInTheDocument();
+  });
+
+  it("a multi select with no options says so", async () => {
+    const { MultiCombobox } = await import("../index");
+    render(<MultiCombobox aria-label="Orgs" options={[]} values={[]} onValuesChange={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Orgs" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+  });
+});

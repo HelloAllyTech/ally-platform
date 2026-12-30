@@ -43,7 +43,7 @@ export interface BlueprintItemRowProps {
 /**
  * One planned item in the blueprint tree.
  *
- * Tags are plain spans, never Carbon `Tag`: Carbon renders a Tag as a button, and
+ * Tags are plain spans, never legacy `Tag`: legacy renders a Tag as a button, and
  * the row's controls already include real buttons — a button inside a button is
  * invalid markup and breaks keyboard focus.
  */

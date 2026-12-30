@@ -1,7 +1,7 @@
 /**
  * Builder's motion vocabulary, defined once.
  *
- * Two Carbon easing families, used for different jobs and not interchangeably:
+ * Two legacy easing families, used for different jobs and not interchangeably:
  *
  *  - **productive** — status changing, a row settling, a value updating. Fast
  *    and unremarkable; the user should register the change, not the motion.
@@ -70,7 +70,7 @@ export const staggerDelayMs = (index: number): number => {
 /**
  * Status colours, defined once so the session list and the session header
  * cannot drift into saying the same state two different ways. The type is
- * Carbon's own Tag union rather than `string`, which is what stops a typo'd
+ * The legacy system's own Tag union rather than `string`, which is what stops a typo'd
  * colour reaching the DOM as an unstyled tag.
  */
 export type BuilderTagType = "blue" | "teal" | "purple" | "magenta" | "green" | "red" | "cool-gray";

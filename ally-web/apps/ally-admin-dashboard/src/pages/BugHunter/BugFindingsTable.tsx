@@ -264,7 +264,7 @@ export const pagerItems = (page: number, pageCount: number): (number | null)[] =
 /**
  * Previous / numbered pages / Next.
  *
- * Replaces two Carbon ghost buttons either side of "Page 1 of 5": ghost
+ * Replaces two legacy ghost buttons either side of "Page 1 of 5": ghost
  * buttons have no border and the disabled one greys to the colour of the
  * caption beside it, so the whole footer read as three words of muted text
  * and nothing in it looked pressable. Numbered pages also make "jump to the
@@ -1086,7 +1086,7 @@ export const BugFindingsTable: FC<BugFindingsTableProps> = ({
                               />
                             )}
                             {/* The row's real control, and the reason it is here
-                              rather than on the <tr>. Carbon drops `aria-label`
+                              rather than on the <tr>. Legacy drops `aria-label`
                               off a TableRow and `role="button"` on a <tr> breaks
                               the table for a screen reader, so the row stays a
                               row and one cell holds a named control. It doubles

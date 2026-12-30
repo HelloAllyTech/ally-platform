@@ -7,7 +7,7 @@
  * `libs/design-system/src/generated/tokens.css`), which framer-motion cannot read: it takes seconds
  * and four bezier control points. So the rail's numbers are written here once, each named for what
  * it moves, and a test (`__tests__/pipelineMotion.test.ts`) reads `tokens.css` and fails if any of
- * them drifts from the token it stands for. The rail used to take its numbers from an IBM Carbon
+ * them drifts from the token it stands for. The rail used to take its numbers from an IBM the legacy system
  * package that is gone; it now moves at the same speeds as the rest of the system.
  *
  * ## Which token each transition uses

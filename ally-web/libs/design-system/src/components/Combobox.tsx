@@ -31,6 +31,12 @@ export interface ComboboxProps {
    * chosen option in `options` so its label stays visible after the list narrows.
    */
   onQueryChange?: (query: string) => void;
+  /** Shown in the open list when there are no options at all. Defaults to "No options". */
+  emptyText?: string;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
+  /** Shown while `loading`. Defaults to "Loading…". */
+  loadingText?: string;
 }
 
 /** Searchable single select, for 8 or more options (WAI-ARIA combobox with a listbox popup). */
@@ -43,6 +49,9 @@ export function Combobox({
   id: idProp,
   "aria-label": ariaLabel,
   onQueryChange,
+  emptyText = "No options",
+  loading = false,
+  loadingText = "Loading…",
 }: ComboboxProps) {
   const list = useId();
   const field = useField();
@@ -126,7 +135,11 @@ export function Combobox({
             <>
               <ul id={list} role="listbox" hidden />
               <div role="status" className="ds-type-body-compact px-ds-2 py-ds-2 text-ds-muted">
-                No matches
+                {loading
+                  ? loadingText
+                  : options.length === 0 && !query.trim()
+                    ? emptyText
+                    : "No matches"}
               </div>
             </>
           ) : (

@@ -1569,9 +1569,7 @@
         "current": "Current",
         "current_desc": "The classic Ally look",
         "claude": "Claude",
-        "claude_desc": "Warm, airy, and soft",
-        "carbon": "Carbon",
-        "carbon_desc": "Sharp, precise, and dense"
+        "claude_desc": "Warm, airy, and soft"
       }
     }
   },

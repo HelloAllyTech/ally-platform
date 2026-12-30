@@ -59,7 +59,7 @@ export const MAX_VOTER_BANDS = MAX_CATEGORICAL;
 
 const PARTIAL_SUFFIX = " *";
 
-/** Axis label; the in-progress month carries a short marker (Carbon cuts ticks at 14 chars). */
+/** Axis label; the in-progress month carries a short marker (legacy cuts ticks at 14 chars). */
 export const monthAxisLabel = (m: RoadmapVotingMonth): string =>
   m.partial ? `${monthLabel(m.month)}${PARTIAL_SUFFIX}` : monthLabel(m.month);
 

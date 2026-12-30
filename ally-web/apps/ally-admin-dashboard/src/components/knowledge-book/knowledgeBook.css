@@ -1,5 +1,5 @@
 /*
- * The assistant book's knowledge screens (plan phase P3). A builder surface: Carbon (square
+ * The assistant book's knowledge screens (plan phase P3). A builder surface: legacy (square
  * corners, the .ally-v2 layer and line tokens) and IBM Plex Serif, inherited from the assistant
  * home. Nothing here is a visitor surface, so nothing uses .brand-surface. Spacing tokens have
  * fallbacks because they are defined on .ally-home and this may render elsewhere (P6 workspace).

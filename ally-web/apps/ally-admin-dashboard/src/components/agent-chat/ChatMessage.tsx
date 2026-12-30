@@ -130,7 +130,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {toolNotes.length > 0 && (
         <div className="ally-chat__notes">
           {toolNotes.map((note, noteIndex) => (
-            // A span, not Carbon's <Tag>: Tag renders a <button>, and a note that looks
+            // A span, not the legacy system's <Tag>: Tag renders a <button>, and a note that looks
             // clickable and does nothing is a worse affordance than plain text.
             <span key={`${note}-${noteIndex}`} className="ally-chat__note">
               {note}

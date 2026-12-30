@@ -2,7 +2,7 @@ import { FC, ReactNode } from "react";
 
 import { Combobox, Dropdown, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { TextField } from "@components";
-import { carbonField } from "@constants/carbonFieldStyles";
+import { noteField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { SummaryFieldKey } from "@types";
 
@@ -33,11 +33,11 @@ interface SummaryFieldInputProps {
   enhanceStartAdornment?: ReactNode;
   enhanceEndAdornment?: ReactNode;
   /**
-   * Visual language. "default" (post-call summary page) is unchanged; "carbon"
-   * renders IBM Carbon-style raw controls (label above, gray fill, bottom
+   * Visual language. "default" (post-call summary page) is unchanged; "note"
+   * renders legacy-style raw controls (label above, gray fill, bottom
    * border) for the manual "New note" drawer.
    */
-  variant?: "default" | "carbon";
+  variant?: "default" | "note";
 }
 
 /**
@@ -60,8 +60,8 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
   enhanceEndAdornment,
   variant = "default",
 }) => {
-  if (variant === "carbon") {
-    const labelEl = <label className={carbonField.label}>{field.label}</label>;
+  if (variant === "note") {
+    const labelEl = <label className={noteField.label}>{field.label}</label>;
 
     if (field.type === FieldType.Dropdown) {
       const dropdownOptions = [
@@ -69,7 +69,7 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
         ...(options ?? []).map(opt => ({ value: opt, label: opt })),
       ];
       return (
-        <div className={carbonField.group}>
+        <div className={noteField.group}>
           {labelEl}
           {dropdownOptions.length >= 8 ? (
             <Combobox
@@ -96,7 +96,7 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
 
     if (field.type === FieldType.Multiline) {
       return (
-        <div className={carbonField.group}>
+        <div className={noteField.group}>
           {labelEl}
           <Textarea
             id={`summary-field-${field.key}`}
@@ -113,7 +113,7 @@ const SummaryFieldInput: FC<SummaryFieldInputProps> = ({
     }
 
     return (
-      <div className={carbonField.group}>
+      <div className={noteField.group}>
         {labelEl}
         <Input
           type={field.type === FieldType.Number ? "number" : "text"}

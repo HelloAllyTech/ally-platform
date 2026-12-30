@@ -736,7 +736,7 @@ describe("ListToolbar", () => {
 
       render(<ListToolbar {...defaultProps} filterChips={chips} />);
 
-      // Carbon's Tooltip renders the label ("Active") in its popover too, so the
+      // The legacy system's Tooltip renders the label ("Active") in its popover too, so the
       // chip value ("Active") appears twice; target the chip value span.
       const chipValue = screen
         .getAllByText("Active")

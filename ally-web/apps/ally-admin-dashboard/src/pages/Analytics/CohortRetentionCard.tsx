@@ -20,7 +20,7 @@ import {
 
 const EMPTY_THRESHOLDS = [];
 
-/** The card background — what the pinned cohort column sits on. */
+/** The legacy system's `cds--tile` background — what the pinned cohort column sits on. */
 const PINNED_BG = "bg-background-secondary";
 
 /** The admin-facing wording for each server-declared minutes threshold. */
@@ -178,7 +178,7 @@ export const CohortRetentionCard = ({ tenantId }: { tenantId?: string }) => {
         </div>
 
         {view === "grid" ? (
-          // `relative` is load-bearing: Carbon's Dropdown renders its open list
+          // `relative` is load-bearing: the legacy system's Dropdown renders its open list
           // as an absolutely-positioned child, and a `static` scroll container is
           // not a containing block — the list would escape it and inflate an
           // ancestor's scrollHeight into a phantom second scrollbar.
@@ -187,7 +187,7 @@ export const CohortRetentionCard = ({ tenantId }: { tenantId?: string }) => {
               <thead>
                 <tr className="text-typography-500">
                   {/* The pinned column needs an opaque background so scrolled
-                      cells pass behind it — matched to Carbon's tile grey, not
+                      cells pass behind it — matched to the legacy system's tile grey, not
                       white, or it reads as a box drawn around the labels. */}
                   <th className={`sticky left-0 z-10 px-2 py-1 text-left font-medium ${PINNED_BG}`}>
                     Cohort

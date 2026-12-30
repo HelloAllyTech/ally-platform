@@ -37,7 +37,7 @@ const HIGHLIGHT_MS = 2500;
 type Asking = { type: "keep" | "remove" | "checked"; flagId: string };
 
 /**
- * Between Carbon’s lg breakpoint (1056px, where the header splits into two rows on purpose) and its
+ * Between the legacy lg breakpoint (1056px, where the header splits into two rows on purpose) and its
  * xlg (1312px) the header drops its labels: the back link and Agent logs become icons. Each label
  * stays for screen readers and as a tooltip.
  */

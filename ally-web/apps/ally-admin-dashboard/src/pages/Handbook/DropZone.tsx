@@ -8,7 +8,7 @@ import { en } from "@constants";
 import { DEFAULT_MAX_FILE_BYTES } from "./handbookStatus";
 
 /**
- * The file chooser behind every "Add documents" button: Carbon's Button opens a visually hidden
+ * The file chooser behind every "Add documents" button: the legacy system's Button opens a visually hidden
  * input. The input is the browser's only way to open the system file dialog; it is never shown
  * and never styled. `accept` is a hint to the dialog, not the check: the upload hook checks the
  * extension itself, because a dropped file skips the dialog altogether.

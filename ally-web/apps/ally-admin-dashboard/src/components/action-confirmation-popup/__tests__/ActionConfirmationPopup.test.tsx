@@ -227,7 +227,7 @@ describe("ActionConfirmationPopup", () => {
       expect(popup).toBeInTheDocument();
     });
 
-    it("popup has square (Carbon) corners", () => {
+    it("popup has square (legacy) corners", () => {
       const { container } = render(<ActionConfirmationPopup {...defaultProps} />);
 
       const popup = container.querySelector(".rounded-none");
@@ -258,7 +258,7 @@ describe("ActionConfirmationPopup", () => {
       expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
     });
 
-    it("buttons have square (Carbon) style", () => {
+    it("buttons have square (legacy) style", () => {
       render(<ActionConfirmationPopup {...defaultProps} />);
 
       const confirmButton = screen.getByText("Confirm");

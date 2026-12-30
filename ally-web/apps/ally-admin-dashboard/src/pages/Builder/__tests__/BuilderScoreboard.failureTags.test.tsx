@@ -16,7 +16,7 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
-// Carbon's chart package is heavy and irrelevant here.
+// The legacy system's chart package is heavy and irrelevant here.
 vi.mock("@ally-ui-mono/design-system/charts", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   LineChart: () => <div />,

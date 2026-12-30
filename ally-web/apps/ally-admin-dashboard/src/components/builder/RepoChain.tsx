@@ -143,7 +143,7 @@ export const RepoChain: React.FC<RepoChainProps> = ({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="w-4 shrink-0 tabular-nums text-typography-400">{index + 1}</span>
                 <span className="min-w-[6rem] font-medium text-typography-900">{repo}</span>
-                {/* Magenta, like "Waiting on you": Carbon has no yellow tag, and
+                {/* Magenta, like "Waiting on you": legacy has no yellow tag, and
                     this is the same news — the next move is a person's. */}
                 {row.needsHuman ? (
                   <Tag tone="danger">{buildStrings.needsYou.tag}</Tag>

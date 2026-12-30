@@ -101,7 +101,7 @@
    the console rendered in San Francisco / Segoe UI. Sonner appends its <style> to <head> at
    runtime — after this stylesheet — so each rule here carries `html` for the extra
    specificity it needs to win in a production build. Title and action weights follow
-   Carbon's notification title (heading-compact-01, SemiBold). */
+   the legacy system's notification title (heading-compact-01, SemiBold). */
 html [data-sonner-toaster] {
   font-family: var(--ds-font-serif);
 }
@@ -114,12 +114,12 @@ html [data-sonner-toast][data-styled="true"] [data-button] {
 @layer base {
   /* Serif everywhere. The app is serif-only (the design system's Source Serif 4): this sets the
      base font for all unstyled elements so nothing falls back to a system
-     sans-serif stack, and forces Carbon Charts' SVG <text> nodes serif too
+     sans-serif stack, and forces the legacy charts' SVG <text> nodes serif too
      (chart text is rendered as SVG and won't inherit the body font otherwise). */
   html,
   body {
     font-family: var(--ds-font-serif);
-    /* Carbon text-primary. carbon-serif.scss turns off Carbon's own body rule, so text
+    /* The text-primary colour. The old design system turned off its own body rule, so text
        with no colour class fell back to the browser's pure black. */
     color: theme("textColor.typography.900");
   }

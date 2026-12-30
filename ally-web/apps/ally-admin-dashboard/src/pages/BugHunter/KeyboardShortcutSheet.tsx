@@ -14,7 +14,7 @@ import { en } from "@constants";
  * the ordinary reason that it works: the hint tells you the sheet exists, and
  * the sheet is where you learn the rest.
  *
- * ## Not Carbon's Modal
+ * ## Not the legacy system's Modal
  *
  * `ActionConfirmationPopup` is this console's confirm dialog and is the right
  * thing for a decision. This is not a decision — it is a reference card with no

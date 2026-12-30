@@ -5,7 +5,7 @@ import { formatDateTime } from "@utils";
 
 import { MobileReleaseStatusDisplay } from "../mobileReleaseStatus";
 
-// The status helper speaks Carbon's tag colours; the design system says what they mean.
+// The status helper speaks the legacy system's tag colours; the design system says what they mean.
 const TONE: Record<string, TagTone> = { green: "success", red: "danger", blue: "accent" };
 
 interface PlatformStatusCardProps {

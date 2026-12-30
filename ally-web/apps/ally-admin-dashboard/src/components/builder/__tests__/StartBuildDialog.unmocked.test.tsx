@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { BuilderPrdReadiness } from "@types";
 
 /**
- * The sibling StartBuildDialog.test.tsx mocks the UI wholesale, so it kept
- * passing while the real dialog took the whole Builder session page down: Carbon's
+ * The sibling StartBuildDialog.test.tsx mocks `@ally-ui-mono/ui-shared` wholesale, so it kept
+ * passing while the real dialog took the whole Builder session page down: the legacy system's
  * InlineNotification throws when it finds a control among its children ("component should have
  * no interactive child nodes"), and the "Review the design" button sat inside one. The ES build
  * Vite bundles throws in production too, and BuilderSession keeps this dialog mounted while
@@ -34,7 +34,7 @@ const baseProps = {
   onStarted: vi.fn(),
 };
 
-describe("StartBuildDialog on real Carbon", () => {
+describe("StartBuildDialog on the real components", () => {
   it("mounts closed with a design block, as the session page holds it", () => {
     render(
       <StartBuildDialog

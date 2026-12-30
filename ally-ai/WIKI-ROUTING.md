@@ -39,7 +39,7 @@ Fetch as `https://tech.helloally.ai/#/wiki/<path>`, or raw Markdown at `https://
 - `platform/scribe-summary-writes.md` (1332w) — Why scribe session notes appeared not to save, the merge-based write contract that replaced the…
 - `platform/stats.md` (175w) — Generated counts of the things prose keeps getting wrong — entities, migrations, modules, providers. Regenerated…
 - `platform/storage-archive.md` (1012w) — The plan and recorded decisions for cutting the AWS storage bill — a weekly job…
-- `platform/tech-stack.md` (681w) — The polyglot technology stack used across Ally's frontend, mobile, backend, AI, and infrastructure layers
+- `platform/tech-stack.md` (682w) — The polyglot technology stack used across Ally's frontend, mobile, backend, AI, and infrastructure layers
 
 ## Per-repo pages
 
@@ -85,4 +85,4 @@ Fetch as `https://tech.helloally.ai/#/wiki/<path>`, or raw Markdown at `https://
 - `index.md` — human navigation catalog — ROUTING.md supersedes it for agents
 - `log.md` — append-only history — read only when auditing what changed
 
-_52 pages, 129,073 words total. Loading all of it would cost roughly 172,097 tokens — which is the entire reason this index exists._
+_52 pages, 129,074 words total. Loading all of it would cost roughly 172,098 tokens — which is the entire reason this index exists._

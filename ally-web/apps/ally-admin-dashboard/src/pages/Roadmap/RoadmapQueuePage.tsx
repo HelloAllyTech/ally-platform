@@ -238,7 +238,7 @@ export const RoadmapQueuePage: React.FC = () => {
         return;
       }
       if (overlayOpen || event.defaultPrevented) return;
-      // Shortcuts belong to the list; a Carbon menu or dialog that has focus keeps its own keys.
+      // Shortcuts belong to the list; a legacy menu or dialog that has focus keeps its own keys.
       const inMenu = (event.target as HTMLElement | null)?.closest?.(
         "[role='menu'], [role='dialog']",
       );

@@ -1,8 +1,8 @@
 /**
- * Tailwind class tokens for the IBM Carbon-inspired styling used by the manual
- * "New note" drawer (and any field renderer it drives via `variant="carbon"`).
+ * Tailwind class tokens for the legacy-inspired styling used by the manual
+ * "New note" drawer (and any field renderer it drives via `variant="note"`).
  *
- * Carbon design language, adapted to the app's serif type system:
+ * The legacy design language, adapted to the app's serif type system:
  * - IBM Plex Serif everywhere (`font-primary`), per the serif-only requirement.
  * - Sharp corners (no border radius), 8px spacing grid, 40px field height.
  * - Fields: gray fill (#f0eee7 `field-01`) + a single bottom border
@@ -12,7 +12,7 @@
  *
  * Scoped to the drawer only — the post-call summary page keeps its existing look.
  */
-export const carbonField = {
+export const noteField = {
   sectionHeader:
     "font-primary text-sm font-semibold uppercase tracking-wide text-[#29261f] border-b border-[#e3dbce] pb-2 mb-4",
   group: "flex flex-col gap-1.5",

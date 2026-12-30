@@ -92,7 +92,7 @@ describe("TrackCompetenciesField", () => {
     render(<Harness />);
 
     expect(TRACK_COMPETENCIES_LABEL).toBe("Competencies this course teaches (optional)");
-    // The input is named by the label, not just sitting next to it (Carbon
+    // The input is named by the label, not just sitting next to it (the old select
     // appends a visually hidden "Total items selected" count to the name).
     expect(
       screen.getByRole("combobox", {

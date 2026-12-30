@@ -29,13 +29,13 @@
  * scrolls at all.
  *
  * `position: relative` is load-bearing for the same reason it is on
- * `.analytics-detail-scroll` below: Carbon renders tooltips and dropdown lists as
+ * `.analytics-detail-scroll` below: legacy renders tooltips and dropdown lists as
  * absolutely-positioned children, and a `static` scroll container is not a
  * containing block, so they escape it and inflate an ancestor's scrollHeight into
  * a phantom second scrollbar.
  *
  * `overflow-y: hidden` rather than `visible`: a `visible` cross-axis computes to
- * `auto`, which is that same phantom scrollbar. Carbon positions tooltips within
+ * `auto`, which is that same phantom scrollbar. Legacy positions tooltips within
  * the chart holder's own box, so this clips nothing the reader needs.
  */
 .analytics-chart-scroll {
@@ -45,7 +45,7 @@
 }
 
 /*
- * Scrollable region inside the expanded chart view. Carbon Toggle/Dropdown
+ * Scrollable region inside the expanded chart view. Legacy Toggle/Dropdown
  * internals are absolutely positioned and escape a `static` scroll container,
  * inflating scrollHeight and producing a phantom second scrollbar — so the
  * container must establish a containing block.
@@ -53,4 +53,25 @@
 .analytics-detail-scroll {
   position: relative;
   overflow-y: auto;
+}
+
+/*
+ * Legacy gives every inline notification a 288px minimum width, wider than a
+ * KPI tile in a two-up phone row (and than a narrow desktop tile), so a tile's
+ * error state ran out of its card. Letting it shrink only changes anything
+ * where it was overflowing.
+ */
+.analytics-page .cds--inline-notification {
+  min-inline-size: 0;
+}
+
+/*
+ * An inline dropdown's menu is at least 288px wide and opens rightwards from
+ * the control. In a card header on a phone the control sits at the card's
+ * right edge, so the menu ran off the screen; open it leftwards there instead.
+ */
+@media (max-width: 639.98px) {
+  .analytics-page .analytics-card-controls .cds--dropdown--inline .cds--list-box__menu {
+    inset-inline: auto 0;
+  }
 }

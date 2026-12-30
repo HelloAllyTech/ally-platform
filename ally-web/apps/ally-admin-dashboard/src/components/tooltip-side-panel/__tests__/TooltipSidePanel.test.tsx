@@ -102,7 +102,7 @@ describe("TooltipSidePanel", () => {
 
     it("renders Tip Text field with required asterisk", () => {
       render(<TooltipSidePanel {...defaultProps} />);
-      // "Tip Text" now appears twice: the visible <Field> label and the Carbon
+      // "Tip Text" now appears twice: the visible <Field> label and the the legacy system
       // TextArea's (visually hidden) accessible label.
       expect(screen.getAllByText("Tip Text").length).toBeGreaterThan(0);
       expect(screen.getByText("*")).toBeInTheDocument();
