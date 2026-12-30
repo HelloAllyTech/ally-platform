@@ -1,12 +1,13 @@
 import React, { useId, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetBotImagesQuery,
   useGetBotPageQuery,
   useGetMediaLibraryQuery,
   useUploadBotImageMutation,
 } from "@api";
-import { Button, ChoiceRows, ImageSlot, Segmented, SwatchPicker } from "@components/v2";
+import { ChoiceRows, ImageSlot, Segmented, SwatchPicker } from "@components/v2";
 
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
@@ -223,7 +224,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   };
 
   return (
-    <div className="ally-v2 ally-gb cp1-look" data-testid="look-tab">
+    <div className="ally-v2 ally-gb cp1-look" data-look="good-bots" data-testid="look-tab">
       <div className="cp1-look__controls">
         <h2 className="ally-heading cp1-look__title">{C.title}</h2>
         <p className="ally-small">{C.lede}</p>

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import { listRefusalOf, useRepeatWeeklyMutation } from "@api";
-import { Button, Chip, DatePicker, Input, Select, TimePicker } from "@components/v2";
+import { Button, Chip, DatePicker, Select, TimePicker } from "@components/v2";
 import type { Chatbot, ListField, ListRefusal, RepeatWeeklyResult, UserList } from "@types";
 
 import { HOME, fill } from "../copy";

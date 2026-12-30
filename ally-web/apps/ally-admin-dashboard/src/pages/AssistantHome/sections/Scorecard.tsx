@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Textarea } from "@ally-ui-mono/design-system";
 import {
   type Scorecard as ScorecardView,
   type WeekStats,
@@ -9,7 +10,7 @@ import {
   useGetScorecardQuery,
   useMarkFeedbackFineMutation,
 } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, Input } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY } from "../../Onboarding/copy";

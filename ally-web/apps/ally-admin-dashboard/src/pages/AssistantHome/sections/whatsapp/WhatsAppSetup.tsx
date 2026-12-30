@@ -926,6 +926,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
   return (
     <div
       className="wa-setup ally-v2 ally-gb"
+      data-look="good-bots"
       data-testid="wa-setup"
       data-screen={screen ?? "loading"}
     >

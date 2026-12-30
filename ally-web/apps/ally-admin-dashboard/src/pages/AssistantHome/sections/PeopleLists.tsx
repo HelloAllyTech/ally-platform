@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useBindConnectorMutation, useCheckWaNumberMutation, useGetWaSetupQuery } from "@api";
-import { Button } from "@components/v2";
 import { WaBusinessNumberStatus } from "@types";
 import type { Chatbot, WaBusinessNumber } from "@types";
 

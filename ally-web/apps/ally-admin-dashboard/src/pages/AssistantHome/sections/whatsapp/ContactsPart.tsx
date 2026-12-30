@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Input } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useGetContactTagsQuery,
@@ -7,7 +8,7 @@ import {
   type ContactListItem,
   type OutboundPurpose,
 } from "@api";
-import { Button, Input, Select } from "@components/v2";
+import { Select } from "@components/v2";
 
 import { ContactSheet } from "./ContactSheet";
 import { ImportSheet } from "./ImportSheet";

@@ -163,10 +163,12 @@ describe("Inbox", () => {
     expect(screen.getByTestId("inbox-empty").textContent).toContain(INBOX.nobodyWaiting);
     fireEvent.click(screen.getByRole("button", { name: "See all 3 chats" }));
     expect((h.listArgs.at(-1) as { view: string }).view).toBe("all");
-    fireEvent.click(screen.getByRole("button", { name: `${INBOX.channelsLabel}: All (3)` }));
+    expect(screen.getByRole("button", { name: /^Chatting now/ }).textContent).toContain("(1)");
+    const channelPicker = screen.getByRole("combobox", { name: INBOX.channelsLabel });
+    expect(channelPicker).toHaveTextContent("All (3)");
+    fireEvent.click(channelPicker);
     expect(screen.getByRole("option", { name: "WhatsApp (2)" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Chat page (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Chatting now/ }).textContent).toContain("(1)");
   });
 
   // FIX-14DEC 9: one row, Waiting · Chatting · All; Waiting counts people (one row each), not
@@ -323,7 +325,7 @@ describe("Inbox", () => {
     ];
     open();
     expect(screen.getAllByText(/· Website$/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${INBOX.channelsLabel}:`) }));
+    fireEvent.click(screen.getByRole("combobox", { name: INBOX.channelsLabel }));
     fireEvent.click(screen.getByRole("option", { name: new RegExp(`^${INBOX.channels.widget}`) }));
     expect((h.listArgs.at(-1) as { channel?: string }).channel).toBe("widget");
   });

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
-import { Button, Orb } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Orb } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -11,7 +11,6 @@ import {
   type InboxItem,
   type InboxView,
 } from "@api";
-import { Select } from "@components/v2";
 import { useUser } from "@hooks";
 
 import { ChannelIcon } from "./ChannelIcon";
@@ -237,29 +236,30 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
             {/* UX2: where they chat, with how many people on each. It only filters what is shown
                 (a button, so the staff read-only frame leaves it usable). FIX-14DEC 9: a dropdown,
                 not a second row of chips. */}
-            <Select
-              label={INBOX.channelsLabel}
-              showLabel={false}
-              testId="inbox-channel"
-              value={channel ?? ""}
-              options={[undefined, ...CHANNELS].map(c => {
-                const n = people ? (c ? people[c] : people.all) : undefined;
-                const name = c ? INBOX.channels[c] : INBOX.channels.all;
-                return { value: c ?? "", label: n === undefined ? name : `${name} (${n})` };
-              })}
-              onChange={value => set("channel", value || null)}
-            />
-            {!locked && (
-              <Select
-                label={INBOX.allAssistants}
-                showLabel={false}
-                value={chatbotId ?? ""}
-                options={[
-                  { value: "", label: INBOX.allAssistants },
-                  ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
-                ]}
-                onChange={value => set("assistant", value || null)}
+            <div data-testid="inbox-channel">
+              <Dropdown
+                aria-label={INBOX.channelsLabel}
+                value={channel ?? ""}
+                options={[undefined, ...CHANNELS].map(c => {
+                  const n = people ? (c ? people[c] : people.all) : undefined;
+                  const name = c ? INBOX.channels[c] : INBOX.channels.all;
+                  return { value: c ?? "", label: n === undefined ? name : `${name} (${n})` };
+                })}
+                onValueChange={value => set("channel", value || null)}
               />
+            </div>
+            {!locked && (
+              <div>
+                <Dropdown
+                  aria-label={INBOX.allAssistants}
+                  value={chatbotId ?? ""}
+                  options={[
+                    { value: "", label: INBOX.allAssistants },
+                    ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
+                  ]}
+                  onValueChange={value => set("assistant", value || null)}
+                />
+              </div>
             )}
           </div>
         </div>

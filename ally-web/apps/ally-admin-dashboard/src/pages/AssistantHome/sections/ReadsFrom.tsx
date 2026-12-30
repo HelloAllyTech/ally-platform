@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useForgetFailedSiteMutation,
   useGetAssistantChecklistQuery,
@@ -7,7 +8,7 @@ import {
   useGetChatbotWorkingCopyQuery,
   useGetSourcesQuery,
 } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 import type { HomeDocument, HomeFact } from "@types";
 
 import { crawlFailureText, looksLikeAddress } from "../../Onboarding/create/logic";

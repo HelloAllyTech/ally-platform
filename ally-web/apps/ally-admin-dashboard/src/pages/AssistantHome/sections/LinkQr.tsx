@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 
-import { Button } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
 import type { BotPageView } from "@types";
 
 import { Qr } from "../../Onboarding/Screens";

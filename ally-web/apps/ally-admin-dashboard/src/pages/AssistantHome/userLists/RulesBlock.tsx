@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Input } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useAddListRuleMutation,
   useDeleteListRuleMutation,
   useLazyGetListEntryQuery,
 } from "@api";
-import { Button, Chip, Input, Segmented, Select } from "@components/v2";
+import { Button, Chip, Segmented, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListRefusal, ListRule, ListWhere, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
