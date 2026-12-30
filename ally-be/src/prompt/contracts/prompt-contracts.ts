@@ -3297,6 +3297,27 @@ export const COURSE_CHAT_ANSWER = definePrompt(
   },
 );
 
+/** src/prompts/course_chat/activity.txt */
+export const COURSE_CHAT_ACTIVITY = definePrompt(
+  'course_chat_activity',
+  {
+    course_title: 'required',
+    item_title: 'required',
+    item_text: 'optional',
+    passage: 'optional',
+    question: 'optional',
+    mode: 'required',
+    language: 'required',
+  },
+  {
+    name: 'Chat course activity',
+    description:
+      "Ally's small activities around a reading in a chat course: explain a passage simpler, give an example, ask a question before the reading, ask a check-in question after it and respond to the learner's answer.",
+    category: 'Courses',
+    runtimes: ['ally-be'],
+  },
+);
+
 /** src/prompts/course_lab/course_builder.txt */
 export const COURSE_LAB_COURSE_BUILDER = definePrompt(
   'course_lab_course_builder',

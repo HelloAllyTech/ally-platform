@@ -3578,6 +3578,18 @@
       "sectionLeft_one": "{{count}} part left in this section.",
       "sectionLeft_other": "{{count}} parts left in this section."
     },
+    "active": {
+      "simpler": "Explain it simpler",
+      "example": "Give me an example",
+      "thinkLabel": "Before you read, a quick thought",
+      "thinkIdea": "I have an idea",
+      "thinkUnsure": "Not sure, show me",
+      "checkOffer": "Check my understanding",
+      "checkLabel": "One quick question",
+      "checkPlaceholder": "Answer in your own words",
+      "checkSend": "Send answer",
+      "failed": "Ally could not do that just now. You can carry on with the course."
+    },
     "chips": {
       "gotIt": "Got it",
       "next": "Makes sense, next",

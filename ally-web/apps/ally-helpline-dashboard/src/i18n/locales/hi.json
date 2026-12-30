@@ -3578,6 +3578,18 @@
       "sectionLeft_one": "इस खंड में {{count}} भाग बाकी है।",
       "sectionLeft_other": "इस खंड में {{count}} भाग बाकी हैं।"
     },
+    "active": {
+      "simpler": "इसे और आसान करके समझाएँ",
+      "example": "एक उदाहरण दें",
+      "thinkLabel": "पढ़ने से पहले, एक छोटा सवाल",
+      "thinkIdea": "मेरे मन में एक जवाब है",
+      "thinkUnsure": "पक्का नहीं, दिखाइए",
+      "checkOffer": "मेरी समझ जाँचें",
+      "checkLabel": "एक छोटा सवाल",
+      "checkPlaceholder": "अपने शब्दों में जवाब लिखें",
+      "checkSend": "जवाब भेजें",
+      "failed": "Ally अभी यह नहीं कर सकी। आप कोर्स जारी रख सकते हैं।"
+    },
     "chips": {
       "gotIt": "समझ गया",
       "next": "ठीक है, आगे बढ़ें",

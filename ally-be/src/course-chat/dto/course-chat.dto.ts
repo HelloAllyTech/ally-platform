@@ -14,6 +14,10 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import {
+  COURSE_CHAT_KINDS,
+  CourseChatKind,
+} from '../entity/course-chat-message.entity';
 
 /** One organisation on the platform admins' list. */
 export class CourseChatOrganisationDto {
@@ -45,6 +49,11 @@ export class CourseChatPlaceDto {
 export class CourseChatAskDto {
   @IsUUID() itemId!: string;
   // The service checks the length so the refusal reads as a sentence.
-  @IsString() @MaxLength(4_000) text!: string;
+  // Not needed when Ally asks first (`think_first`, `check_in`).
+  @IsOptional() @IsString() @MaxLength(4_000) text?: string;
   @IsInt() @Min(0) @Max(10_000) step!: number;
+  /** One of Ally's activities around a reading; absent for a typed question. */
+  @IsOptional() @IsIn(COURSE_CHAT_KINDS) kind?: CourseChatKind;
+  /** The passage on screen that `simpler` or `example` is about. */
+  @IsOptional() @IsString() @MaxLength(6_000) about?: string;
 }
