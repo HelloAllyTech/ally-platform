@@ -25,8 +25,10 @@ export interface GuardOptions {
 type Rule = { id: string; css?: RegExp; tsx?: RegExp };
 
 const NOT_BLACK = String.raw`(?!\s*0\s*,\s*0\s*,\s*0\s*,)(?!\s*var\()`;
+// `(?!\s)` stops `\s*` backtracking to zero, which would let the lookahead after it pass on the
+// space and count an allowed value (`var(..)`, `none`, `inherit`).
 const RULES: Rule[] = [
-  { id: "font-family", css: /font-family:\s*(?!var\(|inherit)/, tsx: /\bfontFamily\s*:/ },
+  { id: "font-family", css: /font-family:\s*(?!\s)(?!var\(|inherit)/, tsx: /\bfontFamily\s*:/ },
   {
     id: "hex-colour",
     css: /#[0-9a-fA-F]{3,8}\b/,
@@ -47,7 +49,11 @@ const RULES: Rule[] = [
     css: /border-radius:\s*(?!0\b|var\(|50%|inherit|9999px)[\d.]+(?:px|rem)/,
     tsx: /\brounded(?:-[a-z]+)*-\[|\bborderRadius\s*:/,
   },
-  { id: "custom-shadow", css: /box-shadow:\s*(?!none|var\()/, tsx: /\bshadow-\[|\bboxShadow\s*:/ },
+  {
+    id: "custom-shadow",
+    css: /box-shadow:\s*(?!\s)(?!none|var\()/,
+    tsx: /\bshadow-\[|\bboxShadow\s*:/,
+  },
 ];
 
 const FORM_TAGS = new Set(["button", "input", "select", "textarea"]);
