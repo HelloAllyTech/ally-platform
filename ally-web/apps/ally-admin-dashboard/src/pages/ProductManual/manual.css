@@ -1,6 +1,6 @@
 /*
- * Roadmap → Product Manual: the reading surface. Legacy white theme and IBM Plex Serif through the
- * `.ally-v2` tokens (components/v2/core/tokens.css); square corners except pills and avatars.
+ * Roadmap → Product Manual: the reading surface. Legacy white theme and the design system serif, through
+ * the `--ds-*` tokens; square corners except pills and avatars.
  */
 
 .manual-root {

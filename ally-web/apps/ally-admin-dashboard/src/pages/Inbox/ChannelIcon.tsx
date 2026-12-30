@@ -52,7 +52,7 @@ export const ChannelIcon: React.FC<{ chat: { channel: string; source?: "widget" 
           </>
         )}
       </svg>
-      <span className="ally-sr-only">{label}</span>
+      <span className="sr-only">{label}</span>
     </span>
   );
 };

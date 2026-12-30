@@ -20,10 +20,10 @@ import type { ManualGraph } from "@types";
 import { useReducedMotionPreference } from "../../../motion/index";
 import { MAP_HEADER, MAP_ROW_HEIGHT, mapColumns, mapGrid, neighboursOf } from "../utils/mapLayout";
 
-/** Legacy white-theme values for the canvas, which styles nodes inline rather than by class. */
-const INK = "var(--ally-ink, #161616)";
-const LINE = "var(--ally-line, #e0e0e0)";
-const ACCENT = "var(--ally-accent, #0f62fe)";
+/** Design system values for the canvas, which styles nodes inline rather than by class. */
+const INK = "var(--ds-ink)";
+const LINE = "var(--ds-line)";
+const ACCENT = "var(--ds-accent)";
 const OTHER_ID = "__other";
 
 type LabelData = {
@@ -43,7 +43,7 @@ const SectionNode: React.FC<NodeProps<Node<LabelData>>> = ({ data }) => (
     className="h-full w-full border px-3 py-3"
     style={{
       borderColor: data.lit ? ACCENT : LINE,
-      background: "var(--ally-surface-2, #f4f4f4)",
+      background: "var(--ds-sunken)",
       opacity: data.dimmed ? 0.35 : 1,
       transition: fade(data.still),
     }}
@@ -163,7 +163,7 @@ const MapCanvas: React.FC<MapViewProps> = ({ graph, currentSlug, onOpen }) => {
             ? { type: MarkerType.ArrowClosed, width: 14, height: 14, color: ACCENT }
             : undefined,
           style: {
-            stroke: on ? ACCENT : "var(--ally-line-strong, #c6c6c6)",
+            stroke: on ? ACCENT : "var(--ds-line-strong)",
             strokeWidth: on ? 2 : 1,
             // Faint by default: with every link drawn at once they merge into a grey smear.
             opacity: hovered === null ? 0.12 : on ? 1 : 0.04,

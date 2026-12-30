@@ -4,7 +4,6 @@ import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetManualStateQuery } from "@api";
 import { ManualAdminSections } from "@pages/ProductManual/components/AdminDrawer";
 
-import "../../../components/v2/core/tokens.css";
 import { liveCopy } from "../copy";
 import { HubLoadFailed } from "../hubLive";
 import { manualCopy } from "../manual/copy";
