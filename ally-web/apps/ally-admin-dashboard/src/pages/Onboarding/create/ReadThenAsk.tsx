@@ -10,7 +10,6 @@ import {
 } from "@ally-ui-mono/design-system";
 import { useGetChatbotDocumentsQuery, useGetUseCaseAnswersMutation } from "@api";
 import type { FoundSetupAnswer } from "@api";
-import { Button } from "@components/v2";
 import type { TemplateAnswers, TemplateCard } from "@types";
 
 import { READ_FIRST_COPY as C } from "./copy";
@@ -120,10 +119,9 @@ export const ReadThenAsk: React.FC<{
   if (step === "read") {
     return (
       <div className="ally-readfirst" data-testid="read-first">
-        <Button variant="bare" type="button" className="ally-create__back" onClick={onBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
+        <DsButton variant="link" icon={<ArrowLeft aria-hidden />} onClick={onBack}>
           {C.read.back}
-        </Button>
+        </DsButton>
         <h2 className="ally-readfirst__title">{C.read.title}</h2>
         <p className="ally-readfirst__lede">{C.read.lede}</p>
         <AboutTemplateButton
