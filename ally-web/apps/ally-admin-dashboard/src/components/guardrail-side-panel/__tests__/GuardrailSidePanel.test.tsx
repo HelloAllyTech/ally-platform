@@ -48,7 +48,6 @@ vi.mock("@components/toggle-switch/ToggleSwitch", () => ({
   ),
 }));
 
-// Mock ally-ui-mono/ui-shared
 // Mock constants
 vi.mock("@constants", () => ({
   en: {

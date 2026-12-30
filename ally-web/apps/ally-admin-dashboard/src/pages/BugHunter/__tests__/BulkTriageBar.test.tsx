@@ -46,29 +46,6 @@ vi.mock("@components/action-confirmation-popup", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  // Renders the label so the "why is this disabled" copy is assertable.
-  Tooltip: ({ label, children }: any) => (
-    <span>
-      <span data-testid="tooltip">{label}</span>
-      {children}
-    </span>
-  ),
-  // The picker's optional note. Bare textarea: nothing here asserts Carbon's
-  // label/invalid markup, only that a note typed into it reaches the request.
-  TextArea: ({ id, labelText, value, onChange, placeholder }: any) => (
-    <label htmlFor={id}>
-      {labelText}
-      <textarea id={id} value={value} placeholder={placeholder} onChange={onChange} />
-    </label>
-  ),
-}));
-
 import { BugFinding, BugFindingStatus } from "@types";
 
 import { BulkTriageBar } from "../BulkTriageBar";

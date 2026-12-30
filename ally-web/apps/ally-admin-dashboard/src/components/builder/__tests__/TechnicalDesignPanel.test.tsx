@@ -14,24 +14,6 @@ vi.mock("react-markdown", () => ({
 }));
 vi.mock("remark-gfm", () => ({ default: () => undefined }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tag: ({ children }: any) => <span>{children}</span>,
-  Tooltip: ({ children }: any) => <>{children}</>,
-  InlineLoading: ({ description }: any) => <p>{description}</p>,
-  InlineNotification: ({ title, subtitle, children }: any) => (
-    <div role="status">
-      <p>{title}</p>
-      {subtitle && <p>{subtitle}</p>}
-      {children}
-    </div>
-  ),
-}));
-
 // The real agent-text guards (they are what keep a malformed design renderable);
 // the rest of @utils drags the store in.
 vi.mock("@utils", async () => ({

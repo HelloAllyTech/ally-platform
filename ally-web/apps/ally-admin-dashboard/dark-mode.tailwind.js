@@ -305,10 +305,13 @@ function withDarkMode(config) {
             ...textRole.lightVars,
             ...borderRole.lightVars,
           },
-          "html.dark": {
-            ...surfaceRole.darkVars,
-            ...textRole.darkVars,
-            ...borderRole.darkVars,
+          // Not on paper: a saved dark choice must not print as light text on the dark ground.
+          "@media not print": {
+            "html.dark": {
+              ...surfaceRole.darkVars,
+              ...textRole.darkVars,
+              ...borderRole.darkVars,
+            },
           },
         }),
     ],

@@ -7,12 +7,12 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { Button, Menu, type MenuItem } from "@ally-ui-mono/design-system";
 import { FeatureToggleKey, ROUTES, en } from "@constants";
 import type { RoadmapRole } from "@types";
-import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap } from "@utils";
+import { hasFeature, hubHoldsAgents, hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
 import { requestShortcuts } from "../RoadmapFrame";
 import { MyBugReportsModal } from "./MyBugReportsModal";
+import { copy as strategyCopy } from "../../ProductStrategy/copy";
 import { useRoadmapAccess } from "../hooks/useRoadmapAccess";
-import { copy as strategyCopy } from "../strategy/copy";
 import { canSeeAgent, canSeeMeasures, canSeeSettings } from "../utils/redirects";
 
 export type RoleTabKey = "agent" | "settings" | "measures";
@@ -21,31 +21,15 @@ export type RoleTabKey = "agent" | "settings" | "measures";
 export const roleTabsFor = (role: RoadmapRole): { key: RoleTabKey; to: string }[] => [
   ...(canSeeAgent(role) ? [{ key: "agent" as const, to: ROUTES.ROADMAP_AGENT }] : []),
   ...(canSeeSettings(role) ? [{ key: "settings" as const, to: ROUTES.ROADMAP_SETTINGS }] : []),
-  ...(canSeeMeasures(role) ? [{ key: "measures" as const, to: ROUTES.ROADMAP_MEASURES }] : []),
+  // Measures closed with the list (12-30).
+  ...(canSeeMeasures(role) && !oldRoadmapClosed.on
+    ? [{ key: "measures" as const, to: ROUTES.ROADMAP_MEASURES }]
+    : []),
 ];
 
 /** A tab's label. Measures' copy lives in its own block (P8). */
 export const tabLabel = (key: RoleTabKey): string =>
   key === "measures" ? en.roadmapV2Measures.tab : en.roadmapV2Tools.tabs[key];
-
-/** Agent (Builders, Owners), Settings and Measures (Owners), as links in the Roadmap's tab row. */
-export const RoadmapRoleTabs: React.FC<{ role: RoadmapRole }> = ({ role }) => {
-  return (
-    <>
-      {roleTabsFor(role).map(tab => (
-        <NavLink
-          key={tab.key}
-          to={tab.to}
-          className={({ isActive }) =>
-            isActive ? "font-semibold text-typography-900" : "text-typography-600 hover:underline"
-          }
-        >
-          {tabLabel(tab.key)}
-        </NavLink>
-      ))}
-    </>
-  );
-};
 
 /**
  * The Roadmap's one "more" menu, the last item of the top tabs: Agent, Settings and Measures

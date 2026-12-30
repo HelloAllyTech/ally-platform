@@ -108,8 +108,11 @@ export const ClusterPanel: FC<ClusterPanelProps> = ({ cluster, competencies, onC
         </h2>
 
         <div className="flex flex-col gap-2">
-          <FormLabel isMandatory>Cluster name</FormLabel>
+          <FormLabel isMandatory htmlFor="cluster-name">
+            Cluster name
+          </FormLabel>
           <Input
+            id="cluster-name"
             type="text"
             value={name}
             onChange={e => setName(e.target.value)}
@@ -130,6 +133,7 @@ export const ClusterPanel: FC<ClusterPanelProps> = ({ cluster, competencies, onC
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
+            aria-label="Search competencies"
             placeholder="Search competencies…"
           />
           <div className="flex-1 min-h-[200px] overflow-y-auto custom-scrollbar rounded border border-border-light">

@@ -9,13 +9,3 @@ export const REPORTS_LOOKBACK_MINUTES = 5;
 
 /** Max number of recent uploads to show in the report upload progress dialog. */
 export const MAX_RECENT_UPLOADS_DISPLAY = 10;
-
-export enum SocketConnectionTypes {
-  SCENARIO_REPORTS = "scenario-reports",
-  SCENARIO_TRANSLATIONS = "scenario-translations",
-}
-
-export const socketConnectionMap = {
-  [SocketConnectionTypes.SCENARIO_REPORTS]: SocketConnectionPaths.SCENARIO_REPORTS,
-  [SocketConnectionTypes.SCENARIO_TRANSLATIONS]: SocketConnectionPaths.SCENARIO_TRANSLATIONS,
-};

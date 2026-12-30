@@ -27,7 +27,6 @@ rules:
     watch:
       - "apps/*/project.json"
       - "nx.json"
-      - "libs/ui-shared/src/index.ts"
     requires: wiki:repos/ally-web.md
     why: >
       App inventory, ports and the shared-library surface are what the platform docs and

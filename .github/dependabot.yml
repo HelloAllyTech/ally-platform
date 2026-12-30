@@ -1,6 +1,5 @@
-# GitHub only reads dependabot.yml at the repository root, so ally-web's own
-# (ally-web/.github/dependabot.yml) stopped applying at the move to ally-platform.
-# This is that entry, pointed at ally-web's folder.
+# This is ally-web's entry, pointed at its folder: GitHub only reads dependabot.yml
+# at the repository root.
 #
 # Scoped to the one directory with ally-web's lockfile: ally-web is npm
 # workspaces, and with no scope Dependabot tries every apps/* and libs/*

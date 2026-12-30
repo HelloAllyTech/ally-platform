@@ -2,7 +2,7 @@ import React from "react";
 
 import { FeatureToggleKey, Permissions, ROUTES } from "@constants";
 import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
-import { hasFeature, hasPermissions, hubClosesOldRoadmap } from "@utils";
+import { hasFeature, hasPermissions, oldRoadmapClosed } from "@utils";
 
 import { useBugsWaitingCount, useHubBugs } from "./bugs/useHubBugs";
 import { hubCopy } from "./copy";
@@ -14,7 +14,8 @@ import { useHubStrategy } from "./strategy/access";
 import { useCanSeeUpdates } from "./updates/useHubUpdates";
 
 /**
- * The old Roadmap's tools the person can open today, for the Tools menu during the transition.
+ * The old Roadmap's tools the person can open today, for the Tools menu during the transition: since it
+ * closed (12-30), Builder's pages and settings, for whoever runs the Hub's Settings, until they move.
  * User Interviews, Bugs, the Product Manual and Strategy are not among them: they are in the Hub's own
  * panel (chunks 10e, 10l, 10j).
  */
@@ -25,9 +26,10 @@ export const hubToolLinks = (
   const roadmap =
     hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
     hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP) &&
-    !hubClosesOldRoadmap(features);
+    hasFeature(features, FeatureToggleKey.PRODUCT_HUB_SETTINGS);
   if (!roadmap) return [];
   const t = hubCopy.tools;
+  if (oldRoadmapClosed.on) return [{ key: "builder", label: t.builder, to: ROUTES.ROADMAP_AGENT }];
   // Strategy is in the Hub's own panel since 11 Dec; the old Roadmap still has it under its tabs.
   return [{ key: "roadmap", label: t.oldRoadmap, to: ROUTES.ROADMAP }];
 };
@@ -48,7 +50,7 @@ export interface HubToolLink {
 
 /**
  * Every tool the person can open, in the board's order: Strategy, Bugs, Interviews, Manual, Updates,
- * Old Roadmap. Each keeps the gate it had as a panel item.
+ * Builder. Each keeps the gate it had as a panel item.
  */
 export const useToolLinks = (): HubToolLink[] => {
   const { permissions, features } = useRoadmapAccess();
@@ -107,7 +109,11 @@ export const useToolLinks = (): HubToolLink[] => {
       to: hubPath.updates(),
       leaves: false,
     },
-    ...old.map(link => ({ ...link, about: t.about.roadmap, leaves: true })),
+    ...old.map(link => ({
+      ...link,
+      about: oldRoadmapClosed.on ? t.about.builder : t.about.roadmap,
+      leaves: true,
+    })),
   ];
   return links.filter((l): l is HubToolLink => !!l);
 };

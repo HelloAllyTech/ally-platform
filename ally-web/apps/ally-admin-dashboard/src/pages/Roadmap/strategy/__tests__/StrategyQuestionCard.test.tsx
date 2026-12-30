@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { StrategyQuestionView } from "@types";
 
-import { questionOf } from "./fixtures";
+import { questionOf } from "../../../ProductStrategy/__tests__/fixtures";
 import { StrategyQuestionCard } from "../components/StrategyQuestionCard";
-import { copy } from "../copy";
+import { copy } from "../../../ProductStrategy/copy";
 
 const q = copy.questions;
 

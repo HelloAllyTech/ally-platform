@@ -2979,7 +2979,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Product Hub toggle holder presses the mic on Hub Home and stops talking',
     detail:
       'One call per clip, capped at 2 minutes (and 10MB) before it is sent. Reuses the Roadmap ' +
-      "mic's transcription path (RoadmapIdeaTranscriptionService, the scribe voice note's OpenAI " +
+      "mic's transcription path (SpeechToTextService, the scribe voice note's OpenAI " +
       'model). The words come back as editable text and are never sent on their own. Audio is ' +
       'never stored.',
     kind: AiTaskKind.TRANSCRIPTION,
@@ -5049,7 +5049,7 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
       'One critic pass after every build job settles: outcome coverage, ' +
       'difficulty progression, quiz keys against article facts, missing trigger ' +
       'warnings. At most 10 findings, posted to the chat (in Course Lab, returned to the ' +
-      'builder as check 9, which never blocks). JSON mode.',
+      'builder as check 9, which never blocks and runs once per build). JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',

@@ -18,23 +18,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const React = await import("react");
-  return {
-    Button: ({ children, onClick, disabled }: any) => (
-      <button onClick={onClick} disabled={disabled}>
-        {children}
-      </button>
-    ),
-    SkeletonText: () => <div>Loading…</div>,
-    Tag: ({ children }: any) => <span>{children}</span>,
-    Tile: ({ children }: any) => <div>{children}</div>,
-    TextArea: React.forwardRef(({ labelText, hideLabel, ...rest }: any, ref: any) => (
-      <textarea ref={ref} aria-label={labelText} {...rest} />
-    )),
-  };
-});
-
 // `src/utils/index.ts` and `src/hooks` pull in the real store; stubbed as the sibling page tests do.
 vi.mock("@hooks", () => ({}));
 vi.mock("@components", () => ({ cellTypes: {} }));

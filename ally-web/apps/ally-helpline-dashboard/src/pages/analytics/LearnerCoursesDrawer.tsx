@@ -198,5 +198,3 @@ export const LearnerCoursesDrawer: FunctionComponent<LearnerCoursesDrawerProps> 
     </Drawer>
   );
 };
-
-export default LearnerCoursesDrawer;

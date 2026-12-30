@@ -15,12 +15,6 @@ vi.mock("react-i18next", () => ({
       options ? `${key} ${JSON.stringify(options)}` : key,
   }),
 }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children }: { children: React.ReactNode }) => <button>{children}</button>,
-  InlineNotification: () => null,
-  SkeletonPlaceholder: () => null,
-}));
-
 const basis: StatisticsChartBasis = {
   counts: "scoredSessions",
   period: "allTime",

@@ -24,7 +24,7 @@ import {
 } from '@nestjs/swagger';
 import { RequireFeatureToggle } from 'src/auth/decorators/feature-toggle.decorator';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
-import { DICTATION_MAX_BYTES } from 'src/product-roadmap/draft/roadmap-dictation.service';
+import { DICTATION_MAX_BYTES } from 'src/speech-to-text/clip-limits';
 import { CaptureDictationService } from '../capture/capture-dictation.service';
 import { CaptureService } from '../capture/capture.service';
 import { InterviewService } from '../interview/interview.service';

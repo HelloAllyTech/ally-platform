@@ -14,15 +14,6 @@ const { mockToast, mockUpload } = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: mockToast }));
 
-// The old Carbon Tooltip (still what the adapter falls back to) is a stand-in here; the editor's
-// tooltips are the design system's, so tests hover and read the tooltip that opens.
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ label, children }: { label: string; children: ReactNode }) => (
-    <span data-tooltip={label}>{children}</span>
-  ),
-  CustomImage: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
-}));
-
 vi.mock("@api", () => ({
   useDraftTrackLandingPageMutation: vi.fn(),
   useGetCharactersQuery: vi.fn(),

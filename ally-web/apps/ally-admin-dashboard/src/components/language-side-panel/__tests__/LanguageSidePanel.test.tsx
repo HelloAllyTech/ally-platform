@@ -19,12 +19,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextInput: ({ labelText, hideLabel, ...props }: any) => (
-    <input aria-label={labelText} {...props} />
-  ),
-}));
-
 vi.mock("@components", () => ({
   ActionConfirmationPopup: ({ isOpen, onClose }: any) =>
     isOpen ? (

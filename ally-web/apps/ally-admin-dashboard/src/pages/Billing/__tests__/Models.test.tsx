@@ -27,12 +27,6 @@ vi.mock("@api", () => ({
 
 vi.mock("@assets", () => ({ DoubleArrowRight: () => <svg /> }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <span data-tooltip={label}>{children}</span>
-  ),
-}));
-
 // The table draws each row's cells as text; the popup its title, children and buttons.
 vi.mock("@components", () => ({
   cellTypes: { wrapText: "wrapText" },

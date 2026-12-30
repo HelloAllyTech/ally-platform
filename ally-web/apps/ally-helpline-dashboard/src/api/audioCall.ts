@@ -114,5 +114,3 @@ export const {
   useUpdateFeedbackMutation,
   useGetNudgeStatusQuery,
 } = audioCallAPI;
-
-export default audioCallAPI;

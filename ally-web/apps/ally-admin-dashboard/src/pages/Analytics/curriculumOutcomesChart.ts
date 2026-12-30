@@ -71,7 +71,6 @@ export interface CourseFunnelResponse {
 
 /** The four nested stages, outermost first. Each is a subset of the one before. */
 export const FUNNEL_STAGES = ["Enrolled", "Started", "Halfway", "Finished"] as const;
-export type FunnelStageLabel = (typeof FUNNEL_STAGES)[number];
 
 /**
  * Ordered categories, so one hue light → dark: the darker the bar, the further

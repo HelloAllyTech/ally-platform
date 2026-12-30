@@ -51,7 +51,7 @@ export const EvaluateLogin: React.FC = () => {
 
   return (
     <div className="min-h-dvh bg-background font-primary flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md">
+      <main className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl md:text-3xl font-secondary text-typography-900">
             {en.evaluate.title}
@@ -86,7 +86,7 @@ export const EvaluateLogin: React.FC = () => {
             {isLoading ? en.evaluate.signingIn : en.evaluate.signIn}
           </Button>
         </form>
-      </div>
+      </main>
     </div>
   );
 };

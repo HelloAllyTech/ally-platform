@@ -104,23 +104,6 @@ vi.mock("@ally-ui-mono/design-system", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  DropdownField: ({ options, value, onChange, label }: any) => (
-    <select
-      aria-label={label || "language"}
-      data-testid="language-dropdown"
-      value={value}
-      onChange={e => onChange?.(e.target.value)}
-    >
-      {options?.map((option: string) => (
-        <option key={option} value={option}>
-          {option}
-        </option>
-      ))}
-    </select>
-  ),
-}));
-
 vi.mock("../RoleplaySessionLogPanel", () => ({
   RoleplaySessionLogPanel: () => <div data-testid="session-log-panel" />,
 }));

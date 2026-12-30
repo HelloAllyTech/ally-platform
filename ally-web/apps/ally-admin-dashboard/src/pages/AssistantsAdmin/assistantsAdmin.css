@@ -18,13 +18,6 @@
   gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
-.aa-ov__card.cds--tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 168px;
-}
 .aa-ov__headline {
   margin: 4px 0 0;
 }
@@ -181,11 +174,6 @@
   gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
 }
-.aa-job.cds--tile {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .aa-job__top {
   display: flex;
   align-items: flex-start;
@@ -198,16 +186,6 @@
 .aa-job__needs {
   margin: 0;
   color: var(--ds-muted);
-}
-
-/* The app pins Carbon's interactive colour to brand navy; the switcher's selected segment follows
-   it instead of Carbon's default near-black, so it matches the tab underline above it. */
-.aa .cds--content-switcher-btn.cds--content-switcher--selected {
-  background-color: var(--ds-accent);
-  color: var(--ds-on-accent);
-}
-.aa .cds--content-switcher-btn.cds--content-switcher--selected::after {
-  background-color: var(--ds-accent);
 }
 
 /* UX3 Part 2: How setup goes. */

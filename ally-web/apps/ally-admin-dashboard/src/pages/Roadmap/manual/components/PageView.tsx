@@ -10,19 +10,19 @@ import { en } from "@constants";
 import type { ManualPageDetail } from "@types";
 import { formatRelativeTime } from "@utils";
 
-import { MarkdownBody } from "./MarkdownBody";
-import { SelectionMenu } from "./SelectionMenu";
-import { ManualMessage } from "./StateViews";
 import {
   fadeUpVariants,
   listStaggerDelay,
   motionTransition,
   useReducedMotionPreference,
 } from "../../../../motion";
-import { useManualData } from "../hooks/useManualData";
-import { ManualSelection, useSelectionMenu } from "../hooks/useSelectionMenu";
-import { siblingPager } from "../utils/tree";
-import { extractHeadings, manualHref } from "../utils/wikilinks";
+import { MarkdownBody } from "../../../ProductManual/components/MarkdownBody";
+import { SelectionMenu } from "../../../ProductManual/components/SelectionMenu";
+import { ManualMessage } from "../../../ProductManual/components/StateViews";
+import { useManualData } from "../../../ProductManual/hooks/useManualData";
+import { ManualSelection, useSelectionMenu } from "../../../ProductManual/hooks/useSelectionMenu";
+import { siblingPager } from "../../../ProductManual/utils/tree";
+import { extractHeadings, manualHref } from "../../../ProductManual/utils/wikilinks";
 
 const t = () => en.productManual;
 

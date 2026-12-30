@@ -60,7 +60,7 @@ export const LabRoleplayResults: React.FC = () => {
 
   if (isError || (pending && waitedOut)) {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <p className="text-typography-700">{t.stillPreparing}</p>
         <div className="flex gap-2">
           <Button
@@ -77,21 +77,21 @@ export const LabRoleplayResults: React.FC = () => {
             {backLabel}
           </Button>
         </div>
-      </main>
+      </div>
     );
   }
   if (pending) {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <p role="status" className="text-typography-700">
           {t.preparing}
         </p>
-      </main>
+      </div>
     );
   }
   if (data.status === "abandoned") {
     return (
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-6 font-primary">
         <p className="text-typography-700">{t.notJoined}</p>
         <div className="flex gap-2">
           <Button variant="primary" size="md" onClick={playAgain}>
@@ -101,7 +101,7 @@ export const LabRoleplayResults: React.FC = () => {
             {backLabel}
           </Button>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -109,7 +109,7 @@ export const LabRoleplayResults: React.FC = () => {
   // exactly as the summary does after a Simulation. No score, levels or debrief.
   if (data.resultsHidden) {
     return (
-      <main
+      <div
         className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center gap-4 p-6 text-center font-primary"
         data-testid="lab-results-submitted"
       >
@@ -122,13 +122,13 @@ export const LabRoleplayResults: React.FC = () => {
         <Button variant="primary" size="md" onClick={back}>
           {translate("common.continue")}
         </Button>
-      </main>
+      </div>
     );
   }
 
   const conversation = conversationWithNotes(data.transcript, data.coachNotes);
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 font-primary sm:p-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 font-primary sm:p-6">
       <header className="flex flex-col gap-1">
         <h1 className="font-secondary text-2xl text-typography-900">{t.resultsTitle}</h1>
         <p className="text-typography-700">{data.title}</p>
@@ -216,6 +216,6 @@ export const LabRoleplayResults: React.FC = () => {
           {backLabel}
         </Button>
       </div>
-    </main>
+    </div>
   );
 };

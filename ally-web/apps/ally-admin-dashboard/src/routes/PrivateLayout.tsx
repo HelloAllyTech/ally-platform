@@ -355,11 +355,11 @@ export const PrivateLayout: React.FC<PrivateLayoutProps> = ({
             overflow fills the wrapper exactly (its scroll is the one); a tall
             page with no own overflow scrolls the wrapper — one scrollbar either way.
             `relative` makes this wrapper the containing block for absolutely-
-            positioned descendants — notably Carbon's `cds--visually-hidden`
-            <label>s from hideLabel Dropdowns. Without it those labels resolve
-            against the initial containing block (<html>) and stretch the page
-            scroll height far past the content, producing a phantom second
-            scrollbar and empty white space you can scroll into below the page. */}
+            positioned descendants — notably visually-hidden labels. Without it
+            those resolve against the initial containing block (<html>) and
+            stretch the page scroll height far past the content, producing a
+            phantom second scrollbar and empty white space you can scroll into
+            below the page. */}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Phone only: the menu button is the one way into navigation there. From md up the
               Sidebar is always on screen and carries the idea mic and light/dark switch itself,

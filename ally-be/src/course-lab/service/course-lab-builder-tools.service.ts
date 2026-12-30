@@ -102,8 +102,9 @@ export const COURSE_LAB_TOOL_DEFINITIONS: AgentToolDefinition[] = [
     description:
       "Check 9: Course Pilot's reviewer reads the whole course against the brief (outcome " +
       'coverage, difficulty progression, quiz facts, trigger warnings) and lists what to fix ' +
-      'or consider. Report only: it never blocks loading, but fix what it marks Fix. Run it ' +
-      'once, near the end, before load_draft. Costs one model call.',
+      'or consider. Report only: it never blocks loading. It runs once per build, so call ' +
+      'it when the content is final; a second call returns the same findings. Make one ' +
+      'round of fixes for what it marks Fix, then load. Costs one model call.',
     input_schema: { type: 'object', properties: {} },
   },
   {
@@ -399,6 +400,25 @@ export class CourseLabBuilderToolsService {
         summary: 'Asked for a review (no file yet)',
       };
     }
+    // Once per build. The reviewer finds something new on every read, so a
+    // builder that may review again after each fix never loads: three
+    // production builds ran 50 to 60 passes this way (29 Dec 2026).
+    const earlier = build.report?.reviewedFileHash
+      ? build.report.checks.find((c) => c.id === 9)
+      : undefined;
+    if (earlier) {
+      return {
+        result: [
+          'The design review has already run for this build, and it runs once. Its findings:',
+          ...(earlier.problems.length
+            ? earlier.problems.map((p) => `- ${p}`)
+            : ['- nothing to change']),
+          'Do not call review_course again. Finish any fix you already started, run the checks ' +
+            '(and check_answer_keys if a quiz changed), then call load_draft. A person reviews the draft.',
+        ].join('\n'),
+        summary: 'Asked for a second review (it runs once per build)',
+      };
+    }
     let nine;
     try {
       const findings = await this.reviewer.review({
@@ -418,7 +438,12 @@ export class CourseLabBuilderToolsService {
     }
     const report = await this.report(build, [nine]);
     return {
-      result: `Design review (report only): ${nine.note}\n${nine.problems.map((p) => `- ${p}`).join('\n')}`,
+      result: [
+        `Design review (report only, once per build): ${nine.note}`,
+        ...nine.problems.map((p) => `- ${p}`),
+        'Make one round of fixes for what is marked Fix, run the checks (and check_answer_keys ' +
+          'if a quiz changed), then call load_draft. Do not review again.',
+      ].join('\n'),
       summary: `Reviewed the course: ${nine.note}`,
       patch: { report },
     };

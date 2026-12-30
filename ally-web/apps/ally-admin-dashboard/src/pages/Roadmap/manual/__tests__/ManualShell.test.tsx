@@ -170,6 +170,25 @@ describe("ManualShell", () => {
     await waitFor(() => expect(chatPanel()).toBeNull());
   });
 
+  it("leaves Escape to an open dialog instead of closing Ask", async () => {
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: en.productManual.askAria }));
+    expect(chatPanel()).not.toBeNull();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("data-state", "open");
+    document.body.appendChild(dialog);
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(chatPanel()).not.toBeNull();
+    dialog.remove();
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    await waitFor(() => expect(chatPanel()).toBeNull());
+  });
+
   it("toggles Ask with Ctrl+/ and opens search with Ctrl+K", async () => {
     renderShell();
     act(() => {

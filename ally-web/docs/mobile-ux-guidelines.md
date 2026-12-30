@@ -15,12 +15,10 @@ Tailwind 3.4 with default breakpoints (`sm` 640, `md` 768, `lg` 1024, `xl` 1280;
   `flex-1 min-h-0`, so a page can use `h-full`. The admin shell already pads pages `p-4 lg:p-6` —
   don't add a second gutter.
 - **Global touch baseline** (`apps/*/src/index.css`, `styles.css`): fields are 16px on touch
-  devices so iOS doesn't zoom into them; controls skip the double-tap delay; Carbon notifications
-  are fluid on phones; the viewport uses `interactive-widget=resizes-content`, so the on-screen
+  devices so iOS doesn't zoom into them; controls skip the double-tap delay; the viewport uses `interactive-widget=resizes-content`, so the on-screen
   keyboard shrinks `dvh` instead of covering a bottom composer.
-- **Shared components.** `SidePanel` is full-screen below `sm`; Carbon `Modal`/`ComposedModal` are
-  full-screen below 672px; `Pagination` and `GenericTable` are phone-ready; `OTP` fits and accepts
-  a pasted code.
+- **Shared components.** `SidePanel` is full-screen below `sm`; `Pagination` and `DataTable` are
+  phone-ready; `OTP` fits and accepts a pasted code.
 
 ## Rules
 

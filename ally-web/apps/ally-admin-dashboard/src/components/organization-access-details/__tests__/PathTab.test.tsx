@@ -14,10 +14,6 @@ vi.mock("@api", () => ({
   useGetScenarioPathsQuery: mockUseGetScenarioPathsQuery,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ alt }: any) => <img alt={alt} />,
-}));
-
 vi.mock("@assets", () => ({
   BookWhite: () => <svg data-testid="book-icon" />,
 }));

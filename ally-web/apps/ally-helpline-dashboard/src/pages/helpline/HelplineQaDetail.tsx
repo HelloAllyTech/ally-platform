@@ -360,5 +360,3 @@ export const HelplineQaDetail: FC = () => {
     </div>
   );
 };
-
-export default HelplineQaDetail;

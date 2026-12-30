@@ -528,5 +528,3 @@ export const LearnerUsageTable: FunctionComponent<LearnerUsageTableProps> = ({ r
     </div>
   );
 };
-
-export default LearnerUsageTable;

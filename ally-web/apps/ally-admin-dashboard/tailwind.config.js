@@ -151,7 +151,7 @@ module.exports = withDarkMode({
           DEFAULT: "#D76F4C",
           text: "#B34F2C",
         },
-        // Dropdown and ButtonGroup — the shared ui-shared components' literals, paired
+        // Dropdown and ButtonGroup — the old shared components' literals, paired
         // with the consumer app's config (which keeps the old values). Here they are
         // Carbon: border-subtle, field-01 and text-helper for the dropdown; the dark
         // segmented group neutralised onto gray-90 / gray-60 / white / text-primary.
@@ -176,7 +176,7 @@ module.exports = withDarkMode({
           "accent-tint": "#F6E3D8",
           error: "#B3402A",
         },
-        // Badge — the shared ui-shared/lib/badge component's three variants.
+        // Badge — the old shared badge component's three variants.
         // These are the exact literals Badge.tsx hardcoded before W4, lifted
         // into tokens unchanged so this console renders identically; the
         // consumer app defines the same names with its own warm values.

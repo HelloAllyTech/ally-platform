@@ -282,12 +282,12 @@ const HelplineTalkPage: FC = () => {
         </div>
       )}
 
-      <main
+      <div
         className={`flex min-h-0 flex-1 flex-col ${isConversation ? "" : "overflow-y-auto"}`}
         aria-busy={state.screen === "loading"}
       >
         {renderScreen()}
-      </main>
+      </div>
 
       <TalkerDialog
         open={confirm === "leave"}
@@ -330,5 +330,3 @@ const HelplineTalkPage: FC = () => {
     </div>
   );
 };
-
-export default HelplineTalk;

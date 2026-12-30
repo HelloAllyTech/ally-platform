@@ -16,7 +16,7 @@ export interface ManualChatDraft {
   title: string;
   text: string;
   relatedPages: { slug: string; title: string }[];
-  /** Set once saved to the user's roadmap drafts. */
+  /** Set once saved: the Hub note's id, or an `OPP-` code for one saved to the old Roadmap. */
   savedCode?: string | null;
   discarded?: boolean;
 }

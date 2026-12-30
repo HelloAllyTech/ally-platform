@@ -49,25 +49,6 @@ vi.mock("../tabs/ReleaseHistoryTab", () => ({
 // Pulls in @icons/@assets dependencies irrelevant to the overview panel this test covers.
 vi.mock("../components/NextCheckPanel", () => ({ NextCheckPanel: () => null }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tag: ({ children }: any) => <span>{children}</span>,
-  CarbonTabs: ({ children }: any) => <div>{children}</div>,
-  Tab: ({ children }: any) => <div>{children}</div>,
-  TabList: ({ children }: any) => <div>{children}</div>,
-  TabPanel: ({ children }: any) => <div>{children}</div>,
-  TabPanels: ({ children }: any) => <div>{children}</div>,
-  InlineLoading: ({ description }: any) => <div>{description}</div>,
-  NumberInput: () => null,
-  TextArea: () => null,
-  TextInput: () => null,
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 import { useMobileReleases } from "../useMobileReleases";
 import { MobileReleases } from "../MobileReleases";
 

@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { Button as DsButton } from "@ally-ui-mono/design-system";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
+import { useLabelledControl } from "@components/form-label";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
@@ -142,13 +143,16 @@ export const EntityField: React.FC<{
   required?: boolean;
   help?: string;
   children: React.ReactNode;
-}> = ({ label, required, help, children }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-sm text-typography-900 font-primary">
-      {label}
-      {required && <span className="text-destructive-500 ml-1">*</span>}
-    </label>
-    {children}
-    {help && <span className="text-xs text-typography-400">{help}</span>}
-  </div>
-);
+}> = ({ label, required, help, children }) => {
+  const { htmlFor, control } = useLabelledControl(children);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm text-typography-900 font-primary">
+        {label}
+        {required && <span className="text-destructive-500 ml-1">*</span>}
+      </label>
+      {control}
+      {help && <span className="text-xs text-typography-400">{help}</span>}
+    </div>
+  );
+};

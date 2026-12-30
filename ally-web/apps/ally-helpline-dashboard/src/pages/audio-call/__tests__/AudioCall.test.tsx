@@ -59,14 +59,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-// Mock logger
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
 // Mock API hooks
 const mockGetCounsellorChat = vi.fn();
 const mockEndCall = vi.fn();

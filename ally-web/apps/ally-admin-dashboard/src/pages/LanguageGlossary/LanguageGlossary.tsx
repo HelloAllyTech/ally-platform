@@ -635,5 +635,3 @@ export const LanguageGlossary: React.FC = () => {
     </div>
   );
 };
-
-export default LanguageGlossary;

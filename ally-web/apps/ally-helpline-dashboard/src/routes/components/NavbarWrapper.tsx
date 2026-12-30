@@ -10,6 +10,7 @@ import { excludeNavBar, navBarOptions, TabId, LOCAL_STORAGE_KEYS, ROUTES } from 
 import { useUser, useAchievementBadgeModal } from "@hooks";
 import { isPathExcluded } from "@utils";
 
+import { MainRegion, SkipToContent } from "./MainLandmark";
 import UploadProgressDialog from "./UploadProgressDialog";
 
 // TODO: Rename to LayoutWrapper
@@ -80,6 +81,7 @@ const NavbarWrapper: FC<{ children: React.ReactNode }> = ({ children }) => {
 
   return (
     <div className="flex h-dvh w-full overflow-y-hidden">
+      <SkipToContent />
       {showNavbar && (
         <NavSideBar
           activeTab={activeTab}
@@ -118,11 +120,11 @@ const NavbarWrapper: FC<{ children: React.ReactNode }> = ({ children }) => {
             real, always-correct height in both branches — whatever's left
             after the optional toolbar row above — which pages below can then
             rely on via h-full instead of each re-deriving the viewport. */}
-        <div className="min-h-0 flex-1" data-testid="navbar-content-region">
+        <MainRegion className="min-h-0 flex-1" data-testid="navbar-content-region">
           {children}
           <UploadProgressDialog />
           {shouldShowBadgeModal && BadgeModal}
-        </div>
+        </MainRegion>
       </div>
     </div>
   );

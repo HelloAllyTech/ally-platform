@@ -26,7 +26,7 @@
         "ci"
       ],
       "last_reconciled": "2026-12-09",
-      "words": 980,
+      "words": 981,
       "url": "https://tech.helloally.ai/#/wiki/contributing/dead-code.md",
       "skip_reason": ""
     },
@@ -184,7 +184,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 1466,
+      "words": 1454,
       "url": "https://tech.helloally.ai/#/wiki/platform/agent-guide.md",
       "skip_reason": ""
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 25854,
+      "words": 25966,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -475,7 +475,7 @@
         "tooling"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 686,
+      "words": 682,
       "url": "https://tech.helloally.ai/#/wiki/platform/tech-stack.md",
       "skip_reason": ""
     },
@@ -731,7 +731,7 @@
         "vite"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 2563,
+      "words": 2425,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-web.md",
       "skip_reason": ""
     },

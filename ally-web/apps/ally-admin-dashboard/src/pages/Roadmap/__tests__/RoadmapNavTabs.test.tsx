@@ -5,7 +5,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FeatureToggleKey, Permissions, ROUTES, en } from "@constants";
 
@@ -24,6 +24,15 @@ import { MoreSheetContent } from "../components/RoadmapAreaNav";
 import { RoadmapTopNav, tabFor } from "../components/RoadmapTopNav";
 
 import { oldRoadmapTakeover } from "@utils";
+import { oldRoadmapClosed } from "@utils/hubTakeover";
+
+// The old Roadmap as it was before it closed (2026-12-30): kept until its pages are deleted.
+beforeEach(() => {
+  oldRoadmapClosed.on = false;
+});
+afterEach(() => {
+  oldRoadmapClosed.on = true;
+});
 
 // These cover the cut-over, when the old Roadmap hands these pages to the Hub (hubTakeover.ts).
 beforeAll(() => {
@@ -257,5 +266,16 @@ describe("Bugs moved into the Product Hub (chunk 10l)", () => {
       <RoadmapTopNav phone={false} />,
     );
     expect(bugsTab()).toBeNull();
+  });
+});
+
+describe("once the old Roadmap closed (12-30)", () => {
+  it("has no Queue tab and no Needs you count", () => {
+    oldRoadmapClosed.on = true;
+    withStore([], <RoadmapTopNav phone={false} />, ROUTES.USER_INTERVIEWS);
+    expect(
+      screen.queryByRole("link", { name: new RegExp(`^${en.roadmapV2.mobile.queue}`) }),
+    ).toBeNull();
+    expect(screen.queryByLabelText(en.roadmapV2.mobile.forYouBadge(2))).toBeNull();
   });
 });

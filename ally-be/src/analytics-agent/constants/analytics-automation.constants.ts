@@ -224,15 +224,15 @@ No module, provider or import-list change is needed: \`PostHog\` is available ap
 
 ### Web (\`ally-web/\`)
 
-- Events are sent only through the shared hook: \`const { track } = useAnalytics()\` (\`@hooks\` in the helpline dashboard; the code is \`ally-web/libs/ui-shared/src/lib/analytics/\`, exported by \`@ally-ui-mono/ui-shared\`). Never import \`posthog-js\` or call \`posthog.capture\` in a component, hook or page. \`user_role\` is added to every event for you: do not add it.
-- Register the name in \`ANALYTICS_EVENTS\`, and any new property key in \`ANALYTICS_PROPS\`, both in \`ally-web/libs/ui-shared/src/lib/analytics/constants/analyticsEvents.ts\`, under the matching comment group. Call \`track(ANALYTICS_EVENTS.NAME, { [ANALYTICS_PROPS.KEY]: value })\`. Never pass an event name or property key as an inline string. Name it like the events already in the group you add it to: older groups use underscored \`<noun>_<past_tense_verb>\` (\`call_started\`), newer ones defined by the product analytics spec use dotted \`<noun>.<past_tense_verb>\` (\`review.recording_played\`, \`roleplay_summary.rated\`). Lowercase, past tense, and consistent with the neighbours.
+- Events are sent only through the shared hook: \`const { track } = useAnalytics()\` (\`@hooks\` in the helpline dashboard; the code is \`ally-web/libs/shared/src/analytics/\`, exported by \`@ally-ui-mono/shared\`). Never import \`posthog-js\` or call \`posthog.capture\` in a component, hook or page. \`user_role\` is added to every event for you: do not add it.
+- Register the name in \`ANALYTICS_EVENTS\`, and any new property key in \`ANALYTICS_PROPS\`, both in \`ally-web/libs/shared/src/analytics/constants/analyticsEvents.ts\`, under the matching comment group. Call \`track(ANALYTICS_EVENTS.NAME, { [ANALYTICS_PROPS.KEY]: value })\`. Never pass an event name or property key as an inline string. Name it like the events already in the group you add it to: older groups use underscored \`<noun>_<past_tense_verb>\` (\`call_started\`), newer ones defined by the product analytics spec use dotted \`<noun>.<past_tense_verb>\` (\`review.recording_played\`, \`roleplay_summary.rated\`). Lowercase, past tense, and consistent with the neighbours.
 - Fire it where the existing code fires its sibling events (look at how the nearest component or hook does it, such as \`useLiveKitRoom.ts\` for simulations), once per user action.
 - Every web event also needs a row in \`ally-web/docs/current-posthog-events-traking-list.md\`, in the table of its group (Constant, Event Name, Description, and Fires at where the table has that column; fill Fires at with the file path relative to the app, like the neighbouring rows). Add it in the same push, writing the COMPLETE file with every other line unchanged. This is the ONLY docs file you may edit.
 
 **Web example: the complete change for one event.** Three places change: the registry, the component, and the docs row.
 
 \`\`\`ts
-// ally-web/libs/ui-shared/src/lib/analytics/constants/analyticsEvents.ts
+// ally-web/libs/shared/src/analytics/constants/analyticsEvents.ts
 export const ANALYTICS_EVENTS = {
   // ...under the comment group that fits (here "Review")...
   REVIEW_RECORDING_PLAYED: "review.recording_played",
@@ -256,7 +256,7 @@ const handlePlay = useCallback(() => {
 }, [track, id]);
 \`\`\`
 
-Copy the \`useAnalytics\` and constants imports from a neighbouring file in the SAME app, because they differ: the helpline dashboard imports \`useAnalytics\` from \`@hooks\` and the constants from \`@constants/analyticsEvents\`; the admin dashboard imports all three from \`@ally-ui-mono/ui-shared\`. Fire it once per user action (for a toggle or a player, only on the edge you mean), and keep \`track\` in the dependency list of a \`useCallback\` / \`useEffect\`.
+Copy the \`useAnalytics\` and constants imports from a neighbouring file in the SAME app, because they differ: the helpline dashboard imports \`useAnalytics\` from \`@hooks\` and the constants from \`@constants/analyticsEvents\`; the admin dashboard imports all three from \`@ally-ui-mono/shared\`. Fire it once per user action (for a toggle or a player, only on the edge you mean), and keep \`track\` in the dependency list of a \`useCallback\` / \`useEffect\`.
 
 
 ## Deciding what to track

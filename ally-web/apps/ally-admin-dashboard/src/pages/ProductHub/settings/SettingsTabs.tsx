@@ -169,6 +169,9 @@ const ToolsMenu: React.FC<{ tools: MenuTool[]; on: TabKey | null }> = ({ tools, 
       key={key}
       to={to}
       aria-current={on === key ? "page" : undefined}
+      aria-label={[label, waiting > 0 ? hubCopy.panel.bugsWaiting(waiting) : "", about ?? ""]
+        .filter(Boolean)
+        .join(". ")}
       data-testid={`hub-settings-tab-${key}`}
       onClick={() => setOpen(false)}
       className={`flex flex-col px-4 py-2.5 text-base text-typography-900 no-underline hover:bg-background-secondary ${
