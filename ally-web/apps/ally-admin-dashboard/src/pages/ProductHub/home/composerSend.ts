@@ -12,7 +12,7 @@ import {
 } from "@api/productHubFrontDoor";
 import type { HubCaptureResult, HubCaptureSource } from "@api/productHubIdeas";
 import { useAnswerHubQuestionMutation } from "@api/productHubInterview";
-import { collectBugReportContext } from "@pages/Roadmap/components/bugReportContext";
+import { collectBugReportContext } from "@pages/ProductHub/report-bug/bugReportContext";
 
 import { homeCopy, interviewCopy } from "../copy";
 

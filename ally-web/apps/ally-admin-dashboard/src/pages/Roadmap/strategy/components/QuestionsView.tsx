@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import { Button, Skeleton, Spinner } from "@ally-ui-mono/design-system";
 import type { StrategyAgentState } from "@types";
 
-import { copy } from "../copy";
-import { EvidenceDialog } from "./Evidence";
 import { StatusStrip } from "./StatusStrip";
 import { StrategyQuestionCard } from "./StrategyQuestionCard";
+import { EvidenceDialog } from "../../../ProductStrategy/components/Evidence";
+import { copy } from "../../../ProductStrategy/copy";
 import { useAnswerQuestion } from "../hooks/useAnswerQuestion";
 
 const Panel: React.FC<{

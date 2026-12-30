@@ -91,10 +91,10 @@ vi.mock("@api/productHubFrontDoor", () => ({
   useSendHubComposerMutation: () => [api.sendComposer, { isLoading: false }],
   useUndoHubActionMutation: () => [vi.fn(), { isLoading: false }],
 }));
-vi.mock("@pages/Roadmap/components/bugReportContext", () => ({
+vi.mock("@pages/ProductHub/report-bug/bugReportContext", () => ({
   collectBugReportContext: () => ({}),
 }));
-vi.mock("@pages/Roadmap/components/DictationButton", () => ({ DictationButton: () => null }));
+vi.mock("@pages/ProductHub/dictation/DictationButton", () => ({ DictationButton: () => null }));
 vi.mock("../ActivityLog", () => ({ IdeaActivity: () => null }));
 vi.mock("../needs-you/PassPanels", () => ({ PassPanel: () => null }));
 vi.mock("../home/IdeaPieces", () => ({ IdeaPieces: () => null }));

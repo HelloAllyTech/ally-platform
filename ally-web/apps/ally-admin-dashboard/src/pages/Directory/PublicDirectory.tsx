@@ -198,17 +198,19 @@ const Landing: React.FC<{ page: PublicPage }> = ({ page }) => {
 const Shell: React.FC<{ state: State }> = ({ state }) => {
   if (state.kind === "loading") {
     return (
-      <p role="status" className="p-8">
-        {DIR.public.loading}
-      </p>
+      <main>
+        <p role="status" className="p-8">
+          {DIR.public.loading}
+        </p>
+      </main>
     );
   }
   if (state.kind === "missing") {
     return (
-      <div className="mx-auto max-w-xl p-8" data-testid="public-directory-missing">
+      <main className="mx-auto max-w-xl p-8" data-testid="public-directory-missing">
         <h1 className="font-secondary text-2xl">{DIR.public.notFound}</h1>
         <p className="mt-2 text-ds-ink-2">{DIR.public.notFoundHint}</p>
-      </div>
+      </main>
     );
   }
   return <Landing page={state.page} />;

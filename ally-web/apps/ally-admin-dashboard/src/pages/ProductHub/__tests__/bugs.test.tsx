@@ -75,7 +75,7 @@ vi.mock("@api/productRoadmap", () => ({
     data: opts?.skip ? undefined : (s.report ?? undefined),
   }),
 }));
-vi.mock("@pages/Roadmap/components/ReportBugModal", () => ({
+vi.mock("@pages/ProductHub/report-bug/ReportBugModal", () => ({
   ReportBugModal: ({ onClose }: { onClose: () => void }) => (
     <div role="dialog" aria-label="Report a bug">
       <button type="button" onClick={onClose}>
@@ -307,11 +307,12 @@ describe("Hub tabs: Bugs", () => {
     expect(keys).not.toContain("bugs");
   });
 
-  it("links to Builder's pages, not the closed Roadmap, for whoever runs the Hub's Settings (12-30)", () => {
+  it("links to Builder's pages, not the closed Roadmap, for whoever has Builder (12-30)", () => {
     const keys = (more: string[]) =>
       hubToolLinks([VIEW], ["product_roadmap", "product_hub", ...more]).map(l => l.key);
     expect(keys([])).toEqual([]);
-    expect(keys(["product_hub_settings"])).toEqual(["builder"]);
+    expect(keys(["product_hub_settings"])).toEqual([]);
+    expect(keys(["builder"])).toEqual(["builder"]);
   });
 
   it("moves into the Hub only for Product Hub holders who pass the old tab's gate", () => {

@@ -16,7 +16,7 @@ import { RoadmapDraftService } from '../draft/roadmap-draft.service';
 import { RoadmapItemLookupService } from '../item/roadmap-item-lookup.service';
 import { RoadmapRoleAdminService } from '../item/roadmap-role-admin.service';
 import { RoadmapReviewService } from '../review/roadmap-review.service';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { displayIdeaCode } from '../util/item-release.util';
 import {
   returnedRows,

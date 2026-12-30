@@ -12,7 +12,7 @@ import { PlanEventService } from './service/plan-event.service';
 import { PlanSpendService } from './service/plan-spend.service';
 import { PlanNotificationService } from './service/plan-notification.service';
 import { PlanSettingsService } from './service/plan-settings.service';
-import { RoadmapNotificationService } from 'src/product-roadmap/service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { RoadmapRoleService } from './service/roadmap-role.service';
 import { PlanCeilingService } from './service/plan-ceiling.service';
 import { RoadmapInboxService } from './service/roadmap-inbox.service';

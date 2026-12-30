@@ -24,7 +24,7 @@ import { UpdateOpportunityDto } from '../dto/roadmap-opportunity.dto';
 import { ROADMAP_LIMITS } from '../constants/product-roadmap.constants';
 import { PlanSessionStore } from '../plan/plan-session.store';
 import { PlanStageService } from '../plan/plan-stage.service';
-import { RoadmapNotificationService } from '../service/roadmap-notification.service';
+import { RoadmapNotificationService } from 'src/product-planning/service/roadmap-notification.service';
 import { RoadmapOpportunityService } from '../service/roadmap-opportunity.service';
 import { PatchRoadmapItemDto } from './roadmap-item.dto';
 import { RoadmapItemLookupService } from './roadmap-item-lookup.service';
