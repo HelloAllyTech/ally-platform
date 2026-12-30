@@ -42,6 +42,7 @@ export function changeBet(
   now = new Date(),
 ): BetChange | string {
   const bet = { ...p.bet };
+  const r = p.bet.result;
   let metric = p.metric;
   if (input.metricId && input.metricId !== p.metric.id) {
     const other = metrics.find((m) => m.id === input.metricId);
@@ -55,8 +56,18 @@ export function changeBet(
   if (input.who !== undefined) bet.who = line(input.who);
   if (input.by !== undefined) bet.by = line(input.by);
   if (input.because !== undefined) bet.because = line(input.because);
-  if (input.collect !== undefined) bet.collect = line(input.collect);
-  if (input.to !== undefined && metric.value !== null)
+  // A bet on its own number keeps it when it is to help another metric.
+  if (r)
+    bet.result = {
+      ...r,
+      to:
+        input.to !== undefined && r.from !== null && Number.isFinite(input.to)
+          ? input.to
+          : r.to,
+      collect: input.collect !== undefined ? line(input.collect) : r.collect,
+    };
+  else if (input.collect !== undefined) bet.collect = line(input.collect);
+  if (!r && input.to !== undefined && metric.value !== null)
     bet.to = Number.isFinite(input.to) ? input.to : null;
   const size = (['small', 'medium', 'large'] as const).find(
     (s) => s === input.size,
@@ -69,7 +80,10 @@ export function changeBet(
     (k) =>
       ({
         who: bet.who !== p.bet.who,
-        goal: bet.to !== p.bet.to || bet.by !== p.bet.by,
+        goal:
+          bet.to !== p.bet.to ||
+          bet.result?.to !== r?.to ||
+          bet.by !== p.bet.by,
         metric: metric.id !== p.metric.id,
         size: effort.size !== p.effort.size,
       })[k],

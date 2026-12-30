@@ -15,7 +15,7 @@ import { shortDate } from "../copy";
 import { BetChange } from "./BetChange";
 import { card, cardHead } from "./OpportunityStage";
 import { outcomesCopy as c } from "./outcomesCopy";
-import { betSentence, dayLabel, withUnit } from "../shelf/prdWords";
+import { betSentence, dayLabel, goalOf, withUnit } from "../shelf/prdWords";
 
 const NOTE_MAX = 1000;
 
@@ -151,6 +151,7 @@ const BetCard: React.FC<{
   const b = c.bet;
   const said = checks.filter(k => k.answer).at(-1);
   const test = v.check === "ab_test";
+  const g = goalOf(v.bet, v.metric);
   return (
     <section className={`${card} flex flex-col gap-3 px-5 py-4`} data-testid="opportunity-bet">
       <div className="flex flex-wrap items-center gap-2">
@@ -166,30 +167,37 @@ const BetCard: React.FC<{
       </p>
       {v.state !== "not_released" && (
         <>
-          <span className="text-sm font-semibold text-typography-900">{v.metric.name}</span>
+          <span className="text-sm font-semibold text-typography-900">{g.name}</span>
           <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Value label={b.before} on={v.before ? dayLabel(v.before.measuredOn) : undefined}>
-              {v.before ? withUnit(v.before.value, v.metric.unit) : b.notMeasured}
-            </Value>
-            <Value
-              label={b.after}
-              on={
-                v.after
-                  ? dayLabel(v.after.measuredOn)
-                  : v.dueOn && v.state === "running"
-                    ? b.due(dayLabel(v.dueOn))
-                    : undefined
-              }
-            >
-              {v.after
-                ? withUnit(v.after.value, v.metric.unit)
-                : v.state === "running"
-                  ? b.notYet
+              {/* We keep no values of a bet's own number: the page has today's, its builder counts. */}
+              {g.own && g.from !== null
+                ? withUnit(g.from, g.unit)
+                : v.before
+                  ? withUnit(v.before.value, v.metric.unit)
                   : b.notMeasured}
             </Value>
-            {v.bet.to !== null && (
+            {(!g.own || v.state === "running") && (
+              <Value
+                label={b.after}
+                on={
+                  v.after
+                    ? dayLabel(v.after.measuredOn)
+                    : v.dueOn && v.state === "running"
+                      ? b.due(dayLabel(v.dueOn))
+                      : undefined
+                }
+              >
+                {v.after
+                  ? withUnit(v.after.value, v.metric.unit)
+                  : v.state === "running"
+                    ? b.notYet
+                    : b.notMeasured}
+              </Value>
+            )}
+            {g.to !== null && (
               <Value label={b.goal} on={dayLabel(v.bet.by)}>
-                {withUnit(v.bet.to, v.metric.unit)}
+                {withUnit(g.to, g.unit)}
               </Value>
             )}
           </dl>

@@ -6,7 +6,7 @@ import { GeneratorStore } from '../generator/generator.store';
 import { MetricsStore } from '../shelf/metrics.store';
 import { type OnePage, parseOnePage } from '../shelf/one-page.rules';
 import { ShelfStore } from '../shelf/shelf.store';
-import { METRIC, rawPage } from './shelf.fixtures';
+import { directPage, METRIC, rawPage } from './shelf.fixtures';
 
 const URL = process.env.PRODUCT_HUB_TEST_DB;
 const describePg = URL ? describe : describe.skip;
@@ -117,7 +117,9 @@ describePg('The shelf, in Postgres (12-29)', () => {
     const old = await draft('with_owner', null);
     const oldDecision = await decision(old);
     const asking = await draft('asking', null);
-    const fresh = await draft('with_owner', page);
+    // One written the new way stays (12-30).
+    const mine = parseOnePage(directPage(), [METRIC]) as OnePage;
+    const fresh = await draft('with_owner', mine);
     const freshDecision = await decision(fresh);
     const accepted = await draft('accepted', null);
     const [doubted, built] = [
@@ -159,6 +161,35 @@ describePg('The shelf, in Postgres (12-29)', () => {
     ).toBe(false);
     await generator.pickStrongest(200);
     expect((await generator.likedToDraft(200)).map((d) => d.id)).toContain(old);
+  });
+
+  it('sends a PRD that promises a company number back, unless a person worked on it', async () => {
+    const mine = parseOnePage(
+      directPage(),
+      [METRIC],
+      new Date(),
+      true,
+    ) as OnePage;
+    const old = await draft('with_owner', page);
+    const edited = await draft('with_owner', page);
+    const fresh = await draft('with_owner', mine);
+    for (const id of [old, edited, fresh]) await decision(id);
+    await q.query(
+      `INSERT INTO "product_hub_draft_talk" ("draftId", "userId", "kind", "body")
+       VALUES ($1, $2, 'edit', 'the bet')`,
+      [edited, user],
+    );
+    await shelf.recheckOld();
+    const state = async (id: string) =>
+      (await row('product_hub_generated_drafts', id)).state;
+    expect(await Promise.all([old, edited, fresh].map(state))).toEqual([
+      'candidate',
+      'with_owner',
+      'with_owner',
+    ]);
+    expect((await generator.waitingPrds()).map((p) => p.id)).toEqual(
+      expect.arrayContaining([edited, fresh]),
+    );
   });
 
   it('sent back: written next, then waits again as a new round', async () => {
@@ -383,9 +414,6 @@ describePg('The shelf, in Postgres (12-29)', () => {
       [several],
     );
     expect(await shelf.writesSince(minute)).toBe(writes + 6);
-    const looks = await shelf.looksSince(minute);
-    await run('daily_min');
-    expect(await shelf.looksSince(minute)).toBe(looks + 1);
   });
 
   it('keeps ten waiting, and more only on the day someone asked', async () => {

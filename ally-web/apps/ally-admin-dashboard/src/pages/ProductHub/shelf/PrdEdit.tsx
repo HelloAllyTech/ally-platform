@@ -21,7 +21,7 @@ import type {
 
 import { checkLabel, editCopy as c, effortLabel } from "./copy";
 import { PickOne } from "./PickOne";
-import { today, withUnit } from "./prdWords";
+import { goalOf, today, withUnit } from "./prdWords";
 
 /** ally-be cuts anything longer without a word, so the form stops at it. */
 const TEXT_MAX = 400;
@@ -32,15 +32,17 @@ const DAYS_AHEAD = 365;
 
 type Mini = HubMiniPrd | null | undefined;
 
+const numberOf = (n: number | null) => (n === null ? "" : String(n));
+
 const formOf = (title: string, page: HubOnePage, mini: Mini) => ({
   title,
   metricId: page.bet.metricId,
   build: page.bet.build,
   who: page.bet.who,
-  to: page.bet.to === null ? "" : String(page.bet.to),
+  to: numberOf(goalOf(page.bet, page.metric).to),
   by: page.bet.by,
   because: page.bet.because,
-  collect: page.bet.collect,
+  collect: goalOf(page.bet, page.metric).collect,
   objection: page.objection.text,
   answer: page.objection.answer,
   size: (page.effort.size ?? "") as string,
@@ -143,8 +145,9 @@ export const PrdEdit: React.FC<{
   const [problem, setProblem] = useState<string | null>(null);
   const f = c.fields;
   const metric = metrics?.find(m => m.id === form.metricId) ?? page.metric;
-  const current = metrics ? metric.value : page.bet.from;
-  const measured = metrics ? metric.value !== null : page.bet.to !== null;
+  const g = goalOf(page.bet, metric);
+  const current = metrics && !g.own ? metric.value : g.from;
+  const measured = metrics && !g.own ? metric.value !== null : g.to !== null;
   const set = (k: keyof Form) => (v: string) => setForm(x => ({ ...x, [k]: v }));
   const edit = editOf(was, form);
   const dirty = !!edit;
@@ -229,12 +232,8 @@ export const PrdEdit: React.FC<{
         {words("who", f.who)}
         {measured && (
           <Field
-            label={f.to(metric.name)}
-            hint={
-              current === null
-                ? undefined
-                : f.toHint(withUnit(current, metric.unit), metric.direction)
-            }
+            label={f.to(g.name)}
+            hint={current === null ? undefined : f.toHint(withUnit(current, g.unit), g.direction)}
             error={errors.to}
           >
             <Input

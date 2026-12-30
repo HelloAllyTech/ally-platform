@@ -1,6 +1,7 @@
 import type { HubGeneratedDraft } from "@api/productHubGenerator";
 import type {
   HubBet,
+  HubDirectResult,
   HubMetric,
   HubOnePage,
   HubShelf,
@@ -32,6 +33,22 @@ export const betFixture = (over: Partial<HubBet> = {}): HubBet => ({
   collect: "",
   ...over,
 });
+
+/** A bet on the number its own work moves: it promises none for the metric. */
+export const directBetFixture = (over: Partial<HubDirectResult> = {}): HubBet =>
+  betFixture({
+    to: null,
+    result: {
+      what: "beds that nobody waters in a week",
+      unit: "beds",
+      better: "down",
+      from: 6,
+      to: 2,
+      sourceRef: "s2",
+      collect: "",
+      ...over,
+    },
+  });
 
 export const onePageFixture = (over: Partial<HubOnePage> = {}): HubOnePage => ({
   bet: betFixture(),

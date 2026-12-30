@@ -1,5 +1,29 @@
 # The shelf: one-page PRDs, each a bet on a metric (12-29)
 
+## Better bets, fewer of them (12-30, owner, third change that day)
+Reading the first full shelf showed one pattern behind most weak PRDs: each promised a rise in a company metric that
+a handful of organisations or learners make up, so the target was invented, whatever the idea.
+- **A PRD bets on the number its own work moves** (`bet.result`: what, from, to, unit, which way, its source). The
+  company metric is named as what it should help, with no target. Today's number must stand in the source it
+  cites (ally-ai `one_page.py` `result_fault`); with no such number the page says how we count it first.
+  ally-be sends `directResult: true`; without it (an older ally-be, a person's own page) all is as before.
+- **Its builder says whether it paid off** (`bet-result.rules.ts`): we record no values of these numbers.
+- **The writer and the critic see what a metric is made of** (`metric-readings.service.ts` `madeOf`): how many
+  organisations or learners, and how each stands. Counts and averages, no names.
+- **The critic also answers three things** in the same call: was a person's note kept (else the rewrite fixes it, or
+  it is said on the page), is it only a bug (dropped: Bug Hunter's), and does a PRD with the same root cause
+  already wait or come earlier in the run (dropped). One a person asked for is never dropped for the last two; the page
+  says it as a doubt. Dropping a bug does not file it in Bug Hunter.
+- **No number to reach.** Ten (`SHELF.PLACES`) is the most that wait. The look for problems is once a day; the
+  four-hourly one is gone.
+- **Ready, then Needs work.** One the critic doubts, or with an open question, stands apart. PRDs with a bet
+  need no question (`questionLimits.min` 0): only what would turn a yes into a no is asked.
+- **Spread over the strategy** (`ranking.rules.ts` `spread`): each PRD on the same goal costs the next 10 points.
+- **The language judge's figure was worded wrongly.** It counts turns where speech recognition misheard the
+  learner, not the AI's own speech. Evidence kept from before reads right too (`asMeasured`).
+- PRDs written the old way go back in line by themselves (`recheckOld`) and are written again from their
+  evidence, not from the old text, except one a person edited, which stays.
+
 ## Ten a day, and doubts are shown (12-30, owner)
 The first day in use showed nothing: the critic refused every PRD, and the day's 12 writings were gone.
 - **At least ten wait** (`SHELF.PLACES`), all of them shown. **Write 5 more** (`POST shelf/more`, product
@@ -14,7 +38,7 @@ The first day in use showed nothing: the critic refused every PRD, and the day's
   fewer than ten are left.
 - PRDs hidden earlier because of the critic's doubt go back in line by themselves (`recheckOld`).
 
-The rest of this page is as first built; where it differs, the lines above win.
+The rest of this page is as first built; where it differs, the lines above win, the newest first.
 
 Branch `feat/product-hub-new-loop`. Stage 1 of the owner's plan (kept privately, not here).
 

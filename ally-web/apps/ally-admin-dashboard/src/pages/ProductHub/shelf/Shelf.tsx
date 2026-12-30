@@ -12,7 +12,7 @@ import { shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
 import { ChangeCard } from "./ChangeCard";
 import { checkLabel, effortLabel, shelfCopy as c } from "./copy";
-import { betSentence, dayLabel, plainReason, withUnit } from "./prdWords";
+import { betSentence, dayLabel, goalOf, plainReason, withUnit } from "./prdWords";
 
 type AgentItem = Extract<HubShelfItem, { kind: "agent" }>;
 type WithBet = Pick<AgentItem, "bet" | "metric" | "effort" | "check">;
@@ -30,10 +30,14 @@ const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
   </div>
 );
 
-const metricMove = ({ bet, metric }: WithBet) =>
-  bet.from === null || bet.to === null
-    ? `${metric.name}: not measured yet, should go ${metric.direction} by ${dayLabel(bet.by)}`
-    : `${metric.name}: ${withUnit(bet.from, metric.unit)} → ${withUnit(bet.to, metric.unit)} by ${dayLabel(bet.by)}`;
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const goalMove = ({ bet, metric }: WithBet) => {
+  const g = goalOf(bet, metric);
+  return g.from === null || g.to === null
+    ? `${sentence(g.name)}: not measured yet, should go ${g.direction} by ${dayLabel(bet.by)}`
+    : `${sentence(g.name)}: ${withUnit(g.from, g.unit)} → ${withUnit(g.to, g.unit)} by ${dayLabel(bet.by)}`;
+};
 
 const action =
   "inline-flex min-h-10 items-center border border-solid px-4 text-sm no-underline max-md:min-h-11";
@@ -66,7 +70,8 @@ const ShelfCard: React.FC<{ item: PrdItem; canDecide: boolean }> = ({ item, canD
       <dl className="m-0 mt-auto flex flex-col gap-3 border-0 border-t border-solid border-border-light pt-4">
         {b && (
           <>
-            <Fact label={c.metric}>{metricMove(b)}</Fact>
+            <Fact label={b.bet.result ? c.result : c.metric}>{goalMove(b)}</Fact>
+            {b.bet.result && <Fact label={c.helps}>{b.metric.name}</Fact>}
             <div className="grid grid-cols-2 gap-3">
               <Fact label={c.effort}>{effortLabel[b.effort]}</Fact>
               <Fact label={c.check}>{checkLabel[b.check]}</Fact>
@@ -77,6 +82,9 @@ const ShelfCard: React.FC<{ item: PrdItem; canDecide: boolean }> = ({ item, canD
           <Fact label={c.doubt}>
             <span className="line-clamp-3">{item.doubt}</span>
           </Fact>
+        )}
+        {agent && !!item.openQuestions && (
+          <Fact label={c.questions}>{c.questionsOpen(item.openQuestions)}</Fact>
         )}
         <Fact label={c.waiting}>{c.since(shortDate(item.since) ?? "")}</Fact>
       </dl>
@@ -170,9 +178,23 @@ const ShelfRecord: React.FC<{ record: NonNullable<HubShelf["record"]> }> = ({ re
   </dl>
 );
 
+const Items: React.FC<{ items: HubShelfItem[]; canDecide: boolean }> = ({ items, canDecide }) => (
+  <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
+    {items.map(item =>
+      item.kind === "change" ? (
+        <ChangeCard key={item.decisionId} item={item} canDecide={canDecide} />
+      ) : (
+        <ShelfCard key={item.decisionId} item={item} canDecide={canDecide} />
+      ),
+    )}
+  </ul>
+);
+
+const needsWork = (x: HubShelfItem) => x.kind === "agent" && x.ready === false;
+
 /**
- * 12-30 (owner): the PRDs waiting for a decision, at least ten, and more on request, under
- * Decisions › PRDs. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
+ * 12-30 (owner): the PRDs waiting for a decision, up to ten, and more on request, under
+ * Decisions › PRDs: the ready ones, then those with a doubt or an open question. Everyone in the Hub sees it; a product owner decides. Under it, one line on what
  * happens next, and the PRDs that were sent back and are not here again yet.
  */
 export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
@@ -181,6 +203,8 @@ export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
 }) => {
   const asked = shelf.fellOut.filter(x => x.waiting);
   const failed = shelf.fellOut.filter(x => !x.waiting);
+  const weak = shelf.items.filter(needsWork);
+  const ready = shelf.items.filter(x => !needsWork(x));
   return (
     <section
       aria-labelledby="hub-shelf-title"
@@ -200,15 +224,24 @@ export const Shelf: React.FC<{ shelf: HubShelf; action?: React.ReactNode }> = ({
         {action}
       </div>
       {shelf.items.length ? (
-        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
-          {shelf.items.map(item =>
-            item.kind === "change" ? (
-              <ChangeCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
-            ) : (
-              <ShelfCard key={item.decisionId} item={item} canDecide={shelf.canDecide} />
-            ),
+        <>
+          {ready.length > 0 && <Items items={ready} canDecide={shelf.canDecide} />}
+          {weak.length > 0 && (
+            <section
+              aria-label={c.needsWork.title}
+              data-testid="hub-shelf-needs-work"
+              className="flex flex-col gap-4 pt-2"
+            >
+              <div className="flex flex-col gap-1">
+                <h3 className="m-0 text-base font-semibold text-typography-900">
+                  {c.needsWork.title}
+                </h3>
+                <p className="m-0 text-sm text-typography-700">{c.needsWork.about}</p>
+              </div>
+              <Items items={weak} canDecide={shelf.canDecide} />
+            </section>
           )}
-        </ul>
+        </>
       ) : (
         <p className="m-0 border border-solid border-border-light bg-white px-4 py-5 text-base text-typography-900">
           {c.empty}
