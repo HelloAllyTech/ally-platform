@@ -80,7 +80,8 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
+vi.mock("@ally-ui-mono/design-system", () => ({
+  RichText: () => null,
   SimulationPage: ({ children, ...props }: any) => (
     <div data-testid="simulation-page">
       <div data-testid="translations">{JSON.stringify(props.translations)}</div>
@@ -96,11 +97,11 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       Simulation Page
     </div>
   ),
+}));
+
+vi.mock("@ally-ui-mono/shared", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/shared")>()),
   getSimulationEvents: (events: any[]) => events,
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-  },
 }));
 
 vi.mock("@components", () => ({

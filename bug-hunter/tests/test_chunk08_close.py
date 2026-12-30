@@ -123,6 +123,9 @@ def test_deploy_units_share_one_lock_and_never_use_actions() -> None:
     # after the sweep: close what the facts decided, then apply verdicts to memory
     daily = units["bug-hunter-daily.service"]
     assert daily.index("bug-hunter resolve") < daily.index("bug-hunter feedback")
+    # the 15-minute poll closes GitHub-merged PRs too (user, 2026-12-29), then feedback
+    poll = units["bug-hunter-poll.service"]
+    assert poll.index("bug-hunter resolve") < poll.index("bug-hunter feedback")
     assert "checkout --quiet --detach" in units["update.sh"]
     # the AI verdict reviewer has its own timer (user, 2026-12-07), then feedback; the
     # poll no longer runs it

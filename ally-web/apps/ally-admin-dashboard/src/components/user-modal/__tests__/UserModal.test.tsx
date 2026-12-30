@@ -7,13 +7,16 @@ import { FieldProps, UserListUser } from "@types";
 
 import { UserModal } from "../UserModal";
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  ImageUpload: ({ uploadButtonName, uploadTitle }: any) => (
+vi.mock("../../image-upload-field/ImageUploadField", () => ({
+  ImageUploadField: ({ uploadButtonName, uploadTitle }: any) => (
     <div data-testid="image-upload">
       <span>{uploadTitle}</span>
       <button>{uploadButtonName}</button>
     </div>
   ),
+}));
+
+vi.mock("@ally-ui-mono/ui-shared", () => ({
   TextArea: ({ labelText, hideLabel, ...props }: any) => (
     <textarea aria-label={labelText} {...props} />
   ),
@@ -738,58 +741,6 @@ describe("UserModal", () => {
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
-
-    it("prevents body scroll when modal is open", () => {
-      render(
-        <TestWrapper>
-          {(formMethods: any) => (
-            <UserModal
-              isOpen={true}
-              onClose={mockOnClose}
-              title="Test Modal"
-              fields={basicFields}
-              formMethods={formMethods}
-            />
-          )}
-        </TestWrapper>,
-      );
-
-      expect(document.body.style.overflow).toBe("hidden");
-    });
-
-    it("restores body scroll when modal closes", () => {
-      const { rerender } = render(
-        <TestWrapper>
-          {(formMethods: any) => (
-            <UserModal
-              isOpen={true}
-              onClose={mockOnClose}
-              title="Test Modal"
-              fields={basicFields}
-              formMethods={formMethods}
-            />
-          )}
-        </TestWrapper>,
-      );
-
-      expect(document.body.style.overflow).toBe("hidden");
-
-      rerender(
-        <TestWrapper>
-          {(formMethods: any) => (
-            <UserModal
-              isOpen={false}
-              onClose={mockOnClose}
-              title="Test Modal"
-              fields={basicFields}
-              formMethods={formMethods}
-            />
-          )}
-        </TestWrapper>,
-      );
-
-      expect(document.body.style.overflow).toBe("unset");
-    });
   });
 
   describe("Button interactions", () => {
@@ -981,36 +932,8 @@ describe("UserModal", () => {
   });
 
   describe("Backdrop click behavior", () => {
-    it("closes modal when backdrop is clicked", async () => {
-      const { container } = render(
-        <TestWrapper>
-          {(formMethods: any) => (
-            <UserModal
-              isOpen={true}
-              onClose={mockOnClose}
-              title="Test Modal"
-              fields={basicFields}
-              formMethods={formMethods}
-            />
-          )}
-        </TestWrapper>,
-      );
-
-      const backdrop = container.querySelector(".bg-black.bg-opacity-50");
-      expect(backdrop).toBeInTheDocument();
-
-      if (backdrop) {
-        fireEvent.mouseDown(backdrop);
-        fireEvent.mouseUp(backdrop);
-      }
-
-      await waitFor(() => {
-        expect(mockOnClose).toHaveBeenCalled();
-      });
-    });
-
     it("does not close modal when clicking inside modal content", () => {
-      const { container } = render(
+      render(
         <TestWrapper>
           {(formMethods: any) => (
             <UserModal
@@ -1024,12 +947,9 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      const modalContent = container.querySelector(".bg-white");
-
-      if (modalContent) {
-        fireEvent.mouseDown(modalContent);
-        fireEvent.mouseUp(modalContent);
-      }
+      const modalContent = screen.getByRole("dialog");
+      fireEvent.mouseDown(modalContent);
+      fireEvent.mouseUp(modalContent);
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
@@ -1165,9 +1085,9 @@ describe("UserModal", () => {
     });
   });
 
-  describe("Modal styling", () => {
-    it("has correct backdrop styling", () => {
-      const { container } = render(
+  describe("Dialog semantics", () => {
+    const renderOpen = () =>
+      render(
         <TestWrapper>
           {(formMethods: any) => (
             <UserModal
@@ -1181,28 +1101,15 @@ describe("UserModal", () => {
         </TestWrapper>,
       );
 
-      const backdrop = container.querySelector(".bg-black.bg-opacity-50");
-      expect(backdrop).toBeInTheDocument();
+    it("is a dialog named by its title, so a screen reader announces it", () => {
+      renderOpen();
+      expect(screen.getByRole("dialog", { name: "Test Modal" })).toBeInTheDocument();
     });
 
-    it("has correct modal content styling", () => {
-      const { container } = render(
-        <TestWrapper>
-          {(formMethods: any) => (
-            <UserModal
-              isOpen={true}
-              onClose={mockOnClose}
-              title="Test Modal"
-              fields={basicFields}
-              formMethods={formMethods}
-            />
-          )}
-        </TestWrapper>,
-      );
-
-      const modalContent = container.querySelector(".bg-white");
-      expect(modalContent).toBeInTheDocument();
-      expect(modalContent?.className).toContain("rounded-none");
+    it("closes on Escape", async () => {
+      renderOpen();
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+      await waitFor(() => expect(mockOnClose).toHaveBeenCalled());
     });
   });
 

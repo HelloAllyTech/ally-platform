@@ -1,5 +1,4 @@
-import type { InteractionMode } from "@ally-ui-mono/ui-shared";
-import { triggerWarning } from "@ally-ui-mono/ui-shared/types";
+import type { InteractionMode } from "@ally-ui-mono/shared";
 import { Citation, Thread, LanguageOption } from "@types";
 
 export enum ScenarioStatus {
@@ -11,6 +10,13 @@ export enum PathwayStatus {
   DRAFT = "DRAFT",
   ACTIVE = "ACTIVE",
   ARCHIVED = "ARCHIVED",
+}
+
+export interface ScenarioTriggerWarning {
+  id: string;
+  name: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface TriggerChipItemWarning {
@@ -473,7 +479,7 @@ export interface PathwayScenario {
   description?: string;
   title?: string;
   order: number;
-  triggerWarnings?: triggerWarning[];
+  triggerWarnings?: ScenarioTriggerWarning[];
   status: PathwayScenarioStatus;
   availableLanguages?: LanguageOption[];
 }

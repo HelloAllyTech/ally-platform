@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
 import { Combobox, Select } from "@ally-ui-mono/design-system";
+import { ComboChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useGetActivationQuery,
   useGetCourseImpactQuery,
@@ -11,7 +12,6 @@ import {
   useGetFoundationalSkillsTimeToCompetenceQuery,
   useGetTenantsQuery,
 } from "@api";
-import { ComboChart } from "@components/charts";
 
 import { asOfStamp } from "../analyticsFilters";
 import { useAnalyticsOrgScope } from "../analyticsOrgScope";
@@ -24,7 +24,7 @@ import {
   useChartControls,
 } from "../chartControls";
 import { ChartDetailModal } from "../ChartDetailModal";
-import { ChartCard, KpiTile, buildSource, scatterOpts } from "../chartKit";
+import { buildSource, ChartCard, KpiTile, px, scatterProps } from "../chartKit";
 import {
   COST_CEILING_CAVEAT,
   ChainTile,
@@ -295,7 +295,7 @@ export const EffectivenessSubTab = () => {
   );
   const doseOpts = useMemo(
     () => ({
-      ...scatterOpts({
+      ...scatterProps({
         leftTitle: "Own change, first half → last half (1–4)",
         bottomTitle: doseAxis === "hours" ? "Practice hours" : "Scored slices",
         colorScale: DOSE_SCALE,
@@ -561,7 +561,7 @@ export const EffectivenessSubTab = () => {
             onExpand={scatter ? () => setExpanded("dose") : undefined}
             chartId="AAQ-217"
           >
-            {scatter && <ComboChart data={dosePoints} options={doseOpts} />}
+            {scatter && <ComboChart {...doseOpts} data={pointsFromRows(dosePoints)} />}
           </ChartCard>
 
           {!scope.restricted && (
@@ -660,7 +660,7 @@ export const EffectivenessSubTab = () => {
           title={`Dose–response — ${DOSE_AXIS_LABELS[doseAxis].toLowerCase()}`}
           caption={`${doseTakeaway(fit) ?? ""} ${DOSE_CAVEAT} Learner ids only; rows by own change.`}
           render={({ height }) => (
-            <ComboChart data={dosePoints} options={{ ...doseOpts, height }} />
+            <ComboChart {...doseOpts} height={px(height)} data={pointsFromRows(dosePoints)} />
           )}
           table={doseTable(scatter)}
           exportContext={dose ? [dose.provenance.derivation, dose.provenance.note] : []}

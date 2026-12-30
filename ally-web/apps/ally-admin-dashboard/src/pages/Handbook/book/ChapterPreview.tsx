@@ -3,7 +3,6 @@ import React, { useMemo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { Theme } from "@ally-ui-mono/ui-shared";
 import type { HandbookChapter } from "@api";
 import { en } from "@constants";
 
@@ -23,35 +22,34 @@ export const ChapterPreview: React.FC<{ chapter: HandbookChapter; theme: "light"
   const copy = en.handbook.chapter;
   const blocks = useMemo(() => parseChapterBody(chapter.bodyMd), [chapter.bodyMd]);
 
-  // Carbon's own white / g100 themes supply the colours, so dark needs no colour of its own.
+  // `data-theme` re-zones the design system's colour tokens for this article alone, so the
+  // light and dark previews need no colours of their own.
   return (
-    <Theme theme={theme === "dark" ? "g100" : "white"}>
-      <article
-        className="handbook-preview ds-type-body"
-        data-theme={theme}
-        data-testid="handbook-chapter-preview"
-        aria-label={copy.previewHeading}
-      >
-        <h1 className="handbook-preview__title">{chapter.title}</h1>
-        {chapter.inShort && (
-          <aside className="handbook-preview__inshort">
-            <h2 className="handbook-preview__eyebrow">{copy.inShort}</h2>
-            <p>{chapter.inShort}</p>
-          </aside>
-        )}
-        <Blocks blocks={blocks} />
-        {chapter.takeaways.length > 0 && (
-          <section className="handbook-preview__takeaways">
-            <h2 className="handbook-preview__eyebrow">{copy.takeaways}</h2>
-            <ul>
-              {chapter.takeaways.map((t, i) => (
-                <li key={i}>{t}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </article>
-    </Theme>
+    <article
+      className="handbook-preview ds-type-body"
+      data-theme={theme}
+      data-testid="handbook-chapter-preview"
+      aria-label={copy.previewHeading}
+    >
+      <h1 className="handbook-preview__title">{chapter.title}</h1>
+      {chapter.inShort && (
+        <aside className="handbook-preview__inshort">
+          <h2 className="handbook-preview__eyebrow">{copy.inShort}</h2>
+          <p>{chapter.inShort}</p>
+        </aside>
+      )}
+      <Blocks blocks={blocks} />
+      {chapter.takeaways.length > 0 && (
+        <section className="handbook-preview__takeaways">
+          <h2 className="handbook-preview__eyebrow">{copy.takeaways}</h2>
+          <ul>
+            {chapter.takeaways.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
   );
 };
 

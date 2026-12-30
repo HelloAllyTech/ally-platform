@@ -71,8 +71,8 @@ const RateMark: React.FC<{ rate: DebriefRate; max: number; color: string; thin: 
         style={{
           left: at(rate.value, max),
           // Hollow for a sample too small to read; solid with a surface ring otherwise.
-          background: thin ? "var(--cds-layer-01, white)" : color,
-          borderColor: thin ? color : "var(--cds-layer-01, white)",
+          background: thin ? "var(--ds-surface)" : color,
+          borderColor: thin ? color : "var(--ds-surface)",
         }}
       />
     </>

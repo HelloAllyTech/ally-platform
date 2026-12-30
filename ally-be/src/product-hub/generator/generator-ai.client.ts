@@ -1,3 +1,6 @@
+import type { PastBet } from '../outcomes/bet-result.rules';
+import type { OnePage } from '../shelf/one-page.rules';
+import type { MiniPrd } from './mini-prd.rules';
 import { Injectable } from '@nestjs/common';
 import type { PackedSignal } from './signal-connectors';
 import axios, { AxiosError } from 'axios';
@@ -93,6 +96,22 @@ export interface GenerationRunRequest {
     lanes: { id: string; statement: string; kind: string; status: string }[];
     nonGoals: { id: string; statement: string }[];
   };
+  /**
+   * 12-29: the metrics a PRD may promise to move. With them every draft carries a one page and is
+   * read by a critic; absent, drafts are written as before.
+   */
+  metrics?: {
+    id: string;
+    name: string;
+    unit: string;
+    value: number | null;
+    measuredAt: string | null;
+    direction: 'up' | 'down';
+    how: string;
+    goalId: string | null;
+  }[];
+  /** 12-30: with `metrics`, what became of earlier released PRDs, newest first. */
+  pastBets?: PastBet[];
   maxCandidates?: number;
   bucketShares?: { lane: number; emerging: number; wildcard: number };
   sourceWeights?: Record<string, number>;
@@ -136,6 +155,10 @@ export interface GenerationRunRequest {
     laneId: string | null;
     /** 12-25: a person picked it, not the agent. */
     picked: boolean;
+    /** 12-29: proposed before and written again on purpose; `draft` is that version. */
+    again?: true;
+    /** 12-29: what the product owner said when they sent it back. */
+    ownerComment?: string;
     /** 12-25: what people answered while it waited, each an answer from that person. */
     answers?: {
       questionId: string;
@@ -153,6 +176,9 @@ export interface GenerationRunRequest {
       summary: string;
       prd: Record<string, string>;
       claims: { section: string; text: string; signalRefs: string[] }[];
+      /** 12-29: the rest of the page, when it is written again. */
+      miniPrd?: MiniPrd;
+      onePage?: OnePage;
     };
     signals: {
       ref: string;
@@ -193,8 +219,12 @@ export class GeneratorAiClient implements GeneratorAiPort {
       });
     } catch (thrown) {
       const status = (thrown as AxiosError)?.response?.status;
-      throw new Error(
-        `ally-ai did not start the Hub agent run (${status ?? (thrown as Error)?.message})`,
+      throw Object.assign(
+        new Error(
+          `ally-ai did not start the Hub agent run (${status ?? (thrown as Error)?.message})`,
+        ),
+        // It read the request and won't take it: trying again changes nothing.
+        { refused: status === 400 || status === 422 },
       );
     }
   }

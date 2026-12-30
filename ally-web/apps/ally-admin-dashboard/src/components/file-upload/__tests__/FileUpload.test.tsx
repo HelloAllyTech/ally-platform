@@ -252,6 +252,18 @@ describe("FileUpload", () => {
     });
   });
 
+  describe("Empty drop zone", () => {
+    it("draws its dashed border in the strong line token, readable against the page", () => {
+      const { container } = render(
+        <FileUpload id={id} formMethods={makeFormMethods()} isMandatory={false} label="Cover" />,
+      );
+      const zone = container.querySelector(".border-dashed");
+      expect(zone).not.toBeNull();
+      expect(zone).toHaveClass("border-ds-line-strong");
+      expect(zone).not.toHaveClass("border-border-light");
+    });
+  });
+
   describe("Image Studio (Generate)", () => {
     const renderWithAi = (props: Record<string, unknown> = {}) => {
       valueStore = {

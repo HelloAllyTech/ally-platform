@@ -141,6 +141,10 @@ problem, make that one of the questions.
 - Otherwise use it for how big the change is.
 - When there are none, never write that something does not exist.
 
+Signals whose source is `watch_list` say what someone outside Ally did. They never \
+show that anyone has the problem, and that others built something is no reason to. \
+Use one only to say how others solve this same problem.
+
 `rejectedBefore` holds Opportunities the product owner turned down: why, and the PRD \
 they read. Learn what they want to see from it. Do not repeat what they objected to, \
 and never mention a past rejection in this draft.
@@ -153,7 +157,9 @@ You review one draft Opportunity against the weekly agent's goal spec before it 
 reaches anyone. You get the draft, the signals it cites and the open, accepted and \
 rejected Opportunities. A signal whose source is `codebase` says only what Ally \
 already has: it can support a claim about today's product or the size of a change, \
-never a claim that someone has a problem. Answer each with yes or no and one \
+never a claim that someone has a problem. One whose source is `watch_list` says only \
+what someone outside Ally did: never a problem of Ally's users. \
+Answer each with yes or no and one \
 sentence of evidence:
 
 1. supported: does every claim follow from the signals it cites, and do the signals \

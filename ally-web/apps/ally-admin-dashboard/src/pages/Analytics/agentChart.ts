@@ -3,15 +3,15 @@ import { AnalyticsAgentChart } from "@types";
 import {
   ColorScale,
   PALETTE,
-  barOpts,
-  lineOpts,
-  scatterOpts,
+  barProps,
+  lineProps,
+  scatterProps,
   single,
-  stackedBarOpts,
+  stackedBarProps,
 } from "./chartKit";
 
 /**
- * Turns the agent's chart specification into Carbon data + options.
+ * Turns the agent's chart specification into chart rows + design-system props.
  *
  * The agent proposes a form and names columns; this module decides whether the
  * actual values can carry it. That split matters: the model is describing rows it
@@ -30,8 +30,6 @@ import {
  *    a broken panel rather than as an absence of data.
  */
 
-export type AgentChartKind = "line" | "bar" | "stacked" | "scatter";
-
 /** One Carbon datum. `key`/`group`/`value` for the axis charts, `x`/`y` for
  *  scatter; the unused fields are simply absent. */
 interface CarbonDatum {
@@ -42,15 +40,22 @@ interface CarbonDatum {
   y?: number;
 }
 
-export interface AgentChartModel {
-  kind: AgentChartKind;
+interface AgentChartBase {
   data: CarbonDatum[];
-  options: Record<string, unknown>;
   /** Rows the chart could not plot (non-numeric measure, or a missing axis
    *  value). Surfaced next to the chart — a plot over 8 of 12 rows that does not
    *  say so is a misread waiting to happen. */
   skippedRows: number;
 }
+
+/** The chart to draw: its data and the design-system props for its kind. */
+export type AgentChartModel = AgentChartBase &
+  (
+    | { kind: "line"; options: ReturnType<typeof lineProps> }
+    | { kind: "bar"; options: ReturnType<typeof barProps> }
+    | { kind: "stacked"; options: ReturnType<typeof stackedBarProps> }
+    | { kind: "scatter"; options: ReturnType<typeof scatterProps> }
+  );
 
 /**
  * Series colours, in a fixed order.
@@ -148,7 +153,7 @@ export const buildAgentChart = (
     return {
       kind: "scatter",
       data: points,
-      options: scatterOpts({
+      options: scatterProps({
         leftTitle,
         bottomTitle,
         colorScale: single(leftTitle),
@@ -158,7 +163,7 @@ export const buildAgentChart = (
   }
 
   // A categorical bar with no series: the x column becomes the bar's category,
-  // which is what `barOpts` maps its axis to.
+  // which is what `barProps` maps its axis to.
   if (chart.type === "bar" && !groupColumn) {
     const bars: CarbonDatum[] = [];
     let skipped = 0;
@@ -176,7 +181,7 @@ export const buildAgentChart = (
     return {
       kind: "bar",
       data: bars,
-      options: barOpts({
+      options: barProps({
         leftTitle,
         bottomTitle,
         colorScale: seriesScale(bars.map(bar => bar.group)),
@@ -231,7 +236,7 @@ export const buildAgentChart = (
     return {
       kind: "line",
       data: points,
-      options: lineOpts({ leftTitle, bottomTitle, colorScale, legend }),
+      options: lineProps({ leftTitle, bottomTitle, colorScale, legend }),
       skippedRows: skipped,
     };
   }
@@ -239,7 +244,7 @@ export const buildAgentChart = (
   return {
     kind: "stacked",
     data: points,
-    options: stackedBarOpts({ leftTitle, bottomTitle, colorScale, legend }),
+    options: stackedBarProps({ leftTitle, bottomTitle, colorScale, legend }),
     skippedRows: skipped,
   };
 };

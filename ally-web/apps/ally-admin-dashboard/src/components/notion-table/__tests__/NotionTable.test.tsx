@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import { NotionTable } from "../NotionTable";
 import { NotionTableProps } from "../types";
@@ -314,7 +314,7 @@ describe("NotionTable", () => {
       const { container } = render(<NotionTable {...defaultProps} tableStyle={customStyle} />);
 
       // The custom styles are applied to the outer container
-      const tableContainer = container.firstChild as HTMLElement;
+      const tableContainer = container.querySelector(".overflow-auto") as HTMLElement;
       expect(tableContainer).toBeInTheDocument();
       // Just verify the container exists, as style application can vary
     });
@@ -322,7 +322,7 @@ describe("NotionTable", () => {
     it("applies default overflow styles", () => {
       const { container } = render(<NotionTable {...defaultProps} />);
 
-      const tableContainer = container.firstChild as HTMLElement;
+      const tableContainer = container.querySelector(".overflow-auto") as HTMLElement;
       expect(tableContainer).toHaveClass("overflow-auto");
     });
 
@@ -503,6 +503,29 @@ describe("NotionTable", () => {
     });
   });
 
+  describe("Filling the container", () => {
+    /** Whether the cell holding this element has `flex: 1` (takes the leftover width). */
+    const stretches = (element: HTMLElement) => {
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        if (node.style.flex) return node.style.flex.startsWith("1");
+      }
+      return false;
+    };
+
+    it("lets the last column take the leftover width, so the header spans the whole table", () => {
+      render(<NotionTable {...defaultProps} />);
+      expect(stretches(screen.getByTestId("header-role"))).toBe(true);
+      expect(stretches(screen.getByTestId("header-name"))).toBe(false);
+      // The body's last cell stretches too, so rows end where the header does.
+      expect(stretches(screen.getAllByTestId("cell-role")[0])).toBe(true);
+    });
+
+    it("keeps every column at its own width when asked not to fill", () => {
+      render(<NotionTable {...defaultProps} fillWidth={false} />);
+      expect(stretches(screen.getByTestId("header-role"))).toBe(false);
+    });
+  });
+
   describe("Accessibility", () => {
     it("renders checkboxes with an accessible name", () => {
       render(<NotionTable {...defaultProps} />);
@@ -521,6 +544,36 @@ describe("NotionTable", () => {
 
       firstCheckbox.focus();
       expect(document.activeElement).toBe(firstCheckbox);
+    });
+  });
+
+  describe("Sideways scroll cue", () => {
+    const sized = (scrollWidth: number, clientWidth: number) => {
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("shows an edge fade while columns are clipped on the right", () => {
+      sized(900, 360);
+      render(<NotionTable {...defaultProps} />);
+      expect(screen.getByTestId("notion-table-more-right")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("shows none when the table fits", () => {
+      sized(360, 360);
+      render(<NotionTable {...defaultProps} />);
+      expect(screen.queryByTestId("notion-table-more-right")).not.toBeInTheDocument();
+    });
+
+    it("drops the fade once scrolled to the right edge", () => {
+      sized(900, 360);
+      const { container } = render(<NotionTable {...defaultProps} />);
+      const scroller = container.querySelector(".overflow-auto") as HTMLElement;
+      scroller.scrollLeft = 540;
+      fireEvent.scroll(scroller);
+      expect(screen.queryByTestId("notion-table-more-right")).not.toBeInTheDocument();
     });
   });
 });

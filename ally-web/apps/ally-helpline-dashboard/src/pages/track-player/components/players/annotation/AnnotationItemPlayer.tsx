@@ -9,7 +9,7 @@ import {
   ArtifactMarker,
   ArtifactVerdict,
   markKey,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 import { useSubmitAnnotationAttemptMutation } from "@api";
 import {
   AnnotationAttemptResult,

@@ -243,6 +243,11 @@ export const copy = {
     >,
     whatChanged: "What changed in this version",
     edit: "Edit",
+    remove: "Remove",
+    removeTitle: "Remove this statement?",
+    removeNote:
+      "It leaves the strategy now. It stays under Removed statements, where you can put it back.",
+    removeSaved: "Removed from the strategy.",
     editLabel: (title: string) => `Edit statement in ${title}`,
     addStatement: "Add statement",
     addLabel: (title: string) => `New statement for ${title}`,
@@ -258,6 +263,13 @@ export const copy = {
     editSaved: "Saved. The agent applies your edit on its next pass.",
     commentSaved: "Comment sent. The agent turns it into a question or a fix.",
     saveFailed: "That didn't save. Try again.",
+  },
+
+  removed: {
+    heading: (n: number) => `Removed statements (${n})`,
+    from: (section: string, date: string) => `From ${section}, removed ${date}`,
+    restore: "Put back",
+    restored: "Back in the strategy.",
   },
 
   history: {

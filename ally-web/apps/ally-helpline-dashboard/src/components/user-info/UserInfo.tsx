@@ -2,8 +2,7 @@ import { FC, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { RowButton } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image, RowButton } from "@ally-ui-mono/design-system";
 import { Ally, Arrow, Bolt, DataPolicy, Logout, ManageAccount } from "@assets";
 import { AppTooltip, PermissionGuard } from "@components";
 import { ANALYTICS_EVENTS, ALLY_DATA_POLICY_URL, Permissions, TooltipLocation } from "@constants";
@@ -46,7 +45,19 @@ const UserInfo: FC<{
         <AppTooltip location={TooltipLocation.PROFILE_MENU}>
           <div
             data-testid="user-info-trigger"
+            role="button"
+            tabIndex={0}
+            aria-haspopup="menu"
+            aria-expanded={showLogout}
+            // Collapsed, this is a bare avatar: name it for assistive tech and for a hover.
+            aria-label={isExpanded ? undefined : t("user.profileAlt")}
+            title={isExpanded ? undefined : t("user.profileAlt")}
             onClick={() => setShowLogout(prev => !prev)}
+            onKeyDown={event => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              setShowLogout(prev => !prev);
+            }}
             className="flex border-gray-200 items-center cursor-pointer "
           >
             <div className="flex gap-2 items-center w-full">
@@ -65,12 +76,11 @@ const UserInfo: FC<{
                   className="bg-white rounded-full flex items-center justify-center w-full h-full overflow-hidden"
                   data-testid="user-info-avatar"
                 >
-                  <CustomImage
-                    className="rounded-full object-cover"
-                    fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
+                  <Image
                     fallbackText={name ? name?.slice(0, 1).toUpperCase() : "NA"}
                     src={profileUrl}
                     alt={t("user.profileAlt")}
+                    shape="circle"
                   />
                 </div>
               </div>

@@ -11,7 +11,7 @@ import {
   TooltipProvider,
   Textarea,
 } from "@ally-ui-mono/design-system";
-import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/ui-shared";
+import { htmlToPlainText, escapeHtml } from "@ally-ui-mono/shared";
 import { Plus, TooltipIcon, Trash } from "@assets";
 import { ToggleSwitch } from "@components";
 import { RichTextEditor } from "@components/rich-text-editor";

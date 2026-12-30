@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image, RichText } from "@ally-ui-mono/design-system";
 import {
   useEnrollTrackMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -204,7 +203,7 @@ export const CourseLanding: FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-white">
+      <div className="flex min-h-full items-center justify-center bg-ds-paper">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary-500" />
       </div>
     );
@@ -212,7 +211,7 @@ export const CourseLanding: FC = () => {
 
   if (isError || !outline) {
     return (
-      <div className="flex min-h-full flex-col bg-white font-primary">
+      <div className="flex min-h-full flex-col bg-ds-paper font-primary">
         {renderHeader(false)}
         <div
           className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center"
@@ -263,7 +262,7 @@ export const CourseLanding: FC = () => {
 
   if (outline.story) {
     return (
-      <div className="flex min-h-full flex-col bg-background font-primary">
+      <div className="flex min-h-full flex-col bg-ds-paper font-primary">
         {renderHeader(true, true)}
         <StoryLanding
           outline={outline}
@@ -285,16 +284,12 @@ export const CourseLanding: FC = () => {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-white font-primary">
+    <div className="flex min-h-full flex-col bg-ds-paper font-primary">
       {renderHeader(true)}
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
         {outline.coverImageUrl && (
           <div className="relative mt-4 h-[140px] w-full overflow-hidden rounded-ds-card sm:h-[220px]">
-            <CustomImage
-              src={outline.coverImageUrl}
-              alt={outline.title}
-              className="h-full w-full bg-background-secondary object-cover"
-            />
+            <Image src={outline.coverImageUrl} alt={outline.title} />
           </div>
         )}
 
@@ -315,10 +310,9 @@ export const CourseLanding: FC = () => {
           </p>
 
           {outline.description && (
-            <RichTextRenderer
-              content={outline.description}
-              className="mb-4 break-words text-sm sm:text-base"
-            />
+            <div className="mb-4">
+              <RichText content={outline.description} size="responsive" />
+            </div>
           )}
 
           {phase === "denied" ? (

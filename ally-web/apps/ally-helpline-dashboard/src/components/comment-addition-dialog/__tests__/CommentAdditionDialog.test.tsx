@@ -20,24 +20,6 @@ vi.mock("react-redux", () => ({
   ),
 }));
 
-// Mock AutoExpandableTextarea and CustomImage
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder, className }: any) => (
-    <textarea
-      data-testid="comment-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={className}
-    />
-  ),
-  CustomImage: ({ src, alt, className, fallbackText, fallbackClassName }: any) => (
-    <div className={fallbackClassName} data-testid="custom-image">
-      {fallbackText}
-    </div>
-  ),
-}));
-
 // Mock Button component
 vi.mock("../../button", () => ({
   Button: ({ children, onClick, variant, className }: any) => (
@@ -85,7 +67,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should render comment textarea with placeholder", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toBeInTheDocument();
       expect(textarea).toHaveAttribute("placeholder", "Add a comment");
     });
@@ -111,8 +93,8 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should display initials in a circular container", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const initialsContainer = screen.getByText("J");
-      expect(initialsContainer).toHaveClass("rounded-full");
+      const initialsContainer = screen.getByText("J").parentElement;
+      expect(initialsContainer).toHaveClass("rounded-ds-full");
     });
 
     it("should have correct styling on initials container", () => {
@@ -127,13 +109,13 @@ describe("CommentAdditionDialog Component", () => {
   describe("Textarea Functionality", () => {
     it("should have empty initial value", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("");
     });
 
     it("should update value when typing", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
 
       fireEvent.change(textarea, { target: { value: "This is a test comment" } });
       expect(textarea).toHaveValue("This is a test comment");
@@ -141,7 +123,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should maintain value during continuous typing", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
 
       fireEvent.change(textarea, { target: { value: "H" } });
       expect(textarea).toHaveValue("H");
@@ -174,7 +156,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should call onComment with comment text when Comment clicked after typing", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       fireEvent.change(textarea, { target: { value: "My test comment" } });
@@ -268,7 +250,7 @@ describe("CommentAdditionDialog Component", () => {
   describe("Edge Cases", () => {
     it("should handle special characters in comment", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       const specialChars = '<script>alert("xss")</script> & < > " \'';
@@ -280,7 +262,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should handle emojis in comment", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       const emojiComment = "Great work! 👍🎉🚀";
@@ -292,7 +274,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should handle very long comments", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       const longComment = "A".repeat(1000);
@@ -304,7 +286,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should handle whitespace-only comments", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       fireEvent.change(textarea, { target: { value: "   " } });
@@ -315,7 +297,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should handle multiline comments", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       const multilineComment = "Line 1\nLine 2\nLine 3";
@@ -330,7 +312,7 @@ describe("CommentAdditionDialog Component", () => {
   describe("Multiple Actions", () => {
     it("should allow canceling after typing", async () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const cancelButton = screen.getByText("Cancel");
 
       fireEvent.change(textarea, { target: { value: "Draft comment" } });
@@ -342,7 +324,7 @@ describe("CommentAdditionDialog Component", () => {
 
     it("should handle multiple Comment button clicks", () => {
       render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       const commentButton = screen.getByText("Comment");
 
       fireEvent.change(textarea, { target: { value: "Test" } });
@@ -369,7 +351,7 @@ describe("CommentAdditionDialog Component", () => {
   describe("Textarea State Isolation", () => {
     it("should not persist value between renders", () => {
       const { unmount } = render(<CommentAdditionDialog {...defaultProps} />);
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
 
       fireEvent.change(textarea, { target: { value: "Test comment" } });
       expect(textarea).toHaveValue("Test comment");
@@ -377,7 +359,7 @@ describe("CommentAdditionDialog Component", () => {
       unmount();
 
       render(<CommentAdditionDialog {...defaultProps} />);
-      const newTextarea = screen.getByTestId("comment-textarea");
+      const newTextarea = screen.getByRole("textbox");
       expect(newTextarea).toHaveValue("");
     });
   });

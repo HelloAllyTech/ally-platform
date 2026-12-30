@@ -2,7 +2,7 @@ import { FC, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared/index";
+import { Image, SimulationDetailsDialog, RichText } from "@ally-ui-mono/design-system";
 import { HourGlass, InfoIcon } from "@assets";
 import { SimulationSummary } from "@types";
 import { getFormattedDateTime, getFormattedTimeFromDuration } from "@utils";
@@ -36,12 +36,8 @@ export const ShortSessionUI: FC<ShortSessionUIProps> = ({ className = "", summar
         </div>
         {summaryData && (
           <div className="flex items-center gap-5 w-full border-b border-border-light pb-4">
-            <div>
-              <CustomImage
-                src={summaryData.scenario?.coverImageUrl}
-                alt="Cover Image"
-                className="w-[150px] h-[77px] object-cover rounded-sm"
-              />
+            <div className="h-[77px] w-[150px]">
+              <Image src={summaryData.scenario?.coverImageUrl} alt="Cover Image" shape="rounded" />
             </div>
             <div className="flex flex-col gap-1 font-primary">
               <span className="text-typography-700 text-sm">
@@ -79,17 +75,15 @@ export const ShortSessionUI: FC<ShortSessionUIProps> = ({ className = "", summar
           </div>
         </div>
       </div>
-      <SimulationDetailsModal
-        isOpen={showSimulationDetailsModal}
-        title={summaryData?.scenario?.title}
-        description={summaryData?.scenario?.description}
+      <SimulationDetailsDialog
+        open={showSimulationDetailsModal}
+        onClose={() => setShowSimulationDetailsModal(false)}
+        heading={`${t("postSim.titlePrefix")} ${t("postSim.common.details")}`}
+        title={summaryData?.scenario?.title ?? ""}
+        description={<RichText content={summaryData?.scenario?.description ?? ""} />}
         coverImageUrl={summaryData?.scenario?.coverImageUrl}
         coverVideoUrl={summaryData?.scenario?.coverVideoUrl}
-        headerTitle={t("postSim.titlePrefix")}
-        headerSubtitle={t("postSim.common.details")}
         scenarioLabel={t("postSim.common.scenario")}
-        showActionButtons={false}
-        onClickOutside={() => setShowSimulationDetailsModal(false)}
       />
     </>
   );

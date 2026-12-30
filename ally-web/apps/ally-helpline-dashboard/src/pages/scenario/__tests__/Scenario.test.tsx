@@ -14,6 +14,7 @@
  */
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -154,34 +155,6 @@ vi.mock("@hooks", () => ({
 }));
 
 // Mock @ally-ui-mono/ui-shared
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  MaxActiveUsersDialog: vi.fn(({ open, onClose, onRetry, translations }: any) => (
-    <div data-testid="max-active-users-dialog" style={{ display: open ? "block" : "none" }}>
-      <div data-testid="max-active-users-title">{translations?.title}</div>
-      <div data-testid="max-active-users-description">{translations?.description}</div>
-      <button data-testid="max-active-users-retry" onClick={onRetry}>
-        {translations?.retry}
-      </button>
-      <button data-testid="max-active-users-close" onClick={onClose}>
-        Close
-      </button>
-    </div>
-  )),
-  DropdownField: vi.fn(({ options, value, onChange }: any) => (
-    <select
-      data-testid="language-dropdown"
-      value={value}
-      onChange={e => onChange?.(e.target.value)}
-    >
-      {options?.map((option: string) => (
-        <option key={option} value={option}>
-          {option}
-        </option>
-      ))}
-    </select>
-  )),
-}));
-
 // Mock components
 vi.mock("@components", () => ({
   AppTooltip: ({ children }: any) => children,
@@ -283,10 +256,33 @@ vi.mock("../learn/constants", () => ({
   },
 }));
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  MaxActiveUsersDialog: vi.fn(({ open, onClose, onRetry, translations }: any) => (
+    <div data-testid="max-active-users-dialog" style={{ display: open ? "block" : "none" }}>
+      <div data-testid="max-active-users-title">{translations?.title}</div>
+      <div data-testid="max-active-users-description">{translations?.description}</div>
+      <button data-testid="max-active-users-retry" onClick={onRetry}>
+        {translations?.retry}
+      </button>
+      <button data-testid="max-active-users-close" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  )),
+}));
+
 // Test Wrapper
 const TestWrapper = ({ children }: { children: React.ReactNode }) => (
   <BrowserRouter>{children}</BrowserRouter>
 );
+
+// The language picker is the design system's Dropdown: a listbox opened from its trigger.
+const languagePicker = () => screen.getByRole("combobox", { name: /language/i });
+const pickLanguage = async (label: string) => {
+  await userEvent.click(languagePicker());
+  await userEvent.click(await screen.findByRole("option", { name: label }));
+};
 
 describe("Scenario Component", () => {
   const mockScenario = {
@@ -405,7 +401,7 @@ describe("Scenario Component", () => {
       expect(mainContainer?.className).toContain("w-full");
       expect(mainContainer?.className).toContain("flex");
       expect(mainContainer?.className).toContain("flex-col");
-      expect(mainContainer?.className).toContain("bg-white");
+      expect(mainContainer?.className).toContain("bg-ds-paper");
     });
 
     it("should render AnimatePresence wrapper", () => {
@@ -1005,7 +1001,7 @@ describe("Scenario Component", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId("language-dropdown")).toHaveValue(ENGLISH.label);
+        expect(languagePicker()).toHaveTextContent(ENGLISH.label);
       });
     });
 
@@ -1029,9 +1025,12 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      const dropdown = screen.getByTestId("language-dropdown") as HTMLSelectElement;
-      expect(dropdown).toHaveValue(ENGLISH.label);
-      expect(Array.from(dropdown.options).map(o => o.value)).toEqual([ENGLISH.label, HINDI.label]);
+      expect(languagePicker()).toHaveTextContent(ENGLISH.label);
+      await userEvent.click(languagePicker());
+      expect((await screen.findAllByRole("option")).map(o => o.textContent)).toEqual([
+        ENGLISH.label,
+        HINDI.label,
+      ]);
     });
 
     it("should send the learner's selected languageId when starting a simulation", async () => {
@@ -1041,10 +1040,9 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      const dropdown = screen.getByTestId("language-dropdown") as HTMLSelectElement;
-      fireEvent.change(dropdown, { target: { value: HINDI.label } });
+      await pickLanguage(HINDI.label);
 
-      await waitFor(() => expect(dropdown).toHaveValue(HINDI.label));
+      await waitFor(() => expect(languagePicker()).toHaveTextContent(HINDI.label));
 
       screen.getByTestId("start-simulation-btn").click();
 
@@ -1066,9 +1064,8 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      const dropdown = screen.getByTestId("language-dropdown") as HTMLSelectElement;
-      fireEvent.change(dropdown, { target: { value: HINDI.label } });
-      await waitFor(() => expect(dropdown).toHaveValue(HINDI.label));
+      await pickLanguage(HINDI.label);
+      await waitFor(() => expect(languagePicker()).toHaveTextContent(HINDI.label));
 
       // A refetch/cache invalidation hands back an equal-but-new array. Before the
       // fix this reset the picker to English without any visible cue.
@@ -1079,7 +1076,7 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      await waitFor(() => expect(dropdown).toHaveValue(HINDI.label));
+      await waitFor(() => expect(languagePicker()).toHaveTextContent(HINDI.label));
 
       screen.getByTestId("start-simulation-btn").click();
 
@@ -1099,9 +1096,8 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      const dropdown = screen.getByTestId("language-dropdown") as HTMLSelectElement;
-      fireEvent.change(dropdown, { target: { value: HINDI.label } });
-      await waitFor(() => expect(dropdown).toHaveValue(HINDI.label));
+      await pickLanguage(HINDI.label);
+      await waitFor(() => expect(languagePicker()).toHaveTextContent(HINDI.label));
 
       // Hindi is no longer offered — the stale selection must not survive.
       mockAvailableLanguages([ENGLISH]);
@@ -1111,7 +1107,7 @@ describe("Scenario Component", () => {
         </TestWrapper>,
       );
 
-      await waitFor(() => expect(dropdown).toHaveValue(ENGLISH.label));
+      await waitFor(() => expect(languagePicker()).toHaveTextContent(ENGLISH.label));
     });
   });
   describe("Analytics", () => {

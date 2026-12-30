@@ -1,18 +1,25 @@
 import { useMemo, useState } from "react";
 
+import {
+  ColumnChart,
+  DonutChart,
+  LineChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
 import { useGetScribeOverviewQuery, useGetScribeSummaryFailuresQuery } from "@api";
-import { DonutChart, LineChart, SimpleBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters, asOf, windowLabel } from "../analyticsFilters";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
-  ChartCard,
-  KpiTile,
-  ScrollableChart,
   buildSource,
-  donutOpts,
-  hBarOpts,
-  lineOpts,
+  ChartCard,
+  donutData,
+  donutProps,
+  hBarProps,
+  KpiTile,
+  lineProps,
+  px,
+  ScrollableChart,
   single,
 } from "../chartKit";
 import {
@@ -312,15 +319,15 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
     },
   ];
 
-  const sessionsOpts = lineOpts({
+  const sessionsOpts = lineProps({
     leftTitle: "Sessions",
     bottomTitle: overviewBucketTitle,
     colorScale: single("Sessions"),
     legend: false,
-    extra: { points: { enabled: false } },
+    dots: false,
   });
 
-  const rateOpts = lineOpts({
+  const rateOpts = lineProps({
     leftTitle: "Failure rate %",
     bottomTitle: failuresBucketTitle,
     colorScale: FAILURE_SCALE,
@@ -364,7 +371,7 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-138"
             >
               <ScrollableChart data={sessionsData}>
-                <LineChart data={sessionsData} options={sessionsOpts} />
+                <LineChart {...sessionsOpts} data={pointsFromRows(sessionsData)} />
               </ScrollableChart>
             </ChartCard>
 
@@ -382,8 +389,8 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-139"
             >
               <DonutChart
-                data={outcomeData}
-                options={donutOpts({ centerLabel: "Sessions", colorScale: OUTCOME_SCALE })}
+                {...donutProps({ centerLabel: "Sessions" })}
+                data={donutData(outcomeData, OUTCOME_SCALE)}
               />
             </ChartCard>
 
@@ -401,8 +408,8 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-140"
             >
               <DonutChart
-                data={captureMethodData}
-                options={donutOpts({ centerLabel: "Sessions", colorScale: CAPTURE_SCALE })}
+                {...donutProps({ centerLabel: "Sessions" })}
+                data={donutData(captureMethodData, CAPTURE_SCALE)}
               />
             </ChartCard>
 
@@ -420,8 +427,8 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-141"
             >
               <DonutChart
-                data={noteModeAllData}
-                options={donutOpts({ centerLabel: "Sessions", colorScale: NOTE_MODE_SCALE })}
+                {...donutProps({ centerLabel: "Sessions" })}
+                data={donutData(noteModeAllData, NOTE_MODE_SCALE)}
               />
             </ChartCard>
           </div>
@@ -466,7 +473,7 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-144"
             >
               <ScrollableChart data={rateData}>
-                <LineChart data={rateData} options={rateOpts} />
+                <LineChart {...rateOpts} data={pointsFromRows(rateData)} />
               </ScrollableChart>
             </ChartCard>
 
@@ -502,8 +509,8 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-146"
             >
               <DonutChart
-                data={captureData}
-                options={donutOpts({ centerLabel: "Failures", colorScale: CAPTURE_SCALE })}
+                {...donutProps({ centerLabel: "Failures" })}
+                data={donutData(captureData, CAPTURE_SCALE)}
               />
             </ChartCard>
 
@@ -521,8 +528,8 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               chartId="AAQ-147"
             >
               <DonutChart
-                data={noteModeData}
-                options={donutOpts({ centerLabel: "Failures", colorScale: NOTE_MODE_SCALE })}
+                {...donutProps({ centerLabel: "Failures" })}
+                data={donutData(noteModeData, NOTE_MODE_SCALE)}
               />
             </ChartCard>
 
@@ -595,9 +602,9 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
               {/* Horizontal bars, not a donut: model ids are long free-text
                   labels and the count is unbounded, which is the case a donut
                   handles worst. */}
-              <SimpleBarChart
-                data={summaryModelData}
-                options={hBarOpts({ bottomTitle: "Summaries", colorScale: summaryModelScale })}
+              <ColumnChart
+                {...hBarProps({ bottomTitle: "Summaries", colorScale: summaryModelScale })}
+                data={pointsFromRows(summaryModelData)}
               />
             </ChartCard>
           </div>
@@ -617,7 +624,11 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${oWindow}`]}
           render={({ height }) => (
             <ScrollableChart data={sessionsData}>
-              <LineChart data={sessionsData} options={{ ...sessionsOpts, height }} />
+              <LineChart
+                {...sessionsOpts}
+                height={px(height)}
+                data={pointsFromRows(sessionsData)}
+              />
             </ScrollableChart>
           )}
         />
@@ -658,7 +669,7 @@ export const ScribeTab = ({ query }: AnalyticsTabFilters) => {
           exportContext={[`Window: ${fWindow}`]}
           render={({ height }) => (
             <ScrollableChart data={rateData}>
-              <LineChart data={rateData} options={{ ...rateOpts, height }} />
+              <LineChart {...rateOpts} height={px(height)} data={pointsFromRows(rateData)} />
             </ScrollableChart>
           )}
         />

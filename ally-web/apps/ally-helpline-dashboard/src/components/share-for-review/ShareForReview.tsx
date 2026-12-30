@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { differenceInMinutes } from "date-fns";
 import { useTranslation } from "react-i18next";
 
-import { Button as DsButton, Tag, Textarea } from "@ally-ui-mono/design-system";
-import { CustomImage, CustomVideo, htmlToPlainText } from "@ally-ui-mono/ui-shared/index";
+import { Button as DsButton, Image, Tag, Textarea, Video } from "@ally-ui-mono/design-system";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
 import { ArrowDownBlue, CloseIcon, ScribeImage } from "@assets";
 import { Button, EmojiPickerTrigger } from "@components";
 import { getFormattedDate, getFormattedTimeFromDuration } from "@utils";
@@ -123,19 +123,15 @@ const ScenarioMedia = ({ scenario }: { scenario: ScenarioDetailsScenario }) => {
   if (!scenario) return null;
   if (scenario.coverVideoUrl != null) {
     return (
-      <CustomVideo
-        src={scenario.coverVideoUrl}
-        alt={scenario.title ?? ""}
-        className="w-full h-[110px] object-cover"
-      />
+      <div className="h-[110px] w-full">
+        <Video src={scenario.coverVideoUrl} alt={scenario.title ?? ""} />
+      </div>
     );
   }
   return (
-    <CustomImage
-      src={scenario.coverImageUrl}
-      alt={scenario.title ?? ""}
-      className="w-full h-[110px] object-cover"
-    />
+    <div className="h-[110px] w-full">
+      <Image src={scenario.coverImageUrl} alt={scenario.title ?? ""} />
+    </div>
   );
 };
 

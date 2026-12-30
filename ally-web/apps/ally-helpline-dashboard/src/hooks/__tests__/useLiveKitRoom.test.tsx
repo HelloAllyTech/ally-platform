@@ -43,18 +43,14 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", async () => ({
+// classifyMicrophoneError now comes from @ally-ui-mono/shared and is left real:
+// it is pure, and the hook's behaviour depends on it.
+vi.mock("@ally-ui-mono/ui-shared", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
-  // The real classifier: it is pure, and the hook's behaviour depends on it.
-  classifyMicrophoneError: (
-    await vi.importActual<
-      typeof import("../../../../../libs/ui-shared/src/lib/simulation/microphoneError")
-    >("../../../../../libs/ui-shared/src/lib/simulation/microphoneError")
-  ).classifyMicrophoneError,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared/assets", () => ({
-  AutoTermination: "",
+vi.mock("@ally-ui-mono/design-system", () => ({
+  EndSimulationSound: "",
 }));
 
 vi.mock("@constants", () => ({

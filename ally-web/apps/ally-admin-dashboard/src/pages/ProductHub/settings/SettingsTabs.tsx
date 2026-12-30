@@ -2,13 +2,14 @@ import React from "react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { Select } from "@ally-ui-mono/design-system";
+import { Select, Tag } from "@ally-ui-mono/design-system";
 
 import { hubCopy } from "../copy";
 import { hubPath, HUB_SEGMENTS } from "../hubRoutes";
 import { useLooksAfterSettings, useSettingsTools } from "./access";
-import { HUB_SETTINGS_SECTIONS } from "./sections";
+import { HUB_SETTINGS_SECTIONS, METRICS_SECTION, WATCH_SECTION } from "./sections";
 import { useManualAccess } from "../manual/access";
+import { useShelf } from "../shelf/useShelf";
 import { usePhone } from "../usePhone";
 
 import type { HubToolLink } from "../HubTools";
@@ -27,6 +28,7 @@ export const settingsTabFor = (pathname: string): TabKey | null => {
   const [first, second] = rest.split("/");
   if (first === HUB_SEGMENTS.settings) return second || null;
   if (
+    first === HUB_SEGMENTS.bugs ||
     first === HUB_SEGMENTS.manual ||
     first === HUB_SEGMENTS.strategy ||
     first === HUB_SEGMENTS.pmAgent ||
@@ -60,7 +62,8 @@ export const SettingsTabs: React.FC = () => {
   const { pathname } = useLocation();
   const on = settingsTabFor(pathname);
   const { mine } = useLooksAfterSettings();
-  const own = mine ? HUB_SETTINGS_SECTIONS : [];
+  const { shelf } = useShelf();
+  const own = mine ? HUB_SETTINGS_SECTIONS : shelf ? [METRICS_SECTION, WATCH_SECTION] : [];
   const opened = useSettingsTools();
   const { manage: manualSettings } = useManualAccess();
   const phone = usePhone();
@@ -135,7 +138,7 @@ export const SettingsTabs: React.FC = () => {
   );
 };
 
-type MenuTool = Pick<HubToolLink, "key" | "label" | "about" | "to">;
+type MenuTool = Pick<HubToolLink, "key" | "label" | "about" | "to" | "waiting">;
 
 /**
  * "Tools ▾": what each tool is, in a line. Inside one, the tab carries its name and is lit, so the
@@ -161,7 +164,7 @@ const ToolsMenu: React.FC<{ tools: MenuTool[]; on: TabKey | null }> = ({ tools, 
       document.removeEventListener("keydown", key);
     };
   }, [open]);
-  const item = (key: string, label: string, to: string, about?: string) => (
+  const item = (key: string, label: string, to: string, about?: string, waiting = 0) => (
     <Link
       key={key}
       to={to}
@@ -172,7 +175,14 @@ const ToolsMenu: React.FC<{ tools: MenuTool[]; on: TabKey | null }> = ({ tools, 
         on === key ? "bg-primary-50" : ""
       }`}
     >
-      {label}
+      <span className="flex items-center gap-2">
+        {label}
+        {waiting > 0 && (
+          <span aria-label={hubCopy.panel.bugsWaiting(waiting)}>
+            <Tag tone="neutral">{waiting}</Tag>
+          </span>
+        )}
+      </span>
       {about && <span className="text-sm text-typography-700">{about}</span>}
     </Link>
   );
@@ -190,7 +200,7 @@ const ToolsMenu: React.FC<{ tools: MenuTool[]; on: TabKey | null }> = ({ tools, 
         {lit?.label ?? s.tools} <span aria-hidden>▾</span>
       </summary>
       <div className="absolute left-0 top-full z-30 min-w-[280px] border border-solid border-border-medium bg-white py-1.5 shadow-lg">
-        {tools.map(t => item(t.key, t.label, t.to, t.about))}
+        {tools.map(t => item(t.key, t.label, t.to, t.about, t.waiting))}
         <div
           className={
             tools.length ? "mt-1.5 border-0 border-t border-solid border-border-light pt-1.5" : ""

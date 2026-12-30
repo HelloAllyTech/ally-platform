@@ -19,9 +19,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     </button>
   ),
   Tooltip: ({ children }: any) => <>{children}</>,
-  // The real renderer sanitises with DOMPurify; what matters here is that the description is
-  // handed to it rather than injected by this component.
-  RichTextRenderer: ({ content }: any) => <div data-testid="description">{content}</div>,
 }));
 
 // eslint-disable-next-line import/first
@@ -380,9 +377,17 @@ describe("CourseOutlinePanel — meta", () => {
     expect(document.querySelector('img[src="https://img.test/cover.png"]')).not.toBeNull();
   });
 
-  it("hands the description to the sanitising renderer rather than injecting it", () => {
-    setup({ outline: { ...fullOutline(), description: "<p>One</p><p>Two<br>three</p>" } });
-    expect(screen.getByTestId("description")).toHaveTextContent("<p>One</p><p>Two<br>three</p>");
+  it("draws the description through the sanitising renderer rather than injecting it", () => {
+    setup({
+      outline: {
+        ...fullOutline(),
+        description: "<p>One</p><p>Two<br>three</p><script>window.hacked = 1</script>",
+      },
+    });
+    const description = screen.getByTestId("rich-text-renderer");
+    expect(description.querySelectorAll("p")).toHaveLength(2);
+    expect(description).toHaveTextContent("OneTwothree");
+    expect(description.querySelector("script")).toBeNull();
   });
 
   it("shows duration, status, and the structure lock", () => {

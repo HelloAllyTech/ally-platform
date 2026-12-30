@@ -967,7 +967,7 @@ export const CreateSimulation: FC<CreateSimulationProps> = ({ viewMode = false }
     }
 
     // Normalize empty-string selectedMainPromptCode to undefined.
-    // DropdownField's `allowDeselect` writes "" on clear, but downstream
+    // The Dropdown's `clearLabel` option writes "" on clear, but downstream
     // (ai-learn / scenario metadata) treats `undefined` and `""` differently
     // in some paths. Sending `undefined` keeps the field cleanly absent so
     // resolver fallback to default kicks in without ambiguity.

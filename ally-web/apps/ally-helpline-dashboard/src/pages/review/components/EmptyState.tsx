@@ -18,7 +18,7 @@ const EmptyState: FC<EmptyStateProps> = ({ onRefresh }) => {
         <h2 className="font-secondary font-[350] text-xl sm:text-2xl text-typography-900 text-center">
           {t("review.empty.title")}
         </h2>
-        <p className="font-primary text-xs sm:text-sm text-black/60 text-center max-w-[300px] sm:max-w-[414px] leading-[1.3]">
+        <p className="font-primary text-xs sm:text-sm text-ds-muted text-center max-w-[300px] sm:max-w-[414px] leading-[1.3]">
           {t("review.empty.description")}
         </p>
         <Button onClick={onRefresh}>{t("review.empty.refresh")}</Button>

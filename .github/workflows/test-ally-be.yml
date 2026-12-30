@@ -67,6 +67,7 @@ jobs:
       DB_PASSWORD: postgres
       DB_DATABASE: ally_ci_test
       CHATBOT_STORE_TEST_DB: postgres://postgres:postgres@localhost:5432/ally_ci_test
+      PRODUCT_HUB_TEST_DB: postgres://postgres:postgres@localhost:5432/ally_ci_hub_test
       PG_SPECS_LOCK_WAIT_MS: "60000"
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +84,16 @@ jobs:
         run: npm run build
       - name: Migrate the scratch database
         run: npm run migration:run
+      - name: Give the Product Hub's specs a database of their own
+        # They need a few people, and the chatbot specs truncate tables in the shared one.
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE ally_ci_hub_test TEMPLATE ally_ci_test'
+          psql -h localhost -U postgres -d ally_ci_hub_test -v ON_ERROR_STOP=1 -c "
+            INSERT INTO users (email, name, status, username, tenant_id)
+            SELECT 'hub-spec-' || n || '@example.com', 'Hub Spec ' || n, 'ACTIVE', 'hub-spec-' || n, 'default'
+              FROM generate_series(1, 5) AS n"
       - name: Run the Postgres specs
         # One suite at a time: they share the database and truncate it between tests. The suites
         # in scripts/pg-specs-quarantine.txt are left out, each with its reason there.

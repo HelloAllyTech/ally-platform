@@ -20,6 +20,8 @@ import { HubQueryState } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { RejectDialog } from "./RejectDialog";
 import { useAcceptPerson } from "./useAcceptPerson";
+import { myPageCopy } from "../shelf/copy";
+import { OnePageRead } from "../shelf/PrdPage";
 
 /** Radix Select cannot hold an empty value: "nobody picked yet" is this stand-in. */
 const NONE = "__none";
@@ -37,6 +39,7 @@ export const OwnerDecisionPage: React.FC = () => {
   const query = useGetHubOwnerDecisionQuery(id, { skip: !id });
   const r = query.data;
   const [dialog, setDialog] = useState<"accept" | "reject" | null>(null);
+  const [full, setFull] = useState(false);
   // 12-22: what goes against the strategy or is still open is read before deciding; the rest after.
   const toWeigh = (r?.parts ?? []).filter(p => p.state !== "answer");
   const rest = (r?.parts ?? []).filter(p => p.state === "answer");
@@ -63,11 +66,32 @@ export const OwnerDecisionPage: React.FC = () => {
               >
                 {r.title}
               </h1>
-              <IdeaDraftDocument
-                ideaId={r.ideaId}
-                title={r.title}
-                headerNote={d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
-              />
+              {/* 12-29: the bet first; the whole PRD is one click away. */}
+              {r.page && (
+                <article
+                  className="border border-solid border-border-light bg-white px-4 md:px-8"
+                  data-testid="owner-decision-one-page"
+                >
+                  <OnePageRead
+                    page={r.page.onePage}
+                    mini={r.page.miniPrd}
+                    none={{ existing: myPageCopy.existing }}
+                  />
+                </article>
+              )}
+              {r.page && !full ? (
+                <div>
+                  <Button variant="secondary" onClick={() => setFull(true)}>
+                    {myPageCopy.full}
+                  </Button>
+                </div>
+              ) : (
+                <IdeaDraftDocument
+                  ideaId={r.ideaId}
+                  title={r.title}
+                  headerNote={d.from(r.from?.name ?? "", shortDate(r.submittedAt) ?? "")}
+                />
+              )}
             </div>
             <aside className="contents md:flex md:min-h-0 md:flex-col border-0 border-solid border-border-light bg-white md:w-[min(460px,42%)] md:flex-none md:border-l">
               {/* 12-24: Accept and Reject stay put; only what is under them scrolls. */}

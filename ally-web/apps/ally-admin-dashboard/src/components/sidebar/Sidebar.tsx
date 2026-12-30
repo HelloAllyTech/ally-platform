@@ -53,9 +53,14 @@ import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Button as DsButton, Input, RowButton, TooltipProvider } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
-import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Image,
+  Input,
+  RowButton,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
+import { useAnalytics, ANALYTICS_EVENTS, ANALYTICS_PROPS } from "@ally-ui-mono/shared";
 import { useGetInboxCountsQuery } from "@api";
 import {
   ArrowDown,
@@ -210,6 +215,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
   const containerRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const navSearchRef = useRef<HTMLInputElement>(null);
+  const navListRef = useRef<HTMLElement>(null);
+  // Whether the nav list runs past the bottom of the rail (a tablet's height cuts it): the fade
+  // under it says so, and goes when the last icon is in view.
+  const [moreBelow, setMoreBelow] = useState(false);
+  const updateMoreBelow = () => {
+    const el = navListRef.current;
+    if (!el) return;
+    setMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 1);
+  };
+  // After every render (items, search and window height all change what fits); it sets state only
+  // when the answer does.
+  useEffect(updateMoreBelow);
+  useEffect(() => {
+    const el = navListRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(updateMoreBelow);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // "/" from anywhere jumps to the menu search. A collapsed sidebar opens first, so the focus has to
   // wait for the box to exist; and when "/" is what opened it, it closes again once you leave it.
   const searchFocusPending = useRef(false);
@@ -512,7 +536,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     isNavItemActive(item, location.pathname, location.search);
 
   const sidebarItems = (
-    <div className="flex-1 min-h-0 flex flex-col pt-4">
+    <div className="relative flex-1 min-h-0 flex flex-col pt-4">
       {/* Kept outside the scrollable nav below so it stays visible ("sticky") at any scroll position. */}
       {showExpanded && (
         <div className="flex items-center gap-1 px-2 mb-3 flex-shrink-0">
@@ -561,8 +585,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         </div>
       )}
       <nav
+        ref={navListRef}
+        onScroll={updateMoreBelow}
         aria-label={en.nav.mainNavLabel}
-        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-4"
+        // The last 24px fade out, so a list cut off at the bottom reads as scrollable, not finished.
+        className="custom-scrollbar flex-1 min-h-0 overflow-y-auto px-2 pb-8 [-webkit-mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)] [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]"
       >
         <TooltipProvider>
           <DndContext
@@ -607,6 +634,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           </DndContext>
         </TooltipProvider>
       </nav>
+      {moreBelow && (
+        <div
+          aria-hidden="true"
+          data-testid="nav-more-below"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent"
+        />
+      )}
     </div>
   );
 
@@ -624,7 +658,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       }`}
     >
       <NotificationBell placement="above" />
-      <ColorModeToggle />
+      {/* On a phone the app bar above the page carries the switch; the drawer needs no second one. */}
+      <span className="max-md:hidden">
+        <ColorModeToggle />
+      </span>
       {features && !features.includes(FeatureToggleKey.PRODUCT_HUB) && <ReportBugButton icon />}
     </div>
   );
@@ -639,15 +676,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
           aria-label={user?.name ? `${user.name}, account menu` : "Account menu"}
           data-testid="sidebar-profile-trigger"
         >
-          <div className="flex w-full flex-row items-center justify-between">
+          <div className="flex w-full flex-row items-center justify-between gap-2">
             <div className="flex gap-2 items-center w-full justify-center object-cover">
               <div className="w-[40px] h-[40px] rounded-full overflow-hidden flex items-center justify-center">
                 {user?.profileImageUrl ? (
-                  <CustomImage
+                  <Image
                     src={user?.profileImageUrl}
                     alt="profile"
-                    containerClassName="w-full h-full"
-                    fallbackClassName="flex items-center justify-center text-typography-600 bg-neutral-100 rounded-full object-cover w-full h-full"
+                    shape="circle"
                     fallbackText="NA"
                   />
                 ) : (
@@ -658,7 +694,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
               {showExpanded && (
                 <div className="flex-1 min-w-0 text-left">
                   <div className="text-lg text-typography-900 truncate">{user?.name}</div>
-                  <div className="text-xs mb-1 text-typography-800 truncate">{user?.email}</div>
+                  <div className="text-xs mb-1 text-typography-800 break-all">{user?.email}</div>
                 </div>
               )}
             </div>
@@ -675,8 +711,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         {/* User Menu Dropdown */}
         {isUserMenuOpen && (
           <div
-            role="menu"
-            aria-label={en.auth.profileSettings}
             onKeyDown={event => {
               if (event.key === "Escape") setIsUserMenuOpen(false);
             }}
@@ -689,7 +723,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
             }}
             className={`absolute bottom-[10px] ${showExpanded ? "left-[230px]" : "left-[100px]"} min-w-[250px] max-md:left-3 max-md:right-3 max-md:bottom-24 max-md:min-w-0 z-[999] mb-2 bg-white border border-border-light rounded-lg shadow-lg`}
           >
-            <div className="py-1">
+            {/* A switch is not a menu item, so it sits above the menu, not inside it. */}
+            <div className="border-b border-border-light py-1">
+              <ReduceMotionMenuItem />
+            </div>
+            <div role="menu" aria-label={en.auth.profileSettings} className="py-1">
               <DsButton
                 variant="ghost"
                 size="sm"
@@ -727,7 +765,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                   </span>
                 </DsButton>
               )}
-              <ReduceMotionMenuItem />
               <DsButton variant="ghost" size="sm" role="menuitem" onClick={handleLogout}>
                 <span className="flex w-full items-center gap-ds-2 text-left">
                   <Logout />

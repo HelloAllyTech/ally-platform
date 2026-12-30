@@ -319,6 +319,28 @@ describe('OpenAiAgentProvider', () => {
     expect(captured[3].reasoning_effort).toBeUndefined();
   });
 
+  it('turns reasoning off for tools where Chat Completions refuses the two together', async () => {
+    const captured: any[] = [];
+    const provider = new OpenAiAgentProvider(
+      'key',
+      fakeClient(
+        [{ choices: [{ delta: {}, finish_reason: 'stop' }] }],
+        captured,
+      ),
+    );
+    const tools = [{ name: 't', description: 'd', input_schema: {} }] as any;
+    for (const [over, sent] of [
+      [{ model: 'gpt-6-luna', tools }, 'none'],
+      [{ model: 'gpt-5.4-mini', tools, effort: 'high' }, 'none'],
+      [{ model: 'gpt-5', tools, effort: 'low' }, 'low'],
+      [{ model: 'gpt-6-luna', effort: 'low' }, 'low'],
+      [{ model: 'gpt-4o', tools }, undefined],
+    ] as [Record<string, unknown>, string | undefined][]) {
+      await drain(provider, request(over as never));
+      expect(captured[captured.length - 1].reasoning_effort).toBe(sent);
+    }
+  });
+
   it('converts tool definitions to the function schema', async () => {
     const captured: any[] = [];
     const provider = new OpenAiAgentProvider(

@@ -32,8 +32,8 @@ import {
 
 const SIZES = Object.values(RoadmapOpportunityEffort) as string[];
 const NO_RIGHTS =
-  "Only this Opportunity's owner, its leader or the person who chooses leaders can change it.";
-const RACE = 'Someone changed this Opportunity just now. Look again and retry.';
+  'Only its leader, or someone who updates the Roadmap, can change it. You can still comment.';
+const RACE = 'Someone changed this PRD just now. Look again and retry.';
 
 const stopReasonOf = (raw: unknown): StopReason | null => {
   if (raw == null) return null;
@@ -146,9 +146,7 @@ export class OpportunityLifecycleService {
    */
   async setStage(userId: number, code: string, stage: unknown) {
     if (stage !== 'to_build' && stage !== 'accepted' && stage !== 'building') {
-      throw new BadRequestException(
-        'Choose Opportunity, To Build or Building.',
-      );
+      throw new BadRequestException('Choose PRD, Approved or Building.');
     }
     const facts = await this.mayChange(userId, code);
     this.assertOpen(facts);
@@ -267,7 +265,7 @@ export class OpportunityLifecycleService {
   async reopen(userId: number, code: string) {
     const facts = await this.mayChange(userId, code);
     if (!facts.notPursuingAt) {
-      throw new ConflictException('Only a Not pursuing Opportunity reopens.');
+      throw new ConflictException('Only a Not pursuing PRD reopens.');
     }
     if (facts.archivedAt) throw new ConflictException('Un-archive it first.');
     await this.apply(

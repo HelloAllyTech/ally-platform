@@ -3,7 +3,7 @@ import {
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_LANGUAGES,
   LandingLanguage,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 
 export { LANDING_LANGUAGE_LABELS, LANDING_LANGUAGE_NAMES_EN, LANDING_LANGUAGES };
 

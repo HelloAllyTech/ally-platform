@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { InfiniteScroll } from "@ally-ui-mono/design-system";
 import { useGetReviewsQuery } from "@api";
 import { NoResults } from "@assets";
 import { FallbackUI } from "@components";

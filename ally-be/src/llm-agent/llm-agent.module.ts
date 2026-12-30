@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LlmUsageModule } from 'src/analytics/llm-usage.module';
 import { LlmModule } from 'src/llm/llm.module';
 import { AgentLlmProviderFactory } from './service/agent-llm.factory';
+import { AgentsBudgetService } from './service/agents-budget.service';
 import { LlmCompletionService } from './service/llm-completion.service';
 import { GlobalSettingsRepository } from 'src/settings/repository/global-settings.repository';
 import { AgentTurnSettingsService } from './runtime/agent-turn-settings.service';
@@ -29,6 +30,7 @@ import { ModelRouterService } from 'src/llm/router/model-router.service';
   providers: [
     AgentLlmProviderFactory,
     LlmCompletionService,
+    AgentsBudgetService,
     GlobalSettingsRepository,
     AgentTurnSettingsService,
     // MESH1: a routed, logged adapter for tool loops. Its settings and the call
@@ -37,6 +39,7 @@ import { ModelRouterService } from 'src/llm/router/model-router.service';
   ],
   exports: [
     AgentLlmProviderFactory,
+    AgentsBudgetService,
     LlmCompletionService,
     AgentTurnSettingsService,
     ModelRouterService,

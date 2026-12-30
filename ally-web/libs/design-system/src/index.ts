@@ -24,6 +24,7 @@ export {
   type SwitchProps,
 } from "./components/Choice";
 export { Select, type SelectOption, type SelectProps } from "./components/Select";
+export { Dropdown, type DropdownOption, type DropdownProps } from "./components/Dropdown";
 export { Tabs, type TabItem, type TabsProps } from "./components/Tabs";
 export { TabNav, type TabNavItem, type TabNavProps } from "./components/TabNav";
 export { HelpPopover, Popover, Tooltip, TooltipProvider } from "./components/Tooltip";
@@ -37,6 +38,7 @@ export {
 } from "./lib/colorMode";
 export { ColorModeToggle, type ColorModeToggleProps } from "./components/ColorModeToggle";
 export { Tag, type TagTone } from "./components/Tag";
+export { TagList, type TagListItem, type TagListProps } from "./components/TagList";
 export { Avatar, initialsOf, type AvatarSize } from "./components/Avatar";
 export { Card, type CardProps } from "./components/Card";
 export {
@@ -56,6 +58,16 @@ export {
 } from "./components/Feedback";
 export { EmptyState, LoadingRegion, Skeleton, Spinner } from "./components/Loading";
 export { Table, type Column, type TableProps } from "./components/Table";
+export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableFilter,
+  type DataTableFilterOption,
+  type DataTableFilterType,
+  type DataTableProps,
+  type DataTableSort,
+  type DataTableSortDirection,
+} from "./components/DataTable";
 export {
   TableFrame,
   TableHead,
@@ -109,3 +121,134 @@ export { StepButton, type StepButtonProps } from "./components/StepButton";
 export { OrbButton, type OrbButtonProps } from "./components/OrbButton";
 export { PagerDots, type PagerDotsProps } from "./components/PagerDots";
 export { blogCoverColors, signInArt } from "./palettes";
+export { Image, type ImageFit, type ImageProps, type ImageShape } from "./components/Image";
+export { InfiniteScroll, type InfiniteScrollProps } from "./components/InfiniteScroll";
+export { GoogleSignInButton, type GoogleSignInButtonProps } from "./components/GoogleSignInButton";
+export { SearchField, type SearchFieldProps } from "./components/SearchField";
+export { ExpandableCard, type ExpandableCardProps } from "./components/ExpandableCard";
+export { ImagePicker, type ImagePickerProps } from "./components/ImagePicker";
+export {
+  MaxActiveUsersDialog,
+  type MaxActiveUsersDialogProps,
+} from "./components/MaxActiveUsersDialog";
+export { Video, type VideoProps } from "./components/Video";
+export { ScoreMeter, type ScoreMeterProps } from "./components/ScoreMeter";
+export { SessionTimer, type SessionTimerProps } from "./components/SessionTimer";
+export { SessionTimeBar, type SessionTimeBarProps } from "./components/SessionTimeBar";
+export { EventFeed, type EventFeedItem, type EventFeedProps } from "./components/EventFeed";
+export {
+  BugReportForm,
+  BUG_REPORT_DESCRIPTION_MAX,
+  DEFAULT_BUG_REPORT_LABELS,
+  type BugReportFormLabels,
+  type BugReportFormProps,
+  type BugReportSubmitError,
+} from "./components/BugReportForm";
+export {
+  CallControlButton,
+  type CallControlButtonProps,
+  type CallControlTone,
+} from "./components/CallControlButton";
+export { LandingPageView, type LandingPageViewProps } from "./components/landing/LandingPageView";
+export { AllyLogo } from "./components/landing/AllyLogo";
+export {
+  LANGUAGE_LABELS as LANDING_LANGUAGE_LABELS,
+  LANGUAGE_NAMES_EN as LANDING_LANGUAGE_NAMES_EN,
+} from "./components/landing/languages";
+export * from "./components/landing/types";
+export {
+  SupervisorNotes,
+  type SupervisorNoteType,
+  type SupervisorNotesProps,
+} from "./components/SupervisorNotes";
+export { CallIcon, type CallIconName } from "./components/lab-call/CallIcons";
+export { CallScreen, type CallScreenProps } from "./components/lab-call/CallScreen";
+export { JoinScreen, MicMeter, type JoinScreenProps } from "./components/lab-call/JoinScreen";
+export {
+  ActivityList,
+  ConversationList,
+  ErrorNote,
+  FocusSkillReport,
+  useStickToBottom,
+} from "./components/lab-call/LabCallPanels";
+export { LabPortrait, type LabPortraitProps } from "./components/lab-call/LabPortrait";
+export {
+  TurnIndicator,
+  TurnState,
+  type TurnIndicatorLabels,
+  type TurnIndicatorProps,
+} from "./components/TurnIndicator";
+export { SpeakingBars } from "./components/SpeakingBars";
+export { ParticipantCard, type ParticipantCardProps } from "./components/ParticipantCard";
+export {
+  StateStepper,
+  type StateStepperProps,
+  type StateStepperState,
+} from "./components/StateStepper";
+export {
+  Checklist,
+  ChecklistMode,
+  type ChecklistItem,
+  type ChecklistLabels,
+  type ChecklistProps,
+} from "./components/Checklist";
+export { CallControls, type CallControl, type CallControlsProps } from "./components/CallControls";
+export { CallSidebar, type CallSidebarProps, type CallSidebarTab } from "./components/CallSidebar";
+export {
+  TextChatPanel,
+  type TextChatLabels,
+  type TextChatMessage as TextChatPanelMessage,
+  type TextChatPanelProps,
+} from "./components/TextChatPanel";
+export {
+  SimulationDetailsDialog,
+  type SimulationDetailsAction,
+  type SimulationDetailsDialogProps,
+} from "./components/SimulationDetailsDialog";
+export { SimulationPage } from "./components/simulation/SimulationPage";
+export { RoomStatus, SimulationInterface } from "./components/simulation/SimulationInterface";
+export type { SimulationInterfaceProps } from "./components/simulation/SimulationInterface";
+export { SimulationControls } from "./components/simulation/SimulationControls";
+export { BottomSection } from "./components/simulation/SimulationBottomSection";
+export { SessionSidebar } from "./components/simulation/SessionSidebar";
+export { ActorVideo } from "./components/simulation/ActorVideo";
+export type {
+  AgentTurnStatus,
+  SimulationTranslations,
+  TurnIndicatorTranslations,
+  TextChatTranslations,
+  SimulationEventType,
+  SimulationPageProps,
+  SessionSidebarProps,
+  SessionSidebarExtraTab,
+  RenderWarningDialogParams,
+  StateInstruction,
+} from "./components/simulation/types";
+export { StartSimulationSound, EndSimulationSound } from "./sounds";
+export {
+  RichText,
+  type RichTextProps,
+  type RichTextSize,
+  type RichTextTone,
+  type RichTextVariant,
+} from "./components/FormattedText";
+export {
+  ArtifactMarker,
+  markKey,
+  type ArtifactLabel,
+  type ArtifactMark,
+  type ArtifactMarkerProps,
+  type ArtifactUnit,
+  type ArtifactVerdict,
+} from "./components/artifact/ArtifactMarker";
+export {
+  ArtifactLabelPalette,
+  type ArtifactLabelPaletteProps,
+} from "./components/artifact/ArtifactLabelPalette";
+export {
+  ARTIFACT_SWATCHES,
+  ARTIFACT_SWATCH_ORDER,
+  ARTIFACT_VERDICT_TOKENS,
+  type ArtifactSwatch,
+  type SwatchTokens,
+} from "./components/artifact/artifactSwatches";

@@ -1,6 +1,7 @@
 import React from "react";
 
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import { SimulationPreview } from "../SimulationPreview";
@@ -34,95 +35,7 @@ vi.mock("@api", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  SimulationDetailsModal: ({
-    isOpen,
-    title,
-    description,
-    coverImageUrl,
-    headerTitle,
-    headerSubtitle,
-    scenarioLabel,
-    primaryButtonText,
-    secondaryButtonText,
-    onPrimaryClick,
-    onSecondaryClick,
-    isPrimaryLoading,
-    renderCustomImage,
-    renderAdditionalContent,
-  }: any) =>
-    isOpen ? (
-      <div>
-        <h2 className="text-4xl text-typography-900 mb-4 font-thin font-secondary">
-          <span>{headerTitle}</span>
-          <span className="font-secondary">{headerSubtitle && ` ${headerSubtitle}`}</span>
-        </h2>
-        {renderAdditionalContent && <div className="mb-4 w-full">{renderAdditionalContent()}</div>}
-        <div className="flex flex-col items-center border border-border-light rounded-lg p-3 ">
-          <div className="mb-6 w-full">
-            <div className="w-full h-64 rounded-lg flex items-center justify-center relative overflow-hidden bg-background-secondary ">
-              {renderCustomImage &&
-                renderCustomImage({
-                  src: coverImageUrl,
-                  alt: title,
-                  className: "w-full h-full object-cover",
-                })}
-            </div>
-          </div>
-          <div className="space-y-3 w-full">
-            <h3 className="text-lg text-typography-900">{title}</h3>
-            <div>
-              <h4 className="text-base font-semibold text-typography-800">{scenarioLabel}</h4>
-              <p className="text-base text-typography-800 leading-relaxed max-h-[300px] overflow-y-auto">
-                {description}
-              </p>
-            </div>
-          </div>
-        </div>
-        <button onClick={onSecondaryClick}>{secondaryButtonText}</button>
-        <button onClick={onPrimaryClick} disabled={isPrimaryLoading}>
-          {primaryButtonText}
-        </button>
-      </div>
-    ) : null,
   CustomImage: (props: any) => <img data-testid="custom-image" {...props} />,
-  DropdownField: ({ options, value, onChange, valueClassName }: any) => (
-    <div className="w-full relative">
-      {/* Test handle for choosing an option; invisible to the assertions below. */}
-      <select
-        data-testid="dropdown-select"
-        value={value}
-        onChange={e => onChange?.(e.target.value)}
-        hidden
-      >
-        {options?.map((option: string) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-      <div className="w-full flex gap-2 items-center">
-        <span className={valueClassName}>{value}</span>
-        <svg
-          aria-hidden="true"
-          className="w-4 h-4 cursor-pointer rotate-90"
-          data-testid="dropdown-arrow-icon"
-          focusable="false"
-          viewBox="0 0 24 24"
-        >
-          <path d="M8 5v14l11-7z" />
-        </svg>
-      </div>
-    </div>
-  ),
-  MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
-    open ? (
-      <div data-testid="max-active-users-dialog">
-        <h2>{translations.title}</h2>
-        <p>{translations.description}</p>
-        <button onClick={onRetry}>{translations.retry}</button>
-        <button onClick={onClose}>Close</button>
-      </div>
-    ) : null,
   FEATURE_FLAGS_MAP: {
     LANGUAGE_CAPABILITY_FLAG: true,
   },
@@ -174,6 +87,46 @@ vi.mock("@components", () => ({
 vi.mock("@hooks", () => ({
   useClickOutside: () => {},
   useUser: () => ({ user: { id: "test-user-id", name: "Test User" } }),
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  SimulationDetailsDialog: ({
+    open,
+    heading,
+    title,
+    description,
+    coverImageUrl,
+    scenarioLabel,
+    extra,
+    primary,
+    secondary,
+  }: any) =>
+    open ? (
+      <div>
+        <h2>{heading}</h2>
+        {extra && <div>{extra}</div>}
+        <img data-testid="custom-image" src={coverImageUrl} alt={title} />
+        <h3>{title}</h3>
+        <h4>{scenarioLabel}</h4>
+        {description}
+        {secondary && <button onClick={secondary.onClick}>{secondary.label}</button>}
+        {primary && (
+          <button onClick={primary.onClick} disabled={primary.loading}>
+            {primary.label}
+          </button>
+        )}
+      </div>
+    ) : null,
+  MaxActiveUsersDialog: ({ open, onClose, onRetry, translations }: any) =>
+    open ? (
+      <div data-testid="max-active-users-dialog">
+        <h2>{translations.title}</h2>
+        <p>{translations.description}</p>
+        <button onClick={onRetry}>{translations.retry}</button>
+        <button onClick={onClose}>Close</button>
+      </div>
+    ) : null,
 }));
 
 // Provide a minimal but sufficient constants mock to avoid loading the barrel
@@ -533,10 +486,10 @@ describe("SimulationPreview", () => {
       );
       const setItemSpy = vi.spyOn(window.localStorage, "setItem");
 
-      const modeSelect = within(screen.getByTestId("preview-mode-select")).getByTestId(
-        "dropdown-select",
+      await userEvent.click(
+        within(screen.getByTestId("preview-mode-select")).getByRole("combobox"),
       );
-      fireEvent.change(modeSelect, { target: { value: "Text chat" } });
+      await userEvent.click(await screen.findByRole("option", { name: "Text chat" }));
       await startPreview();
 
       expect(scenarioPreviewTrigger).toHaveBeenCalledWith(

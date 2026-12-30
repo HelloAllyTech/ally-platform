@@ -44,6 +44,10 @@ call says whether each answer passes its check. The answers that don't are what 
 retry rewrites, from the same signals. What still fails never drops the draft: it goes
 to the product owner marked not met, and ally-be doesn't count it as evidence.
 
+12-29: with metrics from ally-be, a draft also carries a one-page PRD (one_page.py).
+Code checks its bet before the review is paid for, and the critic, another family of
+model, reads what the review let through. Either may use the one retry.
+
 `doubts` tell the product owner what a check was not sure about. A clear no still
 drops the draft.
 """
@@ -72,6 +76,18 @@ from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.lessons import read_by_writer
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
 from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
+from app.core.product_hub.generator.one_page import (
+    CRITIC_AGAIN,
+    ONE_PAGE_FIX,
+    ONE_PAGE_SCHEMA,
+    critic_schema,
+    metrics_shown,
+    one_page_fault,
+    past_shown,
+    read_critique,
+    read_one_page,
+    today_utc,
+)
 from app.core.product_hub.generator.prompts import BORDERLINE_ASK, FIX, READ_ASK
 from app.core.product_hub.generator.runtime import (
     NOT_GOOD,
@@ -164,6 +180,12 @@ class Fault(NamedTuple):
 
 #: Checks a person may know the answer to; for the rest no answer could help.
 MAY_KNOW = ("empty", "unsourced", "bar")
+#: 12-29: refusals of the one page. The writer may fix the first two; nobody is asked.
+BET, CRITIC, WONT_DO = "bet", "critic", "wont_do"
+ONE_PAGE_CHECKS = (BET, CRITIC, WONT_DO)
+#: How a reason starts when no model read the draft; ally-be tries those again
+#: (`neverJudged`).
+UNREAD = "not reviewed"
 
 
 def review_schema(
@@ -205,12 +227,15 @@ def review_schema(
     }
 
 
-def rewrite_schema(keys: List[str], whole: bool = False) -> Dict[str, Any]:
+def rewrite_schema(
+    keys: List[str], whole: bool = False, one_page: bool = False
+) -> Dict[str, Any]:
     head = {
         "title": {"type": "string"},
         "summary": {"type": "string", "description": "At most two sentences."},
         "userStories": {"type": "array", "items": {"type": "string"}},
         "notIncluded": {"type": "array", "items": {"type": "string"}},
+        **({"onePage": ONE_PAGE_SCHEMA} if one_page else {}),
     }
     return {
         "type": "object",
@@ -556,7 +581,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         keys = list(failing) or list(draft["prd"])
         role = run.roles["drafter"].model_copy(
             update={
-                "answer_schema": rewrite_schema(keys, whole),
+                "answer_schema": rewrite_schema(keys, whole, bool(req.metrics)),
                 "schema_name": "submit_rewrite",
             }
         )
@@ -572,6 +597,16 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 {
                     "userStories": mini.get("userStories") or [],
                     "notIncluded": mini.get("notIncluded") or [],
+                    **(
+                        {
+                            "onePage": draft.get("onePage"),
+                            "today": today_utc().isoformat(),
+                            "metrics": metrics_shown(req),
+                            **past_shown(req.past_bets),
+                        }
+                        if req.metrics
+                        else {}
+                    ),
                 }
                 if whole
                 else {}
@@ -635,7 +670,9 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             k: readable_ids(str(given.get(k) or "").strip(), goals) for k in keys
         }
         answers = {k: t for k, t in answers.items() if t and t != draft["prd"].get(k)}
-        if out.status != "ok" or not answers:
+        # The one page may be all that had to change.
+        paged = whole and req.metrics and isinstance(v.get("onePage"), dict)
+        if out.status != "ok" or not (answers or paged):
             return None
         claims = [
             c
@@ -662,6 +699,17 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 )
             }
             better["miniPrd"] = {**mini, **{k: x for k, x in lines.items() if x}}
+            if req.metrics and isinstance(v.get("onePage"), dict):
+                better["onePage"] = read_one_page(
+                    v["onePage"],
+                    req,
+                    [
+                        s["ref"]
+                        for s in draft["signals"]
+                        if s.get("bears") != "contradicts"
+                    ],
+                    lambda t: readable_ids(t, goals),
+                )
         return better
 
     def plan(state: SubagentState):
@@ -688,7 +736,12 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
 
     def remembered_of(state: ReviewState) -> Dict[str, Any]:
         refs = state["theme"].get("refs") or []
-        return remembered_as(memory_themes, state["key"], refs)
+        known = remembered_as(memory_themes, state["key"], refs)
+        c = by_key.get(state["key"])
+        # Written again on purpose: that it was proposed before is no news.
+        if c and c.again and known.get("status") == "drafted":
+            return {**known, "status": "watching"}
+        return known
 
     def proposed_in(remembered: Dict[str, Any]) -> Optional[str]:
         if remembered.get("status") != "drafted":
@@ -783,7 +836,19 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
 
     async def judge_it(state: ReviewState) -> Dict[str, Any]:
         key, remembered = state["key"], remembered_of(state)
-        verdict = await judge(key, state["draft"], remembered, rejected_on(remembered))
+        wrong = one_page_fault(req, state["draft"].get("onePage"))
+        if req.metrics and wrong:
+            run.step(f"bet:{key}", "dropped", time.monotonic(), reason=wrong)
+            verdict = {"passed": False, "failed": [BET], "reason": wrong}
+        else:
+            verdict = await judge(
+                key, state["draft"], remembered, rejected_on(remembered)
+            )
+            if req.metrics and verdict["passed"]:
+                asked = (state.get("first") or {}).get("verdict") or {}
+                verdict = await criticise(
+                    key, state["draft"], verdict, asked.get("critic_asked")
+                )
         out = {"verdict": verdict, "fault": None}
         if "first" in state:
             return out
@@ -792,6 +857,15 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         if fault and may_retry(state):
             out.update(retry(key, fault))
         return out
+
+    def doubted(verdict: Dict[str, Any]) -> Dict[str, Any]:
+        said = " ".join(verdict["critic_asked"])
+        return {
+            **verdict,
+            "passed": False,
+            "failed": [CRITIC],
+            "reason": f"the critic said no: {said}",
+        }
 
     def settle(state: ReviewState) -> Dict[str, Any]:
         """Which version goes on; a refused one may still be asked about."""
@@ -805,12 +879,30 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             old = first["verdict"]
             helped = not why and (
                 not old["passed"]
-                or (verdict["passed"] and unmet_count(verdict) < unmet_count(old))
+                or (
+                    verdict["passed"]
+                    and (
+                        unmet_count(verdict) < unmet_count(old)
+                        or bool(old.get("critic_asked"))
+                    )
+                )
             )
             if not helped:
-                draft, verdict = first["draft"], old
+                draft, verdict, reread = first["draft"], old, verdict or {}
+                if old["passed"] and old.get("doubted"):
+                    # Falling back is for a good draft, not one the critic doubted. A
+                    # rewrite nobody read is not a no: it is tried again another day.
+                    unread = not why and str(reread.get("reason")).startswith(UNREAD)
+                    verdict = reread if unread else doubted(old)
         elif why:
             verdict, empty = {"passed": False, "reason": why}, empty_answers(draft)
+        elif verdict["passed"] and verdict.get("doubted"):
+            # No rewrite came of it: its call failed, or the one try went elsewhere.
+            verdict = (
+                {"passed": False, "reason": f"{UNREAD} (the rewrite failed)"}
+                if state.get("fault")
+                else doubted(verdict)
+            )
         if verdict["passed"]:
             passed = {"retries": {key: True}} if helped else {}
             return {"draft": draft, "verdict": verdict, "asks": False, **passed}
@@ -818,7 +910,11 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             return {"draft": draft, "verdict": verdict, "asks": False}
         if first or not why:
             failed = verdict.get("failed") or []
-            may_know = bool(failed) and "not_duplicate" not in failed
+            may_know = (
+                bool(failed)
+                and "not_duplicate" not in failed
+                and not set(failed) & set(ONE_PAGE_CHECKS)
+            )
         candidate = by_key.get(key)
         asks = bool(
             may_know
@@ -862,7 +958,16 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             )
         return {
             "verdicts": {key: {**verdict, "doubts": doubts}},
-            "drafts": {key: draft},
+            "drafts": {
+                key: (
+                    {
+                        **draft,
+                        "onePage": {**draft["onePage"], "critic": verdict["critic"]},
+                    }
+                    if verdict.get("critic")
+                    else draft
+                )
+            },
         }
 
     def after_tidy(state: ReviewState) -> Literal["rewrite", "duplicates"]:
@@ -914,11 +1019,19 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 for x in (verdict.get("reviewer") or {}).get("checklist") or []
                 if not x["met"] and x["key"] in required
             }
+            asked = verdict.get("critic_asked")
+            if asked:
+                # Worth deciding on, and it can be better: one try at all of it.
+                return Fault({}, " ".join([*asked, *unmet.values()]), ONE_PAGE_FIX)
             if not unmet:
                 return None
             return Fault(unmet, " ".join(unmet.values()), FIX["checklist"])
         if verdict.get("problem") == "too_big":
             return Fault({}, verdict["unfit"], FIX["too_big"])
+        if WONT_DO in failed:
+            return None
+        if set(failed) & set(ONE_PAGE_CHECKS):
+            return Fault({}, why, ONE_PAGE_FIX)
         if failed and "not_duplicate" not in failed:
             return Fault({}, why, " ".join(FIX[k] for k in failed))
         return None
@@ -1076,6 +1189,85 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             reason=verdict["reason"],
         )
         return verdict
+
+    async def criticise(
+        key: str,
+        draft: Dict[str, Any],
+        verdict: Dict[str, Any],
+        asked: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """The critic's word on a draft the review let through. `asked`: what it said of
+        the version before this one, so a rewrite is not met with new points."""
+        started = time.monotonic()
+        wont_do = {g.id: g.statement for g in req.goal_spec.non_goals}
+        role = run.roles["critic"].model_copy(
+            update={
+                "answer_schema": critic_schema(list(wont_do)),
+                "schema_name": "submit_critique",
+            }
+        )
+        metric = draft["onePage"]["bet"]["metricId"]
+        body = {
+            "proposal": {
+                k: draft.get(k)
+                for k in ("title", "summary", "onePage", "miniPrd", "prd")
+            },
+            "today": today_utc().isoformat(),
+            "metric": next(m for m in metrics_shown(req) if m["id"] == metric),
+            "wontDo": [{"id": i, "statement": s} for i, s in wont_do.items()],
+            **past_shown(req.past_bets),
+            **({"youAskedFor": asked} if asked else {}),
+            "signals": [
+                {"ref": s["ref"], "source": s.get("source"), "text": shown(s)}
+                for s in draft["signals"]
+            ],
+        }
+        out = await run.guard.structured(
+            "critic",
+            role,
+            "Criticise this proposal."
+            + (f" {CRITIC_AGAIN}" if asked else "")
+            + "\n\n"
+            + json.dumps(body, ensure_ascii=False),
+        )
+        if out.status != "ok" or not out.value:
+            if out.status == "budget":
+                run.stopped_for_budget = True
+            reason = f"{UNREAD} ({out.status})"
+            why = f"{reason}: {out.error or ''}"[:300]
+            run.step(f"critic:{key}", out.status, started, reason=why)
+            return {"passed": False, "reason": reason}
+
+        # After its one rewrite, a bet the critic still doubts is not worth reading.
+        said = read_critique(out.value, wont_do, last=bool(asked))
+        if said.broken:
+            refusal = {
+                "failed": [WONT_DO],
+                "reason": f"we said we won't do this: \u201c{said.broken}\u201d",
+            }
+        elif said.stops:
+            why = " ".join(
+                said.words[k] or f"The critic said no to {k}." for k in said.stops
+            )
+            refusal = {"failed": [CRITIC], "reason": f"the critic said no: {why}"}
+        else:
+            refusal = None
+        run.step(
+            f"critic:{key}",
+            "dropped" if refusal else "passed",
+            started,
+            cost_usd=round(out.cost_usd, 4),
+            model=out.model,
+            reason=refusal["reason"] if refusal else " ".join(said.wants)[:300] or None,
+        )
+        if refusal:
+            return {**verdict, "passed": False, "critic_asked": said.wants, **refusal}
+        return {
+            **verdict,
+            "critic_asked": said.wants,
+            "doubted": said.answers["believable"] != "yes",
+            "critic": {"model": out.model, **said.kept, "open": said.wants},
+        }
 
     def report(state: SubagentState) -> Dict[str, Any]:
         verdicts = state.get("verdicts") or {}

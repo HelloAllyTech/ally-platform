@@ -64,7 +64,7 @@ const NEW_CHECK = {
 export function cleanChecks(
   input: CheckInput[],
   homes: ReadonlyMap<string, CheckHome>,
-  list: 'Manual opportunities' | 'Agent opportunities',
+  list: 'Manual PRDs' | 'Agent PRDs',
 ): StoredCheck[] {
   const max = PRODUCT_HUB_LIMITS.CRITERIA_PER_SET_MAX;
   if (!Array.isArray(input) || !input.some((c) => c.required))
@@ -97,17 +97,13 @@ export function cleanChecks(
     if (c.askRoleId && c.askUserId)
       fail(`"${label}" can ask a role or a person, not both.`);
     // The agent works it out and asks nobody by name: a manual check only asks when a person answers.
-    const asks = list === 'Agent opportunities' || c.who === 'person';
+    const asks = list === 'Agent PRDs' || c.who === 'person';
     return {
       key,
       label,
       check,
       who:
-        list === 'Agent opportunities'
-          ? null
-          : c.who === 'person'
-            ? 'person'
-            : 'agent',
+        list === 'Agent PRDs' ? null : c.who === 'person' ? 'person' : 'agent',
       required: c.required === true,
       answeredBy: home.answeredBy,
       expertiseTagId: home.expertiseTagId,

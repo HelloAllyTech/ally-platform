@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DesignSystemTab } from "../DesignSystemTab";
+
+// The sample sign-in button needs Google's provider, which the app root supplies.
+vi.mock("@react-oauth/google", () => ({ useGoogleLogin: () => () => undefined }));
 
 describe("Design System tab", () => {
   it("shows the live components and nothing editable about the system itself", () => {

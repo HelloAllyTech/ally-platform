@@ -2,7 +2,7 @@ import { FC, useMemo, useState } from "react";
 
 import { toast } from "sonner";
 
-import "../analytics-carbon.scss";
+import "../analytics.css";
 
 import {
   Button,
@@ -15,16 +15,16 @@ import {
   TableHeader,
   TableRow,
 } from "@ally-ui-mono/design-system";
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import {
   useBackfillGlossaryAdherenceMutation,
   useGetGlossaryAdherenceOverviewQuery,
   useGetGlossaryAdherenceQuery,
   useGetScenarioLanguagesQuery,
 } from "@api";
-import { SimpleBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters } from "../analyticsFilters";
-import { ChartCard, hBarOpts } from "../chartKit";
+import { ChartCard, hBarProps } from "../chartKit";
 import { stableScale } from "../chartScales";
 
 /**
@@ -160,12 +160,12 @@ export const GlossaryAdherenceTab: FC<AnalyticsTabFilters> = ({ language, onSele
             empty={!bars.length}
             chartId="AAQ-120"
           >
-            <SimpleBarChart
-              data={bars}
-              options={hBarOpts({
+            <ColumnChart
+              {...hBarProps({
                 bottomTitle: "Violations",
                 colorScale: stableScale(bars.map(b => b.group)),
               })}
+              data={pointsFromRows(bars)}
             />
           </ChartCard>
         </div>
@@ -304,12 +304,12 @@ const SingleLanguageView: FC<{
               empty={!bars.length}
               chartId="AAQ-121"
             >
-              <SimpleBarChart
-                data={bars}
-                options={hBarOpts({
+              <ColumnChart
+                {...hBarProps({
                   bottomTitle: "Occurrences",
                   colorScale: stableScale(bars.map(b => b.group)),
                 })}
+                data={pointsFromRows(bars)}
               />
             </ChartCard>
           </div>

@@ -22,8 +22,9 @@ vi.mock("@constants", () => ({
 
 // Stand-in for the shared dropdown: renders one option per entry so a test can
 // assert exactly which versions the picker offers, and with what label.
-vi.mock("../../dropdown-field", () => ({
-  DropdownField: ({ options }: any) => (
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  Dropdown: ({ options }: any) => (
     <ul>
       {options.map((option: { label: string; value: string }) => (
         <li key={option.value} role="option" aria-selected={false}>

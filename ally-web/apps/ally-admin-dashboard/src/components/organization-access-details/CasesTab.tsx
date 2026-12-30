@@ -1,7 +1,6 @@
 import { useEffect, useState, FC } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { useGetScenarioCasesQuery } from "@api";
 import { BookWhite } from "@assets";
 import { ListToolbar, EmptyState, ToggleSwitch } from "@components";
@@ -121,11 +120,7 @@ export const CasesTab: FC<CasesTabProps> = ({
         {/* Case Image */}
         <div className="w-[64px] sm:w-[72px] md:w-[80px] lg:w-[96px] h-[56px] flex-shrink-0 rounded-lg overflow-hidden bg-neutral-100">
           <div className="w-full h-full relative rounded-lg overflow-hidden">
-            <CustomImage
-              src={caseItem.coverImageUrl}
-              alt={caseItem.title}
-              className="w-full h-full object-cover"
-            />
+            <Image src={caseItem.coverImageUrl} alt={caseItem.title} />
             {renderThumbnailOverlay(caseItem)}
           </div>
         </div>

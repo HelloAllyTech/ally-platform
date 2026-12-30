@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, RichText } from "@ally-ui-mono/design-system";
 import { BlogPost, useLazyGetBlogQuery } from "@api";
 import { BlogShareReviewButton } from "@components/blog-share-review";
 import { en } from "@constants";
@@ -113,8 +112,8 @@ const formatDate = (value?: string | null) =>
 
 // Scoped to .bpp-*; mirrors the public blog's typography (helpline BlogPost.tsx).
 const CSS = `
-.bpp-page{font-family:"IBM Plex Serif",Georgia,serif;background:#FAF9F5;color:#29261f}
-.bpp-page pre,.bpp-page code{font-family:"IBM Plex Serif",Georgia,serif}
+.bpp-page{font-family:var(--ds-font-serif);background:#FAF9F5;color:#29261f}
+.bpp-page pre,.bpp-page code{font-family:var(--ds-font-serif)}
 .bpp-body{margin-top:2rem;max-width:none;overflow-wrap:break-word;font-size:17px;line-height:1.75;color:#33322F}
 .bpp-body h1{font-size:1.875rem;line-height:2.25rem;color:#29261f;margin:2.5rem 0 1rem}
 .bpp-body h2{font-size:1.5rem;line-height:2rem;color:#29261f;margin:2.5rem 0 .75rem}
@@ -270,7 +269,9 @@ export const BlogPostPreview: React.FC<BlogPostPreviewProps> = ({
               />
             )}
 
-            <RichTextRenderer content={post.body ?? ""} allowImages className="bpp-body" />
+            <div className="bpp-body">
+              <RichText content={post.body ?? ""} allowImages variant="article" />
+            </div>
 
             {post.tags.length > 0 && (
               <div className="mt-12 flex flex-wrap gap-2 border-t border-ds-line pt-6">

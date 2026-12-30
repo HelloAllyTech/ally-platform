@@ -131,3 +131,15 @@
 .ds-v2-scope .ally-chip {
   min-height: 32px;
 }
+/* The library's rule for phones: 44px controls, in either density. */
+@media (max-width: 767px) {
+  .ds-v2-scope .ally-btn,
+  .ds-v2-scope .ally-btn--primary,
+  .ds-v2-scope .ally-v2.ally-gb .ally-btn--primary,
+  .ds-v2-scope .ally-input {
+    min-height: 44px;
+  }
+  .ds-v2-scope .ally-chip {
+    min-height: 40px;
+  }
+}

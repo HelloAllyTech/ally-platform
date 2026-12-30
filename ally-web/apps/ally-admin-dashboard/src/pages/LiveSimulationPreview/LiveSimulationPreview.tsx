@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useRef } from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
-import { SimulationPage, getSimulationEvents } from "@ally-ui-mono/ui-shared";
+import { SimulationPage } from "@ally-ui-mono/design-system";
+import { getSimulationEvents } from "@ally-ui-mono/shared";
 import { ActionConfirmationPopup, InternalMonologuePanel } from "@components";
 import { ButtonVariant } from "@components/types";
 import { LOCAL_STORAGE_KEYS, en } from "@constants";

@@ -451,7 +451,7 @@ interface Pending {
 
 /**
  * Answers that wait a moment before they are sent, so "Undo" on the folded line can take them
- * back. Leaving the page sends whatever is still waiting; a send that fails brings the card back
+ * back. Leaving the page, or closing the tab, sends whatever is still waiting; a send that fails brings the card back
  * with the error [BL-0062: roll back on failure and say why].
  */
 export const useUndoableSend = (ms = UNDO_MS) => {
@@ -496,13 +496,24 @@ export const useUndoableSend = (ms = UNDO_MS) => {
   );
   useEffect(() => {
     const map = pending.current;
-    return () => {
-      for (const [, p] of map) {
-        window.clearTimeout(p.timer);
-        void p.run();
-      }
-      map.clear();
+    const sendAll = () => [...map.keys()].forEach(fire);
+    // 12-30: a tab closed or reloaded inside the wait lost the answer without a word. A phone
+    // only says the page is hidden; elsewhere the browser's own question gives the send its time.
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") sendAll();
     };
-  }, []);
+    const onClose = (e: BeforeUnloadEvent) => {
+      if (!map.size) return;
+      sendAll();
+      e.preventDefault();
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("beforeunload", onClose);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("beforeunload", onClose);
+      sendAll();
+    };
+  }, [fire]);
   return { schedule, undo, waiting };
 };

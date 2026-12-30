@@ -7,8 +7,13 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  GoogleSignInButton,
+  Input,
+} from "@ally-ui-mono/design-system";
 import {
   useGenerateOTPMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -17,7 +22,7 @@ import {
   useVerifyOTPMutation,
 } from "@api";
 import { Ally, BackCircle, LoginImage, RedirectIcon } from "@assets";
-import { AppTooltip, Button, OTP, TermsAndAgreement, TextField } from "@components";
+import { AppTooltip, OTP, TermsAndAgreement } from "@components";
 import {
   ALLY_PRIVACY_POLICY_URL,
   ALLY_TERMS_URL,
@@ -349,19 +354,16 @@ export const Login: FunctionComponent = () => {
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <TextField
-              fieldSize="medium"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              label={t("auth.login.email.label")}
-              value={email}
-              onChange={handleEmailChange}
-              errorMessage={emailError}
-              hideError={false}
-              placeholder={t("auth.login.email.placeholder")}
-              className="w-full rounded-xs"
-            />
+            <Field label={t("auth.login.email.label")} error={emailError || undefined}>
+              <Input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={handleEmailChange}
+                placeholder={t("auth.login.email.placeholder")}
+              />
+            </Field>
 
             <div className="flex items-center gap-2">
               <Checkbox
@@ -372,27 +374,17 @@ export const Login: FunctionComponent = () => {
             </div>
           </div>
           <AppTooltip location={TooltipLocation.LOGIN_BUTTON}>
-            <Button
-              type="button"
-              className="w-full mt-6"
-              disabled={isLoading || isSubmitDisabled}
-              onClick={handleNext}
-            >
-              {isLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
-                  {t("auth.login.generatingOtp")}
-                </div>
-              ) : (
-                t("common.next")
-              )}
-            </Button>
+            <div className="mt-6 flex flex-col [&>button]:w-full">
+              <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleNext}>
+                {isLoading ? t("auth.login.generatingOtp") : t("common.next")}
+              </DsButton>
+            </div>
           </AppTooltip>
           <div className="text-sm text-typography-800">
             <div className="mb-3">
               <div className="flex items-center mb-3">
                 <div className="flex-grow border-t border-gray-300" />
-                <span className="mx-3 text-xs text-gray-500">{t("auth.login.divider")}</span>
+                <span className="mx-3 text-xs text-typography-700">{t("auth.login.divider")}</span>
                 <div className="flex-grow border-t border-gray-300" />
               </div>
               {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
@@ -462,21 +454,11 @@ export const Login: FunctionComponent = () => {
             </span>
           </div>
         </div>
-        <Button
-          type="button"
-          className="w-full mt-2  font-tertiary"
-          disabled={isLoading || isSubmitDisabled}
-          onClick={handleVerify}
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-ds-sm animate-spin mr-2"></div>
-              {t("auth.login.otp.signingIn")}
-            </div>
-          ) : (
-            t("auth.login.otp.verify")
-          )}
-        </Button>
+        <div className="mt-2 flex flex-col [&>button]:w-full">
+          <DsButton loading={isLoading} disabled={isSubmitDisabled} onClick={handleVerify}>
+            {isLoading ? t("auth.login.otp.signingIn") : t("auth.login.otp.verify")}
+          </DsButton>
+        </div>
         {import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID ? (
           // Strict mail filters can hold the code back (OPP-1054, Allen pilot):
           // offer Google sign-in right where a learner waits for it.
@@ -498,7 +480,7 @@ export const Login: FunctionComponent = () => {
 
   if (partnerLoginUrl || isCheckingPartnerSso) {
     return (
-      <div className="flex items-center justify-center min-h-dvh bg-background p-4">
+      <div className="flex items-center justify-center min-h-dvh bg-ds-paper p-4">
         <div className="flex flex-col items-center gap-4 text-center" aria-live="polite">
           <div
             className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"
@@ -536,7 +518,7 @@ export const Login: FunctionComponent = () => {
           />
         </div>
       </div>
-      <div className="w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-ds-card sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
+      <div className="w-full sm:w-auto lg:w-full static grow shrink-0 sm:absolute sm:flex-1 min-h-[35vh] p-5 rounded-ds-card sm:bottom-[10%] sm:right-[25%] sm:left-[25%] lg:static bg-white  flex flex-col items-center justify-center md:min-h-auto">
         <div className="w-full max-w-md flex flex-col gap-6">
           <div className="flex flex-col">
             <AnimatePresence mode="wait">{getLoginSection()}</AnimatePresence>

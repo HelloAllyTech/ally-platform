@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 
-import { X } from "lucide-react";
+import { Mic, Pause, Square, X } from "lucide-react";
 
 import {
   Accordion,
@@ -8,7 +8,11 @@ import {
   Badge,
   BarChart,
   Banner,
+  BugReportForm,
   Button,
+  CallControlButton,
+  CallScreen,
+  type CallScreenProps,
   CallRoom,
   Callout,
   ChatMessage,
@@ -20,6 +24,7 @@ import {
   MultiCombobox,
   DateField,
   Dialog,
+  Dropdown,
   FullScreenOverlay,
   EmptyState,
   Field,
@@ -27,7 +32,29 @@ import {
   FilePicker,
   FilterBar,
   InlineMessage,
+  GoogleSignInButton,
+  EventFeed,
+  ScoreMeter,
+  ParticipantCard,
+  CallControls,
+  RichText,
+  ArtifactMarker,
+  ArtifactLabelPalette,
+  SimulationDetailsDialog,
+  CallSidebar,
+  TextChatPanel,
+  StateStepper,
+  Checklist,
+  ChecklistMode,
+  TurnState,
+  SessionTimeBar,
+  Image,
+  ImagePicker,
+  InfiniteScroll,
+  MaxActiveUsersDialog,
   Input,
+  LandingPageView,
+  type LandingPageConfig,
   LiveBadge,
   MediaCard,
   Menu,
@@ -35,6 +62,7 @@ import {
   Link,
   Popover,
   PageHeader,
+  DataTable,
   Pagination,
   Progress,
   Prose,
@@ -42,6 +70,8 @@ import {
   RowButton,
   Scrim,
   Select,
+  SearchField,
+  ExpandableCard,
   Skeleton,
   Spinner,
   Slider,
@@ -69,9 +99,11 @@ import {
   TabStrip,
   Tabs,
   Tag,
+  TagList,
   Textarea,
   Tooltip,
   TooltipProvider,
+  Video,
   ToastProvider,
   Upload,
   colorTokens,
@@ -139,25 +171,133 @@ const ToastDemo = () => {
   );
 };
 
+const BugReportDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Report a problem
+      </Button>
+      <BugReportForm
+        open={open}
+        onClose={() => setOpen(false)}
+        onSubmit={() => Promise.resolve()}
+        onSuccess={() => setOpen(false)}
+      />
+    </>
+  );
+};
+
+const landingSample: LandingPageConfig = {
+  version: 1,
+  template: "standard",
+  languages: { enabled: ["en", "hi"], default: "en" },
+  signUp: { enabled: false },
+  logo: { source: "tenant", url: null, alt: {} },
+  headings: {
+    first: { en: "Practise hard conversations" },
+    second: { en: "Short courses and safe practice" },
+    third: {},
+  },
+  hero: { enabled: false, imageUrl: null, imageAlt: {} },
+  helpline: { enabled: true, text: { en: "In danger now? Call your local helpline." } },
+  slider: { enabled: false, slides: [] },
+  cards: {
+    enabled: true,
+    items: (["practice", "courses", "resources"] as const).map(key => ({
+      key,
+      enabled: true,
+      title: { en: key.charAt(0).toUpperCase() + key.slice(1) },
+      intro: { en: "What visitors find here." },
+      entries: [],
+    })),
+  },
+  footer: {
+    disclaimer: { enabled: true, text: { en: "Not an emergency service." } },
+    showAllyLogo: true,
+    showTenantLogo: false,
+    partners: [],
+  },
+};
+
+const LandingDemo = () => {
+  const [config, setConfig] = useState(landingSample);
+  const [language, setLanguage] = useState<LandingPageConfig["languages"]["default"]>("en");
+  return (
+    <LandingPageView
+      config={config}
+      branding={{ displayName: "Sample organization", logoUrl: null }}
+      language={language}
+      onLanguageChange={setLanguage}
+      section={null}
+      onSectionChange={() => undefined}
+      editable
+      onConfigChange={setConfig}
+    />
+  );
+};
+
+const noop = () => undefined;
+const asyncNoop = async () => undefined;
+const labSample: CallScreenProps["lab"] = {
+  phase: "live",
+  error: null,
+  errorDetail: null,
+  sessionId: null,
+  endedByRoleplay: false,
+  room: null,
+  roleplay: { id: "sample", title: "Priya, the night before a test", portrait: false },
+  run: null,
+  captions: [],
+  activity: [
+    { seq: 1, t: 1, agent: "coach", kind: "note", text: "Try a reflection", data: { turn: 1 } },
+  ],
+  report: null,
+  micEnabled: true,
+  micTrack: null,
+  characterSpeaking: true,
+  paused: false,
+  coachEnabled: true,
+  coach: { enabled: true, maxNotes: 10 },
+  voice: null,
+  clock: { liveSince: null, pausedAt: null, pausedMs: 0, endedAt: null },
+  stop: asyncNoop,
+  toggleMic: asyncNoop,
+  togglePause: asyncNoop,
+  setCoachEnabled: noop,
+  reset: noop,
+};
+
 const people = [
   { id: "1", name: "Asha Rao", role: "Trainer" },
   { id: "2", name: "आशा राव", role: "Supervisor" },
+];
+
+const artifactSampleLabels = [
+  { id: "l1", text: "Minimising", color: "amber" as const },
+  { id: "l2", text: "Closed question", color: "teal" as const },
 ];
 
 export const DesignSystemTab = () => {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [open, setOpen] = useState(false);
+  const [scenarioOpen, setScenarioOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [combo, setCombo] = useState<string>();
   const [kind, setKind] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [place, setPlace] = useState("");
   const [level, setLevel] = useState(40);
   const [row, setRow] = useState("a");
   const [swatch, setSwatch] = useState("var(--ds-accent)");
   const [option, setOption] = useState("a");
   const [pagerAt, setPagerAt] = useState(0);
+  const [scrollCount, setScrollCount] = useState(8);
+  const [capacityOpen, setCapacityOpen] = useState(false);
   const [radioCard, setRadioCard] = useState("a");
+  const [cardOpen, setCardOpen] = useState(false);
   const [strip, setStrip] = useState("a");
   const [pill, setPill] = useState("a");
   const [seats, setSeats] = useState<number | null>(3);
@@ -273,6 +413,9 @@ export const DesignSystemTab = () => {
                 </Button>
               </div>
             </Row>
+            <div className="w-72">
+              <GoogleSignInButton onSuccess={() => undefined} />
+            </div>
           </Section>
 
           <Section id="forms" title="Forms">
@@ -308,6 +451,26 @@ export const DesignSystemTab = () => {
               </Field>
               <Field label="City (disabled)">
                 <Combobox options={cities} disabled onValueChange={() => undefined} />
+              </Field>
+              <Field label="Language (Dropdown: under 8 options, a plain list; clearLabel adds a “none” choice)">
+                <Dropdown
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "hi", label: "Hindi" },
+                    { value: "kn", label: "Kannada" },
+                  ]}
+                  value={language}
+                  onValueChange={setLanguage}
+                  clearLabel="No language"
+                />
+              </Field>
+              <Field label="Place (Dropdown: 8 or more, or searched on the server, becomes searchable)">
+                <Dropdown
+                  options={cities}
+                  value={place}
+                  onValueChange={setPlace}
+                  onQueryChange={() => undefined}
+                />
               </Field>
               <Field label="City (searchable, 8 or more options)">
                 <Combobox
@@ -416,6 +579,182 @@ export const DesignSystemTab = () => {
               <Streak days={4} />
               <Badge name="First chat" earned />
             </Row>
+            <Row>
+              <div className="h-16 w-24">
+                <Image src="" fallbackText="Square" />
+              </div>
+              <div className="h-16 w-24">
+                <Image src="" shape="rounded" fallbackText="Rounded" />
+              </div>
+              <div className="h-16 w-16">
+                <Image src="" shape="circle" fallbackText="Circle" />
+              </div>
+            </Row>
+            <Button variant="secondary" onClick={() => setCapacityOpen(true)}>
+              Open the "at capacity" dialog
+            </Button>
+            <MaxActiveUsersDialog
+              open={capacityOpen}
+              onClose={() => setCapacityOpen(false)}
+              onRetry={() => undefined}
+              translations={{
+                title: "We're at capacity",
+                description: "Too many people are practising right now.",
+                retry: "Try again",
+                manualRetry: "Next try in {seconds} seconds",
+                autoRetry: "Trying again in {seconds} seconds",
+              }}
+            />
+            <div className="h-32 w-56">
+              <Video src="" alt="Video sample" />
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <ScoreMeter score={40} label="Points" />
+              <SessionTimeBar
+                startTime={new Date(Date.now() - 95_000).toISOString()}
+                maxTimeSeconds={600}
+              />
+              <div className="h-40 w-72">
+                <EventFeed
+                  events={[
+                    {
+                      emoji: "🙂",
+                      message: "Warm opening",
+                      timestamp: new Date(Date.now() - 180_000).toISOString(),
+                    },
+                    {
+                      emoji: "👍",
+                      message: "Good open question",
+                      timestamp: new Date().toISOString(),
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <div className="h-48 w-40">
+                <ParticipantCard name="Alex" speaking turnState={TurnState.USER_TURN_TO_SPEAK} />
+              </div>
+              <div className="h-24 w-20">
+                <ParticipantCard name="You" muted compact turnState={TurnState.AI_LISTENING} />
+              </div>
+              <div className="w-64">
+                <StateStepper
+                  states={[
+                    { id: "1", name: "Opening" },
+                    { id: "2", name: "Discovery" },
+                    { id: "3", name: "Closing" },
+                  ]}
+                  currentIndex={1}
+                  startTime={new Date(Date.now() - 60_000).toISOString()}
+                  maxTimeSeconds={600}
+                />
+              </div>
+              <div className="w-64">
+                <Checklist
+                  mode={ChecklistMode.LIST}
+                  items={[
+                    { id: "a", name: "Greets the customer", message: "Say hello" },
+                    { id: "b", name: "Asks an open question" },
+                  ]}
+                  triggeredIds={["a"]}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-ds-6 bg-ds-immersive-bg p-ds-6">
+              <CallControls
+                controls={[
+                  { id: "mute", label: "Mute", icon: <Mic />, onClick: () => undefined },
+                  { id: "pause", label: "Pause", icon: <Pause />, onClick: () => undefined },
+                  {
+                    id: "end",
+                    label: "End session",
+                    icon: <Square />,
+                    tone: "danger",
+                    onClick: () => undefined,
+                  },
+                ]}
+              />
+              <div className="flex h-56 w-64">
+                <CallSidebar
+                  tabs={[
+                    { id: "reminders", label: "Reminders", content: <p>Stay calm</p> },
+                    { id: "live", label: "Live events", content: <p>Nothing yet</p>, badge: 2 },
+                  ]}
+                />
+              </div>
+              <div className="h-72 w-80">
+                <TextChatPanel
+                  clientName="Asha"
+                  maxLength={2000}
+                  isClientTyping
+                  onSend={() => undefined}
+                  onRetry={() => undefined}
+                  messages={[
+                    {
+                      id: "1",
+                      role: "client",
+                      text: "Hello, I'm not sure why I'm here.",
+                      status: "sent",
+                    },
+                    { id: "2", role: "learner", text: "I'm glad you reached out.", status: "sent" },
+                  ]}
+                />
+              </div>
+            </div>
+            <Button onClick={() => setScenarioOpen(true)}>Scenario details dialog</Button>
+            <SimulationDetailsDialog
+              open={scenarioOpen}
+              onClose={() => setScenarioOpen(false)}
+              heading="Simulation Preview"
+              title="Difficult conversation"
+              description={<p>A learner supports a client who is not sure why they are here.</p>}
+              triggerWarnings={[{ id: "1", name: "Grief" }]}
+              primary={{ label: "Start session", onClick: () => setScenarioOpen(false) }}
+              secondary={{ label: "Close", onClick: () => setScenarioOpen(false) }}
+            />
+            <div className="flex flex-col gap-ds-4">
+              <RichText content="<h2>Scenario</h2><p>A learner supports a <strong>client</strong> who is unsure why they called.</p><ul><li>Stay calm</li><li>Ask open questions</li></ul>" />
+              <ArtifactLabelPalette
+                labels={artifactSampleLabels}
+                armedLabelId={null}
+                onArm={() => undefined}
+              />
+              <ArtifactMarker
+                units={[
+                  { id: "u1", speaker: "Caller", text: "I don't know why I called." },
+                  { id: "u2", speaker: "Volunteer", text: "What's been happening?" },
+                ]}
+                labels={artifactSampleLabels}
+                marks={[{ unitId: "u1", labelId: "l1" }]}
+                readOnly
+              />
+            </div>
+            <ImagePicker
+              title="Profile image"
+              hint="PNG or JPG files only, square (max 2 MB)"
+              buttonLabel="Upload"
+              removeLabel="Remove image"
+              shape="circle"
+              onFile={() => undefined}
+              onRemove={() => undefined}
+            />
+            <div
+              className="h-24 w-64 overflow-y-auto border border-ds-line p-ds-2 ds-type-body-compact text-ds-ink"
+              aria-label="Infinite scroll sample"
+              role="region"
+              tabIndex={0}
+            >
+              <InfiniteScroll
+                onInfiniteScroll={() => setScrollCount(n => Math.min(n + 6, 40))}
+                isLoading={false}
+                hasMore={scrollCount < 40}
+              >
+                {Array.from({ length: scrollCount }, (_, i) => (
+                  <p key={i}>Row {i + 1}: scroll down and more rows load</p>
+                ))}
+              </InfiniteScroll>
+            </div>
             <Table
               caption="People"
               rows={people}
@@ -447,6 +786,42 @@ export const DesignSystemTab = () => {
                 ))}
               </TableBody>
             </TableFrame>
+            <DataTable<{ name: string; status: string; minutes: number }>
+              caption="Calls, sortable and filterable"
+              showSelectedFilters
+              data={[
+                { name: "Asha Rao", status: "done", minutes: 12 },
+                { name: "Ravi Kumar", status: "open", minutes: 45 },
+              ]}
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "text",
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  filterable: true,
+                  filterType: "multiselect",
+                  filterOptions: [
+                    { label: "Done", value: "done" },
+                    { label: "Open", value: "open" },
+                  ],
+                },
+                {
+                  key: "minutes",
+                  header: "Minutes",
+                  sortable: true,
+                  filterable: true,
+                  filterType: "number",
+                  tooltip: "Practice time in minutes",
+                },
+              ]}
+              onLoadMore={() => undefined}
+            />
             <Pagination page={page} pageCount={5} onPageChange={setPage} />
             <div className="grid gap-ds-3 md:grid-cols-3">
               <StatTile label="Chats this week" value="1,204" delta="+12%" tone="good" />
@@ -528,6 +903,24 @@ export const DesignSystemTab = () => {
                 centerLabel="chats"
               />
             </div>
+          </Section>
+
+          <Section id="search-results" title="Search field and result card">
+            <SearchField
+              placeholder="Need guidance? Search here.."
+              suggestions={["Violence safety plan", "Suicide assessment", "Survivors of abuse"]}
+              onSearch={() => undefined}
+            />
+            <ExpandableCard
+              title="Safety planning with a caller at risk"
+              description={
+                "Start by asking about immediate safety, then agree one next step the caller can take today.\nPlan the follow-up call before ending this one, and note who else can help.\nCheck the plan is realistic for the next 24 hours."
+              }
+              category="guidelines"
+              tags={["crisis", "risk assessment"]}
+              expanded={cardOpen}
+              onExpandedChange={setCardOpen}
+            />
           </Section>
 
           <Section id="navigation" title="Navigation and layout">
@@ -718,6 +1111,43 @@ export const DesignSystemTab = () => {
             </div>
           </Section>
 
+          <Section id="call-controls" title="Call controls">
+            <CallRoom
+              title="Call controls"
+              controls={
+                <>
+                  <CallControlButton icon={<Mic aria-hidden />} label="Mute" />
+                  <CallControlButton icon={<Mic aria-hidden />} label="Coach" tone="active" />
+                  <CallControlButton icon={<X aria-hidden />} label="End call" tone="danger" />
+                </>
+              }
+            >
+              Stage
+            </CallRoom>
+          </Section>
+
+          <Section id="lab-call" title="Roleplay call screen">
+            <CallScreen lab={labSample} selfName="Asha Rao" />
+          </Section>
+
+          <Section id="tag-list" title="Tag list">
+            <TagList
+              aria-label="Trigger warnings"
+              items={["Self-harm", "Violence", "Grief", "Abuse"].map(n => ({ id: n, name: n }))}
+              maxVisible={2}
+            />
+            <TagList
+              size="md"
+              aria-label="All tags"
+              items={["Self-harm", "Violence", "Grief"].map(n => ({ id: n, name: n }))}
+              maxVisible={20}
+            />
+          </Section>
+
+          <Section id="landing-page" title="Landing page (editable)">
+            <LandingDemo />
+          </Section>
+
           <Section id="feedback" title="Feedback and loading">
             <Banner tone="warning">Planned maintenance tonight at 22:00.</Banner>
             <InlineMessage tone="danger" title="Couldn't save">
@@ -726,6 +1156,7 @@ export const DesignSystemTab = () => {
             <InlineMessage tone="success">Saved.</InlineMessage>
             <Row>
               <ToastDemo />
+              <BugReportDemo />
               <Button variant="secondary" onClick={() => setOpen(true)}>
                 Open dialog
               </Button>
@@ -779,7 +1210,7 @@ export const DesignSystemTab = () => {
               open={open}
               onOpenChange={setOpen}
               title="Delete this bot?"
-              description="This cannot be undone."
+              description="This cannot be undone. On a phone its close button is a 44px target."
               footer={
                 <Button variant="danger" onClick={() => setOpen(false)}>
                   Delete

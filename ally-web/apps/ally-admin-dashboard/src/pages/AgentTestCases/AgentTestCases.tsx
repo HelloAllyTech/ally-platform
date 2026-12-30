@@ -11,8 +11,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import {
   useCreateAgentTestCaseMutation,
   useDeleteAgentTestCaseMutation,
@@ -20,6 +20,7 @@ import {
   useUpdateAgentTestCaseMutation,
 } from "@api";
 import { ActionConfirmationPopup, Button, FormLabel, SegmentedToggle, TagList } from "@components";
+import { ListError, ListLoading } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import {
   AgentTestCase,
@@ -60,7 +61,7 @@ const typeLabel = (type: AgentTestCaseType): string =>
   type === "full_session" ? "Full Session Test" : "Condition Test";
 
 export const AgentTestCases: FC = () => {
-  const { data, isLoading } = useGetAgentTestCasesQuery();
+  const { data, isLoading, isError, refetch } = useGetAgentTestCasesQuery();
   const [createTestCase, { isLoading: isCreating }] = useCreateAgentTestCaseMutation();
   const [updateTestCase, { isLoading: isUpdating }] = useUpdateAgentTestCaseMutation();
   const [deleteTestCase] = useDeleteAgentTestCaseMutation();
@@ -194,7 +195,9 @@ export const AgentTestCases: FC = () => {
 
       <div className="flex-1 overflow-y-auto custom-scrollbar mt-4 md:mt-6">
         {isLoading ? (
-          <p className="text-typography-700">Loading…</p>
+          <ListLoading />
+        ) : isError && testCases.length === 0 ? (
+          <ListError what="the agent test cases" onRetry={refetch} />
         ) : testCases.length === 0 ? (
           <p className="text-typography-700">
             No agent test cases yet. Click “Create test case” to add one.
@@ -284,25 +287,25 @@ export const AgentTestCases: FC = () => {
               <>
                 <div className="flex flex-col gap-2">
                   <FormLabel>Condition to simulate</FormLabel>
-                  <AutoExpandableTextarea
+                  <Textarea
+                    autoGrow
+                    rows={4}
+                    maxRows={12}
                     value={form.condition}
-                    onChange={value => setForm(prev => ({ ...prev, condition: value }))}
+                    onChange={e => setForm(prev => ({ ...prev, condition: e.target.value }))}
                     placeholder="The condition to simulate during the session."
-                    minHeight={96}
-                    maxLines={12}
-                    className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
                   />
                 </div>
 
                 <div className="flex flex-col gap-2">
                   <FormLabel>Test pass description</FormLabel>
-                  <AutoExpandableTextarea
+                  <Textarea
+                    autoGrow
+                    rows={4}
+                    maxRows={12}
                     value={form.test}
-                    onChange={value => setForm(prev => ({ ...prev, test: value }))}
+                    onChange={e => setForm(prev => ({ ...prev, test: e.target.value }))}
                     placeholder="What must the agent do to pass this condition?"
-                    minHeight={96}
-                    maxLines={12}
-                    className="w-full rounded border border-border-light px-3 py-2 bg-white text-base"
                   />
                 </div>
               </>

@@ -14,8 +14,9 @@
   --emg: var(--ds-warning);
   --need: var(--ds-danger);
   --focus: var(--ds-accent);
-  /* Text on a strongly tinted segment-table cell, in both themes. */
-  --on-strong: var(--ds-on-accent);
+  /* How far a segment-table cell is tinted at most: the table keeps its ink on it, which reads on a
+   light tint of the page and on a dark one. */
+  --cell-tint: 60%;
   --serif: var(--ds-font-serif);
   /* Dot-strip axis labels are sized in SVG drawing units, not type roles. */
   --svg-label-size: 11px;
@@ -28,6 +29,9 @@
   color: var(--ink);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+html.dark .sjtr {
+  --cell-tint: 40%;
 }
 .sjtr *,
 .sjtr *::before,

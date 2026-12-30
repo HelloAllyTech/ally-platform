@@ -1,7 +1,11 @@
 import { FC, useCallback } from "react";
 
-import { Button as DsButton, Tooltip, TooltipProvider } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Textarea,
+  Tooltip,
+  TooltipProvider,
+} from "@ally-ui-mono/design-system";
 import { Add, TooltipIcon, Trash } from "@assets";
 import type { BinaryClassificationExample } from "@types";
 
@@ -97,13 +101,14 @@ const ExampleColumn: FC<ExampleColumnProps> = ({
               key={index}
               className="flex items-start gap-2 rounded-md border border-border-light bg-white px-3 py-2"
             >
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={6}
                 value={example.text}
-                onChange={(text: string) => updateAt(index, text)}
+                onChange={e => updateAt(index, e.target.value)}
                 placeholder={placeholder}
-                minHeight={20}
-                maxLines={6}
-                className="flex-1 border-none bg-transparent p-0 text-sm focus:outline-none resize-none custom-scrollbar"
               />
               <DsButton
                 variant="ghost"

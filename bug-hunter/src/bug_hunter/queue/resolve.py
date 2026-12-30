@@ -33,6 +33,7 @@ class Resolution:
     status: str  # merged | done
     reason: str
     verdict: tuple[str, str, str] | None = None  # diagnosis, fix, reason
+    merged_at: str | None = None  # GitHub's time, ISO; now() when GitHub gave none
 
 
 def workflow_of(signal_key: str) -> str | None:
@@ -56,7 +57,9 @@ def decide(bug: dict[str, Any], gh: GitHubReader) -> Resolution | None:
             else:
                 reason = MERGED_REASON.format(n=n)
                 verdict = ("correct", "worked", reason)
-            return Resolution(bug["id"], "merged", reason, verdict)
+            return Resolution(
+                bug["id"], "merged", reason, verdict, merged_at=pr.get("merged_at")
+            )
         if pr.get("state") == "closed":
             return Resolution(bug["id"], "done", f"PR #{n} closed without merging")
         return None
@@ -98,12 +101,19 @@ def apply(conn, bug: dict[str, Any], r: Resolution) -> None:
     """Close the bug; record the verdict like the dashboard does (one active verdict
     per report, never over a person's). ``conn`` returns dict rows."""
     with conn.transaction():
-        merged = ", merged_at = now()" if r.status == "merged" else ""
+        merged = (
+            ", merged_at = coalesce(%s::timestamptz, now())"
+            if r.status == "merged"
+            else ""
+        )
+        params = [r.status, r.reason[:500]]
+        if r.status == "merged":
+            params.append(r.merged_at)
         conn.execute(
             f"UPDATE bughunter.bugs SET status = %s, reason = %s{merged},"
             " finished_at = now(), updated_at = now()"
             " WHERE id = %s AND status = %s",
-            (r.status, r.reason[:500], r.bug_id, bug["status"]),
+            (*params, r.bug_id, bug["status"]),
         )
         if not (r.verdict and bug.get("report_id")):
             return

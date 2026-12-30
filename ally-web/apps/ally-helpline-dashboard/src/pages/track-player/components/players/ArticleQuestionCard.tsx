@@ -3,8 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { Button, RowButton, RichText } from "@ally-ui-mono/design-system";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
 import { useSubmitArticleQuestionAnswerMutation } from "@api";
 import { ArticleQuestion, SubmitArticleQuestionAnswerResponse } from "@types";
 
@@ -125,10 +125,7 @@ export const ArticleQuestionCard: FC<ArticleQuestionCardProps> = ({
       </p>
       <div className="mb-4 text-[1em] font-semibold text-typography-900">
         {question.promptHtml && htmlToPlainText(question.promptHtml).trim().length > 0 ? (
-          <RichTextRenderer
-            content={question.promptHtml}
-            className="!text-[1em] !font-semibold !text-typography-900"
-          />
+          <RichText content={question.promptHtml} variant="prompt" />
         ) : (
           question.prompt
         )}

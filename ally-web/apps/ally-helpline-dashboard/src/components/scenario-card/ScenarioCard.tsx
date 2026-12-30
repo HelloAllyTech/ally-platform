@@ -3,7 +3,8 @@ import { FC, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
-import { ChipGroup, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { TagList } from "@ally-ui-mono/design-system";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
 import { TickGreenBackground } from "@assets";
 import { CircularProgress } from "@components";
 
@@ -118,7 +119,11 @@ const ScenarioCard: FC<ScenarioCardProps> = ({
                   <div className="text-xs text-typography-900 font-medium mb-[8px]">
                     {t("common.triggerWarnings")}
                   </div>
-                  <ChipGroup items={triggerWarnings} chipClassName="max-w-[40%]" maxVisible={2} />
+                  <TagList
+                    items={triggerWarnings}
+                    maxVisible={2}
+                    aria-label={t("common.triggerWarnings")}
+                  />
                 </div>
               </div>
             ) : (

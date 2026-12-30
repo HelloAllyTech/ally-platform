@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 
@@ -51,10 +51,8 @@ vi.mock("@api", () => ({
   useGetBugHunterNotificationsQuery: () => ({ data: undefined }),
 }));
 
-import { CustomImage } from "@ally-ui-mono/ui-shared";
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ alt }: any) => <img alt={alt} />,
+vi.mock("@ally-ui-mono/ui-shared", () => ({}));
+vi.mock("@ally-ui-mono/shared", () => ({
   useAnalytics: () => ({ track: trackMock }),
   ANALYTICS_EVENTS: { SIDEBAR_INTERACTION: "sidebar_interaction" },
   ANALYTICS_PROPS: { ACTION: "action" },
@@ -289,6 +287,44 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("when the nav list is taller than the rail", () => {
+    const sizes = { scrollHeight: 0, clientHeight: 0 };
+    const original = {
+      scrollHeight: Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight"),
+      clientHeight: Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight"),
+    };
+    beforeEach(() => {
+      Object.defineProperty(Element.prototype, "scrollHeight", {
+        configurable: true,
+        get: () => sizes.scrollHeight,
+      });
+      Object.defineProperty(Element.prototype, "clientHeight", {
+        configurable: true,
+        get: () => sizes.clientHeight,
+      });
+    });
+    afterEach(() => {
+      for (const key of ["scrollHeight", "clientHeight"] as const) {
+        if (original[key]) Object.defineProperty(Element.prototype, key, original[key]!);
+        else delete (Element.prototype as any)[key];
+      }
+    });
+
+    it("fades the bottom of the list, so a half-cut icon reads as more to scroll to", () => {
+      sizes.scrollHeight = 900;
+      sizes.clientHeight = 600;
+      renderWithProvider(<Sidebar />);
+      expect(screen.getByTestId("nav-more-below")).toBeInTheDocument();
+    });
+
+    it("draws no fade once the whole list fits, or the last icon is scrolled into view", () => {
+      sizes.scrollHeight = 600;
+      sizes.clientHeight = 600;
+      renderWithProvider(<Sidebar />);
+      expect(screen.queryByTestId("nav-more-below")).not.toBeInTheDocument();
+    });
+  });
+
   it("says so when a signed-in user can open no page, instead of an empty sidebar", () => {
     navState.empty = true;
     renderWithProvider(<Sidebar />);
@@ -437,6 +473,14 @@ describe("Sidebar", () => {
 
     fireEvent.keyDown(items[0], { key: "Escape" });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("keeps the Reduce motion switch beside the account menu, not inside it", () => {
+    renderWithProvider(<Sidebar />);
+    fireEvent.click(screen.getByTestId("sidebar-profile-trigger"));
+    // A menu may hold only menu items: a switch inside it fails the ARIA required-children rule.
+    expect(within(screen.getByRole("menu")).queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /reduce motion/i })).toBeInTheDocument();
   });
 
   it("sits above page content in every mode, so its popovers are never painted under it", () => {

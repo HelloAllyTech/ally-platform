@@ -11,6 +11,7 @@ import {
   usePreviewLlmModelMutation,
 } from "@api";
 import { ActionConfirmationPopup, ListToolbar, NotionTable } from "@components";
+import { ListError } from "@components/list-states/ListStates";
 import { ButtonVariant } from "@components/types";
 import {
   getProviderLabelFrom,
@@ -41,7 +42,7 @@ const PROVIDER_RUNTIMES: Record<string, string> = {
 };
 
 export const LlmModelCatalog: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
-  const { data: models = [], isFetching } = useGetLlmModelCatalogQuery();
+  const { data: models = [], isFetching, isError, refetch } = useGetLlmModelCatalogQuery();
   const [createModel] = useCreateLlmModelMutation();
   const [updateModel] = useUpdateLlmModelMutation();
   const [deleteModel] = useDeleteLlmModelMutation();
@@ -157,25 +158,29 @@ export const LlmModelCatalog: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }
       />
 
       <div className="flex flex-col gap-4 h-[calc(100dvh-100px)] relative mt-4 md:mt-[20px]">
-        <NotionTable
-          tableData={{ data: tableData, columns: LLM_MODEL_CATALOG_COLUMNS }}
-          // NotionTable passes the row index, not the row. Index into `filtered`,
-          // which tableData was derived from — the unfiltered list would open the
-          // wrong model while searching.
-          onRowClick={(rowIndex: number) => {
-            const match = filtered[rowIndex];
-            if (!match) return;
-            setSelected(match);
-            setIsPanelOpen(true);
-          }}
-          onRowChange={() => {}}
-          onSelectionChange={() => {}}
-          tableFooter={
-            <div className="py-4 text-typography-500 text-base">
-              {isFetching ? "Loading…" : `${tableData.length} model(s)`}
-            </div>
-          }
-        />
+        {isError && models.length === 0 ? (
+          <ListError what="the model catalog" onRetry={refetch} />
+        ) : (
+          <NotionTable
+            tableData={{ data: tableData, columns: LLM_MODEL_CATALOG_COLUMNS }}
+            // NotionTable passes the row index, not the row. Index into `filtered`,
+            // which tableData was derived from — the unfiltered list would open the
+            // wrong model while searching.
+            onRowClick={(rowIndex: number) => {
+              const match = filtered[rowIndex];
+              if (!match) return;
+              setSelected(match);
+              setIsPanelOpen(true);
+            }}
+            onRowChange={() => {}}
+            onSelectionChange={() => {}}
+            tableFooter={
+              <div className="py-4 text-typography-500 text-base">
+                {isFetching ? "Loading…" : `${tableData.length} model(s)`}
+              </div>
+            }
+          />
+        )}
       </div>
 
       {isPanelOpen && (

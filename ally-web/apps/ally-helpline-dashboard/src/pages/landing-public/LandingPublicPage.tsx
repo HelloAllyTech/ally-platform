@@ -8,14 +8,14 @@ import {
   useParams,
 } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
 import {
+  Button,
   LANDING_CARD_KEYS,
   LandingCardKey,
   LandingLanguage,
   LandingPageConfig,
   LandingPageView,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 
 import { loginCopyFor } from "./loginCopy";
 import { LoginDrawer } from "./LoginDrawer";

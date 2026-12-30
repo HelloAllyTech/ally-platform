@@ -271,6 +271,51 @@ export class BuilderGithubReadService {
   }
 
   /**
+   * Product Hub (12-30): pull requests merged in the last `days` days with `word` in the title,
+   * newest first: number, title, link and when it merged. Null when GitHub could not say.
+   */
+  async mergedPullsTitled(
+    word: string,
+    days: number,
+  ): Promise<
+    { number: number; title: string; url: string; mergedAt: string }[] | null
+  > {
+    if (!this.isConfigured || !/^[A-Za-z0-9]+$/.test(word)) return null;
+    const since = new Date(Date.now() - days * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const repo = `${this.org}/${this.configService.githubMonorepo}`;
+    try {
+      const response = await axios.get('https://api.github.com/search/issues', {
+        headers: this.headers,
+        params: {
+          q: `${word} in:title repo:${repo} is:pr is:merged merged:>=${since}`,
+          sort: 'updated',
+          order: 'desc',
+          per_page: 100,
+        },
+        timeout: 20_000,
+      });
+      return ((response.data?.items ?? []) as any[]).flatMap((item) => {
+        const mergedAt = item?.pull_request?.merged_at;
+        return mergedAt && item?.number
+          ? [
+              {
+                number: Number(item.number),
+                title: String(item.title ?? '').slice(0, 200),
+                url: String(item.html_url ?? ''),
+                mergedAt: String(mergedAt),
+              },
+            ]
+          : [];
+      });
+    } catch (error) {
+      this.failure('search_failed', error);
+      return null;
+    }
+  }
+
+  /**
    * Every file path in a service at `master`, service-relative — what the PRD path check looks
    * paths up in. Null when the tree came back truncated: a partial tree cannot say a file is
    * missing. Throws on a failed call; the caller decides what a failure means.

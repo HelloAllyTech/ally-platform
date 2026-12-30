@@ -119,6 +119,10 @@ describePg('Deleting a Hub idea, in Postgres (chunk 10i)', () => {
       `INSERT INTO "product_hub_draft_changes" ("ideaId", "body") VALUES ($1, 'Shorter')`,
       [ideaId],
     );
+    await q.query(
+      `INSERT INTO "product_hub_idea_pages" ("ideaId", "prdVersion") VALUES ($1, 1)`,
+      [ideaId],
+    );
     const [run] = await q.query(
       `INSERT INTO "product_hub_interview_runs" ("ideaId", "ideaPieceId", "pass", "trigger", "capUsd", "status")
        VALUES ($1, $2, 'fast', 'start', 1, 'finished') RETURNING "id"`,

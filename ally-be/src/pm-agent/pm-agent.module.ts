@@ -39,6 +39,7 @@ import {
   PmAgentSettingsRepository,
   PmAgentSignalRepository,
 } from './repository/pm-agent.repositories';
+import { PmAgentTakeoverService } from './service/pm-agent-takeover.service';
 import { PmAgentBudgetService } from './service/pm-agent-budget.service';
 import { PmAgentRoadmapPort } from './service/pm-agent-roadmap-port.service';
 import { PmAgentAccessService } from './service/pm-agent-access.service';
@@ -152,6 +153,7 @@ import { PmAgentPortHandOffService } from './shadow/pm-agent-port-handoff.servic
     PmSecuritySignalService,
     PmAgentEventsService,
     PmAgentBudgetService,
+    PmAgentTakeoverService,
     PmAgentSettingsService,
     PmAgentPresenterService,
     PmAgentCardService,

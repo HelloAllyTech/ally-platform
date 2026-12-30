@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Dropdown,
+  Field,
   Input,
   Textarea,
   Tooltip,
@@ -24,7 +26,6 @@ import { ActionConfirmationPopup, Button, EntitySidePanel } from "@components";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
 
-import { ChoiceDropdown } from "./ChoiceDropdown";
 import { ContactLog } from "./ContactLog";
 
 interface FormValues {
@@ -278,7 +279,7 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
             </div>
 
             <div className="col-span-2 md:col-span-1">
-              <ChoiceDropdown
+              <Field
                 id="crm-manager"
                 label={t.manager}
                 labelAddon={
@@ -294,10 +295,13 @@ export const ContactPanel: FC<ContactPanelProps> = ({ contactId, onOpenContact, 
                     </Tooltip>
                   </TooltipProvider>
                 }
-                choices={[{ value: "", label: t.noManager }, ...managerOptions]}
-                value={values.managerId}
-                onChange={managerId => set("managerId", managerId)}
-              />
+              >
+                <Dropdown
+                  options={[{ value: "", label: t.noManager }, ...managerOptions]}
+                  value={values.managerId}
+                  onValueChange={managerId => set("managerId", managerId)}
+                />
+              </Field>
             </div>
 
             <div className="flex flex-col gap-1 col-span-2">

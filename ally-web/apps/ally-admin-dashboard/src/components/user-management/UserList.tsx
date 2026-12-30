@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Checkbox, Image } from "@ally-ui-mono/design-system";
 import { StatusBadge, UserOptionDropdown } from "@components";
 import { UserRole, en } from "@constants";
 import { UserListProps, UserListUser } from "@types";
@@ -92,12 +91,11 @@ export const UserList: React.FC<UserListProps> = ({
                 </div>
               )}
               <div className="col-span-11 justify-start flex items-center min-w-0 overflow-hidden ">
-                <div className="w-10 h-10 rounded-full mr-3">
-                  <CustomImage
+                <div className="w-10 h-10 shrink-0 rounded-full mr-3">
+                  <Image
                     src={user.profileImageUrl}
                     alt="user"
-                    className="rounded-full mr-3"
-                    fallbackClassName="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
+                    shape="circle"
                     fallbackText={user.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
                   />
                 </div>

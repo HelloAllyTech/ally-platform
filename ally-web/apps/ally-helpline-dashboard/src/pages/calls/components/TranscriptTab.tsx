@@ -2,7 +2,7 @@ import { FC, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { InfiniteScroll } from "@ally-ui-mono/design-system";
 import { ScribeSessionMode } from "@constants";
 
 import { TranscriptTabProps } from "./types";

@@ -3,8 +3,7 @@ import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Input, Select } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 import { useGetSttConfigsQuery } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
@@ -269,14 +268,15 @@ export const LanguageManagementSidePanel: React.FC<LanguageManagementSidePanelPr
 
             <Field label={en.simulation.llmProviderConfig} multiline={true}>
               <div className="w-full">
-                <AutoExpandableTextarea
-                  maxLines={15}
-                  minHeight={20}
+                <Textarea
+                  autoGrow
+                  bare
+                  rows={1}
+                  maxRows={15}
                   value={llmConfigText}
-                  onChange={handleLlmConfigChange}
+                  onChange={e => handleLlmConfigChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Enter LLM configuration as JSON object"
-                  className="py-2 pt-[16px] px-0 border-none focus:outline-none text-base w-full resize-none overflow-y-auto custom-scrollbar"
                 />
                 {llmConfigError && (
                   <div className="text-red-600 text-sm mt-2 font-medium">⚠️ {llmConfigError}</div>

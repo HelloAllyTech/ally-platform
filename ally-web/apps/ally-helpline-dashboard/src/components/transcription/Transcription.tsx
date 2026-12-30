@@ -3,7 +3,7 @@ import { FC, useEffect, useRef, useState, useCallback, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import "./styles.css";
 
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { InfiniteScroll } from "@ally-ui-mono/design-system";
 import { SelectableText } from "@components";
 import { ScribeSessionMode } from "@constants";
 import { CommentItem, CommentChangeParams, SimulationTranscriptMessage, Thread } from "@types";

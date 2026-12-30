@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { returnedRows } from '../front-door/hub-events';
+import type { OnePage } from '../shelf/one-page.rules';
+import { APPROVED_PAGE, APPROVED_PAGE_JOIN } from './bet-result.store';
+import { istDay } from './bet-result.rules';
 import {
   OUTCOME_LIMITS,
   type OutcomeAnswer,
@@ -14,6 +17,9 @@ export interface OpenOutcomeCheck extends OutcomeCardFacts {
   askedUserIds: number[];
   movedAt: Date;
   leaderUserId: number | null;
+  opportunityId?: string;
+  /** 12-30: the page it was approved on, when it carries a bet. */
+  page?: OnePage | null;
   /** Still released, and not set aside since it was asked. */
   live: boolean;
 }
@@ -33,7 +39,10 @@ export interface OutcomeCheckView {
 export const OUTCOME_STORE = Symbol('OUTCOME_STORE');
 
 export interface OutcomeStorePort {
-  /** The success signal of an accepted proposal with no figure yet; null: nothing to capture. */
+  /**
+   * The success signal of an accepted proposal with no figure yet; null: nothing to capture. One
+   * with a bet needs none: its metric is measured.
+   */
   toCapture(opportunityId: string): Promise<{ signal: string | null } | null>;
   saveBefore(opportunityId: string, figure: OutcomeFigure): Promise<void>;
   /** Opens the round of every Opportunity released, or last "too early", before `cutoff`. */
@@ -70,7 +79,7 @@ export class OutcomeStore implements OutcomeStorePort {
       `SELECT ${SIGNAL} AS "signal"
          FROM "product_hub_opportunities" o
          JOIN "product_hub_generated_drafts" g ON g."opportunityId" = o."id"
-        WHERE o."id" = $1 AND o."figureBefore" IS NULL LIMIT 1`,
+        WHERE o."id" = $1 AND o."figureBefore" IS NULL AND g."onePage" IS NULL LIMIT 1`,
       [opportunityId],
     );
     return row ?? null;
@@ -91,29 +100,34 @@ export class OutcomeStore implements OutcomeStorePort {
        SELECT o."id", COALESCE(last."round", 0) + 1, $2, $2
          FROM "product_hub_opportunities" o
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
-         JOIN "product_hub_generated_drafts" g ON g."opportunityId" = o."id" AND g."state" = 'accepted'
+         LEFT JOIN "product_hub_generated_drafts" g ON g."opportunityId" = o."id" AND g."state" = 'accepted'
+         ${APPROVED_PAGE_JOIN}
          JOIN "product_hub_settings" s ON s."id" = 1 AND o."becameAt" >= s."outcomesSince"
          LEFT JOIN LATERAL (
            SELECT c."round", c."answer", c."answeredAt" FROM "product_hub_outcome_checks" c
             WHERE c."opportunityId" = o."id" ORDER BY c."round" DESC LIMIT 1) last ON true
         WHERE ${LIVE} AND o."releasedAt" <= $1
+          -- With a bet, not before the day it named (compared as text: a wrong date can't fail this).
+          AND (g."id" IS NOT NULL OR ${APPROVED_PAGE} IS NOT NULL)
+          AND (${APPROVED_PAGE} IS NULL OR ${APPROVED_PAGE}->'bet'->>'by' <= $4)
           AND o."code" IS DISTINCT FROM i."oldRoadmapCode"
           AND (last."round" IS NULL
                OR (last."answer" = 'too_early' AND last."answeredAt" <= $1 AND last."round" < $3))
        ON CONFLICT ("opportunityId", "round") DO NOTHING`,
-      [cutoff, now, OUTCOME_LIMITS.ROUNDS_MAX],
+      [cutoff, now, OUTCOME_LIMITS.ROUNDS_MAX, istDay(now)],
     );
   }
 
   open(): Promise<OpenOutcomeCheck[]> {
     return this.db.query(
       `SELECT c."id", c."round", c."askedUserIds", c."movedAt", c."figureAfter",
-              o."code", o."leaderUserId", o."releasedAt", o."figureBefore", i."title",
+              o."id" AS "opportunityId", ${APPROVED_PAGE} AS "page", o."code", o."leaderUserId", o."releasedAt", o."figureBefore", i."title",
               COALESCE(g."problem", '') AS "problem",
               COALESCE(${LIVE} AND o."releasedAt" <= c."createdAt", false) AS "live"
          FROM "product_hub_outcome_checks" c
          JOIN "product_hub_opportunities" o ON o."id" = c."opportunityId"
          JOIN "product_hub_ideas" i ON i."id" = o."ideaId"
+         ${APPROVED_PAGE_JOIN}
          LEFT JOIN LATERAL (
            SELECT COALESCE(NULLIF(g."card"->>'problem', ''), g."summary") AS "problem"
              FROM "product_hub_generated_drafts" g WHERE g."opportunityId" = o."id" LIMIT 1) g ON true

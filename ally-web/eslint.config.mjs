@@ -177,10 +177,8 @@ export default [
       "react/no-unescaped-entities": "off",
       "no-console": "error",
 
-      // Central design system: MUI/Emotion are removed, and Carbon components
-      // must be consumed through the single source of truth
-      // (@ally-ui-mono/ui-shared), never imported from @carbon/react directly.
-      // @carbon/icons-react and @carbon/charts(-react) are allowed directly.
+      // Central design system: MUI/Emotion and every @carbon package are removed;
+      // screens use @ally-ui-mono/design-system.
       "no-restricted-imports": [
         "error",
         {
@@ -191,9 +189,9 @@ export default [
                 "MUI/Emotion are removed. Import UI primitives from @ally-ui-mono/ui-shared instead.",
             },
             {
-              group: ["@carbon/react", "@carbon/react/*"],
+              group: ["@carbon/*"],
               message:
-                "Import Carbon primitives from @ally-ui-mono/ui-shared (the central design system), not @carbon/react directly.",
+                "Carbon is removed. Use @ally-ui-mono/design-system (components) and lucide-react (icons).",
             },
           ],
         },
@@ -222,8 +220,7 @@ export default [
     },
   },
 
-  // 8️⃣ libs/ui-shared is the design-system package itself: it is the ONLY
-  // place allowed to import @carbon/react directly. MUI/Emotion stay banned.
+  // 8️⃣ libs/ui-shared overrides the pattern list above, so it repeats the bans.
   {
     files: ["libs/ui-shared/**/*.{ts,tsx}"],
     rules: {
@@ -234,6 +231,10 @@ export default [
             {
               group: ["@mui", "@mui/*", "@emotion/*"],
               message: "MUI/Emotion are removed from the design system.",
+            },
+            {
+              group: ["@carbon/*"],
+              message: "Carbon is removed. Use @ally-ui-mono/design-system.",
             },
           ],
         },

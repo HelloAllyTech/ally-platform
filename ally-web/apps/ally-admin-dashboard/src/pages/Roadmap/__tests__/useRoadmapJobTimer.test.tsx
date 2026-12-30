@@ -5,7 +5,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const capture = vi.hoisted(() => vi.fn());
-vi.mock("@ally-ui-mono/ui-shared", async importOriginal => ({
+vi.mock("@ally-ui-mono/shared", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   captureEvent: capture,
 }));

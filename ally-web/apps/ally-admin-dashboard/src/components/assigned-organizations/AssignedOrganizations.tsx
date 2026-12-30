@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { Trash } from "@icons";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox, Input } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, Image, Input } from "@ally-ui-mono/design-system";
 import {
   useGetAdminTenantsQuery,
   useGetTenantsQuery,
@@ -160,11 +159,10 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-7 h-7 rounded-full flex-shrink-0 overflow-hidden">
-                  <CustomImage
+                  <Image
                     src={tenant.logoUrl}
                     alt={tenant.name}
-                    className="rounded-full object-cover w-7 h-7"
-                    fallbackClassName="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600 text-xs"
+                    shape="circle"
                     fallbackText={tenant.name?.slice(0, 1)?.toUpperCase() ?? "O"}
                   />
                 </div>
@@ -253,11 +251,10 @@ export const AssignedOrganizations: React.FC<AssignedOrganizationsProps> = ({
                       label={
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-6 h-6 rounded-full flex-shrink-0 overflow-hidden">
-                            <CustomImage
+                            <Image
                               src={tenant.logoUrl}
                               alt={tenant.name}
-                              className="rounded-full object-cover w-6 h-6"
-                              fallbackClassName="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-typography-600 text-xs"
+                              shape="circle"
                               fallbackText={tenant.name?.slice(0, 1)?.toUpperCase() ?? "O"}
                             />
                           </div>

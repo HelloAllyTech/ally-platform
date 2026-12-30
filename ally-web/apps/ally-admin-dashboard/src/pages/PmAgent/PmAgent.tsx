@@ -59,7 +59,7 @@ export const PmAgentFeed: React.FC = () => {
           {state && (
             <span className="text-sm text-typography-700">{copy.today(open, needsYou)}</span>
           )}
-          {canConfigure && (
+          {canConfigure && state?.agentState !== "replaced" && (
             <Button
               variant="secondary"
               disabled={controls.running || state?.agentState === "running"}

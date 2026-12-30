@@ -3,8 +3,8 @@ import { FC, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
-import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { Button, Textarea, RichText } from "@ally-ui-mono/design-system";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
 import { useSaveJournalDraftMutation, useSubmitJournalMutation } from "@api";
 import { Cloud, RoundCheckmark, CrossRedBackground, TickGreenBackground } from "@assets";
 import { useDebounce } from "@hooks";
@@ -160,7 +160,7 @@ export const JournalItemPlayer: FC<JournalItemPlayerProps> = ({
                 <div className="flex flex-col gap-1 pt-1">
                   <div className="text-base font-medium leading-relaxed text-typography-900">
                     {prompt.promptHtml && htmlToPlainText(prompt.promptHtml).trim().length > 0 ? (
-                      <RichTextRenderer content={prompt.promptHtml} />
+                      <RichText content={prompt.promptHtml} />
                     ) : (
                       prompt.prompt
                     )}

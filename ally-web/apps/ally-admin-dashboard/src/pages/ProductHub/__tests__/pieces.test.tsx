@@ -65,7 +65,7 @@ const criterion = (key: string, over: Record<string, unknown> = {}) => ({
 
 const piece = (over: Record<string, unknown> = {}) => ({
   id: "ip-case",
-  piece: { id: "p-case", key: "opportunity_case", name: "Opportunity case", agent: "idea" },
+  piece: { id: "p-case", key: "opportunity_case", name: "PRD case", agent: "idea" },
   requirement: "required",
   needed: true,
   state: "open",
@@ -113,7 +113,7 @@ const view = (over: Record<string, unknown> = {}, pieces = [piece()]) => ({
   ...over,
 });
 
-const open = (name = /Opportunity case/) => fireEvent.click(screen.getByRole("button", { name }));
+const open = (name = /PRD case/) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -121,23 +121,23 @@ beforeEach(() => {
   api.pieces.current = view();
 });
 
-describe("An idea's pieces (chunk 05)", () => {
-  it("says why there are no pieces yet, and sets them up on request", async () => {
+describe("An idea's sections (chunk 05)", () => {
+  it("says why there are no sections yet, and sets them up on request", async () => {
     api.pieces.current = view({ pinned: false, waitingFor: "type", pieces: [] });
     const { rerender } = render(<IdeaPieces ideaId="i-1" />);
     expect(screen.getByText(/Pick a type first/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Set up pieces" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Set up sections" })).toBeNull();
 
     api.pieces.current = view({ pinned: false, waitingFor: "setup", pieces: [] });
     api.setUp.fn.mockReturnValue(resolved(view()));
     rerender(<IdeaPieces ideaId="i-1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Set up pieces" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set up sections" }));
     expect(api.setUp.fn).toHaveBeenCalledWith("i-1");
   });
 
-  it("shows each piece's state and checks met, and its criteria with verdicts and evidence", () => {
+  it("shows each section's state and checks met, and its criteria with verdicts and evidence", () => {
     render(<IdeaPieces ideaId="i-1" />);
-    expect(screen.getByTestId("hub-pieces-summary").textContent).toBe("0 of 1 pieces locked");
+    expect(screen.getByTestId("hub-pieces-summary").textContent).toBe("0 of 1 sections agreed");
     const row = screen.getByTestId("hub-piece-opportunity_case");
     expect(within(row).getByText("1 of 2 checks met")).toBeTruthy();
     expect(within(row).getByText("Open")).toBeTruthy();
@@ -151,7 +151,7 @@ describe("An idea's pieces (chunk 05)", () => {
     expect(within(missing).getByText("No evidence yet.")).toBeTruthy();
   });
 
-  it("records a source against a check and says when the piece locks", async () => {
+  it("records a source against a check and says when the section is agreed", async () => {
     api.record.fn.mockReturnValue(
       resolved(view({}, [piece({ state: "locked", lockedAt: "2026-12-08T10:00:00Z" })])),
     );
@@ -179,7 +179,7 @@ describe("An idea's pieces (chunk 05)", () => {
         },
       }),
     );
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Opportunity case is locked."));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("PRD case is agreed."));
   });
 
   it("shows the server's sentence when evidence is refused", async () => {
@@ -197,16 +197,18 @@ describe("An idea's pieces (chunk 05)", () => {
     );
   });
 
-  it("reopens a locked piece only with the checks and a reason, and says what happens", async () => {
+  it("reopens an agreed section only with the checks and a reason, and says what happens", async () => {
     api.pieces.current = view({}, [piece({ state: "locked", lockedAt: "2026-12-08T10:00:00Z" })]);
     api.reopen.fn.mockReturnValue(resolved(view()));
     render(<IdeaPieces ideaId="i-1" />);
-    expect(screen.getByText(/Locked/)).toBeTruthy();
+    expect(screen.getAllByText(/Agreed/)[0]).toBeTruthy();
     open();
     expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
-    const form = screen.getByRole("form", { name: "Reopen Opportunity case" });
-    expect(within(form).getByText(/locks again only when new evidence meets them/)).toBeTruthy();
+    const form = screen.getByRole("form", { name: "Reopen PRD case" });
+    expect(
+      within(form).getByText(/is agreed again only when new evidence meets them/),
+    ).toBeTruthy();
     fireEvent.click(within(form).getByRole("button", { name: "Reopen" }));
     expect(toast.error).toHaveBeenCalledWith("Pick at least one check.");
     fireEvent.click(within(form).getByLabelText("how we know"));
@@ -222,9 +224,7 @@ describe("An idea's pieces (chunk 05)", () => {
         reason: "The survey was withdrawn.",
       }),
     );
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Opportunity case is open again."),
-    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("PRD case is open again."));
   });
 
   it("without the reopen decision, says who decides and offers no button", () => {
@@ -237,7 +237,7 @@ describe("An idea's pieces (chunk 05)", () => {
     expect(screen.getByText(/decided by the person Settings names/)).toBeTruthy();
   });
 
-  it("an agent's proposal waits for a person: reopen it or keep it locked", async () => {
+  it("an agent's proposal waits for a person: reopen it or keep it agreed", async () => {
     api.pieces.current = view({}, [
       piece({
         state: "locked",
@@ -267,7 +267,7 @@ describe("An idea's pieces (chunk 05)", () => {
     const card = screen.getByTestId("hub-proposal");
     expect(within(card).getByTestId("decision-kind").textContent).toBe("Review");
     expect(within(card).getByText(/The survey link is dead. Reopen\?/)).toBeTruthy();
-    const keep = within(card).getByRole("radio", { name: /Keep it locked/ });
+    const keep = within(card).getByRole("radio", { name: /Keep it agreed/ });
     expect(keep.getAttribute("aria-checked")).toBe("true");
     expect(within(keep).getByText("Recommended")).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Confirm" }));
@@ -289,12 +289,10 @@ describe("An idea's pieces (chunk 05)", () => {
     expect(screen.getByText("Settings has a newer version (2).")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Move to version 2" }));
     expect(api.move.fn).toHaveBeenCalledWith({ ideaId: "i-1", pieceId: "ip-case" });
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Opportunity case is on version 2."),
-    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("PRD case is on version 2."));
   });
 
-  it("asks whether a required-if-screens piece is needed", () => {
+  it("asks whether a required-if-screens section is needed", () => {
     api.pieces.current = view({}, [
       piece({
         id: "ip-design",
@@ -314,7 +312,7 @@ describe("An idea's pieces (chunk 05)", () => {
     });
   });
 
-  it("withdraws evidence from an open piece, with a reason", async () => {
+  it("withdraws evidence from an open section, with a reason", async () => {
     api.withdraw.fn.mockReturnValue(resolved(view()));
     render(<IdeaPieces ideaId="i-1" />);
     open();
@@ -334,9 +332,9 @@ describe("An idea's pieces (chunk 05)", () => {
     );
   });
 
-  it("says when the pieces couldn't load", () => {
+  it("says when the sections couldn't load", () => {
     api.failed.current = true;
     render(<IdeaPieces ideaId="i-1" />);
-    expect(screen.getByText(/Couldn't load this idea's pieces/)).toBeTruthy();
+    expect(screen.getByText(/Couldn't load this idea's sections/)).toBeTruthy();
   });
 });

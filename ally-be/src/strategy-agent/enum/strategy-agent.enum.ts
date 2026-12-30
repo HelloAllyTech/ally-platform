@@ -69,6 +69,9 @@ export enum StrategyAnswerKind {
 export enum StrategyEditKind {
   EDIT = 'edit',
   COMMENT = 'comment',
+  /** The owner took a statement out of the strategy; it is kept and can come back. */
+  REMOVE = 'remove',
+  RESTORE = 'restore',
 }
 
 export enum StrategyIssueSeverity {

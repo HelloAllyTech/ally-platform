@@ -3,8 +3,8 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { RichTextRenderer, htmlToPlainText } from "@ally-ui-mono/ui-shared";
+import { Button, RichText } from "@ally-ui-mono/design-system";
+import { htmlToPlainText } from "@ally-ui-mono/shared";
 import { useSubmitInterjectionAnswerMutation } from "@api";
 import { SubmitInterjectionAnswerResponse, VideoInterjection } from "@types";
 
@@ -107,10 +107,7 @@ export const VideoInterjectionOverlay: FC<VideoInterjectionOverlayProps> = ({
         </p>
         <div className="mb-4 text-lg font-semibold text-typography-900">
           {question.promptHtml && htmlToPlainText(question.promptHtml).trim().length > 0 ? (
-            <RichTextRenderer
-              content={question.promptHtml}
-              className="!text-lg !font-semibold !text-typography-900"
-            />
+            <RichText content={question.promptHtml} variant="prompt" />
           ) : (
             question.prompt
           )}

@@ -112,7 +112,7 @@ describe("buildAgentChart — line", () => {
     ]);
 
     expect(model?.data.map(d => d.group)).toEqual(["en", "hi", "en"]);
-    expect((model?.options as { legend: { enabled: boolean } }).legend.enabled).toBe(true);
+    expect(model?.options.legend).toBe(true);
   });
 
   it("ignores a group column that is not in the result", () => {
@@ -145,7 +145,7 @@ describe("buildAgentChart — line", () => {
 });
 
 describe("buildAgentChart — bar", () => {
-  it("maps the x column onto the bar category, which is what barOpts plots", () => {
+  it("maps the x column onto the bar category, which is what barProps plots", () => {
     const model = buildAgentChart(spec({ type: "bar", x: "org", y: "sessions" }), [
       { org: "Alpha", sessions: 12 },
       { org: "Beta", sessions: 7 },
@@ -232,21 +232,13 @@ describe("buildAgentChart — scatter", () => {
 describe("buildAgentChart — axis labels", () => {
   it("uses the agent's labels when it supplied them", () => {
     const model = buildAgentChart(spec(), rows);
-    const options = model?.options as {
-      axes: { left: { title: string }; bottom: { title: string } };
-    };
-
-    expect(options.axes.left.title).toBe("Sessions");
-    expect(options.axes.bottom.title).toBe("Week");
+    expect(model?.options.yTitle).toBe("Sessions");
+    expect(model?.options.xTitle).toBe("Week");
   });
 
   it("falls back to the column name, which is at least true", () => {
     const model = buildAgentChart(spec({ xLabel: "", yLabel: "  " }), rows);
-    const options = model?.options as {
-      axes: { left: { title: string }; bottom: { title: string } };
-    };
-
-    expect(options.axes.left.title).toBe("n");
-    expect(options.axes.bottom.title).toBe("bucket");
+    expect(model?.options.yTitle).toBe("n");
+    expect(model?.options.xTitle).toBe("bucket");
   });
 });

@@ -1,7 +1,6 @@
 import React, { useCallback } from "react";
 
 import { Textarea } from "@ally-ui-mono/design-system";
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
 import { NumberInput, TimeInput } from "@components";
 import { TRIGGER_FIELD_TYPES } from "@constants";
 
@@ -118,14 +117,15 @@ export const TriggerConditionField: React.FC<TriggerConditionFieldProps> = ({
         return (
           <div className="flex-1 max-w-[400px] border rounded">
             <div className="px-2 mt-[4px]">
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                bare
+                rows={1}
+                maxRows={20}
                 value={sentencesText}
-                onChange={handleSentencesChange}
+                onChange={e => handleSentencesChange(e.target.value)}
                 placeholder={field.placeholder}
                 disabled={false}
-                minHeight={20}
-                maxLines={20}
-                className="text-sm focus:outline-none w-full !mt-0 placeholder:text-typography-placeholder"
               />
             </div>
           </div>

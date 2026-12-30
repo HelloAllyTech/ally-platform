@@ -6,8 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Tag } from "@ally-ui-mono/design-system";
-import { CustomImage, SimulationDetailsModal } from "@ally-ui-mono/ui-shared";
+import { Button, Image, SimulationDetailsDialog, Tag, RichText } from "@ally-ui-mono/design-system";
 import {
   useAddReactionMutation,
   useGetGeneralCommentsQuery,
@@ -532,12 +531,11 @@ export const ReviewDetails = () => {
             </div>
             <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-gray-500 text-sm md:text-base">
               <div className="w-[28px] h-[28px] rounded-full shrink-0">
-                <CustomImage
+                <Image
                   src={reviewDetails?.createdBy?.profileImage}
                   alt={reviewDetails?.createdBy?.name ?? t("common.profile")}
-                  className="w-full h-full rounded-full"
-                  fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-800"
                   fallbackText={reviewDetails?.createdBy?.name?.slice(0, 1)?.toUpperCase() ?? "--"}
+                  shape="circle"
                 />
               </div>
               {isFeedOwner ? (
@@ -555,13 +553,13 @@ export const ReviewDetails = () => {
                 )}
               </div>
               <div className="w-1 h-1 bg-neutral-500 rounded-full mx-1" />
-              <div className="font-primary  leading-4 text-black/60">
+              <div className="font-primary  leading-4 text-ds-muted">
                 {reviewDetails?.scenarioSession?.duration < 60
                   ? `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(reviewDetails?.scenarioSession?.duration || reviewDetails?.scribeSession?.duration, "ss")} ${t("review.feedCard.sec")}`
                   : `${t("review.feedCard.duration")}: ${getFormattedTimeFromDuration(reviewDetails?.scenarioSession?.duration || reviewDetails?.scribeSession?.duration, "mm:ss")} ${t("review.feedCard.min")}`}
               </div>
               <div className="w-1 h-1 bg-neutral-500 rounded-full mx-1" />
-              <div className="font-primary  leading-4 text-black/60">
+              <div className="font-primary  leading-4 text-ds-muted">
                 {`${t("review.details.comments")} : ${reviewDetails?.commentsCount}`}
               </div>
             </div>
@@ -682,17 +680,15 @@ export const ReviewDetails = () => {
         isScribeReview={isScribeReview}
       />
 
-      <SimulationDetailsModal
-        isOpen={showSimulationDetailsModal}
-        title={reviewDetails?.scenario?.title}
-        description={reviewDetails?.scenario?.description}
+      <SimulationDetailsDialog
+        open={showSimulationDetailsModal}
+        onClose={() => setShowSimulationDetailsModal(false)}
+        heading={`${t("learn.details.modal.headerTitle")} ${t("learn.details.modal.headerSubtitle")}`}
+        title={reviewDetails?.scenario?.title ?? ""}
+        description={<RichText content={reviewDetails?.scenario?.description ?? ""} />}
         coverImageUrl={reviewDetails?.scenario?.coverImageUrl}
         coverVideoUrl={reviewDetails?.scenario?.coverVideoUrl}
-        headerTitle={t("learn.details.modal.headerTitle")}
-        headerSubtitle={t("learn.details.modal.headerSubtitle")}
         scenarioLabel={t("common.scenario")}
-        showActionButtons={false}
-        onClickOutside={() => setShowSimulationDetailsModal(false)}
       />
       <ShareForReview
         isOpen={showShareForReviewModal}

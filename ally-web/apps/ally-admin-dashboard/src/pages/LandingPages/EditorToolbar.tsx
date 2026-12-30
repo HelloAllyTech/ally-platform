@@ -1,12 +1,14 @@
 import { FC } from "react";
 
-import { Button as DsButton, Select, Tag } from "@ally-ui-mono/design-system";
 import {
+  Button as DsButton,
+  Select,
+  Tag,
   LANDING_LANGUAGE_NAMES_EN,
   LANDING_TEMPLATES,
   LandingLanguage,
   LandingTemplate,
-} from "@ally-ui-mono/ui-shared";
+} from "@ally-ui-mono/design-system";
 
 export type EditorView = "latest" | "live";
 

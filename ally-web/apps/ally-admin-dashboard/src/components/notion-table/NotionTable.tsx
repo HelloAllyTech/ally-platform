@@ -1,10 +1,9 @@
-import React, { useMemo, useEffect, useRef } from "react";
+import React, { useMemo, useEffect, useRef, useState } from "react";
 
 import clsx from "clsx";
 import { useTable, useBlockLayout, useResizeColumns, useSortBy, useRowSelect } from "react-table";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { InfiniteScroll } from "@ally-ui-mono/ui-shared";
+import { Button as DsButton, Checkbox, InfiniteScroll } from "@ally-ui-mono/design-system";
 import { DockToRight } from "@assets";
 
 import { Cell } from "./Cell";
@@ -124,10 +123,14 @@ export const NotionTable = ({
   editIndex = 1,
   hasResizer = true,
   hideSelectionColumn = false,
-  fillWidth = false,
+  fillWidth = true,
   rowClickTrigger = "hover",
 }: NotionTableProps) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // Whether columns are clipped on the right: the cue (an edge fade) shows only then, so a table
+  // that fits has none and one that scrolls sideways says so, on a phone too, where the scrollbar
+  // is hidden until touched.
+  const [moreToRight, setMoreToRight] = useState(false);
   const { columns = [], data = [] } = tableData || {};
 
   // Auto-size columns based on content
@@ -317,77 +320,107 @@ export const NotionTable = ({
       );
     });
 
+  const updateMoreToRight = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    setMoreToRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+  };
+  // After every render (columns and rows change the width); it sets state only when the answer does.
+  useEffect(updateMoreToRight);
+  // And when the frame itself is resized (a phone turning over).
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(updateMoreToRight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const rowElements = renderRows();
 
   return (
-    <div
-      ref={scrollContainerRef}
-      style={tableStyle}
-      className={clsx(
-        "overflow-auto flex custom-scrollbar",
-        !autoHeight && "h-[calc(100vh-160px)]",
-      )}
-    >
+    <div className="relative">
       <div
-        {...getTableProps()}
-        className={clsx("w-full font-primary text-sm", isTableResizing() && "select-none")}
+        ref={scrollContainerRef}
+        style={tableStyle}
+        onScroll={updateMoreToRight}
+        className={clsx(
+          "overflow-auto flex custom-scrollbar",
+          !autoHeight && "h-[calc(100vh-160px)]",
+        )}
       >
-        <div className="flex w-full sticky top-0 z-10">
-          {headerGroups.map(headerGroup => {
-            const headerGroupProps = headerGroup.getHeaderGroupProps();
-            const { key, ...restHeaderGroupProps } = headerGroupProps;
-            return (
-              <div
-                key={key}
-                {...restHeaderGroupProps}
-                style={fillWidth ? { width: "100%" } : restHeaderGroupProps.style}
-                className="flex w-full"
-              >
-                {headerGroup.headers.map((column, headerIndex) => {
-                  const headerProps = column.getHeaderProps();
-                  const { key: headerKey, ...restHeaderProps } = headerProps;
-                  const colKey = headerKey ?? `${column.id}-${headerIndex}`;
-                  const isLastHeader = fillWidth && headerIndex === headerGroup.headers.length - 1;
+        <div
+          {...getTableProps()}
+          className={clsx("w-full font-primary text-sm", isTableResizing() && "select-none")}
+        >
+          <div role="rowgroup" className="flex w-full sticky top-0 z-10">
+            {headerGroups.map(headerGroup => {
+              const headerGroupProps = headerGroup.getHeaderGroupProps();
+              const { key, ...restHeaderGroupProps } = headerGroupProps;
+              return (
+                <div
+                  key={key}
+                  {...restHeaderGroupProps}
+                  style={fillWidth ? { width: "100%" } : restHeaderGroupProps.style}
+                  className="flex w-full"
+                >
+                  {headerGroup.headers.map((column, headerIndex) => {
+                    const headerProps = column.getHeaderProps();
+                    const { key: headerKey, ...restHeaderProps } = headerProps;
+                    const colKey = headerKey ?? `${column.id}-${headerIndex}`;
+                    const isLastHeader =
+                      fillWidth && headerIndex === headerGroup.headers.length - 1;
 
-                  return (
-                    <div
-                      key={colKey}
-                      {...restHeaderProps}
-                      style={
-                        isLastHeader
-                          ? { flex: 1, minWidth: column.minWidth }
-                          : {
-                              width: column.width,
-                              minWidth: column.minWidth,
-                              maxWidth: column.maxWidth,
-                            }
-                      }
-                      className={`border border-border-light border-r-0 ${hideSelectionColumn ? "border-l" : "border-l-0"}`}
-                    >
-                      {renderHeaderCell(column, headerIndex, hasResizer)}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+                    return (
+                      <div
+                        key={colKey}
+                        {...restHeaderProps}
+                        // The Header inside is the column header; this box only sizes it.
+                        role="presentation"
+                        style={
+                          isLastHeader
+                            ? { flex: 1, minWidth: column.minWidth }
+                            : {
+                                width: column.width,
+                                minWidth: column.minWidth,
+                                maxWidth: column.maxWidth,
+                              }
+                        }
+                        className={`border border-border-light border-r-0 ${hideSelectionColumn ? "border-l" : "border-l-0"}`}
+                      >
+                        {renderHeaderCell(column, headerIndex, hasResizer)}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+          <div {...getTableBodyProps()} className="w-full text-typography-900">
+            {infiniteScroll ? (
+              <InfiniteScroll
+                onInfiniteScroll={infiniteScroll.onLoadMore}
+                isLoading={infiniteScroll.isLoading}
+                hasMore={infiniteScroll.hasMore}
+                scrollContainerRef={scrollContainerRef}
+              >
+                {rowElements}
+              </InfiniteScroll>
+            ) : (
+              rowElements
+            )}
+          </div>
         </div>
-        <div {...getTableBodyProps()} className="w-full text-typography-900">
-          {infiniteScroll ? (
-            <InfiniteScroll
-              onInfiniteScroll={infiniteScroll.onLoadMore}
-              isLoading={infiniteScroll.isLoading}
-              hasMore={infiniteScroll.hasMore}
-              scrollContainerRef={scrollContainerRef}
-            >
-              {rowElements}
-            </InfiniteScroll>
-          ) : (
-            rowElements
-          )}
-          {tableFooter}
-        </div>
+        {/* Outside the table: a button is not a row, and a table may hold only rows. */}
+        {tableFooter}
       </div>
+      {moreToRight && (
+        <div
+          aria-hidden="true"
+          data-testid="notion-table-more-right"
+          className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-ds-line to-transparent"
+        />
+      )}
     </div>
   );
 };

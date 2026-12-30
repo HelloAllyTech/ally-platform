@@ -5,13 +5,14 @@ export const captureCopy = {
   label: "What are you sharing?",
   kinds: {
     note: "Note",
-    opportunity: "Opportunity",
+    opportunity: "PRD",
     question: "Question",
     bug: "Bug",
   } satisfies Record<HubComposerKind, string>,
   placeholders: {
     note: "Write a note: something you saw, heard or thought",
-    opportunity: "Describe a problem or opportunity. The Hub researches it, then interviews you",
+    opportunity:
+      "Describe a problem or something to improve. The Hub researches it, then interviews you",
     question: "Ask the Hub anything about the product",
     bug: "What's broken, and where?",
   } satisfies Record<HubComposerKind, string>,
@@ -19,9 +20,9 @@ export const captureCopy = {
   auto: {
     placeholder: "Jot a quick note. Everyone on the roadmap will see it",
     hint: "The Hub works out whether it's a note, a question or a bug. You can change it after.",
-    newOpportunity: "New Opportunity",
+    newOpportunity: "New PRD",
     newOpportunityHelp:
-      "Starts an Opportunity from what's in the box: the Hub researches it, then interviews you, and a product owner decides it.",
+      "Starts a PRD from what's in the box: the Hub researches it, then interviews you, and a product owner decides it.",
     unsure: "Not sure what this is. What should the Hub do with it?",
     choices: {
       note: "Save as a note",
@@ -50,13 +51,13 @@ export const captureCopy = {
       open: "Move to Roadmap",
       title: "Move to Roadmap",
       about: (code: string) =>
-        `It goes straight to To build as ${code}, with its PRD if it has one. The old Roadmap doesn't change.`,
+        `It goes straight to Approved as ${code}, with its PRD if it has one. The old Roadmap doesn't change.`,
       who: "Who leads it?",
       pick: "Choose someone",
       cancel: "Cancel",
       go: "Move",
       moving: "Moving…",
-      done: (code: string) => `Moved. ${code} is in To build.`,
+      done: (code: string) => `Moved. ${code} is in Approved.`,
       failed: "Couldn't move it. Try again.",
     },
     /** A plan saved from Claude Code (12-23), copied in from the private repository. */

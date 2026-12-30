@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { AreaChart, StackedBarChart } from "../../../components/charts";
+import { AreaChart, ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { render } from "@testing-library/react";
 
 import { BenchmarkSlope } from "../BenchmarkSlope";
 import { ChangeWhiskers } from "../ChangeWhiskers";
-import { lineOpts } from "../chartKit";
+import { lineProps } from "../chartKit";
 import {
   COMPOSITE_SCALE,
   FhsProgressSkill,
@@ -74,14 +74,14 @@ describe("Helping skills charts render", () => {
     ]);
     const { container } = render(
       <AreaChart
-        data={data}
-        options={lineOpts({
+        {...lineProps({
           leftTitle: "Average level",
           colorScale: COMPOSITE_SCALE,
           domain: [1, 4],
           legend: false,
           extra: { bounds: { upperBoundMapsTo: "max", lowerBoundMapsTo: "min" } },
         })}
+        data={pointsFromRows(data)}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();
@@ -89,9 +89,8 @@ describe("Helping skills charts render", () => {
 
   it("renders learners-with-a-chance as horizontal stacked bars", () => {
     const { container } = render(
-      <StackedBarChart
-        data={buildOpportunity(skills, 74)}
-        options={{
+      <ColumnChart
+        {...{
           height: "300px",
           axes: {
             left: { mapsTo: "key", scaleType: "labels", title: "" },
@@ -107,6 +106,7 @@ describe("Helping skills charts render", () => {
           legend: { enabled: true },
           toolbar: { enabled: false },
         }}
+        data={pointsFromRows(buildOpportunity(skills, 74))}
       />,
     );
     expect(container.querySelector('[role="img"]')).toBeTruthy();

@@ -1491,8 +1491,17 @@ export const RouteLayout: React.FC = () => {
               </PrivateLayout>
             }
           />
-          {/* Anything else under the shell is a real 404 with a way home, not a silent redirect. */}
-          <Route path="*" element={<NotFound />} />
+          {/* Anything else under the shell is a real 404 with a way home, not a silent redirect.
+              Inside PrivateLayout (no gate asked) so the sidebar gets the same permissions and
+              switches as on every other page, and is the narrow rail rather than an empty wide one. */}
+          <Route
+            path="*"
+            element={
+              <PrivateLayout>
+                <NotFound />
+              </PrivateLayout>
+            }
+          />
         </Route>
         <Route path="/" element={<DefaultRedirect />} />
         {/* No sign-up (A1): accounts are made by Ally admin or an owner's invite. */}

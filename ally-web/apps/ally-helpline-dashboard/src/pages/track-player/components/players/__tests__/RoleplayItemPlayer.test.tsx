@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoleplayItemPlayer } from "../RoleplayItemPlayer";
@@ -20,6 +21,11 @@ const mockUseGetLatestDebriefPointsQuery = vi.fn((_scenarioId: number, _opts: an
   data: undefined as unknown,
 }));
 const mockMoveOn = vi.fn();
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
+}));
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
@@ -78,21 +84,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
     <button type="button" onClick={onClick} disabled={disabled} data-testid={rest["data-testid"]}>
       {children}
     </button>
-  ),
-  RichTextRenderer: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
-  DropdownField: ({ options, value, onChange, label }: any) => (
-    <select
-      aria-label={label || "language"}
-      data-testid="language-dropdown"
-      value={value}
-      onChange={e => onChange?.(e.target.value)}
-    >
-      {options?.map((option: string) => (
-        <option key={option} value={option}>
-          {option}
-        </option>
-      ))}
-    </select>
   ),
 }));
 
@@ -182,6 +173,9 @@ describe("RoleplayItemPlayer — challenge description", () => {
   });
 });
 
+// The language picker is the design system's Dropdown: a listbox opened from its trigger.
+const languagePicker = () => screen.getByRole("combobox", { name: /language/i });
+
 describe("RoleplayItemPlayer — language selection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -192,15 +186,16 @@ describe("RoleplayItemPlayer — language selection", () => {
   it("offers the roleplay's languages, defaulting to the first", async () => {
     renderPlayer();
 
-    await waitFor(() => expect(screen.getByTestId("language-dropdown")).toHaveValue(ENGLISH.label));
+    await waitFor(() => expect(languagePicker()).toHaveTextContent(ENGLISH.label));
   });
 
   it("starts the simulation in the language the learner picked", async () => {
     renderPlayer();
 
-    const dropdown = await screen.findByTestId("language-dropdown");
-    fireEvent.change(dropdown, { target: { value: HINDI.label } });
-    await waitFor(() => expect(dropdown).toHaveValue(HINDI.label));
+    await screen.findByRole("combobox", { name: /language/i });
+    await userEvent.click(languagePicker());
+    await userEvent.click(await screen.findByRole("option", { name: HINDI.label }));
+    await waitFor(() => expect(languagePicker()).toHaveTextContent(HINDI.label));
 
     fireEvent.click(screen.getByText("Start roleplay"));
 
@@ -234,7 +229,7 @@ describe("RoleplayItemPlayer — language selection", () => {
 
     renderPlayer();
 
-    expect(screen.queryByTestId("language-dropdown")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /language/i })).not.toBeInTheDocument();
   });
 
   describe("text chat", () => {
@@ -359,7 +354,7 @@ describe("RoleplayItemPlayer — assessment mode", () => {
     expect(screen.getByTestId("roleplay-assessment-locked")).toBeInTheDocument();
     expect(screen.queryByTestId("play-icon")).not.toBeInTheDocument();
     expect(screen.queryByTestId("refresh-icon")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("language-dropdown")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /language/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("roleplay-assessment-submitted"));
     expect(screen.getByTestId("session-log-panel")).toBeInTheDocument();

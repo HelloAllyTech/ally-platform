@@ -1,20 +1,21 @@
 ---
 title: ally-web — Web Applications
 tags: [repo, frontend, nx, react, vite]
-summary: An Nx monorepo containing Ally's two user-facing web applications — a Vite+React helpline dashboard for counselors (port 8080) and a Vite+React admin dashboard for super admins (port 8081) — plus a shared UI library.
-last_reconciled: 2026-11-09
+summary: An Nx monorepo containing Ally's two user-facing web applications — a Vite+React helpline dashboard for counselors (port 8080) and a Vite+React admin dashboard for super admins (port 8081) — plus the one design system every screen draws from, a non-visual shared-code library, and the shrinking old UI library.
+last_reconciled: 2026-12-29
 ---
 
 # ally-web — Web Applications
 
 ## Purpose
 
-`ally-web` is the frontend layer of the Ally mental health counselor training platform. It is an Nx monorepo (`@ally-ui-mono/source`) that houses two applications and one shared library:
+`ally-web` is the frontend layer of the Ally mental health counselor training platform. It is an Nx monorepo (`@ally-ui-mono/source`) that houses two applications and three libraries:
 
 - A **Helpline Dashboard** (`ally-helpline-dashboard`) for mental health counselors — real-time chat, appointment scheduling, case management, analytics, and LiveKit voice sessions. Roleplays can also run as a **text chat** where the learner's org and the roleplay both allow it: a Voice call / Text chat picker on the scenario page and track player, and the same `SimulationPage` (ui-shared) with the call card swapped for a chat panel that talks over LiveKit text streams.
 - An **Admin Dashboard** (`ally-admin-dashboard`) for super admins — simulation/scenario management, session-event configuration, user/tenant/permission management, LiveKit simulation preview, and simulation-credit monitoring.
-- A **shared logic library** (`libs/shared`, `@ally-ui-mono/shared`) with the non-visual code both dashboards use: feature flags and the logger. It holds no components or styles; those are in the design system.
-- A **shared UI library** (`libs/ui-shared`) with reusable components, utilities, and the PostHog analytics layer (`lib/analytics`: `initAnalytics`, `AnalyticsProvider`, `useAnalytics`, the event constants) that both dashboards share, and the landing-page view (`lib/landing-page`: `LandingPageView` with an `editable` mode, three templates) that the admin editor and the public `/<tenant-code>/<slug>` route both draw.
+- A **shared logic library** (`libs/shared`, `@ally-ui-mono/shared`) with the non-visual code both dashboards use: the logger, feature flags and the PostHog analytics layer (`src/analytics`: `initAnalytics`, `AnalyticsProvider`, `useAnalytics`, the event constants). It holds no components or styles; those are in the design system.
+- The **design system** (`libs/design-system`, `@ally-ui-mono/design-system`): the one source of every colour, type size, spacing, corner, shadow and motion value, and of every control. Every web screen draws from it (see [The design system](#the-design-system)).
+- An **old shared UI library** (`libs/ui-shared`, `@ally-ui-mono/ui-shared`) that is being dismantled: its visual components move to the design system or are deleted as their last screen moves. It still holds the landing-page view (`lib/landing-page`: `LandingPageView` with an `editable` mode, three templates) that the admin editor and the public `/<tenant-code>/<slug>` route both draw, and some Carbon-based wrappers. **In progress.**
 
 The applications integrate with the `ally-be` backend (REST + Socket.IO) and with LiveKit for real-time voice/video.
 
@@ -31,7 +32,7 @@ The applications integrate with the `ally-be` backend (REST + Socket.IO) and wit
 | --- | --- |
 | Dashboard framework | Vite `^5.4.11` + React 18.3.1 |
 | Language | TypeScript `~5.9.3` |
-| Styling | Tailwind CSS `3.4.3` (+ MUI `@mui/material` v7, `@carbon/react`), `tailwind-merge`, `tailwindcss-animate` |
+| Styling | Tailwind CSS `3.4.3` with the design system's preset (`@ally-ui-mono/design-system/tailwind-preset`), `tailwind-merge`, `tailwindcss-animate`; components are Radix primitives, icons `lucide-react`, charts Recharts. MUI `@mui/material` v7 and `@carbon/react` are legacy and being removed (**in progress**) |
 | State management | Redux Toolkit `^2.11.2` / RTK Query, `react-redux`, `redux-persist` |
 | Routing | `react-router` / `react-router-dom` v7 |
 | Real-time | `socket.io-client` `^4.8.3`, `livekit-client` `^2.17.0`, `@livekit/components-react` |
@@ -41,7 +42,7 @@ The applications integrate with the `ally-be` backend (REST + Socket.IO) and wit
 | Analytics | `posthog-js` |
 | HTTP | `axios` |
 | Monorepo tooling | Nx `22.3.3` (Nx Cloud enabled) |
-| Testing | Vitest `^3.2.4` + Testing Library (Jest is used for the `ui-shared` lib) |
+| Testing | Vitest `^3.2.4` + Testing Library (apps and libraries), Playwright + axe for browser tests |
 | Code quality | ESLint 9 + Prettier, Husky + lint-staged, pre-commit hooks |
 | Node version | **v22** (`.nvmrc`) |
 
@@ -57,14 +58,28 @@ ally-web/
 │   ├── ally-helpline-dashboard/   # Counselor dashboard — Vite+React, port 8080
 │   └── ally-admin-dashboard/      # Admin dashboard — Vite+React, port 8081
 ├── libs/
-│   ├── shared/                    # Non-visual shared code: feature flags, logger (@ally-ui-mono/shared)
-│   └── ui-shared/                 # Shared components, analytics (@ally-ui-mono/ui-shared), shrinking
+│   ├── design-system/             # The one design system: tokens, components, charts, guard (@ally-ui-mono/design-system)
+│   ├── shared/                    # Non-visual shared code: feature flags, logger, PostHog analytics (@ally-ui-mono/shared)
+│   └── ui-shared/                 # Old shared components (@ally-ui-mono/ui-shared), being dismantled
 ├── docs/                          # Guides (PostHog, Colima, prompt meta)
 ├── scripts/                       # docker-switch.sh, i18n-sync.mjs
 ├── compose.yaml / compose.test.yaml
 ├── Dockerfile.deps                # Shared base dependencies image
 ├── nx.json / tsconfig.base.json / package.json
 ```
+
+## The design system
+
+One library, `libs/design-system` (`@ally-ui-mono/design-system`), styles every Ally web screen in both apps, and a screen never holds a design decision of its own. A change to the library changes every screen.
+
+- **Tokens.** `tokens/tokens.json` is the only place a colour, type size, spacing, radius, shadow, control size or motion value may be written. `npm run tokens:build` generates the CSS variables (`--ds-*`), the Tailwind preset (namespace `ds`) and the TypeScript token types under `src/generated/`; a test fails when they are stale. Both themes (light and dark) and the always-dark `immersive` set used by the call room are in `tokens.json`. Type is Source Serif 4 with Source Code Pro for IDs and code, self-hosted (`fonts.css`); the corners are square.
+- **Components** (`src/components/`, exported from `src/index.ts`, the only public surface): Radix primitives styled from tokens only. They accept no `className` or `style`, so a screen cannot restyle one. Each has a unit test (keyboard, focus, ARIA). Icons are `lucide-react`. Charts are the library's own (Recharts, `@ally-ui-mono/design-system/charts`); the Analytics screens build their props with `pages/Analytics/chartProps.ts`, and the old Carbon chart adapter is deleted. `src/palettes.ts` holds the few colours that are data rather than styling (a blog post's cover colours, the sign-in art).
+- **Light and dark.** The mode is the library's (`useColorMode`, `ColorModeToggle`): `html.dark` plus `data-theme`, remembered per browser under one storage key that `index.html` reads before the bundle loads, so a dark reload never flashes white. Reduced motion collapses every duration token. Admin opens in the compact density; learner, visitor and helpline screens stay comfortable.
+- **The guard.** `libs/design-system/guard/designGuard.ts` counts bypasses per file (a hex or rgb colour, a pixel text size, a custom radius or shadow, a `font-family`, a raw `<button>`, `<input>`, `<select>` or `<textarea>`) and compares them with a baseline that can only go down. `adminGuard.test.ts` (no baseline: the admin paid off its debt, so a single bypass fails) and the helpline's `helplineGuard.test.ts` (`helplineBaseline.json`, which still lists the helpline's remaining debt) call it; a file with fewer bypasses than its baseline also fails until the baseline is lowered. There are no escape comments. `scripts/check-color-literals.mjs` is a second ratchet for colour literals in the old shared UI library. When the system lacks something, it is added to the library, never worked around in a screen.
+- **The Design System tab** (`/design-system`, admin profile menu, platform admins with system access) shows every library component live, with a theme and density switch. It is read-only: to change the system, change the library. Rules for engineers and agents: `apps/ally-admin-dashboard/src/design-system/README.md`.
+- **Browser tests.** Playwright (`apps/ally-admin-dashboard/e2e/`, baselines in `__screenshots__/{desktop,phone}`) takes screenshots at 1440 and 390 px; the key admin screens also have dark-mode screenshots (`dark.e2e.ts`).
+
+**In progress.** `libs/ui-shared` is being dismantled (the visual components move to the design system or are deleted as their last screen moves), and the Carbon packages (`@carbon/react` and friends) are still installed: a few files (the old theme provider and table wrappers in `ui-shared`, the helpline's Carbon stylesheet, the Bug Hunter pipeline rail's motion helper) still use them until they move. Do not add new uses of either. Plan and decisions: `docs/design-system/MIGRATION-PLAN.md` and `DECISIONS.md` in the monorepo.
 
 ### ally-helpline-dashboard — Counselor Dashboard (Vite+React, port 8080)
 Dashboard for mental health counselors. Features: real-time chat, LiveKit voice sessions, appointment/calendar management, case management/documentation, analytics and reporting (with PDF export via `jspdf`), dark/light theme, and i18n. Source is organized into `api/`, `components/`, `containers/`, `hooks/`, `pages/`, `reducer/`, `routes/`, `store/`, and `types/`. Reads `VITE_API_BASE_URL`.
@@ -128,7 +143,7 @@ npm run build:prod       # nx build ally-helpline-dashboard --configuration=prod
 
 ## Testing & Code Quality
 
-Testing uses **Vitest** (+ Testing Library) for the apps and **Jest** for `ui-shared`, orchestrated through Nx.
+Testing uses **Vitest** (+ Testing Library) for the apps and the libraries, orchestrated through Nx; Playwright (with axe) runs the admin browser tests and screenshots.
 
 ```bash
 npm test                 # nx run-many --target=test --all
@@ -163,8 +178,12 @@ Git hooks (Husky + lint-staged) auto-run ESLint and Prettier on staged files, pl
 - `TESTING.md` — Dockerized testing strategy (ephemeral vs. dev-container), commands, and CI integration.
 - `apps/ally-helpline-dashboard/README.md` — Helpline dashboard features, structure, and scripts.
 - `apps/ally-admin-dashboard/README.md` — Admin dashboard features, full API endpoint list, permissions, path aliases.
-- `libs/ui-shared/README.md` — Shared UI library (Nx-generated).
-- `libs/ui-shared/src/lib/*/*.md` — Component guides: `INFINITE_SCROLL.md`, `GENERIC_TABLE.md`, `RESOURCE_SEARCH.md`.
+- `libs/design-system/README.md` — The design system: tokens, build, components, tests.
+- `libs/shared/README.md` — The non-visual shared code (logger, feature flags, PostHog analytics).
+- `apps/ally-admin-dashboard/src/design-system/README.md` — The rules every admin screen follows (enforced by the guard).
+- `docs/design-system/` (monorepo root) — `DECISIONS.md`, `COMPONENT-MAP.md` and `MIGRATION-PLAN.md`.
+- `libs/ui-shared/README.md` — The old shared UI library (being dismantled).
+- `libs/ui-shared/src/lib/*/*.md` — Component guides: `INFINITE_SCROLL.md`, `GENERIC_TABLE.md`.
 - `docs/colima.md` — Colima (Docker Desktop alternative) setup.
 - `docs/posthog-implementation-guide.md`, `docs/new-posthog-event-adding-guide.md`, `docs/current-posthog-events-traking-list.md` — PostHog analytics implementation and event tracking.
 - `scripts/README.md` — Helper scripts (`docker-switch.sh`, `i18n-sync.mjs`).
@@ -176,8 +195,8 @@ Git hooks (Husky + lint-staged) auto-run ESLint and Prettier on staged files, pl
 
 ### Roleplay Lab call screens (shared)
 
-`libs/ui-shared/src/lib/roleplay-lab-call/` holds the Roleplay Lab's join and call screens and the
-call session hook, used by the admin Lab (`pages/RoleplayLab/`, with Behind the scenes and run
+`libs/design-system/src/components/lab-call/` holds the Roleplay Lab's join and call screens, and
+`libs/shared/src/lab-call/` the call session hook and protocol (`@ally-ui-mono/shared/lab-call`), used by the admin Lab (`pages/RoleplayLab/`, with Behind the scenes and run
 references) and by the helpline's released Lab roleplays (`pages/lab-roleplay/`, routes
 `/lab-roleplay/:scenarioId` and `/lab-roleplay-results/:sessionId`, without Behind the scenes).
 The helpline's Learn list asks for Lab entries (`labRoleplays=true`) and opens them, and a

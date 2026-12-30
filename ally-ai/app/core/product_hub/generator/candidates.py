@@ -90,6 +90,9 @@ SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
     "hub_questions": ("question asked in the Hub", "questions asked in the Hub"),
     "quality_judges": ("quality finding", "quality findings"),
     "org_usage": ("usage figure", "usage figures"),
+    "ai_costs": ("AI cost figure", "AI cost figures"),
+    "unused_code": ("unused code report", "unused code reports"),
+    "watch_list": ("change outside Ally", "changes outside Ally"),
     "analytics": ("Analytics figure", "Analytics figures"),
     "codebase": ("look at the code or docs", "looks at the code or docs"),
 }

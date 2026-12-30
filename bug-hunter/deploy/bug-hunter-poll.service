@@ -1,4 +1,5 @@
-# Bug Hunter v2: CI failures and org-member bug issues every 15 minutes (chunk 08).
+# Bug Hunter v2: CI failures and org-member bug issues every 15 minutes (chunk 08),
+# then close bugs whose PR was merged or closed on GitHub.
 [Unit]
 Description=Bug Hunter v2 poll (CI failures, issues)
 After=network-online.target
@@ -10,6 +11,9 @@ User=bughunter
 WorkingDirectory=/opt/ally-platform/bug-hunter
 EnvironmentFile=/etc/bug-hunter/env
 ExecStart=/usr/bin/flock -n /var/lib/bug-hunter/run.lock /opt/bug-hunter/venv/bin/bug-hunter daily --sources ci_failures,issues
+# PRs merged or closed on GitHub (not from the portal) close their bug within 15
+# minutes, not at 23:00 (user, 2026-12-29); GitHub reads only, no model, no cost
+ExecStartPost=-/opt/bug-hunter/venv/bin/bug-hunter resolve
 # dashboard verdicts reach memory within 15 minutes (amendments retract first)
 ExecStartPost=/usr/bin/flock -n /var/lib/bug-hunter/run.lock /opt/bug-hunter/venv/bin/bug-hunter feedback
 TimeoutStartSec=2h

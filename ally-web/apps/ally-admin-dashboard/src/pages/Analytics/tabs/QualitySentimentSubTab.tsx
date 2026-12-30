@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
 
+import {
+  ColumnChart,
+  ComboChart,
+  LineChart,
+  pointsFromRows,
+} from "@ally-ui-mono/design-system/charts";
 import { useGetQualityDistributionQuery, useGetQualitySentimentQuery } from "@api";
-import { ComboChart, LineChart, SimpleBarChart, StackedBarChart } from "@components/charts";
 
 import { AnalyticsTabFilters, windowLabel } from "../analyticsFilters";
 import {
@@ -16,18 +21,19 @@ import {
 import { defaultControlsFor, RANGE_SHORT, RangePicker, useChartControls } from "../chartControls";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
-  ChartCard,
-  GroupingPicker,
-  KpiTile,
-  KpiTileProps,
-  MIN_N_FOR_SCORE,
-  ScrollableChart,
   boundedDomainNote,
   buildSource,
-  hBarOpts,
-  lineOpts,
-  stackedAreaLineOpts,
-  stackedBarOpts,
+  ChartCard,
+  GroupingPicker,
+  hBarProps,
+  KpiTile,
+  KpiTileProps,
+  lineProps,
+  MIN_N_FOR_SCORE,
+  px,
+  ScrollableChart,
+  stackedAreaLineProps,
+  stackedBarProps,
 } from "../chartKit";
 import { PerceptionSection } from "../PerceptionSection";
 import {
@@ -179,7 +185,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
 
   const distOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Composite score",
         bottomTitle: bucketTitle(distControls.grain),
         colorScale: SKILL_GROWTH_SCALE,
@@ -189,7 +195,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const distZoomedOpts = useMemo(
     () =>
-      lineOpts({
+      lineProps({
         leftTitle: "Composite score",
         bottomTitle: bucketTitle(distControls.grain),
         colorScale: SKILL_GROWTH_SCALE,
@@ -198,7 +204,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const satOpts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Share of ratings (%)",
         bottomTitle: bucketTitle(satControls.grain),
         colorScale: RATING_BAND_SCALE,
@@ -207,7 +213,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
     [satControls.grain],
   );
   const tagOpts = useMemo(
-    () => hBarOpts({ bottomTitle: "Low-rated sessions", colorScale: tagScale }),
+    () => hBarProps({ bottomTitle: "Low-rated sessions", colorScale: tagScale }),
     [tagScale],
   );
 
@@ -438,8 +444,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
         >
           <ScrollableChart data={quality}>
             <ComboChart
-              data={quality}
-              options={stackedAreaLineOpts({
+              {...stackedAreaLineProps({
                 // Fixed stack order, not derived from the data present: the
                 // order is part of the chart's contract (see
                 // QUALITY_INDEX_DIMENSIONS in unitCostChart.ts), so it must not
@@ -452,6 +457,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
                 bottomTitle: bucketTitle(controls.grain),
                 domain: QUALITY_INDEX_DOMAIN,
               })}
+              data={pointsFromRows(quality)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -496,7 +502,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-060"
         >
           <ScrollableChart data={distSeries}>
-            <LineChart data={distSeries} options={distOpts} />
+            <LineChart {...distOpts} data={pointsFromRows(distSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -529,7 +535,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-061"
         >
           <ScrollableChart data={satSeries}>
-            <StackedBarChart data={satSeries} options={satOpts} />
+            <ColumnChart {...satOpts} data={pointsFromRows(satSeries)} />
           </ScrollableChart>
         </ChartCard>
 
@@ -553,7 +559,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-062"
         >
           <ScrollableChart data={tagBars} on="group">
-            <SimpleBarChart data={tagBars} options={tagOpts} />
+            <ColumnChart {...tagOpts} data={pointsFromRows(tagBars)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -609,8 +615,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
         }
         render={({ height }) => (
           <ComboChart
-            data={quality}
-            options={stackedAreaLineOpts({
+            {...stackedAreaLineProps({
               areaGroups: QUALITY_INDEX_DIMENSIONS.map(d => QUALITY_INDEX_DIMENSION_LABELS[d]),
               lineGroup: QUALITY_INDEX_LABEL,
               colorScale: QUALITY_INDEX_SCALE,
@@ -619,6 +624,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
               domain: QUALITY_INDEX_DOMAIN,
               height,
             })}
+            data={pointsFromRows(quality)}
           />
         )}
         table={{
@@ -670,8 +676,9 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
         zoomNote="Axis zoomed to the data range — the tile shows the full 0–100 scale."
         render={({ height, zoomed }) => (
           <LineChart
-            data={distSeries}
-            options={{ ...(zoomed ? distZoomedOpts : distOpts), height }}
+            {...(zoomed ? distZoomedOpts : distOpts)}
+            height={px(height)}
+            data={pointsFromRows(distSeries)}
           />
         )}
         table={{
@@ -707,7 +714,7 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
           asOf: sat?.computedAt ? new Date(sat.computedAt).toLocaleDateString() : undefined,
         })}
         render={({ height }) => (
-          <StackedBarChart data={satSeries} options={{ ...satOpts, height }} />
+          <ColumnChart {...satOpts} height={px(height)} data={pointsFromRows(satSeries)} />
         )}
         table={{
           columns: [
@@ -754,7 +761,9 @@ export const QualitySentimentSubTab = ({ query }: AnalyticsTabFilters) => {
           nUnit: "tagged low ratings",
           asOf: dist?.computedAt ? new Date(dist.computedAt).toLocaleDateString() : undefined,
         })}
-        render={({ height }) => <SimpleBarChart data={tagBars} options={{ ...tagOpts, height }} />}
+        render={({ height }) => (
+          <ColumnChart {...tagOpts} height={px(height)} data={pointsFromRows(tagBars)} />
+        )}
         table={{
           columns: ["Tag", "Low-rated sessions"],
           rows: (dist?.lowRatingTags ?? []).map(t => [t.tag, t.count]),

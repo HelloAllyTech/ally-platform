@@ -3,8 +3,7 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Button, RowButton } from "@ally-ui-mono/design-system";
-import { CustomImage, RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image, RowButton, RichText } from "@ally-ui-mono/design-system";
 import { ArrowRight } from "@assets";
 import { CourseDueLine } from "@components/course-due-line";
 import { ROUTES } from "@constants";
@@ -61,7 +60,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
           aria-valuetext={`${progressPct}%`}
         >
           <div
-            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? "bg-success-300" : "bg-primary-500"}`}
+            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? "bg-success-300" : "bg-ds-accent"}`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -94,11 +93,7 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
 
       {track.coverImageUrl && (
         <div className="relative h-[140px] sm:h-[220px] w-full rounded-ds-card overflow-hidden">
-          <CustomImage
-            src={track.coverImageUrl}
-            alt={track.title}
-            className="w-full h-full object-cover bg-background-secondary"
-          />
+          <Image src={track.coverImageUrl} alt={track.title} />
         </div>
       )}
 
@@ -117,10 +112,9 @@ export const TrackProgressHeader: FC<TrackProgressHeaderProps> = ({
         )}
 
         {track.description && (
-          <RichTextRenderer
-            content={track.description}
-            className="text-sm sm:text-base mb-4 break-words"
-          />
+          <div className="mb-4">
+            <RichText content={track.description} size="responsive" />
+          </div>
         )}
 
         {!isComplete && (

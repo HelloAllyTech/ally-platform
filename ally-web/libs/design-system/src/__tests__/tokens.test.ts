@@ -59,6 +59,20 @@ describe("design system tokens", () => {
     ["immersive-muted", ["immersive-bg", "immersive-surface"]],
     ["immersive-on-accent", ["immersive-accent"]],
     ["immersive-on-danger", ["immersive-danger"]],
+    ["immersive-warning", ["immersive-bg", "immersive-surface"]],
+    ...["amber", "teal", "violet", "rose", "blue", "green", "orange", "slate"].map(
+      (name): [string, string[]] => [`artifact-${name}-text`, [`artifact-${name}-tint`]],
+    ),
+  ];
+
+  // The score scale is drawn as bars and dots on the call screen, so each step is non-text
+  // graphics: 3:1 against the room's background and its panels.
+  const SCORE_STEPS = [
+    "immersive-score-very-low",
+    "immersive-score-low",
+    "immersive-score-neutral",
+    "immersive-score-good",
+    "immersive-score-very-good",
   ];
   for (const theme of ["light", "dark"] as const) {
     it(`text meets WCAG AA 4.5:1 on its backgrounds in the ${theme} theme`, () => {
@@ -69,6 +83,17 @@ describe("design system tokens", () => {
           .map(x => `${x.fg} on ${x.bg}: ${x.ratio.toFixed(2)}`),
       );
       expect(bad).toEqual([]);
+    });
+
+    it(`score steps meet 3:1 against the immersive background and panels in the ${theme} theme`, () => {
+      for (const step of SCORE_STEPS) {
+        for (const bg of ["immersive-bg", "immersive-surface"]) {
+          expect(
+            contrast(colour(step, theme), colour(bg, theme)),
+            `${step} on ${bg}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
     });
 
     it(`control borders meet 3:1 against paper and surface in the ${theme} theme`, () => {

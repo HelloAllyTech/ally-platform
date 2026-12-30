@@ -2,7 +2,7 @@ import { FC } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { AutoExpandableTextarea } from "@ally-ui-mono/ui-shared";
+import { Textarea } from "@ally-ui-mono/design-system";
 import { SanitizedQuizQuestion } from "@types";
 
 import { QuizAnswerState, wordCount } from "../quizAnswerState";
@@ -25,12 +25,13 @@ export const OpenEndedQuestion: FC<OpenEndedQuestionProps> = ({ question, state,
 
   return (
     <div>
-      <AutoExpandableTextarea
+      <Textarea
+        autoGrow
+        rows={4}
+        maxRows={10}
         value={text}
-        onChange={value => onChange({ text: value })}
+        onChange={e => onChange({ text: e.target.value })}
         placeholder={t("tracks2.journal.placeholder")}
-        minHeight={96}
-        className="rounded-ds-control border border-border-light bg-neutral-50 px-3 py-2 text-base text-typography-900 transition-colors focus:border-primary-400"
       />
       <div className="mt-2 flex items-center justify-between text-xs text-typography-600">
         <span>{t("tracks2.quiz.question.aiGraded")}</span>

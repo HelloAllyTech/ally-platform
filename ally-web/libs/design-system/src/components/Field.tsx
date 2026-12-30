@@ -31,31 +31,51 @@ export interface FieldProps {
   /** Validation message. Setting it marks the control invalid. */
   error?: string;
   required?: boolean;
+  /** Sits right after the label, e.g. a help tooltip button. */
+  labelAddon?: ReactNode;
   /** Fixes the control's id (for tests and deep links); otherwise one is generated. */
   id?: string;
   children: ReactNode;
 }
 
 /** Label above, control, then hint or error: the one form-row layout. */
-export function Field({ label, hint, error, required = false, id: idProp, children }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  required = false,
+  labelAddon,
+  id: idProp,
+  children,
+}: FieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
   const msgId = `${id}-msg`;
   const message = error ?? hint;
+  const labelEl = (
+    <label htmlFor={id} className="ds-type-label text-ds-ink">
+      {label}
+      {required && (
+        <span aria-hidden className="text-ds-danger">
+          {" "}
+          *
+        </span>
+      )}
+    </label>
+  );
   return (
     <Ctx.Provider
       value={{ id, describedBy: message ? msgId : undefined, invalid: Boolean(error), required }}
     >
       <div className="flex flex-col gap-ds-1">
-        <label htmlFor={id} className="ds-type-label text-ds-ink">
-          {label}
-          {required && (
-            <span aria-hidden className="text-ds-danger">
-              {" "}
-              *
-            </span>
-          )}
-        </label>
+        {labelAddon ? (
+          <span className="inline-flex items-center gap-ds-1">
+            {labelEl}
+            {labelAddon}
+          </span>
+        ) : (
+          labelEl
+        )}
         {children}
         {message && (
           <p
@@ -90,7 +110,9 @@ const BARE = cx(
   "disabled:cursor-not-allowed disabled:opacity-60",
 );
 const border = (invalid: boolean) =>
-  invalid ? "border-ds-danger" : "border-ds-line-strong hover:border-ds-muted";
+  invalid
+    ? "border-ds-danger"
+    : "border-ds-line-strong [@media(hover:hover)]:hover:border-ds-muted";
 
 export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>> & {
   /** No border, background, side padding: for an input embedded in a composite widget (a search
@@ -146,6 +168,10 @@ export type TextareaProps = NoStyle<TextareaHTMLAttributes<HTMLTextAreaElement>>
   ghost?: boolean;
   /** With `inherit`: fills the height of its parent instead of sizing by rows. */
   fill?: boolean;
+  /** Code-style text, for prompts, templates and other literal text. */
+  mono?: boolean;
+  /** With `maxLength`: a "n / max" count under the field, turning to the danger colour at the limit. */
+  counter?: boolean;
 };
 
 const FALLBACK_LINE_HEIGHT = 20;
@@ -160,6 +186,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
     quiet = false,
     ghost = false,
     fill = false,
+    mono = false,
+    counter = false,
     ...props
   } = stripStyle(rawProps);
   const bare = bareProp || inherit;
@@ -193,7 +221,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
     node.style.overflowY = capped ? "auto" : "hidden";
   }, [autoGrow, maxRows]);
   useLayoutEffect(resize, [resize, props.value]);
-  return (
+  const field = (
     <textarea
       ref={setRefs}
       id={f?.id}
@@ -220,13 +248,34 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>((rawProps
               fill && "h-full",
             )
           : bare
-            ? cx(BARE, "min-h-0 py-0", autoGrow ? "resize-none" : "resize-y")
+            ? cx(
+                BARE,
+                "min-h-0 py-0",
+                autoGrow ? "resize-none" : "resize-y",
+                mono && "font-ds-mono",
+              )
             : cx(
                 CONTROL,
                 autoGrow ? "resize-none py-ds-2" : "min-h-24 resize-y py-ds-2",
                 border(Boolean(f?.invalid)),
+                mono && "font-ds-mono",
               )
       }
     />
+  );
+  if (!counter || props.maxLength == null) return field;
+  const length = String(props.value ?? "").length;
+  return (
+    <div className="flex w-full flex-col">
+      {field}
+      <div
+        className={cx(
+          "mt-ds-1 text-right ds-type-caption",
+          length >= props.maxLength ? "text-ds-danger" : "text-ds-muted",
+        )}
+      >
+        {length} / {props.maxLength}
+      </div>
+    </div>
   );
 });

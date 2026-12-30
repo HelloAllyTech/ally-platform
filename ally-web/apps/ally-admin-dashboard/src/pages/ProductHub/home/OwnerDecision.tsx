@@ -21,6 +21,8 @@ import { HubQueryState, hubWatch } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { DraftParts } from "./DraftParts";
 import { PrdDocumentView } from "../roadmap/PrdDocument";
+import { myPageCopy } from "../shelf/copy";
+import { MyPage } from "../shelf/MyPage";
 
 /**
  * 12-15 (plan.md HP11): the pieces of the interview that end in the product owner's decision.
@@ -71,6 +73,28 @@ export const IdeaDraftDocument: React.FC<{
   );
 };
 
+/**
+ * 12-29: what stands beside the chat. Once the PRD is on one page, its writer reads, changes and
+ * submits it there, and the full PRD waits under it; until then, and for everyone else, the PRD.
+ */
+export const IdeaPaper: React.FC<{ ideaId: string; title: string }> = ({ ideaId, title }) => {
+  const { data } = useGetHubIdeaOwnerDecisionQuery(ideaId);
+  const [full, setFull] = useState(false);
+  const page = data?.page;
+  if (!page) return <IdeaDraftDocument ideaId={ideaId} title={title} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <MyPage ideaId={ideaId} page={page} parts={data?.parts ?? []} />
+      <div>
+        <Button variant="secondary" aria-expanded={full} onClick={() => setFull(!full)}>
+          {full ? myPageCopy.hideFull : myPageCopy.full}
+        </Button>
+      </div>
+      {full && <IdeaDraftDocument ideaId={ideaId} title={title} />}
+    </div>
+  );
+};
+
 const names = (list: { name: string | null }[]) =>
   list
     .map(p => p.name)
@@ -87,13 +111,19 @@ export const OwnerDecisionNext: React.FC<{
   ideaId: string;
   mine: boolean;
   onSent?: () => void;
-}> = ({ ideaId, mine, onSent }) => {
+  /** The page stands beside the chat (`IdeaPaper`): here, only say where. */
+  beside?: boolean;
+}> = ({ ideaId, mine, onSent, beside }) => {
   const [watch, setWatch] = useState(true);
   const { data } = useGetHubIdeaOwnerDecisionQuery(ideaId, hubWatch(watch, 3_000));
   const [sendAgain, sending] = useSendHubIdeaAgainMutation();
   const latest = data?.latest ?? null;
   // Watch until the automatic send lands, then while it waits (slowly) for the decision.
-  const want = !latest || latest.status === "waiting";
+  const page = data?.page;
+  // 12-29: with a metric, until its page is written and checked; then nothing moves by itself.
+  const want = page
+    ? page.state === "preparing" || page.state === "working"
+    : !latest || latest.status === "waiting";
   if (want !== watch) setWatch(want);
   const sent = latest?.status === "waiting";
   useEffect(() => {
@@ -105,6 +135,13 @@ export const OwnerDecisionNext: React.FC<{
         <span data-testid="idea-ready-waiting">{o.chat.waitingOthers}</span>
       </div>
     );
+  if (page && beside)
+    return (
+      <div className={`${agentBubble} text-sm`} data-testid="my-page-beside">
+        {want ? myPageCopy.besideWorking : myPageCopy.beside}
+      </div>
+    );
+  if (page) return <MyPage ideaId={ideaId} page={page} parts={data?.parts ?? []} />;
   if (data?.canSend)
     return (
       <section className="flex flex-col gap-3 self-stretch" data-testid="owner-send">

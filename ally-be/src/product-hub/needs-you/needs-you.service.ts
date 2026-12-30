@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  OnModuleInit,
   Optional,
 } from '@nestjs/common';
 import { FeatureToggleKey } from 'src/authorization/constants/admin-feature-toggle.constants';
@@ -42,6 +43,8 @@ import {
   type MoveRow,
   type NeedsYouStorePort,
 } from './needs-you.store';
+import { QUESTION_RANK } from '../question-budget/question-budget.rules';
+import { QuestionBudgetService } from '../question-budget/question-budget.service';
 import { DecisionCardsService } from '../decision-cards/decision-cards.service';
 import { HubGeneratorService } from '../generator/generator.service';
 import { OwnerDecisionsService } from '../owner-decisions/owner-decisions.service';
@@ -125,7 +128,7 @@ type FeedItem = Awaited<
 >['items'][number];
 
 @Injectable()
-export class NeedsYouService {
+export class NeedsYouService implements OnModuleInit {
   private readonly logger = LoggerService.getInstance(NeedsYouService.name);
 
   constructor(
@@ -148,7 +151,41 @@ export class NeedsYouService {
     @Optional() private readonly generator?: HubGeneratorService,
     /** Decision cards agents post, shown one at a time in Decisions (absent in older specs). */
     @Optional() private readonly decisionCards?: DecisionCardsService,
+    /** 12-29: the day's questions for whoever decides (absent in older specs: no limit). */
+    @Optional() private readonly budget?: QuestionBudgetService,
   ) {}
+
+  onModuleInit(): void {
+    this.budget?.registerSource('needs-you', async (userId) => [
+      ...(await this.store.held(userId)).map((c) => ({
+        kind: 'passed' as const,
+        id: c.id,
+        rank: QUESTION_RANK.person,
+        since: c.heldSince,
+      })),
+      ...((await this.bets?.heldBy(userId)) ?? []).map((d) => ({
+        kind: 'bet' as const,
+        id: d.id,
+        rank: QUESTION_RANK.person,
+        since: d.createdAt,
+      })),
+    ]);
+  }
+
+  /** Passed to me, within the day's questions. */
+  private async heldNow(userId: number): Promise<HeldCard[]> {
+    const cards = await this.store.held(userId);
+    return this.budget
+      ? this.budget.only(userId, 'passed', cards, (c) => c.id)
+      : cards;
+  }
+
+  private async betsNow(userId: number) {
+    const bets = this.bets ? await this.bets.heldBy(userId) : [];
+    return this.budget
+      ? this.budget.only(userId, 'bet', bets, (b) => b.id)
+      : bets;
+  }
 
   // ── Reads ────────────────────────────────────────────────────────────────────
 
@@ -157,7 +194,8 @@ export class NeedsYouService {
     await this.assertHub(userId);
     const feed = await this.feed(userId);
     const leaders = this.leaderDecisions(feed);
-    const cards = await this.store.held(userId);
+    const cards = await this.heldNow(userId);
+    const day = this.budget ? await this.budget.today(userId) : null;
     const moves = await this.store.moves(cards.map((c) => c.id));
     const items = [];
     for (const card of cards) {
@@ -175,8 +213,17 @@ export class NeedsYouService {
       : { owner: [], assigned: [] };
     return {
       items,
+      /**
+       * 12-29: the day's questions, from every agent and person together, for someone who decides
+       * (null for everyone else): how many were asked, and how many wait for another day.
+       */
+      questionDay: day && {
+        limit: day.limit,
+        asked: day.asked,
+        waiting: day.waiting,
+      },
       /** Ideas whose owner says they're worth doing outside the strategy bets: I decide. */
-      betDecisions: this.bets ? await this.bets.heldBy(userId) : [],
+      betDecisions: await this.betsNow(userId),
       /**
        * Opportunities whose leader waits on me, by the rule the Roadmap list's red dot uses
        * (`youChoose`), not by which update was written: the idea owner who chooses gets an
@@ -223,7 +270,13 @@ export class NeedsYouService {
 
   async count(userId: number) {
     await this.assertHub(userId);
-    const decisions = this.bets ? await this.bets.countHeldBy(userId) : 0;
+    const day = this.budget ? await this.budget.today(userId) : null;
+    // Counted from the lists when a day's limit applies, so the badge and the page agree.
+    const decisions = day
+      ? (await this.betsNow(userId)).length
+      : this.bets
+        ? await this.bets.countHeldBy(userId)
+        : 0;
     const feed = await this.feed(userId);
     const leaders = this.leaderDecisions(feed).length;
     const edits = (await this.edits(userId)).length;
@@ -233,7 +286,11 @@ export class NeedsYouService {
     const ready = (await this.ready(userId)).length;
     const stuck = this.stuck(userId, feed).length;
     const questions =
-      (await this.store.heldCount(userId)) + decisions + leaders;
+      (day
+        ? (await this.heldNow(userId)).length
+        : await this.store.heldCount(userId)) +
+      decisions +
+      leaders;
     const owned = this.ownerDecisions
       ? await this.ownerDecisions.countFor(userId)
       : { owner: 0, assigned: 0 };

@@ -1,7 +1,6 @@
 import { FC } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Button, Image } from "@ally-ui-mono/design-system";
 import { useGetImageJobsQuery, useGetImageStylesQuery } from "@api";
 
 import { IMAGE_STUDIO_COPY as copy } from "./copy";
@@ -61,13 +60,7 @@ const CourseStylePicker: FC<CourseStylePickerProps> = ({
       {anchorId && (
         <div className="flex items-center gap-3">
           <div className="h-14 w-24 overflow-hidden rounded-md bg-gray-100">
-            {anchor?.imageUrl && (
-              <CustomImage
-                src={anchor.imageUrl}
-                alt={copy.courseAnchorAlt}
-                className="h-full w-full object-cover"
-              />
-            )}
+            {anchor?.imageUrl && <Image src={anchor.imageUrl} alt={copy.courseAnchorAlt} />}
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-typography-800">

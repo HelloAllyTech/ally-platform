@@ -277,7 +277,7 @@ export const HomeV2: FunctionComponent = () => {
   const showSuggestions = mode === "chat" && !hasPendingPractice && suggestions.length > 0;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-primary text-gray-900">
+    <div className="flex min-h-dvh flex-col bg-ds-paper font-primary text-gray-900">
       <HomeV2Header
         onSupport={() =>
           showSupport(HOME_V2_SOURCE.HEADER, { kind: "user", key: "homeV2.suggestions.supportNow" })
@@ -287,7 +287,7 @@ export const HomeV2: FunctionComponent = () => {
       <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-4 px-5 pb-16 pt-4 sm:px-6 sm:pt-12">
         <p
           aria-hidden="true"
-          className="m-0 ml-12 hidden flex-wrap gap-x-3 text-md text-gray-500 sm:flex"
+          className="m-0 ml-12 hidden flex-wrap gap-x-3 text-md text-typography-700 sm:flex"
         >
           {HELLOS.map((hello, index) => (
             <span key={hello} className="flex gap-3">

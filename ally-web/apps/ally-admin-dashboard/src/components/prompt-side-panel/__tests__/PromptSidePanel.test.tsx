@@ -29,26 +29,6 @@ vi.mock("react-router-dom", () => ({
 
 // Mock UI component
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({
-    value,
-    onChange,
-    onKeyDown,
-    placeholder,
-    maxLines,
-    minHeight,
-    ...props
-  }: any) => (
-    <textarea
-      data-testid="auto-expandable-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      onKeyDown={onKeyDown}
-      placeholder={placeholder}
-      {...props}
-    />
-  ),
-  // Carbon's Tooltip needs no real behaviour here — the help copy is asserted
-  // via its `label`, not by hovering.
   Tooltip: ({ children, label }: any) => (
     <span data-testid="tooltip" aria-label={label}>
       {children}
@@ -849,7 +829,7 @@ describe("PromptSidePanel Component", () => {
 
     it("does not autosave a text edit; it waits for Save as new version", async () => {
       renderAutoSavePanel(variantPrompt);
-      fireEvent.change(screen.getByTestId("auto-expandable-textarea"), {
+      fireEvent.change(screen.getByPlaceholderText("Enter prompt text"), {
         target: { value: "Rewritten body" },
       });
 
@@ -885,7 +865,7 @@ describe("PromptSidePanel Component", () => {
       vi.useRealTimers();
     });
 
-    const textarea = () => screen.getByTestId("auto-expandable-textarea");
+    const textarea = () => screen.getByPlaceholderText("Enter prompt text");
     const submitButton = () => screen.getByRole("button", { name: "Run eval and publish" });
 
     it("says edits go live only after the eval, and offers the button", () => {

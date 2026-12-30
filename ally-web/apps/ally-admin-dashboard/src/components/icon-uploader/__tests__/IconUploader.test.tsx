@@ -41,13 +41,6 @@ vi.mock("@assets", () => ({
   Edit: () => <svg data-testid="edit-icon" />,
 }));
 
-// Mock CustomImage
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ src, alt }: { src: string; alt: string }) => (
-    <img data-testid="custom-image" src={src} alt={alt} />
-  ),
-}));
-
 // Mock URL.createObjectURL and revokeObjectURL
 vi.stubGlobal("URL", {
   createObjectURL: vi.fn(() => "blob:mock-url"),
@@ -126,7 +119,7 @@ describe("IconUploader", () => {
   it("renders preview image when imageUrl is provided", () => {
     render(<IconUploader {...defaultProps} imageUrl="https://example.com/image.png" />);
 
-    expect(screen.getByTestId("custom-image")).toBeInTheDocument();
+    expect(screen.getByAltText("Badge icon")).toBeInTheDocument();
     expect(screen.getByTestId("edit-icon")).toBeInTheDocument();
   });
 

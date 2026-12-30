@@ -169,6 +169,8 @@ const Tab: FC<TabProps> = ({
       // Collapsed is the default rail, and there the tab is a bare icon: name it
       // for assistive tech, which can't see the label a hover would reveal.
       aria-label={isExpanded ? undefined : label}
+      // ...and a hover or long-press shows the same name, so an icon is never a guess.
+      title={isExpanded ? undefined : label}
       {...wrapperProps}
     >
       <div className="relative flex-shrink-0">
@@ -179,7 +181,7 @@ const Tab: FC<TabProps> = ({
         {!isExpanded && badgeCount !== undefined && badgeCount > 0 && (
           <NotificationBadge count={badgeCount} />
         )}
-        {!isExpanded && trailing && <span className="absolute -right-3 -top-2">{trailing}</span>}
+        {!isExpanded && trailing && <span className="absolute -right-7 -top-3">{trailing}</span>}
       </div>
 
       {isExpanded && (

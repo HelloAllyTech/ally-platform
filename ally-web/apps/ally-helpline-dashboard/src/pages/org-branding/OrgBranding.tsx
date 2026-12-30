@@ -7,11 +7,11 @@ import {
   Button as DsButton,
   ColorField,
   FileInput,
-  type FileInputHandle,
+  Image,
   Input,
   Textarea,
+  type FileInputHandle,
 } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
 import {
   useDeleteOrgLogoMutation,
   useGetLogoUrlQuery,
@@ -315,11 +315,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
           <div className="flex flex-row items-center gap-4">
             <div className="w-16 h-16 border border-border-light rounded flex items-center justify-center overflow-hidden bg-white">
               {form.logoUrl ? (
-                <CustomImage
-                  src={form.logoUrl}
-                  alt={t("orgBranding.logo")}
-                  className="w-full h-full object-contain"
-                />
+                <Image src={form.logoUrl} alt={t("orgBranding.logo")} fit="contain" />
               ) : (
                 <span className="text-xs text-typography-400 text-center px-1">
                   {t("orgBranding.noLogo")}
@@ -406,11 +402,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
           <div className="flex flex-row items-center gap-4">
             <div className="w-8 h-8 border border-border-light rounded flex items-center justify-center overflow-hidden bg-white">
               {form.faviconUrl ? (
-                <CustomImage
-                  src={form.faviconUrl}
-                  alt={t("orgBranding.favicon")}
-                  className="w-full h-full object-contain"
-                />
+                <Image src={form.faviconUrl} alt={t("orgBranding.favicon")} fit="contain" />
               ) : (
                 <span className="w-4 h-4 rounded-sm" style={{ background: ALLY_BRAND_PRIMARY }} />
               )}
@@ -507,7 +499,7 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
           <div className="flex flex-row items-center gap-2 px-3 py-2 bg-neutral-100 border-b border-border-light">
             <span className="w-4 h-4 rounded-sm overflow-hidden flex items-center justify-center bg-white">
               {form.faviconUrl ? (
-                <CustomImage src={form.faviconUrl} alt="" className="w-4 h-4 object-contain" />
+                <Image src={form.faviconUrl} alt="" fit="contain" />
               ) : (
                 <span className="w-3 h-3 rounded-sm" style={{ background: ALLY_BRAND_PRIMARY }} />
               )}
@@ -520,11 +512,9 @@ const BrandingEditor: FC<BrandingEditorProps> = ({ tenantId, orgName, initial, o
             <div className="w-36 shrink-0 bg-white border-r border-border-light p-3 flex flex-col gap-3">
               <div className="flex flex-row items-center gap-2 min-w-0">
                 {form.logoUrl ? (
-                  <CustomImage
-                    src={form.logoUrl}
-                    alt=""
-                    className="w-7 h-7 object-contain shrink-0"
-                  />
+                  <span className="block w-7 h-7 shrink-0">
+                    <Image src={form.logoUrl} alt="" fit="contain" />
+                  </span>
                 ) : (
                   <span className="w-7 h-7 rounded-sm shrink-0" style={{ background: ramp[100] }} />
                 )}

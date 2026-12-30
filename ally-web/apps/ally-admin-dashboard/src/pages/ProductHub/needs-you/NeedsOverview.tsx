@@ -12,7 +12,7 @@ import { HubLoadingLine } from "../hubLive";
 import { hubPath } from "../hubRoutes";
 import { useHubSignedIn } from "../useHubSignedIn";
 import { useCandidateCards } from "./CandidateCards";
-import { useDecisionRows } from "./decisionRows";
+import { isPrdRow, useDecisionRows } from "./decisionRows";
 import { NeedsHead } from "./NeedsHead";
 import { useReadOne } from "./needsLocal";
 import {
@@ -174,11 +174,11 @@ const NeedsQueue: React.FC<{
         </p>
       ))}
       <NeedsHead
-        rows={[...base.rows, ...ideas.rows, ...learned.rows]}
+        rows={[...base.rows.filter(r => !isPrdRow(r)), ...ideas.rows, ...learned.rows]}
         inline={[...inline, ...ideas.cards, ...learned.cards]}
         markSeen={base.markSeen}
       />
-      <TodayShort />
+      <TodayShort only="questions" />
     </>
   );
 };

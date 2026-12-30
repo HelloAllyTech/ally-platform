@@ -428,6 +428,10 @@ import { TenantModule } from 'src/tenant/tenant.module';
     SkillGrowthAnalyticsService,
     CompetencyMapAnalyticsService,
     TrackDropoffAnalyticsService,
+    // Product Hub 12-30: metrics Ally reads by itself.
+    EffectivenessAnalyticsService,
+    RoleplaySessionCostAnalyticsService,
+    CustomerStatisticsRepository,
   ],
 })
 export class AnalyticsModule {}

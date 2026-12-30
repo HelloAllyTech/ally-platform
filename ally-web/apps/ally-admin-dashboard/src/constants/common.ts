@@ -948,6 +948,10 @@ export const ApiEndpoints = {
     ANSWER: (id: string) => `/v1/strategy-agent/questions/${encodeURIComponent(id)}/answer`,
     REFRESH: "/v1/strategy-agent/refresh",
     SECTION_EDIT: (key: string) => `/v1/strategy-agent/sections/${encodeURIComponent(key)}/edit`,
+    REMOVED: "/v1/strategy-agent/removed",
+    ELEMENT_REMOVE: (id: string) => `/v1/strategy-agent/elements/${encodeURIComponent(id)}/remove`,
+    ELEMENT_RESTORE: (id: string) =>
+      `/v1/strategy-agent/elements/${encodeURIComponent(id)}/restore`,
     SECTION_COMMENT: (key: string) =>
       `/v1/strategy-agent/sections/${encodeURIComponent(key)}/comment`,
     SETTINGS: "/v1/strategy-agent/settings",
@@ -1719,10 +1723,25 @@ export const ApiEndpoints = {
     OWNER_DECISIONS: "/v1/product-hub/owner-decisions",
     OWNER_DECISIONS_DECIDED: "/v1/product-hub/owner-decisions/decided",
     OWNER_DECISION: (id: string) => `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}`,
-    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now") =>
+    OWNER_DECISION_ACT: (id: string, act: "accept" | "reject" | "seen" | "not-now" | "send-back") =>
       `/v1/product-hub/owner-decisions/${encodeURIComponent(id)}/${act}`,
+    /** 12-29: the shelf of three one-page PRDs, and the metrics they are bets on. */
+    SHELF: "/v1/product-hub/shelf",
+    SHELF_CHANGE_DECIDE: (id: string) =>
+      `/v1/product-hub/shelf/changes/${encodeURIComponent(id)}/decide`,
+    SHELF_PRD: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}`,
+    SHELF_PRD_TALK: (id: string) => `/v1/product-hub/shelf/drafts/${encodeURIComponent(id)}/talk`,
+    METRICS: "/v1/product-hub/metrics",
+    /** 12-30: the outside organisations and places the agent looks at each week. */
+    WATCH_LIST: "/v1/product-hub/watch-list",
+    WATCH_ITEM: (id: string) => `/v1/product-hub/watch-list/${encodeURIComponent(id)}`,
+    WATCH_LOOK: (id: string) => `/v1/product-hub/watch-list/${encodeURIComponent(id)}/look`,
+    METRIC: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}`,
+    METRIC_VALUES: (id: string) => `/v1/product-hub/metrics/${encodeURIComponent(id)}/values`,
     IDEA_OWNER_DECISION: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/owner-decision`,
+    /** 12-29: the one page of a person's own PRD, checked before it can be submitted. */
+    IDEA_PAGE: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/page`,
     IDEA_DRAFT: (id: string) => `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft`,
     IDEA_DRAFT_CHANGES: (id: string) =>
       `/v1/product-hub/ideas/${encodeURIComponent(id)}/draft/changes`,

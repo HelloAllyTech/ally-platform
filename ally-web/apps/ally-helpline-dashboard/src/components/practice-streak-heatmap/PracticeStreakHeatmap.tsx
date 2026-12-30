@@ -227,7 +227,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
       <span
         className={cn(
           "ds-type-caption shrink-0 rounded-full px-2 py-0.5",
-          secured ? "bg-primary-50 text-primary-700" : "bg-neutral-100 text-typography-700",
+          secured ? "bg-ds-accent-soft text-ds-accent-text" : "bg-ds-sunken text-ds-ink-2",
         )}
         // The headline already says whether the streak is secured or at risk, so
         // this is reinforcement, not information — first thing to drop when
@@ -372,14 +372,14 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
     if (isLoading) {
       return (
         <div className="flex items-center gap-3" aria-hidden>
-          <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-neutral-100" />
+          <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-ds-sunken" />
           <div className="flex flex-col gap-2">
-            <div className="h-5 w-28 animate-pulse rounded bg-neutral-100" />
-            <div className="h-3 w-40 animate-pulse rounded bg-neutral-100" />
+            <div className="h-5 w-28 animate-pulse rounded bg-ds-sunken" />
+            <div className="h-3 w-40 animate-pulse rounded bg-ds-sunken" />
           </div>
           <div className="ml-auto hidden gap-[3px] md:flex">
             {Array.from({ length: 24 }).map((_, index) => (
-              <div key={index} className="h-3 w-3 animate-pulse rounded-ds-sm bg-neutral-100" />
+              <div key={index} className="h-3 w-3 animate-pulse rounded-ds-sm bg-ds-sunken" />
             ))}
           </div>
         </div>
@@ -409,50 +409,80 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
         {/* The disclosure button wraps only the ring + copy, so the CTA inside
             the header is not nested inside another button. */}
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <RowButton
-            onClick={() => {
-              if (!hasTimeline) return;
-              // Collapsing is not an expand — only report the opening direction.
-              if (!expanded) trackHistoryExpanded(groupBy);
-              setExpanded(prev => !prev);
-            }}
-            aria-expanded={hasTimeline ? expanded : undefined}
-            aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
-            aria-label={
-              hasTimeline
-                ? expanded
-                  ? t("practiceStreak.a11y.collapse")
-                  : t("practiceStreak.a11y.expand")
-                : undefined
-            }
-            disabled={!hasTimeline}
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <StreakRing
-                currentStreak={summary?.currentStreak ?? 0}
-                progress={ring.progress}
-                state={state}
-                ariaLabel={ringAriaLabel()}
-              />
+          {hasTimeline ? (
+            <RowButton
+              onClick={() => {
+                if (!hasTimeline) return;
+                // Collapsing is not an expand — only report the opening direction.
+                if (!expanded) trackHistoryExpanded(groupBy);
+                setExpanded(prev => !prev);
+              }}
+              aria-expanded={hasTimeline ? expanded : undefined}
+              aria-controls={hasTimeline ? "practice-streak-detail" : undefined}
+              aria-label={
+                hasTimeline
+                  ? expanded
+                    ? t("practiceStreak.a11y.collapse")
+                    : t("practiceStreak.a11y.expand")
+                  : undefined
+              }
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <StreakRing
+                  currentStreak={summary?.currentStreak ?? 0}
+                  progress={ring.progress}
+                  state={state}
+                  ariaLabel={ringAriaLabel()}
+                />
 
-              <div className="flex min-w-0 flex-col">
-                <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
-                  {copy?.headline}
+                <div className="flex min-w-0 flex-col">
+                  <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
+                    {copy?.headline}
+                  </div>
+                  <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
+                  {renderGoalLine()}
+                  <div className="ds-type-caption mt-1 truncate text-ds-muted">
+                    {milestone && <span>{milestone}</span>}
+                    {milestone && <span className="mx-1.5">·</span>}
+                    {t("practiceStreak.stats.personalBest", {
+                      count: summary?.longestStreak ?? 0,
+                    })}
+                    <span className="mx-1.5">·</span>
+                    {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+                  </div>
                 </div>
-                <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
-                {renderGoalLine()}
-                <div className="ds-type-caption mt-1 truncate text-ds-muted">
-                  {milestone && <span>{milestone}</span>}
-                  {milestone && <span className="mx-1.5">·</span>}
-                  {t("practiceStreak.stats.personalBest", {
-                    count: summary?.longestStreak ?? 0,
-                  })}
-                  <span className="mx-1.5">·</span>
-                  {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+              </div>
+            </RowButton>
+          ) : (
+            // Nothing to open yet: a plain row, not a disabled button (which would fade the text).
+            <div className="flex w-full items-start gap-2 px-3 py-2 text-left text-ds-ink">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <StreakRing
+                  currentStreak={summary?.currentStreak ?? 0}
+                  progress={ring.progress}
+                  state={state}
+                  ariaLabel={ringAriaLabel()}
+                />
+
+                <div className="flex min-w-0 flex-col">
+                  <div className="ds-type-h4 truncate text-ds-ink" aria-live="polite">
+                    {copy?.headline}
+                  </div>
+                  <div className="ds-type-caption mt-0.5 truncate text-ds-muted">{copy?.sub}</div>
+                  {renderGoalLine()}
+                  <div className="ds-type-caption mt-1 truncate text-ds-muted">
+                    {milestone && <span>{milestone}</span>}
+                    {milestone && <span className="mx-1.5">·</span>}
+                    {t("practiceStreak.stats.personalBest", {
+                      count: summary?.longestStreak ?? 0,
+                    })}
+                    <span className="mx-1.5">·</span>
+                    {t("practiceStreak.stats.totalMinutes", { count: totalMinutes })}
+                  </div>
                 </div>
               </div>
             </div>
-          </RowButton>
+          )}
         </div>
 
         {renderTodayChip()}
@@ -462,7 +492,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
         {hasTimeline && (
           <ChevronDown
             className={cn(
-              "ml-1 h-4 w-4 shrink-0 text-typography-500 transition-transform duration-200",
+              "ml-1 h-4 w-4 shrink-0 text-ds-muted transition-transform duration-200",
               expanded && "rotate-180",
             )}
             aria-hidden
@@ -475,7 +505,7 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
   return (
     <section
       className={cn(
-        "w-full rounded-ds-card border border-border-light bg-white px-4 py-3",
+        "w-full rounded-ds-card border border-ds-line bg-ds-surface px-4 py-3",
         className,
       )}
       aria-label={t("practiceStreak.title")}
@@ -496,7 +526,12 @@ const PracticeStreakHeatmap: FC<PracticeStreakHeatmapProps> = ({
             expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
           )}
         >
-          <div className="min-h-0 min-w-0 overflow-hidden" aria-hidden={!expanded}>
+          <div
+            className="min-h-0 min-w-0 overflow-hidden"
+            aria-hidden={!expanded}
+            // Collapsed, the controls inside are hidden from sight and from the keyboard.
+            {...(expanded ? {} : ({ inert: "" } as Record<string, string>))}
+          >
             <div className="pt-4">
               {/* The grouping control lives with the timeline it controls. In the
                   header it competed with the state copy for width and offered a

@@ -1,7 +1,7 @@
 Currently Tracked Events Reference
 
 > **Declared ≠ wired.** Every event below exists in
-> `libs/ui-shared/src/lib/analytics/constants/analyticsEvents.ts`, but a name in that file only
+> `libs/shared/src/analytics/constants/analyticsEvents.ts`, but a name in that file only
 > becomes data when some component calls it. Rows with a **Fires at** entry have a live call site;
 > rows without one are declared and not yet emitting anything, so a query against them returns
 > nothing. Anyone reasoning about what PostHog actually holds needs that distinction, and anyone
@@ -68,7 +68,7 @@ rather than `!= VOICE`.
 | Constant                | Event Name              | Description                                                                                                                                                                                                                                                        | Fires at                                                            |
 | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | `SEARCH_PERFORMED`      | `search_performed`      | A search ran — typed query, category change, or the query-param restore on load. **Sends `query_length` and `result_count`, never the query text**: helpline search terms carry clinical detail about a caller, so `SEARCH_QUERY` is declared but must not be used | `components/search-resources/SearchResources.tsx` (`triggerSearch`) |
-| `SEARCH_RESULT_CLICKED` | `search_result_clicked` | User clicks a search result. Unwired because the shared `ResourceSearch` component handles result clicks internally and exposes no callback — wiring this means adding one to its public API                                                                       | —                                                                   |
+| `SEARCH_RESULT_CLICKED` | `search_result_clicked` | User clicks a search result. Unwired because the helpline's `ResourceSearch` (`components/search-resources/`) handles result clicks internally and exposes no callback — wiring this means adding one to its props                                                 | —                                                                   |
 
 ### Analytics Page
 

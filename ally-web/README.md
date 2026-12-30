@@ -8,36 +8,38 @@ Ally Web is the frontend layer of the Ally platform that:
 
 - **Provides the Helpline Dashboard** (`ally-helpline-dashboard`) for mental health counselors — real-time chat, appointment scheduling, case management, analytics, and LiveKit voice integration
 - **Provides the Admin Dashboard** (`ally-admin-dashboard`) for super admins — simulation management, session event configuration, user and tenant management, permission-based access control, and simulation credit monitoring
-- **Shares UI components** across applications via the `libs/ui-shared` library
+- **Draws every screen from one design system** (`libs/design-system`): tokens, components, charts, light and dark
 - **Supports internationalisation** with i18next and multi-language configuration
 - **Integrates with the Ally Backend** (`ally-be`) REST API and LiveKit for real-time communication
 
 ## Architecture
 
-The system is organised as an Nx monorepo with two applications and one shared library:
+The system is organised as an Nx monorepo with two applications and three libraries:
 
 ### Key Components
 
 - **Helpline Dashboard** (`apps/ally-helpline-dashboard/`) - Vite + React application for counselors; real-time chat, LiveKit voice sessions, calendar, case management, analytics reports, and PDF export
 - **Admin Dashboard** (`apps/ally-admin-dashboard/`) - Vite + React application for administrators; scenario and session-event management, user/tenant/permission management, LiveKit simulation preview, and credit monitoring
-- **Shared UI Library** (`libs/ui-shared/`) - Reusable React components and utilities shared across all applications (shrinking as screens move to the design system)
-- **Shared logic** (`libs/shared/`) - Non-visual code both apps use: feature flags and logger
+- **Design system** (`libs/design-system/`, `@ally-ui-mono/design-system`) - The one source of every colour, size, spacing, corner, shadow and motion value (`tokens/tokens.json`) and of every control. Components take no `className` or `style`; a guard fails CI on any bypass (a raw `<button>`, a hex colour, a pixel text size). Both apps use it; the admin **Design System** tab (`/design-system`) shows it live. Rules: [`apps/ally-admin-dashboard/src/design-system/README.md`](apps/ally-admin-dashboard/src/design-system/README.md)
+- **Old shared UI library** (`libs/ui-shared/`) - Being dismantled: its visual components move to the design system or are deleted as their last screen moves. Do not add to it. (In progress; the Carbon packages go with it.)
+- **Shared logic** (`libs/shared/`) - Non-visual code both apps use: feature flags, logger and the PostHog analytics layer (`src/analytics`: `initAnalytics`, `AnalyticsProvider`, `useAnalytics`, the event constants)
 
 ### Technology Stack
 
-| Component            | Tech Used                                         |
-| -------------------- | ------------------------------------------------- |
-| Helpline Dashboard   | Vite + React 18, Tailwind CSS, MUI, Redux Toolkit |
-| Admin Dashboard      | Vite + React 18, Tailwind CSS, RTK Query          |
-| State Management     | Redux Toolkit / RTK Query                         |
-| Real-time Comm       | LiveKit (voice/video)                             |
-| Authentication       | JWT via Ally Backend API                          |
-| Internationalisation | i18next, react-i18next                            |
-| Forms                | React Hook Form                                   |
-| Animations           | Framer Motion                                     |
-| Testing              | Vitest + Testing Library                          |
-| Monorepo Tooling     | Nx                                                |
-| Code Quality         | ESLint + Prettier                                 |
+| Component            | Tech Used                                              |
+| -------------------- | ------------------------------------------------------ |
+| Helpline Dashboard   | Vite + React 18, Tailwind CSS, MUI, Redux Toolkit      |
+| Admin Dashboard      | Vite + React 18, Tailwind CSS, RTK Query               |
+| Design system        | Tokens, Tailwind preset, Radix, lucide-react, Recharts |
+| State Management     | Redux Toolkit / RTK Query                              |
+| Real-time Comm       | LiveKit (voice/video)                                  |
+| Authentication       | JWT via Ally Backend API                               |
+| Internationalisation | i18next, react-i18next                                 |
+| Forms                | React Hook Form                                        |
+| Animations           | Framer Motion                                          |
+| Testing              | Vitest + Testing Library                               |
+| Monorepo Tooling     | Nx                                                     |
+| Code Quality         | ESLint + Prettier                                      |
 
 ## Codebase Directory Structure
 
@@ -69,8 +71,9 @@ ally-web/
 │       │   └── types/                   # TypeScript type definitions
 │       └── Dockerfile.dev               # Development Docker image
 ├── libs/
-│   ├── shared/                          # Non-visual shared code: feature flags, logger
-│   └── ui-shared/                       # Shared components and utilities (shrinking)
+│   ├── design-system/                   # The one design system: tokens, components, charts, guard
+│   ├── shared/                          # Non-visual shared code: feature flags, logger, analytics
+│   └── ui-shared/                       # Old shared components (being dismantled)
 ├── docs/
 │   ├── colima.md                        # Colima Docker alternative setup guide
 ├── scripts/
@@ -207,7 +210,14 @@ npm run test:coverage
 # Run tests for specific applications
 npm run test:helpline     # Helpline Dashboard tests
 npm run test:admin        # Admin Dashboard tests
-npm run test:ui-shared    # Shared UI library tests
+npm run test:ui-shared    # Old shared UI library tests
+npm run test:shared       # Shared logic tests
+
+# The design system (token drift, contrast in both themes, every component)
+cd libs/design-system && npx vitest run
+
+# Browser tests and screenshots, light and dark (see apps/ally-admin-dashboard/e2e/README.md)
+npx playwright test -c apps/ally-admin-dashboard/playwright.config.ts
 ```
 
 ### Linting & Formatting
@@ -253,8 +263,9 @@ npm run format:check
 
 ### Shared Infrastructure
 
-- **Shared UI Library** (`libs/ui-shared`) - Common components
-- **Shared logic** (`libs/shared`) - Feature flags and logger
+- **Design system** (`libs/design-system`) - Tokens, components, charts and the guard that every screen goes through
+- **Old shared UI library** (`libs/ui-shared`) - Being dismantled; do not add to it
+- **Shared logic** (`libs/shared`) - Feature flags, logger and analytics
 - **Nx Monorepo** - Unified build, test, and lint tooling across both applications
 - **Docker Compose** - Single command to start both services
 

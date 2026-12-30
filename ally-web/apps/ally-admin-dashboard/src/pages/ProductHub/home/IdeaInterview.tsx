@@ -1027,7 +1027,7 @@ const Next: React.FC<{
       return <BecomingOpportunity piece={status.piece} />;
     case "ready":
       // 12-15 (HP11): it goes to the product owners, who decide; the creator no longer accepts.
-      return <OwnerDecisionNext ideaId={data.ideaId} mine={status.mine} />;
+      return <OwnerDecisionNext ideaId={data.ideaId} mine={status.mine} beside={draftLayout} />;
     case "locked":
       return (
         <p className="m-0 bg-success-50 px-4 py-3 text-sm text-success-600">
@@ -1459,6 +1459,7 @@ export const InterviewComposer: React.FC<{
   const [act, reopening] = useHubIdeaActionMutation();
   const replyHint = useHintOnce("interview-reply");
   const [heard, setHeard] = useState<HubComposerResult | null>(null);
+  const decision = useGetHubIdeaOwnerDecisionQuery(ideaId, { skip: !draftLayout });
 
   if (idea?.state === "closed")
     return (
@@ -1494,6 +1495,8 @@ export const InterviewComposer: React.FC<{
   // With the agent on, any message can be sent: it may be a new idea, a correction or a question.
   // Chunk 10s: while it waits for its owner to accept, the owner can keep talking instead.
   const readyMine = reply.status?.kind === "ready" && reply.status.mine;
+  // 12-29: settled is not sent: with metrics its creator submits it once the checks pass.
+  const sent = readyMine && !decision.data?.page;
   // HP11: on the draft page, with nothing to answer, the creator asks for changes in words.
   const changing =
     draftLayout &&
@@ -1534,7 +1537,7 @@ export const InterviewComposer: React.FC<{
   const placeholder = toStart
     ? c.startPlaceholder
     : changing
-      ? readyMine
+      ? sent
         ? od.change.placeholderWaiting
         : od.change.placeholder
       : !agentOn

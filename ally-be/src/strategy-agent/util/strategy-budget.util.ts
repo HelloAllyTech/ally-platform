@@ -22,6 +22,25 @@ export function budgetLevel(
 }
 
 /**
+ * 12-30: the level once the budget for every agent counts too: exhausted when it is, and at least
+ * degraded when it keeps the rest for writing PRDs. Null: there is no such budget.
+ */
+export function withShared(
+  own: StrategyBudgetLevel,
+  leftUsd: number | null,
+  backgroundLeftUsd: number | null,
+): StrategyBudgetLevel {
+  if (leftUsd !== null && leftUsd <= 0) return StrategyBudgetLevel.EXHAUSTED;
+  if (
+    own === StrategyBudgetLevel.NORMAL &&
+    backgroundLeftUsd !== null &&
+    backgroundLeftUsd <= 0
+  )
+    return StrategyBudgetLevel.DEGRADED;
+  return own;
+}
+
+/**
  * Which job classes may run at a level (spec §9 priority order). Degraded keeps the feed alive:
  * answers are interpreted and the bench refilled, but research, deep revisions and drift wait.
  * Exhausted runs nothing; answers queue until the month turns or the limit is raised.

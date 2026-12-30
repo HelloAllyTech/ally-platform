@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { AutoExpandableTextarea, CustomImage, InfiniteScroll } from "@ally-ui-mono/ui-shared/index";
+import { Image, InfiniteScroll, Textarea } from "@ally-ui-mono/design-system";
 import { useCreateCommentMutation, useGetReviewByIdQuery } from "@api";
 import { CommentCard } from "@components";
 import { Button } from "@components/button";
@@ -179,12 +179,11 @@ const GeneralCommentsToShow = ({
     <div className="w-full h-full overflow-hidden flex flex-col gap-4 pt-4 items-center">
       <div className="flex gap-2 flex-row w-full">
         <div className="w-8 h-8 rounded-full flex-shrink-0">
-          <CustomImage
+          <Image
             src={user?.profileImageUrl}
             alt="user"
-            className="w-full h-full rounded-full"
-            fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
             fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "NA"}
+            shape="circle"
           />
         </div>
         <div className="flex-1">
@@ -205,13 +204,16 @@ const GeneralCommentsToShow = ({
                 pointerEvents: isCreateCommentLoading ? "none" : "auto",
               }}
             >
-              <AutoExpandableTextarea
+              <Textarea
+                autoGrow
+                rows={2}
+                maxRows={10}
                 value={comment}
-                onChange={setComment}
+                onChange={e => setComment(e.target.value)}
                 autoFocus={true}
                 placeholder={t("review.details.addCommentPlaceholder", "Add a comment")}
                 maxLength={COMMENT_MAX_LENGTH}
-                className="w-full border rounded-sm text-sm font-medium !px-2 !py-2 mt-2 min-h-20"
+                counter
               />
               <div className="flex gap-2 flex-row my-2 justify-end">
                 <Button variant="secondary" className="py-0" onClick={handleCancel}>

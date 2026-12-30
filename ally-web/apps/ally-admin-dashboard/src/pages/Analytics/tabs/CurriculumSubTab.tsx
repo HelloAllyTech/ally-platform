@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetLanguageMixQuery, useGetScenarioUsageQuery, useGetTrackDropoffQuery } from "@api";
-import { SimpleBarChart, StackedBarChart } from "@components/charts";
 import { AnalyticsBucket } from "@types";
 
 import { AnalyticsTabFilters, asOf, asOfStamp, windowLabel } from "../analyticsFilters";
@@ -19,12 +19,13 @@ import {
 } from "../analyticsGrouping";
 import { ChartDetailModal } from "../ChartDetailModal";
 import {
+  buildSource,
   ChartCard,
   GroupingPicker,
+  hBarProps,
+  px,
   ScrollableChart,
-  buildSource,
-  hBarOpts,
-  stackedBarOpts,
+  stackedBarProps,
 } from "../chartKit";
 import { CONTEXT, PALETTE } from "../chartScales";
 import { CourseOutcomesSection } from "../CourseOutcomesSection";
@@ -156,7 +157,7 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
 
   const itemOpts = useMemo(
     () =>
-      hBarOpts({
+      hBarProps({
         bottomTitle: "Completed of reached (%)",
         colorScale: itemScale,
         domain: PCT_DOMAIN,
@@ -165,7 +166,7 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
   );
   const languageOpts = useMemo(
     () =>
-      stackedBarOpts({
+      stackedBarProps({
         leftTitle: "Share of sessions (%)",
         bottomTitle: bucketTitle(grain.languageMix),
         colorScale: languageScaleMap,
@@ -205,7 +206,7 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           onExpand={() => setExpanded("itemTypes")}
           chartId="AAQ-050"
         >
-          <SimpleBarChart data={itemBars} options={itemOpts} />
+          <ColumnChart {...itemOpts} data={pointsFromRows(itemBars)} />
         </ChartCard>
 
         <ChartCard
@@ -233,7 +234,7 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-051"
         >
           <ScrollableChart data={languageSeries}>
-            <StackedBarChart data={languageSeries} options={languageOpts} />
+            <ColumnChart {...languageOpts} data={pointsFromRows(languageSeries)} />
           </ScrollableChart>
         </ChartCard>
       </div>
@@ -257,9 +258,9 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-052"
         >
           <ScrollableChart data={mostUsedBars} on="group">
-            <SimpleBarChart
-              data={mostUsedBars}
-              options={hBarOpts({ bottomTitle: "Sessions", colorScale: mostUsedScale })}
+            <ColumnChart
+              {...hBarProps({ bottomTitle: "Sessions", colorScale: mostUsedScale })}
+              data={pointsFromRows(mostUsedBars)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -280,9 +281,9 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           chartId="AAQ-053"
         >
           <ScrollableChart data={leastUsedBars} on="group">
-            <SimpleBarChart
-              data={leastUsedBars}
-              options={hBarOpts({ bottomTitle: "Sessions", colorScale: leastUsedScale })}
+            <ColumnChart
+              {...hBarProps({ bottomTitle: "Sessions", colorScale: leastUsedScale })}
+              data={pointsFromRows(leastUsedBars)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -310,7 +311,7 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           asOf: asOfStamp(td?.computedAt),
         })}
         render={({ height }) => (
-          <SimpleBarChart data={itemBars} options={{ ...itemOpts, height }} />
+          <ColumnChart {...itemOpts} height={px(height)} data={pointsFromRows(itemBars)} />
         )}
         table={{
           columns: ["Format", "Reached", "Completed", "Rate %", "Learners", "Plotted"],
@@ -346,7 +347,11 @@ export const CurriculumSubTab = ({ query }: AnalyticsTabFilters) => {
           asOf: asOf(lm?.window),
         })}
         render={({ height }) => (
-          <StackedBarChart data={languageSeries} options={{ ...languageOpts, height }} />
+          <ColumnChart
+            {...languageOpts}
+            height={px(height)}
+            data={pointsFromRows(languageSeries)}
+          />
         )}
         table={{
           columns: [bucketTitle(grain.languageMix), ...(lm?.labels ?? []), "Total"],

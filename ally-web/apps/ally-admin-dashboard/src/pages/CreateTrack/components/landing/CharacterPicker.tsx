@@ -1,7 +1,6 @@
 import { FC, useEffect, useRef, useState } from "react";
 
-import { Input, RowButton } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image, Input, RowButton } from "@ally-ui-mono/design-system";
 import { useGetCharactersQuery } from "@api";
 import { Button } from "@components";
 import { ButtonVariant } from "@components/types";
@@ -97,13 +96,7 @@ export const CharacterPicker: FC<CharacterPickerProps> = ({ onPick, openLabel, h
                       }}
                     >
                       <span className="w-8 h-8 rounded-full overflow-hidden bg-ds-sunken flex-shrink-0">
-                        {character.coverImageUrl && (
-                          <CustomImage
-                            src={character.coverImageUrl}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        )}
+                        {character.coverImageUrl && <Image src={character.coverImageUrl} alt="" />}
                       </span>
                       <span className="flex flex-col min-w-0">
                         <span className="text-sm text-ds-ink truncate">

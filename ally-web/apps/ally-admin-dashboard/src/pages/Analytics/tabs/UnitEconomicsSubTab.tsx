@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
 import { Select } from "@ally-ui-mono/design-system";
+import { ColumnChart, LineChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetRoleplayCostQuery } from "@api";
-import { LineChart, StackedBarChart } from "@components/charts";
 
 import { PLATFORM_WIDE_NOTE, windowLabel } from "../analyticsFilters";
 import {
@@ -22,8 +22,8 @@ import {
   KpiTileProps,
   ScrollableChart,
   buildSource,
-  lineOpts,
-  stackedBarOpts,
+  lineProps,
+  stackedBarProps,
 } from "../chartKit";
 import {
   COST_AREA_SCALE,
@@ -274,12 +274,12 @@ export const UnitEconomicsSubTab = () => {
         >
           <ScrollableChart data={unitSeries}>
             <LineChart
-              data={unitSeries}
-              options={lineOpts({
+              {...lineProps({
                 colorScale: UNIT_COST_SCALE,
                 leftTitle: `USD per ${u?.perMinutes ?? 10} min`,
                 bottomTitle: bucketTitle(unitControls.grain),
               })}
+              data={pointsFromRows(unitSeries)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -330,14 +330,14 @@ export const UnitEconomicsSubTab = () => {
           chartId="AAQ-080"
         >
           <ScrollableChart data={splitSeries}>
-            <StackedBarChart
-              data={splitSeries}
-              options={stackedBarOpts({
+            <ColumnChart
+              {...stackedBarProps({
                 colorScale: split === "area" ? COST_AREA_SCALE : COST_SERVICE_SCALE,
                 leftTitle: "USD",
                 bottomTitle: bucketTitle(splitControls.grain),
                 legend: true,
               })}
+              data={pointsFromRows(splitSeries)}
             />
           </ScrollableChart>
         </ChartCard>
@@ -354,13 +354,13 @@ export const UnitEconomicsSubTab = () => {
         caption="The ratio with both of its inputs, so a move can be attributed to one of them."
         render={({ height }) => (
           <LineChart
-            data={unitSeries}
-            options={lineOpts({
+            {...lineProps({
               colorScale: UNIT_COST_SCALE,
               leftTitle: `USD per ${u?.perMinutes ?? 10} min`,
               bottomTitle: bucketTitle(unitControls.grain),
               height,
             })}
+            data={pointsFromRows(unitSeries)}
           />
         )}
         table={{
@@ -397,15 +397,15 @@ export const UnitEconomicsSubTab = () => {
         title="Where the spend goes"
         caption="Both splits of the same total, side by side."
         render={({ height }) => (
-          <StackedBarChart
-            data={splitSeries}
-            options={stackedBarOpts({
+          <ColumnChart
+            {...stackedBarProps({
               colorScale: split === "area" ? COST_AREA_SCALE : COST_SERVICE_SCALE,
               leftTitle: "USD",
               bottomTitle: bucketTitle(splitControls.grain),
               legend: true,
               height,
             })}
+            data={pointsFromRows(splitSeries)}
           />
         )}
         table={{

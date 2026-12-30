@@ -4,10 +4,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Room, RoomEvent, Participant, RemoteTrackPublication, Track } from "livekit-client";
 import { useParams, useNavigate } from "react-router-dom";
 
+import { EndSimulationSound } from "@ally-ui-mono/design-system";
 import { logger } from "@ally-ui-mono/shared";
-import { classifyMicrophoneError } from "@ally-ui-mono/ui-shared";
-import type { MicrophoneError } from "@ally-ui-mono/ui-shared";
-import { AutoTermination } from "@ally-ui-mono/ui-shared/assets";
+import { classifyMicrophoneError } from "@ally-ui-mono/shared";
+import type { MicrophoneError } from "@ally-ui-mono/shared";
 import { LIVEKIT_CONFIG, ROUTES } from "@constants";
 import {
   AGENT_STATE_EVENT_TYPE,
@@ -87,7 +87,7 @@ export const useLiveKitRoom = (
   const agentTurnStatusRef = useRef<AgentTurnStatus>("user_turn");
 
   const lastEventTimestampRef = useRef<number | null>(null);
-  const autoTerminationAudio = useRef<HTMLAudioElement | null>(new Audio(AutoTermination));
+  const autoTerminationAudio = useRef<HTMLAudioElement | null>(new Audio(EndSimulationSound));
 
   // Tracks whether we've already transitioned to AGENT_JOINED in this session;
   // prevents the grace timer + active-speakers handler from racing.

@@ -13,23 +13,6 @@ vi.mock("@ally-ui-mono/ui-shared/index", () => ({
   CustomImage: ({ src, alt, className }: any) => (
     <img src={src} alt={alt} className={className} data-testid="custom-image" />
   ),
-  AutoExpandableTextarea: ({ value, onChange, placeholder, className }: any) => (
-    <textarea
-      data-testid="reply-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={className}
-    />
-  ),
-  InfiniteScroll: ({ onInfiniteScroll, isLoading, children }: any) => (
-    <div data-testid="infinite-scroll">
-      {children}
-      <button data-testid="infinite-scroll-button" onClick={onInfiniteScroll} disabled={isLoading}>
-        Load more
-      </button>
-    </div>
-  ),
 }));
 
 vi.mock("@assets", () => ({
@@ -55,6 +38,18 @@ vi.mock("@constants", () => ({
 // Mock formatRelativeTime
 vi.mock("@utils", () => ({
   formatRelativeTime: (date: string) => "2 hours ago",
+}));
+
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  InfiniteScroll: ({ onInfiniteScroll, isLoading, children }: any) => (
+    <div data-testid="infinite-scroll">
+      {children}
+      <button data-testid="infinite-scroll-button" onClick={onInfiniteScroll} disabled={isLoading}>
+        Load more
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock("@components", () => ({
@@ -443,14 +438,14 @@ describe("CommentCard Component", () => {
   describe("Reply Input", () => {
     it("should not show reply input by default", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
-      expect(screen.queryByTestId("reply-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should show reply textarea when Reply button is clicked", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
-      expect(screen.getByTestId("reply-textarea")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
     it("should stop event propagation when Reply is clicked", () => {
@@ -471,7 +466,7 @@ describe("CommentCard Component", () => {
       renderWithProvider(<CommentCard comment={mockComment} showReply />);
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
-      expect(screen.getByTestId("reply-textarea")).toHaveAttribute("placeholder", "Add reply");
+      expect(screen.getByRole("textbox")).toHaveAttribute("placeholder", "Add reply");
     });
 
     it("should update reply textarea value when typing", () => {
@@ -479,7 +474,7 @@ describe("CommentCard Component", () => {
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "My reply" } });
       expect(textarea).toHaveValue("My reply");
     });
@@ -498,7 +493,7 @@ describe("CommentCard Component", () => {
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "My reply" } });
 
       const submitButton = screen.getByTestId("button-primary");
@@ -550,7 +545,7 @@ describe("CommentCard Component", () => {
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "   " } });
 
       const submitButton = screen.getByTestId("button-primary");
@@ -568,14 +563,14 @@ describe("CommentCard Component", () => {
       const cancelButton = screen.getByTestId("button-secondary");
       fireEvent.click(cancelButton);
 
-      expect(screen.queryByTestId("reply-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should not show reply textarea without showReply prop", () => {
       renderWithProvider(<CommentCard comment={mockComment} />);
       // Reply button should not exist, so textarea cannot be shown
       expect(screen.queryByText("Reply")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("reply-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should handle special characters in reply", () => {
@@ -592,7 +587,7 @@ describe("CommentCard Component", () => {
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "<script>alert('xss')</script>" } });
 
       const submitButton = screen.getByTestId("button-primary");
@@ -621,7 +616,7 @@ describe("CommentCard Component", () => {
       const replyButton = screen.getByRole("button", { name: "Reply" });
       fireEvent.click(replyButton);
 
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "Great work! 👍🎉" } });
 
       const submitButton = screen.getByTestId("button-primary");
@@ -869,7 +864,7 @@ describe("CommentCard Component", () => {
       fireEvent.click(editButton);
 
       // Edit the comment
-      const textarea = screen.getByTestId("reply-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "Updated comment content" } });
 
       // Click Done to save

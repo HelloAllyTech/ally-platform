@@ -96,6 +96,7 @@ export interface NotionTableProps {
   rowClickTrigger?: "hover" | "row";
   hasResizer?: boolean;
   hideSelectionColumn?: boolean;
+  /** The last column takes the width the others leave, so the table spans its container. On by default. */
   fillWidth?: boolean;
 }
 export enum Status {

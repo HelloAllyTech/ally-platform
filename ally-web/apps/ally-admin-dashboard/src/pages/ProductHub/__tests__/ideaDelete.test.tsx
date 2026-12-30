@@ -117,14 +117,12 @@ describe("closing an idea in interview (hub-fixes 12-10)", () => {
   it("shows ally-be's reason when closing is refused", async () => {
     api.canClose.current = true;
     api.act.mockReturnValue({
-      unwrap: () => Promise.reject({ data: { message: "This idea is an Opportunity now." } }),
+      unwrap: () => Promise.reject({ data: { message: "This idea is a PRD now." } }),
     });
     renderPage();
     openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "Close idea" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("This idea is an Opportunity now."),
-    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("This idea is a PRD now."));
   });
 });
 
@@ -149,7 +147,7 @@ describe("deleting an idea (chunk 10i)", () => {
     openDialog();
     expect(screen.getByRole("heading", { name: "Delete this idea?" })).toBeTruthy();
     expect(screen.getByTestId("idea-delete-dialog").textContent).toBe(
-      "Its chat, answers and pieces are removed for good. This can't be undone.",
+      "Its chat, answers and sections are removed for good. This can't be undone.",
     );
     const del = screen.getByRole("button", { name: "Delete" });
     // The design-system dialog draws its confirm button as the danger kind.
@@ -173,16 +171,14 @@ describe("deleting an idea (chunk 10i)", () => {
       unwrap: () =>
         Promise.reject({
           status: 409,
-          data: { message: "This note became an Opportunity, so it can't be deleted." },
+          data: { message: "This note became a PRD, so it can't be deleted." },
         }),
     });
     renderPage();
     openDialog();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "This note became an Opportunity, so it can't be deleted.",
-      ),
+      expect(toast.error).toHaveBeenCalledWith("This note became a PRD, so it can't be deleted."),
     );
     expect(screen.queryByText("Hub Home")).toBeNull();
     expect(toast.success).not.toHaveBeenCalled();

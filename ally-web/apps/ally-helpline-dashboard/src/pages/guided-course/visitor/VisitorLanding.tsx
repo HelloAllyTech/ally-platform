@@ -3,8 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, RichText } from "@ally-ui-mono/design-system";
 import { useGetPublicTrackOutlineQuery } from "@api";
 import { ROUTES } from "@constants";
 
@@ -85,10 +84,9 @@ export const VisitorLanding: FC<{
                   {courseTitle}
                 </h1>
                 {greeting ? (
-                  <RichTextRenderer
-                    content={greeting}
-                    className="g-prose mt-2 text-[var(--g-ink-soft)]"
-                  />
+                  <div className="g-prose mt-2 text-[var(--g-ink-soft)]">
+                    <RichText content={greeting} tone="inherit" />
+                  </div>
                 ) : (
                   <p className="g-prose mt-2 text-[var(--g-ink-soft)]">{t("guide.welcome.line")}</p>
                 )}

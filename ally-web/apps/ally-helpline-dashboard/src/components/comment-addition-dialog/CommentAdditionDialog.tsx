@@ -3,7 +3,7 @@ import { FC, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 
-import { AutoExpandableTextarea, CustomImage } from "@ally-ui-mono/ui-shared";
+import { Image, Textarea } from "@ally-ui-mono/design-system";
 import { COMMENT_MAX_LENGTH } from "@constants";
 import { RootState } from "@store";
 
@@ -23,22 +23,24 @@ const CommentAdditionDialog: FC<CommentAdditionDialogProps> = ({ onCancel, onCom
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2 font-primary">
           <div className="w-8 h-8 rounded-full border flex items-center justify-center text-ds-muted text-sm font-medium">
-            <CustomImage
+            <Image
               src={user?.profileImageUrl}
               alt="user"
-              className="w-full h-full rounded-full"
-              fallbackClassName="w-full h-full rounded-full bg-neutral-100 flex items-center justify-center text-typography-600"
               fallbackText={user?.name?.slice(0, 1)?.toUpperCase() ?? "--"}
+              shape="circle"
             />
           </div>
           <div className=" text-sm font-medium">{user?.name}</div>
         </div>
-        <AutoExpandableTextarea
+        <Textarea
+          autoGrow
+          rows={2}
+          maxRows={10}
           value={comment}
-          onChange={setComment}
+          onChange={e => setComment(e.target.value)}
           placeholder={t("review.details.addCommentPlaceholder", "Add a comment")}
           maxLength={COMMENT_MAX_LENGTH}
-          className="w-full border rounded-sm text-sm !px-2 !py-2 min-h-20"
+          counter
         />
         <div className="grid grid-cols-2 gap-2">
           <Button className="col-span-1" variant="secondary" onClick={onCancel}>

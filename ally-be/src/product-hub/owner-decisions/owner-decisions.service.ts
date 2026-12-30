@@ -28,6 +28,12 @@ import {
 import { OPPORTUNITY_CHAT_LIMITS } from '../opportunity-chat/opportunity-chat.rules';
 import { PASS_LIMITS } from '../needs-you/needs-you.constants';
 import { byStrength, putOff } from '../ranking/ranking.rules';
+import {
+  HubIdeaPageService,
+  type IdeaPageEdit,
+  type TurnedDown,
+} from '../shelf/idea-page.service';
+import { LEFT_SHELF, SHELF } from '../shelf/shelf.constants';
 import { HubRankingService } from '../ranking/ranking.service';
 import {
   OWNER_DECISION_LIMITS,
@@ -47,6 +53,14 @@ import {
 
 const NOT_FOUND = "We couldn't find that.";
 const OFF = 'The Product Hub is not on for you.';
+
+/** The last word on it, when that was a no. */
+const turnedDown = (
+  r: OwnerDecisionListRow | null | undefined,
+): TurnedDown | null =>
+  r?.status === 'rejected' && r.decidedAt
+    ? { at: r.decidedAt, feedback: r.feedback ?? null }
+    : null;
 
 const placed = (r: OwnerDecisionListRow) => ({
   rank: r.rank ?? null,
@@ -96,6 +110,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     private readonly generated?: GeneratedDraftDecisionPort,
     /** 12-28: judges what still waits again after each decision (absent in older specs). */
     @Optional() private readonly ranking?: HubRankingService,
+    /** 12-29: a person's PRD passes the checks before it is sent (absent in older specs). */
+    @Optional() private readonly pages?: HubIdeaPageService,
   ) {}
 
   // ── Sending ─────────────────────────────────────────────────────────────────
@@ -122,6 +138,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     const idea = await this.captures.find(ideaId);
     if (!idea || idea.state !== 'in_interview') return null;
     if (!(await this.hasHub(idea.ownerUserId))) return null;
+    // 12-29: with a metric to bet on, its writer reads the checks and submits it themselves.
+    if (await this.pages?.on()) return null;
     if (!(await this.settled(ideaId))) return null;
     // 12-22: the agent wrote part of it, so its creator reads it and sends it themselves.
     if ((await this.parts(ideaId)).length) return null;
@@ -158,8 +176,38 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       throw new ConflictException(
         'Some of it is still being settled. Send it once every section is settled.',
       );
-    await this.store.submit(ideaId, userId, { firstOnly: false });
+    const pageId = (await this.pages?.on())
+      ? await this.pages!.toSend(ideaId, turnedDown(rows[0]))
+      : undefined;
+    const sent = await this.store.submit(ideaId, userId, {
+      firstOnly: false,
+      pageId,
+    });
+    if (!sent && pageId)
+      throw new ConflictException(
+        'It changed since it was checked. Look again, then submit it.',
+      );
     this.logger.info(`[PRODUCT_HUB_OWNER_DECISION] sent again idea=${ideaId}`);
+    return this.forIdea(userId, ideaId);
+  }
+
+  /** 12-29: its writer changes the one page and has it checked again; with no edit it is written anew. */
+  async checkPage(userId: number, ideaId: string, edit: IdeaPageEdit | null) {
+    await this.assertHub(userId);
+    const idea = await this.captures.find(ideaId);
+    if (!idea) throw new NotFoundException(NOT_FOUND);
+    if (idea.ownerUserId !== userId)
+      throw new ForbiddenException(
+        'Only the person who wrote it can change it.',
+      );
+    if (
+      !this.pages ||
+      idea.state !== 'in_interview' ||
+      !(await this.settled(ideaId))
+    )
+      throw new ConflictException('There is no page to check yet.');
+    const [latest] = await this.store.forIdea(ideaId);
+    await this.pages.change(userId, ideaId, turnedDown(latest), edit);
     return this.forIdea(userId, ideaId);
   }
 
@@ -211,6 +259,14 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     )
       rows = await this.store.forIdea(ideaId);
     const latest = rows[0] ?? null;
+    const mine = idea.ownerUserId === userId;
+    const checked = !!(await this.pages?.on());
+    // 12-29: the one page and its checks, for its writer, until it is with the product owner.
+    const page =
+      checked && mine && settled && latest?.status !== 'waiting'
+        ? await this.pages!.forWriter(ideaId, turnedDown(latest))
+        : null;
+    const ready = !checked || !!page?.passed;
     const parts = await this.parts(ideaId);
     const names = await this.store.names(owners);
     return {
@@ -219,19 +275,21 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       rounds: rows.map((r) => this.view(r, userId)),
       /** After a rejection and a reopen, once settled again: the creator sends it again. */
       canSendAgain:
-        idea.ownerUserId === userId &&
+        mine &&
         idea.state === 'in_interview' &&
         settled &&
+        ready &&
         latest?.status === 'rejected',
       /** 12-22: the agent wrote part of it and it was never sent: its creator reads and sends it. */
       canSend:
-        idea.ownerUserId === userId &&
+        mine &&
         idea.state === 'in_interview' &&
         settled &&
-        parts.length > 0 &&
+        (checked ? ready : parts.length > 0) &&
         (!latest || latest.status === 'withdrawn'),
       /** Every part with who wrote it, conflicts and open questions first (empty: none). */
       parts,
+      page,
       owners: owners.map((id) => ({ userId: id, name: names.get(id) ?? null })),
     };
   }
@@ -351,6 +409,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       canDecide: isOwner && row.status === 'waiting',
       earlier: idea.rounds.filter((r) => r.round < row.round),
       parts: idea.parts,
+      /** 12-29: the one page it was sent with (null: sent before there was a metric). */
+      page: row.ideaPageId ? await this.sentPage(row.ideaPageId) : null,
     };
   }
 
@@ -366,7 +426,12 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
   async accept(
     userId: number,
     id: string,
-    body: { assignee?: unknown; assigneeUserId?: unknown },
+    body: {
+      assignee?: unknown;
+      assigneeUserId?: unknown;
+      keep?: number[];
+      version?: string;
+    },
   ) {
     await this.assertHub(userId);
     await this.assertOwner(userId);
@@ -394,7 +459,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     }
     const leaderUserId = assigneeUserId ?? userId;
     if (row.origin === 'agent')
-      return this.acceptGenerated(row, userId, assignee, assigneeUserId);
+      return this.acceptGenerated(row, userId, assignee, assigneeUserId, {
+        keep: body.keep,
+        version: body.version,
+      });
     const ideaId = row.ideaId!;
     const decided = await this.store.decide(
       id,
@@ -422,7 +490,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
             questionId: null,
             actorUserId: userId,
             opportunityId: outcome.opportunityId,
-            text: `${outcome.code} "${row.title}" is yours to build. It is in To Build.`.slice(
+            text: `${outcome.code} "${row.title}" is yours to build. It is in Approved on the Roadmap.`.slice(
               0,
               PASS_LIMITS.TEXT_MAX,
             ),
@@ -432,7 +500,10 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       },
     );
     if (!decided) throw await this.alreadyDecided(id);
+    if (row.ideaPageId)
+      await this.pages?.keepBet(ideaId, row.ideaPageId, userId);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${id} idea=${ideaId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
     );
@@ -513,10 +584,57 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${id} idea=${ideaId} by=${userId}`,
     );
     return { status: 'rejected' as const };
+  }
+
+  /**
+   * 12-29 (owner): send a Hub agent's PRD back with a comment. It leaves the shelf, is written again
+   * next, and comes back once it passes the checks. Not a rejection: nothing learns "no" from it.
+   */
+  async sendBack(userId: number, id: string, commentIn: unknown) {
+    await this.assertHub(userId);
+    await this.assertOwner(userId);
+    const comment = typeof commentIn === 'string' ? commentIn.trim() : '';
+    if (comment.length < SHELF.COMMENT_MIN)
+      throw new BadRequestException('Say what to change.');
+    if (comment.length > SHELF.COMMENT_MAX)
+      throw new BadRequestException(
+        `Keep it under ${SHELF.COMMENT_MAX} characters.`,
+      );
+    const row = await this.store.one(id);
+    if (!row) throw new NotFoundException(NOT_FOUND);
+    const port = this.generated;
+    if (row.origin !== 'agent' || !port?.sendBack)
+      throw new ConflictException(
+        "Only a PRD the Hub agent wrote can be written again. Turn a person's down and say what to change.",
+      );
+    const draftId = row.generatedDraftId!;
+    const decided = await this.store.decideGenerated(
+      row.id,
+      draftId,
+      {
+        status: 'withdrawn',
+        decidedBy: userId,
+        feedback: comment,
+        reason: LEFT_SHELF.SENT_BACK,
+      },
+      (m) =>
+        port.sendBack!(m, {
+          generatedDraftId: draftId,
+          decidedBy: userId,
+          comment,
+        }),
+    );
+    if (!decided) throw await this.alreadyDecided(row.id);
+    port.placeFree?.();
+    this.logger.info(
+      `[PRODUCT_HUB_OWNER_DECISION] sent back decision=${row.id} draft=${draftId} by=${userId}`,
+    );
+    return { status: 'sent_back' as const };
   }
 
   /** 12-28 (owner): "Not now" moves it to the back; it comes up again when something new backs it. */
@@ -537,6 +655,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     userId: number,
     assignee: 'person' | 'builder',
     assigneeUserId: number | null,
+    read: { keep?: number[]; version?: string } = {},
   ) {
     const port = this.needGenerated();
     const draftId = row.generatedDraftId!;
@@ -550,6 +669,8 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
           generatedDraftId: draftId,
           decidedBy: userId,
           leaderUserId: assigneeUserId ?? userId,
+          ...(read.keep ? { keep: read.keep } : {}),
+          ...(read.version ? { version: read.version } : {}),
         });
         await this.store.setOpportunity(m, row.id, out.opportunityId);
         return out;
@@ -557,6 +678,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(row.id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     port.afterAccept?.(decided.out);
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] accepted decision=${row.id} draft=${draftId} by=${userId} assignee=${assignee}${assigneeUserId ? `:${assigneeUserId}` : ''} code=${decided.out.code}`,
@@ -591,6 +713,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     );
     if (!decided) throw await this.alreadyDecided(row.id);
     this.ranking?.soon();
+    this.generated?.placeFree?.();
     this.logger.info(
       `[PRODUCT_HUB_OWNER_DECISION] rejected decision=${row.id} draft=${draftId} by=${userId}`,
     );
@@ -600,7 +723,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
   private needGenerated(): GeneratedDraftDecisionPort {
     if (!this.generated)
       throw new ConflictException(
-        'Drafts written by the Hub agent cannot be decided yet.',
+        'PRDs written by the Hub agent cannot be decided yet.',
       );
     return this.generated;
   }
@@ -692,7 +815,7 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
     if (!doc || doc.version == null || !doc.sections.length) {
       await this.store.finishChange(id, {
         status: 'unchanged',
-        reply: 'The draft is still being written. Ask again once it shows.',
+        reply: 'The PRD is still being written. Ask again once it shows.',
       });
       return;
     }
@@ -728,11 +851,18 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
       status: version ? 'applied' : 'failed',
       // Applied at once: the chat says "Updated <section>." The suggester's own reply is written
       // for a suggestion a person still accepts ("here's the edit I'd make"), so it is not shown.
-      reply: version ? null : 'The draft changed while I worked. Ask again.',
+      reply: version ? null : 'The PRD changed while I worked. Ask again.',
       section: s.section,
       heading,
       version,
     });
+  }
+
+  private async sentPage(id: string) {
+    const p = await this.pages?.one(id);
+    return p?.onePage
+      ? { onePage: p.onePage, miniPrd: p.miniPrd, checks: p.checks }
+      : null;
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -811,9 +941,12 @@ export class OwnerDecisionsService implements OwnerDecisionHook {
         ? `${who} already accepted it.`
         : now.status === 'rejected'
           ? `${who} already sent it back.`
-          : now.origin === 'agent'
-            ? 'It was withdrawn.'
-            : 'It was withdrawn by its creator.',
+          : now.origin !== 'agent'
+            ? 'It was withdrawn by its creator.'
+            : now.reason === LEFT_SHELF.SENT_BACK ||
+                now.reason === LEFT_SHELF.RECHECK
+              ? 'It was sent back to be written again.'
+              : 'It was withdrawn.',
     );
   }
 

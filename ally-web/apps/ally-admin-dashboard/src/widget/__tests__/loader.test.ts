@@ -70,6 +70,9 @@ describe("the website widget's loader (chunk 13)", () => {
     expect(src.origin + src.pathname).toBe(CONFIG.pageUrl);
     expect(src.searchParams.get("embed")).toBe("1");
     expect(src.searchParams.get("page")).toBe(`${location.origin}${location.pathname}`);
+    // The bubble's colour and name travel, so a page that cannot load still looks like the bot.
+    expect(src.searchParams.get("accent")).toBe(CONFIG.accent);
+    expect(src.searchParams.get("title")).toBe(CONFIG.title);
     expect(iframe.title).toBe("Chat with Sunrise Mind");
     expect(iframe.getAttribute("allow")).toBe("");
     expect(iframe.referrerPolicy).toBe("strict-origin-when-cross-origin");

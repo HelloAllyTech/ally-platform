@@ -106,20 +106,9 @@ vi.mock("@components", () => ({
   ),
 }));
 
-// Mock ui-shared
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  AutoExpandableTextarea: ({ value, onChange, placeholder, className }: any) => (
-    <textarea
-      data-testid="comment-textarea"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      className={className}
-    />
-  ),
-  CustomImage: ({ src, alt, className }: any) => (
-    <img src={src} alt={alt} className={className} data-testid="custom-image" />
-  ),
+// Mock design-system pieces
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
   InfiniteScroll: ({ children }: any) => <div data-testid="infinite-scroll">{children}</div>,
 }));
 
@@ -250,8 +239,8 @@ describe("CommentThread Component", () => {
     });
 
     it("should render user avatar for comment section", () => {
-      renderWithProvider(<CommentThread {...defaultProps} />);
-      expect(screen.getByTestId("custom-image")).toBeInTheDocument();
+      const { container } = renderWithProvider(<CommentThread {...defaultProps} />);
+      expect(container.querySelector(".w-8.h-8.rounded-full")).toBeInTheDocument();
     });
 
     it("should render add comment button initially", () => {
@@ -292,14 +281,14 @@ describe("CommentThread Component", () => {
 
       fireEvent.click(addButton);
 
-      expect(screen.getByTestId("comment-textarea")).toBeInTheDocument();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
     it("should update textarea value when typing", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       expect(textarea).toHaveValue("New comment");
@@ -309,7 +298,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const commentButton = screen
@@ -324,7 +313,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const commentButton = screen
@@ -333,14 +322,14 @@ describe("CommentThread Component", () => {
       fireEvent.click(commentButton!);
 
       // After submitting, the comment box is hidden, so textarea should not be in the document
-      expect(screen.queryByTestId("comment-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("should hide comment box when Cancel is clicked", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "New comment" } });
 
       const cancelButton = screen
@@ -348,7 +337,7 @@ describe("CommentThread Component", () => {
         .find(btn => btn.textContent === "Cancel");
       fireEvent.click(cancelButton!);
 
-      expect(screen.queryByTestId("comment-textarea")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
   });
 
@@ -406,7 +395,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "<script>alert('xss')</script>" } });
 
       const commentButton = screen
@@ -421,7 +410,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "Hello 👋 World 🌍" } });
 
       const commentButton = screen
@@ -436,7 +425,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       fireEvent.change(textarea, { target: { value: "   " } });
 
       const commentButton = screen
@@ -454,7 +443,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
       expect(textarea).toHaveValue("");
     });
 
@@ -462,7 +451,7 @@ describe("CommentThread Component", () => {
       renderWithProvider(<CommentThread {...defaultProps} />);
       fireEvent.click(screen.getByText("Add a comment"));
 
-      const textarea = screen.getByTestId("comment-textarea");
+      const textarea = screen.getByRole("textbox");
 
       fireEvent.change(textarea, { target: { value: "H" } });
       expect(textarea).toHaveValue("H");
@@ -579,42 +568,42 @@ describe("CommentThread Component", () => {
   });
 
   describe("Infinite re-render guard", () => {
-    it('does not fall into an infinite loop due to unstable onCommentChange', async () => {
-        const onCommentChange = vi.fn();
-        const TestParent = () => {
-            const [comments, setComments] = useState([]);
-            const [threadsOffset, setThreadsOffset] = useState(0);
+    it("does not fall into an infinite loop due to unstable onCommentChange", async () => {
+      const onCommentChange = vi.fn();
+      const TestParent = () => {
+        const [comments, setComments] = useState([]);
+        const [threadsOffset, setThreadsOffset] = useState(0);
 
-            stableApiResponse.data = [mockComments[0]];
+        stableApiResponse.data = [mockComments[0]];
 
-            return (
-                <CommentThread
-                    comments={comments}
-                    setComments={setComments}
-                    onCommentChange={() => onCommentChange()} // Unstable function
-                    id="thread-1"
-                    threadsOffset={threadsOffset}
-                    setThreadsOffset={setThreadsOffset}
-                    onCommentAddition={() => {}}
-                    onDeleteComment={() => {}}
-                    messageId="message-1"
-                    selection={{ startIndex: 0, endIndex: 0 }}
-                    onAddComment={() => {}}
-                    deletedCommentIds={{ current: new Set() }}
-                />
-            );
-        };
-        render(
-            <Provider store={mockStore}>
-                <TestParent />
-            </Provider>,
+        return (
+          <CommentThread
+            comments={comments}
+            setComments={setComments}
+            onCommentChange={() => onCommentChange()} // Unstable function
+            id="thread-1"
+            threadsOffset={threadsOffset}
+            setThreadsOffset={setThreadsOffset}
+            onCommentAddition={() => {}}
+            onDeleteComment={() => {}}
+            messageId="message-1"
+            selection={{ startIndex: 0, endIndex: 0 }}
+            onAddComment={() => {}}
+            deletedCommentIds={{ current: new Set() }}
+          />
         );
+      };
+      render(
+        <Provider store={mockStore}>
+          <TestParent />
+        </Provider>,
+      );
 
-        await act(async () => {
-          await new Promise(resolve => setTimeout(resolve, 500));
-        });
-    
-        expect(onCommentChange).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 500));
+      });
+
+      expect(onCommentChange).toHaveBeenCalledTimes(1);
     });
   });
 });

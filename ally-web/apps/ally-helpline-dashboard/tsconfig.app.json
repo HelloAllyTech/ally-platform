@@ -56,8 +56,8 @@
       "@ally-ui-mono/design-system": ["../../libs/design-system/src"],
       "@ally-ui-mono/design-system/charts": ["../../libs/design-system/src/charts.ts"],
       "@ally-ui-mono/ui-shared/*": ["../../libs/ui-shared/src/*"],
-      "@analytics": ["../../libs/ui-shared/src/lib/analytics"],
-      "@analytics/*": ["../../libs/ui-shared/src/lib/analytics/*"]
+      "@analytics": ["../../libs/shared/src/analytics"],
+      "@analytics/*": ["../../libs/shared/src/analytics/*"]
     }
   },
   "include": ["src"],

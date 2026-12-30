@@ -373,7 +373,7 @@ Persister.
 - **Lanes**: `analytics`, `ux_signals` (skipped when `pm_agent_signals` has nothing from the last 45 days),
   `code_health`, `infra_cost`, `strategy_content`, `revisions`. Each = its prompt + an allow-list of read-only tools
   (`src/pm-agent/lane/pm-lane-definitions.ts`). Tools: `analytics_section` (the 15 AnalyticsModule aggregates, compacted),
-  `ux_signals_list` (`pm_agent_signals` only — UX Signals internals are not imported; also returns `source = security_audit` rows, see below), `dead_code_list` (code_health lane only; `pm_agent_signals` rows with `source = 'dead_code'`, see below), `llm_usage_summary`,
+  `ux_signals_list` (`pm_agent_signals` only — UX Signals internals are not imported; also returns any older `source = security_audit` rows; none are written now), `dead_code_list` (code_health lane only; `pm_agent_signals` rows with `source = 'dead_code'`, see below), `llm_usage_summary`,
   `ai_task_registry`, `product_goals`, and the roadmap copilot's read tools (roadmap, interviews, Bug Hunter findings,
   docs, GitHub code, wiki) resolved lazily from `RoadmapCopilotToolsService`. Left out: `analytics_ask` (a second
   billed agent), Context Library principles (attributed to the copilot), the AWS logs proxy (`LogsService` is not
@@ -566,12 +566,26 @@ Known limit: it is static analysis, so it cannot see dynamic dispatch (the knip 
   `pm_agent_lane_code_health` prompt pointing the lane at `dead_code_list` is an optional Skills Store edit (`prompts push`),
   not a Git change: live prompt text lives in the Skills Store, and CI refuses edits to the default `.txt` without a contract change.
 
-## Security audit signals
+## Security check notes
 
-The weekly `security-audit.yml` workflow posts its MEDIUM-or-higher findings to
-`POST /api/v1/internal/pm-agent/signals/security-audit` (`x-api-key`, `PmSecuritySignalController`). Each becomes a
-`pm_agent_signals` row with `source = security_audit`, keyed by service + file + normalised title (so the line
-number moving does not duplicate it). Re-posts refresh `lastSeenAt`; a dismissed signal is never reopened; LOW is
-dropped. The row's `metrics` carry `file`, `line`, `fix` and the run URL, so these details reach the agent's lane
-and any card that cites them. Nothing here creates a card or a roadmap item; the agent's gates and an admin's
-accept do. Needs `PM_AGENT` on and `pm_agent_settings.enabled` to have any effect.
+The weekly `security-audit.yml` workflow posts one service at a time to
+`POST /api/v1/internal/pm-agent/signals/security-audit` (`x-api-key`, `PmSecuritySignalController`): the dependency
+scan's critical, high and unrated `packages`, and the AI review's MEDIUM-or-higher `findings`. They become
+`product_hub_notes` rows for the PRD engine, with `source = pm_agent` and no author. They are no longer written to
+`pm_agent_signals`, so a weakness can't reach the Hub twice.
+
+The `sourceRef` marks them, and tells the two kinds apart. The PRD engine relies on these words:
+
+| `sourceRef` | What it is |
+|---|---|
+| `security_check:<service>:packages:<hash>` | Measured by a scanner. One note for all of a service's weak packages, each with version, advisory and whether a fix exists. |
+| `security_check:<service>:code:<file hash>:<hash>` | An AI reviewer's judgement. One note per file, at most 10 a service a run, worst first. |
+
+- **The same result adds nothing.** For code, "the same" is the file and its severities, not the wording: the model
+  words one problem differently each week. So a new problem of equal severity that replaces another in the same file is
+  not told apart until the next quarter.
+- **A changed result replaces the older note**, which is withdrawn, unless a draft already cites it or a product owner
+  moved it to the Roadmap. A service whose scan comes back clean has its package note withdrawn.
+- **A half that failed is absent from the body**, and leaves the older notes alone. An empty `packages` means clean.
+- **Still open next quarter, said again once**, because the Hub agent looks back 120 days.
+- Notes from code are not withdrawn when a review doesn't mention them: it reads only a week's changes.

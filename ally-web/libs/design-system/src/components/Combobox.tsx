@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Check, ChevronDown } from "lucide-react";
@@ -9,6 +9,11 @@ import { cx } from "../lib/cx";
 export interface ComboboxOption {
   value: string;
   label: string;
+  /**
+   * A control shown at the end of the row (e.g. a play button to audition a voice). Clicking it
+   * does its own thing and does not pick the row.
+   */
+  trailing?: ReactNode;
 }
 export interface ComboboxProps {
   options: ComboboxOption[];
@@ -141,8 +146,21 @@ export function Combobox({
                     i === active && "bg-ds-sunken",
                   )}
                 >
-                  {o.label}
-                  {o.value === value && <Check aria-hidden className="h-4 w-4 text-ds-accent" />}
+                  <span className="min-w-0 truncate">{o.label}</span>
+                  <span className="flex flex-none items-center gap-ds-1">
+                    {o.trailing && (
+                      <span
+                        onMouseDown={e => {
+                          // Keep focus in the input (so the list stays open) and keep the row from picking.
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                      >
+                        {o.trailing}
+                      </span>
+                    )}
+                    {o.value === value && <Check aria-hidden className="h-4 w-4 text-ds-accent" />}
+                  </span>
                 </li>
               ))}
             </ul>

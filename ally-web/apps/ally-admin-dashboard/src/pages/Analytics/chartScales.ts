@@ -144,16 +144,6 @@ export const ROOT_CAUSE_SCALE: ColorScale = {
 };
 
 /**
- * Threshold verdicts for objective metrics (WER, script fidelity). Paired with
- * a text label at every call site — never colour alone.
- */
-export const VERDICT_SCALE: ColorScale = {
-  good: PALETTE.green,
-  warn: PALETTE.orange,
-  critical: PALETTE.darkRed,
-};
-
-/**
  * Categorical palette for genuinely unordered dimensions with an unknown value
  * set (services, providers, models). Capped at 8 usable hues because people
  * cannot reliably tell more than ~8 apart (§2.3); past that, callers must group

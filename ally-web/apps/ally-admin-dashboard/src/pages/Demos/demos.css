@@ -9,6 +9,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
+  /* Room before the category tabs, so "All 12" never touches the intro. */
+  margin-bottom: 20px;
 }
 .demos__title {
   margin: 0;
@@ -119,5 +121,22 @@
 @media (max-width: 560px) {
   .demos__tools {
     grid-template-columns: 1fr;
+  }
+}
+/* A phone: the heading block takes the whole width, with the count under it, not beside it. */
+@media (max-width: 640px) {
+  .demos {
+    padding: 20px 16px 48px;
+  }
+  .demos__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .demos__sub {
+    max-width: none;
+  }
+  .demos__note {
+    margin: 24px 0;
   }
 }

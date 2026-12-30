@@ -4,14 +4,8 @@ import { RoomAudioRenderer, RoomContext } from "@livekit/components-react";
 import { Room } from "livekit-client";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
-import {
-  CallScreen,
-  ErrorNote,
-  JoinScreen,
-  LabStartError,
-  useLabCallSession,
-} from "@ally-ui-mono/ui-shared/lib/roleplay-lab-call";
+import { Button, CallScreen, ErrorNote, JoinScreen } from "@ally-ui-mono/design-system";
+import { LabStartError, useLabCallSession } from "@ally-ui-mono/shared/lab-call";
 import {
   useGetLabRoleplayBriefQuery,
   useGetLabRoleplayPortraitQuery,
@@ -128,7 +122,7 @@ export const LabRoleplayCall: React.FC = () => {
           <JoinScreen
             roleplay={roleplay}
             portraitSrc={portrait ?? null}
-            badge={<span className="text-xs text-typography-500">{LAB_ROLEPLAY_TEXT.badge}</span>}
+            badge={<span className="text-xs text-ds-muted">{LAB_ROLEPLAY_TEXT.badge}</span>}
             error={lab.errorDetail ? null : lab.error}
             onJoin={microphoneId => void lab.start(roleplay, { microphoneId })}
             onCancel={back}

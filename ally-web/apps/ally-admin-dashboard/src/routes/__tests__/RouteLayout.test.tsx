@@ -662,4 +662,14 @@ describe("RouteLayout", () => {
     expect(window.location.pathname).toBe("/unknown-path");
     expect(document.title).toBe("Page not found · Ally Admin");
   });
+
+  it("draws the 404 inside PrivateLayout, so the sidebar loads its access like any other page", () => {
+    window.history.pushState({}, "", "/unknown-path");
+    privateLayoutCalls.props.length = 0;
+    render(<RouteLayout />);
+    expect(screen.getByTestId("admin-not-found")).toBeInTheDocument();
+    // One gate, asking for nothing: it only loads the permissions and switches the sidebar reads.
+    expect(privateLayoutCalls.props).toHaveLength(1);
+    expect(privateLayoutCalls.props[0].requiredPermissions).toBeUndefined();
+  });
 });

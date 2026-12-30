@@ -29,6 +29,7 @@ import { GeneratedDraftPage } from "./needs-you/GeneratedDraftPage";
 import { LeaderDecisionPage } from "./needs-you/LeaderDecisionPage";
 import { NeedsYouPage } from "./needs-you/NeedsYouPage";
 import { OwnerDecisionPage } from "./needs-you/OwnerDecisionPage";
+import { PrdsPage } from "./needs-you/PrdsPage";
 import { useDecisionsTotal } from "./needs-you/useDecisionsTotal";
 import { RecentChatsRail } from "./RecentChats";
 import { DocumentPage } from "./roadmap/DocumentPage";
@@ -108,8 +109,8 @@ const PHONE_CONTROLS = [
  * PrivateLayout checks it before this renders, and ally-be refuses every Hub call without it.
  *
  * The page top and its tab bar stay put (12-15, owner: canvas "Product Hub · design"): the admin's
- * own trail, then the Hub's sections as tabs (`HubTabs`: Home · Notes · Roadmap · Needs you · Bugs,
- * Settings at the right). The tools (Manual, Strategy, Interviews, Updates) are Settings tabs. The page under them comes
+ * own trail, then the Hub's sections as tabs (`HubTabs`: Ideas · Decisions · Roadmap,
+ * Settings at the right). The tools (Strategy, Bugs, Manual, Interviews, Updates) are Settings tabs. The page under them comes
  * from these routes and scrolls on its own; Recent chats is a rail on its right that folds to a
  * thin strip (`RecentChatsRail`, the choice kept per person). On a phone (12-18) one app bar
  * replaces the trail and the tabs: its Menu opens the sections and Recent chats as a drawer. A new Hub page is one
@@ -151,6 +152,7 @@ export const ProductHub: React.FC = () => {
                 path={HUB_SEGMENTS.needsYou}
                 element={<DecisionStream whenEmpty={<NeedsYouPage />} />}
               />
+              <Route path={`${HUB_SEGMENTS.needsYou}/prds`} element={<PrdsPage />} />
               {/* 12-15 (HP11): a product owner's decision, under Decisions. */}
               <Route path={`${HUB_SEGMENTS.needsYou}/decide/:id`} element={<OwnerDecisionPage />} />
               <Route
@@ -162,13 +164,13 @@ export const ProductHub: React.FC = () => {
                 element={<GeneratedDraftPage />}
               />
             </Route>
-            <Route element={<ToolColumn tool="bugs" />}>
-              <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
-              <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
-              <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
-            </Route>
             {/* 12-15: the tools are Settings tabs; each keeps its address and its list beside it. */}
             <Route element={<SettingsFrame />}>
+              <Route element={<ToolColumn tool="bugs" />}>
+                <Route path={HUB_SEGMENTS.bugs} element={<BugsHome />} />
+                <Route path={`${HUB_SEGMENTS.bugs}/report/:reportId`} element={<BugReportPage />} />
+                <Route path={`${HUB_SEGMENTS.bugs}/:id`} element={<BugPage />} />
+              </Route>
               <Route element={<ToolColumn tool="interviews" />}>
                 <Route path={HUB_SEGMENTS.interviews} element={<InterviewsHome />} />
                 <Route path={`${HUB_SEGMENTS.interviews}/new`} element={<NewInterviewNotePage />} />

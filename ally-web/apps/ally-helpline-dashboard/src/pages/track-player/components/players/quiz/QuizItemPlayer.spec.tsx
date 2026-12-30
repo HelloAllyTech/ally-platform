@@ -5,6 +5,11 @@ import { TrackItemType } from "@types";
 
 import { QuizItemPlayer } from "./QuizItemPlayer";
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content: string }) => <div data-testid="rich-text">{content}</div>,
+}));
+
 vi.mock("@api", () => ({
   useSubmitQuizAttemptMutation: () => [vi.fn(), { isLoading: false }],
   useRegradeQuizAttemptMutation: () => [vi.fn(), { isLoading: false }],
@@ -17,10 +22,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content: string }) => (
-    <div data-testid="rich-text">{content}</div>
-  ),
+vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
 }));
 

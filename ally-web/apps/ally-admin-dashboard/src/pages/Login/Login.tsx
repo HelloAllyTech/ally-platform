@@ -6,8 +6,14 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button as DsButton, Checkbox } from "@ally-ui-mono/design-system";
-import { CustomImage, GoogleSignInButton } from "@ally-ui-mono/ui-shared";
+import {
+  Button as DsButton,
+  Checkbox,
+  Field,
+  GoogleSignInButton,
+  Image,
+  Input,
+} from "@ally-ui-mono/design-system";
 import { useGenerateOTPMutation, useVerifyOTPMutation, useGoogleSignInMutation } from "@api";
 import { BackCircle, LoginImage } from "@assets";
 import { OTP, TextField } from "@components";
@@ -364,7 +370,7 @@ export const Login: React.FC = () => {
                   onSuccess={handleGoogleSuccess}
                   onError={handleGoogleError}
                   text={copy.googleSignIn}
-                  className="!h-12 !w-full !px-6 [&_span]:!whitespace-nowrap [&_span]:!text-base"
+                  size="lg"
                 />
               </>
             )}
@@ -418,20 +424,17 @@ export const Login: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <TextField
-              fieldSize="medium"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              enterKeyHint="next"
-              label={en.auth.email}
-              value={email}
-              onChange={handleEmailChange as any}
-              errorMessage={emailError}
-              hideError={false}
-              placeholder={en.auth.enterEmailPlaceholder}
-              className="w-full rounded-xs text-base sm:text-base"
-            />
+            <Field label={en.auth.email} error={emailError || undefined}>
+              <Input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                enterKeyHint="next"
+                value={email}
+                onChange={handleEmailChange}
+                placeholder={en.auth.enterEmailPlaceholder}
+              />
+            </Field>
 
             <div className="flex items-center gap-2">
               <Checkbox
@@ -614,15 +617,11 @@ export const Login: React.FC = () => {
 
   return (
     <div className="relative flex font-primary flex-col lg:flex-row min-h-dvh md:h-screen lg:p-8 bg-ds-paper text-ds-ink">
-      <div className="absolute right-3 top-3 z-10">
+      <div className="absolute right-3 top-3 z-10 rounded-ds-control border border-ds-line bg-ds-surface">
         <ColorModeToggle />
       </div>
       <div className="hidden md:block lg:max-w-[50%] flex-1 h-full relative">
-        <CustomImage
-          src={LoginImage}
-          alt="Login"
-          className="w-full h-full object-cover lg:rounded-none"
-        />
+        <Image src={LoginImage} alt="Login" />
         <div
           className="flex items-center gap-2 p-3 rounded-tl-2xl bg-ds-paper absolute bottom-0 right-0 cursor-pointer"
           onClick={() => openLinkInNewTab(ALLY_URL)}

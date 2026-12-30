@@ -3,8 +3,12 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 
-import { Button, FileInput, type FileInputHandle } from "@ally-ui-mono/design-system";
-import { CustomImage } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  FileInput,
+  Image as DsImage,
+  type FileInputHandle,
+} from "@ally-ui-mono/design-system";
 import { UploadImage, Edit } from "@assets";
 import { en } from "@constants";
 
@@ -165,13 +169,13 @@ export const IconUploader: React.FC<IconUploaderProps> = ({
             ? "border-primary-500 bg-primary-50"
             : previewUrl
               ? "border-none "
-              : "border-border-light bg-white"
+              : "border-ds-line-strong bg-white"
         }`}
         onClick={!previewUrl ? handleClick : undefined}
       >
         {previewUrl ? (
           <div className="group relative w-full h-full">
-            <CustomImage src={previewUrl} alt="Badge icon" className="w-full h-full object-cover" />
+            <DsImage src={previewUrl} alt="Badge icon" />
             {/* Hover overlay with edit button */}
             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <Button
