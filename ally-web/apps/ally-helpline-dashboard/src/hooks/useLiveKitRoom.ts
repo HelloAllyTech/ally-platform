@@ -155,8 +155,8 @@ export const useLiveKitRoom = (
   const isConnected = roomStatus === RoomStatus.CONNECTED;
   const isConnecting = roomStatus === RoomStatus.CONNECTING;
   // A text-chat roleplay: same room and agent, typed both ways, so the
-  // microphone is never opened. A literal rather than ui-shared's constant —
-  // this hook's suites mock that package wholesale.
+  // microphone is never opened. A literal rather than a shared constant —
+  // this hook's suites mock the shared packages wholesale.
   const isTextChat = roomData?.interactionMode === "TEXT";
 
   sessionIdsRef.current = {

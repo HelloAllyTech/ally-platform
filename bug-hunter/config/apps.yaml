@@ -64,7 +64,7 @@ apps:
     typecheck: >-
       npx tsc --noEmit -p apps/ally-admin-dashboard/tsconfig.app.json
       && npx tsc --noEmit -p apps/ally-helpline-dashboard/tsconfig.app.json
-      && npx tsc --noEmit -p libs/ui-shared/tsconfig.lib.json
+      && npx tsc --noEmit -p libs/shared/tsconfig.lib.json
     test_dirs: ["**/__tests__/", "**/*.test.ts", "**/*.test.tsx"]
     image: node22
     install: "npm ci"
