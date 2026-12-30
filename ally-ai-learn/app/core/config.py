@@ -1452,6 +1452,15 @@ class Settings(BaseSettings):
             "livekit's default: any speech interrupts."
         ),
     )
+    ECHO_GUARD_ENABLED: bool = Field(
+        default=True,
+        description=(
+            "Remove the client's own voice from the learner's transcript when "
+            "the learner's device echoes it back, so the client is not cut off "
+            "by itself and does not reply to itself (prod session d78d4047). "
+            "See app/core/livekit/echo_guard.py."
+        ),
+    )
     HISTORY_TRIM_ENABLED: bool = Field(
         default=True,
         description=(
