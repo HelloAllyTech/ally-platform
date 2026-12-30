@@ -1,6 +1,6 @@
 /*
  * The assistant workspace (book plan P6). A builder surface: legacy white-theme tokens through
- * `.ally-v2` (square corners, #f4f4f4 layer, #e0e0e0 borders) and IBM Plex Serif. Only the test
+ * `.ally-v2` (square corners, layered surfaces, hairline borders) and IBM Plex Serif. Only the test
  * pane's visitor preview wears the visitor design (DraftTestPane's own `.brand-surface`).
  */
 .ally-ws {
@@ -254,7 +254,7 @@
 }
 .ally-ws__conflict {
   margin-top: 6px;
-  border-left-color: var(--ally-warn, #f1c21b);
+  border-left-color: var(--ds-warning);
 }
 .ally-ws__held-value {
   white-space: pre-wrap;
@@ -393,7 +393,7 @@
   margin: 0;
   padding: 8px 16px;
   border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-layer, #f4f4f4);
+  background: var(--ds-sunken);
   font: 400 14px/1.4 var(--ally-font-ui);
 }
 
@@ -420,9 +420,11 @@
   --ally-radius-sm: 8px;
   --ally-radius-md: 10px;
   --ally-radius-lg: 12px;
-  --ally-shadow-hover: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --ally-shadow-float: 0 8px 24px rgba(16, 24, 40, 0.12);
-  --ally-ws-line: #e6e3dc;
+  --ally-shadow-hover:
+    0 1px 2px color-mix(in srgb, var(--ds-ink) 6%, transparent),
+    0 1px 3px color-mix(in srgb, var(--ds-ink) 8%, transparent);
+  --ally-shadow-float: var(--ds-shadow-float);
+  --ally-ws-line: var(--ds-line);
   font-family: var(--ally-font-ui);
   font-size: 14px;
   line-height: 1.5;
@@ -455,7 +457,7 @@
 }
 .ally-ws__navcol {
   border-right: 1px solid var(--ally-ws-line);
-  background: var(--ally-surface-2, #f7f5f0);
+  background: var(--ds-sunken);
   overflow: auto;
 }
 .ally-ws__testcol {
@@ -517,7 +519,7 @@
   text-align: left;
 }
 .ally-ws .ally-ws-nav__item:hover {
-  background: rgba(23, 23, 28, 0.05);
+  background: color-mix(in srgb, var(--ds-ink) 5%, transparent);
 }
 .ally-ws .ally-ws-nav__item[aria-current="page"] {
   background: var(--ally-surface);
@@ -605,7 +607,10 @@
 .ally-ws .ally-ws__bottom-tab[aria-selected="true"] {
   color: var(--ally-ink);
   font-weight: 600;
-  box-shadow: inset 0 2px 0 var(--ally-accent);
+  background-image: linear-gradient(var(--ds-accent), var(--ds-accent));
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  background-position: top;
 }
 
 .ally-ws .ally-ws-nav__item:focus-visible,
@@ -669,7 +674,7 @@
   border-radius: var(--ally-radius-sm);
 }
 .ally-ws__step.is-invalid {
-  border-color: var(--ally-danger, #b42318);
+  border-color: var(--ds-danger);
 }
 .ally-ws__inline {
   display: inline-flex;
@@ -688,7 +693,7 @@
 .ally-ws__bubble {
   padding: 8px 12px;
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface, #fff);
+  background: var(--ds-surface);
   white-space: pre-wrap;
 }
 .ally-ws__bubble p {

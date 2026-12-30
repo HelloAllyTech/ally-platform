@@ -4,7 +4,6 @@ import { Button, Dropdown, Field, Input, Tabs } from "@ally-ui-mono/design-syste
 import { useEnterDemoMutation, useGetDemosQuery, useMakeDemoMutation } from "@api";
 import type { DemoRow } from "@api";
 
-import "../../components/good-bots/legacy/tokens.css";
 import "./demos.css";
 
 const ALL = "all";
@@ -214,7 +213,7 @@ export const Demos: React.FC = () => {
   );
 
   return (
-    <main data-look="good-bots" className="ally-v2 ally-gb demos" data-testid="demos-page">
+    <main data-look="good-bots" className="demos" data-testid="demos-page">
       <header className="demos__head">
         <div>
           <h1 className="demos__title ds-type-h1">Demos</h1>

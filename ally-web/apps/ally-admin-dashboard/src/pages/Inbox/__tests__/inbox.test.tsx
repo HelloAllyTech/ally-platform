@@ -1,6 +1,6 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { MemoryRouter } from "react-router-dom";
@@ -191,8 +191,7 @@ describe("Inbox", () => {
     expect(screen.queryByRole("group", { name: INBOX.channelsLabel })).toBeNull();
     expect(screen.getByTestId("inbox-channel")).toBeTruthy();
     const row = screen.getByTestId("inbox-list");
-    expect(row.querySelectorAll(".ally-badge")).toHaveLength(1);
-    expect(row.querySelector(".ally-badge")?.textContent).toBe(INBOX.safety);
+    expect(within(row).getAllByText(INBOX.safety)).toHaveLength(1);
     expect(screen.getByTestId("inbox-chats").textContent).toBe(" · 14 chats");
   });
 

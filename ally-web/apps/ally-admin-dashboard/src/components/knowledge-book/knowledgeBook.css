@@ -40,12 +40,12 @@
   align-items: flex-start;
   gap: var(--ally-space-3, 12px);
   padding: var(--ally-space-3, 12px) var(--ally-space-4, 16px);
-  background: var(--ally-info-bg, #edf5ff);
-  color: var(--ally-ink, #161616);
+  background: var(--ds-sunken);
+  color: var(--ds-ink);
 }
 .ally-kb__ready {
   align-items: center;
-  background: var(--ally-good-bg, #defbe6);
+  background: var(--ds-success-bg);
 }
 .ally-kb__working-line {
   margin: 0;
@@ -55,8 +55,8 @@
   width: 16px;
   height: 16px;
   margin-top: 3px;
-  border: 2px solid var(--ally-line-strong, #c6c6c6);
-  border-top-color: var(--ally-accent, #0f62fe);
+  border: 2px solid var(--ds-line-strong);
+  border-top-color: var(--ds-accent);
   border-radius: 50%;
   animation: ally-kb-spin 0.9s linear infinite;
 }
@@ -68,7 +68,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ally-kb__spinner {
     animation: none;
-    border-top-color: var(--ally-line-strong, #c6c6c6);
+    border-top-color: var(--ds-line-strong);
     border-style: dotted;
   }
 }
@@ -105,7 +105,7 @@
   align-items: flex-start;
   gap: var(--ally-space-3, 12px);
   padding: var(--ally-space-4, 16px);
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-kb__empty p,
 .ally-kb__state p {
@@ -117,7 +117,7 @@
 .ally-kb__tabs {
   display: flex;
   gap: var(--ally-space-2, 8px);
-  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  border-bottom: 1px solid var(--ds-line);
 }
 
 /* Search */
@@ -161,10 +161,10 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ally-line, #e0e0e0);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-kb__chapter {
-  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  border-bottom: 1px solid var(--ds-line);
   padding: 0;
 }
 .ally-kb__chapter-head {
@@ -181,13 +181,13 @@
   padding: var(--ally-space-2, 8px) 0;
   border: 0;
   background: transparent;
-  color: var(--ally-ink, #161616);
+  color: var(--ds-ink);
   font: 500 15px/1.4 var(--ally-font-ui, serif);
   text-align: left;
   cursor: pointer;
 }
 .ally-kb__chapter-toggle:hover {
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-kb__chapter-title {
   overflow-wrap: anywhere;
@@ -197,7 +197,7 @@
 }
 .ally-kb__chevron {
   width: 16px;
-  color: var(--ally-muted, #525252);
+  color: var(--ds-muted);
 }
 .ally-kb__chapter-sub {
   margin: 0 0 var(--ally-space-2, 8px) 24px;
@@ -219,41 +219,41 @@
 
 /* Badges: always a word, never only a colour. */
 .ally-kb__badge--new {
-  background: var(--ally-accent-soft, rgba(15, 98, 254, 0.08));
-  color: var(--ally-accent, #0f62fe);
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
 }
 .ally-kb__badge--shared,
 .ally-kb__badge--source-archived {
-  background: var(--ally-surface-2, #f4f4f4);
-  color: var(--ally-ink-2, #393939);
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
+  border: 1px solid var(--ds-line-strong);
 }
 .ally-kb__badge--source-ready,
 .ally-kb__badge--ready {
-  background: var(--ally-good-bg, #defbe6);
-  color: var(--ally-good, #198038);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-kb__badge--source-reading,
 .ally-kb__badge--gettingReady {
-  background: var(--ally-info-bg, #edf5ff);
-  color: var(--ally-info, #0043ce);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 .ally-kb__badge--source-paused,
 .ally-kb__badge--source-review,
 .ally-kb__badge--waitingForCredits {
-  background: var(--ally-warn-bg, #fff2e8);
-  color: var(--ally-warn, #8a3800);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-kb__badge--source-failed,
 .ally-kb__badge--failed {
   background: transparent;
-  color: var(--ally-danger, #da1e28);
-  border: 1px solid var(--ally-danger, #da1e28);
+  color: var(--ds-danger);
+  border: 1px solid var(--ds-danger);
 }
 .ally-kb__badge--byHand,
 .ally-kb__badge--edited {
-  background: var(--ally-surface-2, #f4f4f4);
-  color: var(--ally-ink-2, #393939);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 
 /* Passages */
@@ -266,7 +266,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ally-line, #e0e0e0);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-kb__chunk {
   display: flex;
@@ -274,7 +274,7 @@
   align-items: flex-start;
   gap: var(--ally-space-3, 12px);
   padding: var(--ally-space-3, 12px) 0;
-  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-kb__chunk-main {
   flex: 1 1 260px;
@@ -287,7 +287,7 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--ally-ink, #161616);
+  color: var(--ds-ink);
 }
 .ally-kb__chunk-meta {
   display: flex;
@@ -324,8 +324,8 @@
   flex-direction: column;
   gap: var(--ally-space-3, 12px);
   padding: var(--ally-space-4, 16px);
-  background: var(--ally-warn-bg, #fff2e8);
-  border-left: 4px solid var(--ally-warn, #8a3800);
+  background: var(--ds-warning-bg);
+  border-left: 4px solid var(--ds-warning);
 }
 .ally-kb__conflict-title {
   margin: 0;
@@ -339,8 +339,8 @@
 .ally-kb__version-text {
   margin: 4px 0 0;
   padding: var(--ally-space-3, 12px);
-  background: var(--ally-surface, #ffffff);
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line-strong);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -354,7 +354,7 @@
   margin: var(--ally-space-1, 4px) 0 0;
   padding: 0;
   font-size: 13px;
-  color: var(--ally-muted, #525252);
+  color: var(--ds-muted);
 }
 .ally-kb__step {
   display: inline-flex;
@@ -362,11 +362,11 @@
   gap: 6px;
 }
 .ally-kb__step--done {
-  color: var(--ally-ink, #161616);
+  color: var(--ds-ink);
 }
 .ally-kb__step--now,
 .ally-kb__step--paused {
-  color: var(--ally-ink, #161616);
+  color: var(--ds-ink);
   font-weight: 600;
 }
 .ally-kb__step-mark {
@@ -431,7 +431,7 @@
   margin-top: 4px;
 }
 .ally-kb__regroup-answer {
-  border: 1px solid var(--ally-line, #e0e0e0);
+  border: 1px solid var(--ds-line);
   padding: var(--ally-space-2, 8px) var(--ally-space-3, 12px);
   min-width: 0;
 }
@@ -463,6 +463,6 @@
   margin: 0;
 }
 .ally-kb__badge--cited {
-  background: var(--ally-accent-soft, #edf5ff);
-  color: var(--ally-accent, #0f62fe);
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
 }

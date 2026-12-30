@@ -1,0 +1,36 @@
+/* The invite page: one centred column, on the design system tokens. */
+.assistant-invite {
+  min-height: 100%;
+  padding: 0 var(--ds-space-8) var(--ds-space-16);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+}
+
+.assistant-invite__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-6);
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: 10vh;
+}
+
+.assistant-invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-4);
+}
+
+.assistant-invite__lead,
+.assistant-invite__note {
+  margin: 0;
+}
+
+.assistant-invite__lead {
+  color: var(--ds-ink-2);
+}
+
+.assistant-invite__note {
+  color: var(--ds-muted);
+}

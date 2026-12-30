@@ -1,11 +1,6 @@
 {
   "components/good-bots/legacy/core.css": 7,
   "components/good-bots/good-bots.css": 8,
-  "components/assistant-workspace/sections/ExactAnswersScreen.css": 2,
-  "components/assistant-workspace/sections/GapsScreen.css": 2,
-  "components/assistant-workspace/workspace.css": 12,
-  "components/assistant-interview/interview.css": 2,
-  "components/knowledge-book/knowledgeBook.css": 41,
   "pages/AssistantHome/home.css": 48,
   "pages/AssistantHome/look/LookPreview.tsx": 4,
   "pages/AssistantHome/look/LookTab.tsx": 4,
@@ -22,7 +17,5 @@
   "pages/Onboarding/BrandPreview.tsx": 1,
   "pages/Onboarding/create/turnedOn.css": 6,
   "pages/Onboarding/draftTest.css": 11,
-  "pages/Onboarding/flow/flow.css": 1,
-  "botPage/look/look.css": 7,
-  "botPage/page.css": 35
+  "pages/Onboarding/flow/flow.css": 1
 }

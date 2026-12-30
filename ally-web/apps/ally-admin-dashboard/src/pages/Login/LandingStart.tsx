@@ -8,7 +8,6 @@ import { LANDING } from "./heroCopy";
 import { TemplateGallery } from "./TemplateGallery";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
-import "../../components/good-bots/legacy/tokens.css";
 import "../Onboarding/flow/flow.css";
 import "./landing.css";
 
@@ -28,14 +27,10 @@ export const LandingStart: React.FC<{
   const G = LANDING.gallery;
   const [example, setExample] = useState(0);
   return (
-    <div
-      data-look="good-bots"
-      className="ally-v2 ally-gb ally-flow ally-landing"
-      data-testid="assistants-landing"
-    >
-      <header className="ally-flow__top ally-landing__top">
+    <div data-look="good-bots" className="ally-landing" data-testid="assistants-landing">
+      <header className="ally-landing__top">
         <GoodBotsWordmark data-testid="assistants-login-wordmark" />
-        <div className="ml-auto">
+        <div>
           <Button variant="secondary" data-testid="landing-login" onClick={onLogIn}>
             {LANDING.logIn}
           </Button>
@@ -45,7 +40,7 @@ export const LandingStart: React.FC<{
       <main>
         <section className="ally-landing__hero" data-testid="landing-hero">
           <div className="ally-landing__pitch">
-            <p className="ally-flow__eyebrow">{H.eyebrow}</p>
+            <p className="ally-landing__eyebrow">{H.eyebrow}</p>
             <h1 className="ally-landing__title" data-testid="landing-headline">
               {LANDING.examples.chats.map((chat, i) => (
                 <span

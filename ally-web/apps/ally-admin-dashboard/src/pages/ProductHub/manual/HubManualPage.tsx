@@ -28,7 +28,6 @@ import type { ManualChatServerEvent } from "@pages/ProductManual/utils/chatState
 import { extractHeadings } from "@pages/ProductManual/utils/wikilinks";
 import type { ManualPageDetail, ManualState } from "@types";
 
-import "../../../components/good-bots/legacy/tokens.css";
 import "../../ProductManual/manual.css";
 
 import { shortDate } from "../copy";
@@ -155,7 +154,7 @@ const AskBar: React.FC<{
     return (
       <div
         data-testid="hub-manual-chat"
-        className="ally-v2 h-[55vh] max-h-[36rem] shrink-0 border-0 border-t border-solid border-border-light"
+        className="h-[55vh] max-h-[36rem] shrink-0 border-0 border-t border-solid border-border-light"
       >
         <ChatPanel
           stream={stream}
@@ -569,7 +568,7 @@ const HubManualReader: React.FC = () => {
     <ManualDataContext.Provider value={data}>
       <div
         data-testid="hub-manual"
-        className="ally-v2 manual-root flex h-full min-h-0 flex-col !bg-background-secondary"
+        className="manual-root flex h-full min-h-0 flex-col !bg-background-secondary"
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}
