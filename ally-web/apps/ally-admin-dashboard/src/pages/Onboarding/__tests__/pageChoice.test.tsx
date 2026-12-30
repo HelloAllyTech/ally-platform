@@ -1,12 +1,15 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as baseRender, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
 
+import { ToastProvider } from "@ally-ui-mono/design-system";
 import type { FoundPages } from "@api";
+
+const render = (ui: React.ReactElement) => baseRender(<ToastProvider>{ui}</ToastProvider>);
 
 const h = vi.hoisted(() => ({
   found: { current: null as unknown },
