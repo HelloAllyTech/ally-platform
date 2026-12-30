@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetAiCostsQuery,
   useGetOwnKeyQuery,
@@ -8,7 +9,7 @@ import {
 } from "@api";
 import type { AiCosts, AiCostsFull, AiCostsStatus, PrivacyLevel, UsageGroup } from "@api";
 import { useConfirm } from "@components/confirm-dialog";
-import { Button, Input, Select } from "@components/v2";
+import { Input, Select } from "@components/v2";
 
 import { saveAskingBelowSpend } from "../../Credits/belowSpend";
 import { BUDGET_COPY } from "../../Credits/copy";

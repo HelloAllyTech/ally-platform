@@ -1,9 +1,10 @@
 import React, { useContext, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetPutBackOptionsQuery, usePutBackMutation } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
 import { fillIn } from "@components/assistant-workspace/te1/rich";
-import { Button, Skeleton, Switch } from "@components/v2";
+import { Skeleton, Switch } from "@components/v2";
 
 import { HOME } from "../copy";
 import { Sheet } from "../ui/Sheet";

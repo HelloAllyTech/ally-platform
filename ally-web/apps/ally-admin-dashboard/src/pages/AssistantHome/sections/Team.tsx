@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateChatbotInviteMutation,
   useGetChatbotInvitesQuery,
@@ -11,7 +12,7 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Button, Input, Select } from "@components/v2";
+import { Input, Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";

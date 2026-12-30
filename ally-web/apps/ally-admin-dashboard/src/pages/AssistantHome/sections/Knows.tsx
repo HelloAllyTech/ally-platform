@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCorrectFactMutation,
   useGetAssistantChecklistQuery,
@@ -9,7 +10,7 @@ import {
   useUpdateChatbotDocumentMutation,
 } from "@api";
 import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { Button, SourceChip, Textarea } from "@components/v2";
+import { SourceChip, Textarea } from "@components/v2";
 import type { HomeFact } from "@types";
 
 import { COPY } from "../../Onboarding/copy";

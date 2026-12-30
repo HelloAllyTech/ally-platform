@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCreateCampaignMutation,
   useDeleteCampaignMutation,
@@ -11,7 +12,7 @@ import {
   type CampaignAudience,
   type CampaignVariable,
 } from "@api";
-import { Button, DatePicker, Input, Select } from "@components/v2";
+import { DatePicker, Input, Select } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { HOME } from "../../copy";

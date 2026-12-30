@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetMessageTemplatesQuery,
   useSyncMessageTemplatesMutation,
   type MessageTemplate,
   type TemplateStatus,
 } from "@api";
-import { Button, StatusPill, type StatusTone } from "@components/v2";
+import { StatusPill, type StatusTone } from "@components/v2";
 
 import { AutomaticMessages } from "./AutomaticMessages";
 import { refusalOf } from "./shared";

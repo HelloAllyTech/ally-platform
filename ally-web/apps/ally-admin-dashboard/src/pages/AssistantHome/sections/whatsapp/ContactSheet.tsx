@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useGetContactQuery,
@@ -7,7 +8,7 @@ import {
   useUpdateContactMutation,
   type OutboundPurpose,
 } from "@api";
-import { Button, Input, Select, Switch, Textarea } from "@components/v2";
+import { Input, Select, Switch, Textarea } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";

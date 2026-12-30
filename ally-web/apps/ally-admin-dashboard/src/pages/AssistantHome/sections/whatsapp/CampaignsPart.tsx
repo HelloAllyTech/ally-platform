@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDescribeCampaignMutation,
   useGetCampaignTestTargetQuery,
   useGetCampaignsQuery,
   type Campaign,
 } from "@api";
-import { Button, StatusPill, Textarea } from "@components/v2";
+import { StatusPill, Textarea } from "@components/v2";
 
 import { CampaignForm } from "./CampaignForm";
 import { CampaignPreview } from "./CampaignPreview";

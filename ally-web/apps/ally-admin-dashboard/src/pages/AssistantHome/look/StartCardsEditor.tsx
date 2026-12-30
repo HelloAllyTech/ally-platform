@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
-import { Button, Segmented, Select, Switch } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
+import { Segmented, Select, Switch } from "@components/v2";
 
 import { fill } from "../copy";
 import { START_CARDS_COPY as C } from "../copy/startCards";

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotBudgetQuery,
   useSetChatbotBudgetMutation,
@@ -14,7 +15,7 @@ import type {
   ChatbotBudgetStatus,
   VisitorCapPeriod,
 } from "@api";
-import { Button, Input, Select } from "@components/v2";
+import { Input, Select } from "@components/v2";
 
 import { BUDGET_COPY as C } from "../../Credits/copy";
 import { money, moneyBreakdown, parseDollars } from "../../Credits/format";

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   TEMPLATE_VARIABLE_SOURCES,
   useCreateMessageTemplateMutation,
@@ -11,7 +12,7 @@ import {
   type TemplateVariableMapping,
   type TemplateVariableSource,
 } from "@api";
-import { Button, Input, Select, Textarea } from "@components/v2";
+import { Input, Select, Textarea } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";

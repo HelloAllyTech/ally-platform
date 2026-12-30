@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetShelfSavableQuery,
   useSaveShelfPartMutation,
   useSuggestShelfPartMutation,
 } from "@api";
 import type { ShelfCard, ShelfSavable } from "@api";
-import { Button, Select } from "@components/v2";
+import { Select } from "@components/v2";
 
 import { MESH5_COPY } from "../copy/mesh5";
 

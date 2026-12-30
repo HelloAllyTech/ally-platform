@@ -1,11 +1,12 @@
 import React, { useContext, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useDeleteUserListMutation,
   useRestoreUserListMutation,
   useUpdateUserListMutation,
 } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME, fill } from "../copy";

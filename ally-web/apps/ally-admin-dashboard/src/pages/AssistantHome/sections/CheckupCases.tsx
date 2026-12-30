@@ -1,5 +1,6 @@
 import React, { useContext, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAddCheckupCaseMutation,
   useEditCheckupCaseMutation,
@@ -10,7 +11,7 @@ import {
   useSuggestCheckupQuestionsMutation,
   useTryCheckupCaseMutation,
 } from "@api";
-import { Button, Input, Segmented } from "@components/v2";
+import { Input, Segmented } from "@components/v2";
 
 import { COPY } from "../../Onboarding/copy";
 import {

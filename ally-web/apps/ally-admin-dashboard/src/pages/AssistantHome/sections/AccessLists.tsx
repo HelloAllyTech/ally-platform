@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Select, Textarea } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
+import { Input, Select, Textarea } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 import type { BotPageAccess, HomeListEntry } from "@types";
 

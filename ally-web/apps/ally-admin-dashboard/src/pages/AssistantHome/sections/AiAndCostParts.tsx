@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetPlatformSwitchesQuery,
   useGetRecipeQuery,
@@ -7,7 +8,7 @@ import {
   useStartRereadMutation,
 } from "@api";
 import type { RecipeView, RereadJob } from "@api";
-import { Button, Select } from "@components/v2";
+import { Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";

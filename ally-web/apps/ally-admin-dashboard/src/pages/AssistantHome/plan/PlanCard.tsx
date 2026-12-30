@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetAssistantPlanQuery } from "@api";
 import type { AssistantPlan } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
 import { fillIn, rich } from "@components/assistant-workspace/te1/rich";
-import { Button } from "@components/v2";
 
 import { PutBackDialog } from "./PutBackDialog";
 

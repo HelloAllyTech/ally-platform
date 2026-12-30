@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCancelCampaignMutation,
   useGetCampaignRecipientsQuery,
@@ -9,7 +10,7 @@ import {
   useResumeCampaignMutation,
   type Campaign,
 } from "@api";
-import { Button, StatusPill } from "@components/v2";
+import { StatusPill } from "@components/v2";
 
 import { CAMPAIGN_TONE } from "./campaignTone";
 import { shortDate } from "./shared";

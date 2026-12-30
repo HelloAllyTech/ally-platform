@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   type HomeOverview,
   type OverviewRange,
   type SafeCount,
   useGetHomeOverviewQuery,
 } from "@api";
-import { Button, Segmented } from "@components/v2";
+import { Segmented } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { fill } from "../copy";

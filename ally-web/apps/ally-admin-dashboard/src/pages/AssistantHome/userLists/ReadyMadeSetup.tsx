@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useInstallReadyMadeListMutation, useUpdateListFieldMutation } from "@api";
-import { Button, Input, ProgressBar } from "@components/v2";
+import { Input, ProgressBar } from "@components/v2";
 import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@types";
 
 import { HOME, fill } from "../copy";

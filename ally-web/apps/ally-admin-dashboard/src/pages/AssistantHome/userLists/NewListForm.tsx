@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { listRefusalOf, useCreateUserListMutation } from "@api";
-import { Button, Input } from "@components/v2";
+import { Input } from "@components/v2";
 import type { UserList } from "@types";
 
 import { HOME } from "../copy";
