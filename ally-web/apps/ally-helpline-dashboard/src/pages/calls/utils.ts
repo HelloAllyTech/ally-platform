@@ -26,17 +26,3 @@ export const getFormattedSupportedSessionUserGroups = (
       label: logsMap[listItem.sessionUserGroup].label,
     }));
 };
-
-export const getSupportedSessionTypeListByUserGroup = (
-  logViewList: { sessionUserGroup: string; sessionType: string }[],
-  selectedUserGroup: string,
-  t: TFunction,
-) => {
-  const logsMap = getSessionLogsMap(t);
-  return logViewList
-    ?.filter(listItem => listItem?.sessionUserGroup === selectedUserGroup)
-    ?.map(item => ({
-      value: item.sessionType,
-      label: logsMap[item.sessionType].label,
-    }));
-};

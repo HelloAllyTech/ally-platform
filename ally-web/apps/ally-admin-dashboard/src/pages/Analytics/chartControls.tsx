@@ -4,9 +4,7 @@ import { Select } from "@ally-ui-mono/design-system";
 import { useGetChartPreferencesQuery, useSaveChartPreferencesMutation } from "@api";
 import { AnalyticsGrain, AnalyticsRange, ChartPreference } from "@types";
 
-import { DEFAULT_GROUPING, grainAsBucket } from "./analyticsGrouping";
-
-export { grainAsBucket };
+import { DEFAULT_GROUPING } from "./analyticsGrouping";
 
 /**
  * Per-chart window and grain, saved per user.

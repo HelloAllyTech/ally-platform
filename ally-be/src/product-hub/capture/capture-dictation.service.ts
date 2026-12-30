@@ -10,8 +10,8 @@ import { LoggerService } from 'src/logger/logger.service';
 import {
   DICTATION_MAX_BYTES,
   DICTATION_MAX_MS,
-} from 'src/product-roadmap/draft/roadmap-dictation.service';
-import { RoadmapIdeaTranscriptionService } from 'src/product-roadmap/service/roadmap-idea-transcription.service';
+} from 'src/speech-to-text/clip-limits';
+import { SpeechToTextService } from 'src/speech-to-text/speech-to-text.service';
 
 const GRACE_MS = 1_500;
 
@@ -20,7 +20,7 @@ const coded = (status: HttpStatus, code: string, message: string) =>
 
 /**
  * The Hub Home mic (chunk 04). Reuses the Roadmap mic's speech to text
- * (`RoadmapIdeaTranscriptionService`: the scribe voice note's OpenAI model, audio in memory only)
+ * (`SpeechToTextService`: the scribe voice note's OpenAI model, audio in memory only)
  * and its clip limits, but needs only the Hub toggle, not a Roadmap role, and records its usage
  * under `product_hub_dictation`. The words go back to the box; nothing is saved here.
  */
@@ -31,7 +31,7 @@ export class CaptureDictationService {
   );
 
   constructor(
-    private readonly transcription: RoadmapIdeaTranscriptionService,
+    private readonly transcription: SpeechToTextService,
     private readonly llmUsage: LlmUsageService,
   ) {}
 

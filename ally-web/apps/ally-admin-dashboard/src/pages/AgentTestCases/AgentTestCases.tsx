@@ -267,8 +267,11 @@ export const AgentTestCases: FC = () => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <FormLabel isMandatory>Title</FormLabel>
+              <FormLabel isMandatory htmlFor="agent-test-case-title">
+                Title
+              </FormLabel>
               <Input
+                id="agent-test-case-title"
                 type="text"
                 value={form.title}
                 onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))}
@@ -286,8 +289,9 @@ export const AgentTestCases: FC = () => {
             {form.type === "condition" ? (
               <>
                 <div className="flex flex-col gap-2">
-                  <FormLabel>Condition to simulate</FormLabel>
+                  <FormLabel htmlFor="agent-test-case-condition">Condition to simulate</FormLabel>
                   <Textarea
+                    id="agent-test-case-condition"
                     autoGrow
                     rows={4}
                     maxRows={12}
@@ -298,8 +302,9 @@ export const AgentTestCases: FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <FormLabel>Test pass description</FormLabel>
+                  <FormLabel htmlFor="agent-test-case-test">Test pass description</FormLabel>
                   <Textarea
+                    id="agent-test-case-test"
                     autoGrow
                     rows={4}
                     maxRows={12}

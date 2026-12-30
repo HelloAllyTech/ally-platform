@@ -15,6 +15,7 @@ import {
   motionTransition,
   useReducedMotionPreference,
 } from "../../../../motion";
+import { hubPath } from "../../../ProductHub/hubRoutes";
 import { useManualHref } from "../hooks/useManualData";
 import { visibleDrafts } from "../utils/chatState";
 
@@ -37,6 +38,8 @@ const DraftCardView: React.FC<{
   const [save, { isLoading: saving }] = useSaveManualDraftMutation();
   const [dismiss, { isLoading: dismissing }] = useDismissManualDraftMutation();
   const saved = !!draft.savedCode;
+  // Saved to the Hub since 12-30, by its note's id; before, to the old Roadmap, by its code.
+  const oldCode = /^OPP-/i.test(draft.savedCode ?? "");
 
   const onSave = async () => {
     if (!conversationId) return;
@@ -51,7 +54,7 @@ const DraftCardView: React.FC<{
       setEditing(false);
       onChange({ savedCode: result.code });
     } catch (failure) {
-      setError(statusOf(failure) === 403 ? copy.needsIdeaRole : copy.saveFailed);
+      setError(statusOf(failure) === 403 ? copy.needsHub : copy.saveFailed);
     }
   };
 
@@ -129,19 +132,23 @@ const DraftCardView: React.FC<{
       )}
       {saved ? (
         <p role="status" className="m-0 flex items-center gap-1 text-xs text-typography-700">
-          {copy.saved}{" "}
+          {oldCode ? copy.saved : copy.savedToHub}{" "}
           <Link
-            to={ROUTES.ROADMAP_IDEA(draft.savedCode as string)}
+            to={
+              oldCode
+                ? ROUTES.ROADMAP_IDEA(draft.savedCode as string)
+                : hubPath.note(draft.savedCode as string)
+            }
             className="font-semibold text-primary-700 hover:underline"
-            aria-label={copy.openDraft(draft.savedCode as string)}
+            aria-label={oldCode ? copy.openDraft(draft.savedCode as string) : undefined}
           >
-            {draft.savedCode}
+            {oldCode ? draft.savedCode : copy.openHubIdea}
           </Link>
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
           <Button size="sm" onClick={onSave} disabled={saving || !conversationId}>
-            {saving ? copy.saving : copy.save}
+            {saving ? copy.saving : copy.saveToHub}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setEditing(value => !value)}>
             {editing ? copy.done : copy.edit}
@@ -162,7 +169,7 @@ const DraftCardView: React.FC<{
 
 /**
  * Rough ideas the chat proposed, beside it: collapsible, with a count. Each card can be edited,
- * saved to My drafts (it then shows the draft's code) or dismissed. Nothing is saved until asked.
+ * saved to the Product Hub (it then links to the idea) or dismissed. Nothing is saved until asked.
  */
 export const DraftsTray: React.FC<{
   drafts: ManualDraftCard[];

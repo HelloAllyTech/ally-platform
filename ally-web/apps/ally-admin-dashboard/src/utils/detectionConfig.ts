@@ -19,15 +19,6 @@ export const isInfinityValue = (value: any): boolean => {
 };
 
 /**
- * Checks if a value is a valid non-infinity value
- * @param value - The value to check
- * @returns true if the value is not null or undefined
- */
-export const hasFiniteValue = (value: any): boolean => {
-  return value !== null && value !== undefined;
-};
-
-/**
  * Gets the default value when toggling from infinity to a finite value
  * @param fieldId - The detection config field ID
  * @returns The default finite value for the field

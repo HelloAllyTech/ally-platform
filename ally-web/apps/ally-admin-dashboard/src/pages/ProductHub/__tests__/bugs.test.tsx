@@ -307,11 +307,11 @@ describe("Hub tabs: Bugs", () => {
     expect(keys).not.toContain("bugs");
   });
 
-  it("links to the old Roadmap only for whoever runs the Hub's Settings (12-28)", () => {
+  it("links to Builder's pages, not the closed Roadmap, for whoever runs the Hub's Settings (12-30)", () => {
     const keys = (more: string[]) =>
       hubToolLinks([VIEW], ["product_roadmap", "product_hub", ...more]).map(l => l.key);
     expect(keys([])).toEqual([]);
-    expect(keys(["product_hub_settings"])).toEqual(["roadmap"]);
+    expect(keys(["product_hub_settings"])).toEqual(["builder"]);
   });
 
   it("moves into the Hub only for Product Hub holders who pass the old tab's gate", () => {

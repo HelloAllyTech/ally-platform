@@ -151,9 +151,12 @@ export const Logs: FC = () => {
         </div>
 
         <div className="flex flex-col gap-1 w-full sm:w-auto">
-          <label className="text-xs text-typography-700">Search</label>
+          <label htmlFor="logs-search" className="text-xs text-typography-700">
+            Search
+          </label>
           <div className="w-full sm:w-[220px]">
             <Input
+              id="logs-search"
               type="search"
               enterKeyHint="search"
               value={searchInput}

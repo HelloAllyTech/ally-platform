@@ -15,6 +15,7 @@ import { BlogPost, useGetBlogImageUploadUrlMutation } from "@api";
 import { DoubleArrowRight } from "@assets";
 import { ActionConfirmationPopup, Button } from "@components";
 import { BlogPostPreview } from "@components/blog-post-preview";
+import { useLabelledControl } from "@components/form-label";
 import { RichTextEditor } from "@components/rich-text-editor";
 import { ButtonVariant } from "@components/types";
 import { en } from "@constants";
@@ -86,16 +87,19 @@ interface FieldProps {
   hint?: string;
 }
 
-const Field: React.FC<FieldProps> = ({ label, required, children, hint }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-sm font-medium text-typography-800">
-      {label}
-      {required && <span className="text-red-600 ml-1">*</span>}
-    </label>
-    {children}
-    {hint && <span className="text-xs text-typography-400">{hint}</span>}
-  </div>
-);
+const Field: React.FC<FieldProps> = ({ label, required, children, hint }) => {
+  const { htmlFor, control } = useLabelledControl(children);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-typography-800">
+        {label}
+        {required && <span className="text-red-600 ml-1">*</span>}
+      </label>
+      {control}
+      {hint && <span className="text-xs text-typography-400">{hint}</span>}
+    </div>
+  );
+};
 
 export const BlogSidePanel: React.FC<BlogSidePanelProps> = ({
   selectedBlog,

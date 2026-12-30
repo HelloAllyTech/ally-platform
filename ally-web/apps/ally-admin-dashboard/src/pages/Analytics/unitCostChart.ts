@@ -6,7 +6,7 @@ import {
   RoleplayCostResponse,
 } from "@types";
 
-import { CATEGORICAL, CONTEXT, ColorScale, PALETTE } from "./chartScales";
+import { CATEGORICAL, ColorScale, PALETTE } from "./chartScales";
 import { ChartDatum } from "./engagementChart";
 
 /**
@@ -158,14 +158,6 @@ export const buildProxyNpsSeries = (points: readonly QualitySentimentPoint[]): C
 
 export const PROXY_NPS_LABEL = "Proxy NPS (from 1–5 rating)";
 
-/** Colour for the standalone sentiment card — its only series. */
-export const PROXY_NPS_SCALE: ColorScale = {
-  [PROXY_NPS_LABEL]: PALETTE.teal,
-};
-
-/** Proxy NPS is bounded -100..+100; the negative half is the point. */
-export const PROXY_NPS_DOMAIN: [number, number] = [-100, 100];
-
 /**
  * Plain-English reading of the correlation.
  *
@@ -190,11 +182,6 @@ export const correlationNote = (response: QualitySentimentResponse | undefined):
     `${strength} ${direction} (r = ${r.toFixed(2)}). Co-movement only — ` +
     `neither number causes the other.`
   );
-};
-
-/** Grey for the response-count context series under a sentiment plot. */
-export const RESPONSES_SCALE: ColorScale = {
-  Responses: CONTEXT.line,
 };
 
 /* -------------------------------------------------------------------------- */

@@ -487,8 +487,11 @@ export const Competencies: FC<EmbeddedProps> = ({ embedded = false }) => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <FormLabel isMandatory>Name</FormLabel>
+              <FormLabel isMandatory htmlFor="competency-name">
+                Name
+              </FormLabel>
               <Input
+                id="competency-name"
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}

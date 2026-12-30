@@ -33,10 +33,6 @@ export const readChangesView = (
   return { view, change: params.get("change") ?? params.get("idea") };
 };
 
-/** Changes › Reports at one report: `?view=reports&kind=monthly&period=2026-10`. */
-export const pmReportPath = (kind: "weekly" | "monthly", period: string): string =>
-  `${ROUTES.DEBRIEFS_CHANGES}?${new URLSearchParams({ view: "reports", kind, period })}`;
-
 export type SettingsSection =
   | "orgs"
   | "budget"

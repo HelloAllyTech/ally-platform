@@ -502,5 +502,3 @@ export const TrackPlayer: FC = () => {
     </I18nextProvider>
   );
 };
-
-export default TrackPlayer;

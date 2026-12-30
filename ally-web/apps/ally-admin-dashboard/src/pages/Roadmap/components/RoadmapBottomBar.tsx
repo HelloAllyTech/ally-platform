@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { BarButton } from "@ally-ui-mono/design-system";
 import { IdeaCaptureLauncher } from "@components/idea-capture/IdeaCapture";
 import { ROUTES, en } from "@constants";
-import { hubTakesOverOldRoadmap } from "@utils";
+import { hubTakesOverOldRoadmap, oldRoadmapClosed } from "@utils";
 
 import { BottomSheet } from "./BottomSheet";
 import { MoreSheetContent } from "./RoadmapAreaNav";
@@ -58,45 +58,52 @@ export const RoadmapBottomBar: React.FC<RoadmapBottomBarProps> = ({
       aria-hidden={hidden}
     >
       <ul className="m-0 flex list-none items-stretch p-0">
-        <li className="flex flex-1">
-          <Link
-            to={ROUTES.ROADMAP}
-            className={`${item} ${active === "queue" ? "font-semibold text-primary-700" : "text-typography-secondary"}`}
-            aria-current={active === "queue" ? "page" : undefined}
-            tabIndex={hidden ? -1 : 0}
-          >
-            <span className="relative">
-              <List size={20} aria-hidden />
-              {count ? (
-                <span
-                  className="absolute -right-3 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white"
-                  aria-label={copy.forYouBadge(count)}
-                >
-                  {count}
-                </span>
-              ) : null}
-            </span>
-            {copy.queue}
-          </Link>
-        </li>
-        <li className="flex flex-1">
-          <Link
-            to={ROUTES.ROADMAP_DRAFTS}
-            className={`${item} ${active === "drafts" ? "font-semibold text-primary-700" : "text-typography-secondary"}`}
-            aria-current={active === "drafts" ? "page" : undefined}
-            tabIndex={hidden ? -1 : 0}
-          >
-            <Document size={20} aria-hidden />
-            {copy.drafts}
-          </Link>
-        </li>
-        <li className="flex flex-1 items-start justify-center">
-          <IdeaCaptureLauncher
-            size="lg"
-            className="-mt-4 bg-white shadow-lg"
-            caption={en.roadmapV2.newIdea.button}
-          />
-        </li>
+        {/* The list, drafts and New idea closed (12-30). */}
+        {!oldRoadmapClosed.on && (
+          <li className="flex flex-1">
+            <Link
+              to={ROUTES.ROADMAP}
+              className={`${item} ${active === "queue" ? "font-semibold text-primary-700" : "text-typography-secondary"}`}
+              aria-current={active === "queue" ? "page" : undefined}
+              tabIndex={hidden ? -1 : 0}
+            >
+              <span className="relative">
+                <List size={20} aria-hidden />
+                {count ? (
+                  <span
+                    className="absolute -right-3 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-600 px-1 text-xs text-white"
+                    aria-label={copy.forYouBadge(count)}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </span>
+              {copy.queue}
+            </Link>
+          </li>
+        )}
+        {!oldRoadmapClosed.on && (
+          <li className="flex flex-1">
+            <Link
+              to={ROUTES.ROADMAP_DRAFTS}
+              className={`${item} ${active === "drafts" ? "font-semibold text-primary-700" : "text-typography-secondary"}`}
+              aria-current={active === "drafts" ? "page" : undefined}
+              tabIndex={hidden ? -1 : 0}
+            >
+              <Document size={20} aria-hidden />
+              {copy.drafts}
+            </Link>
+          </li>
+        )}
+        {!oldRoadmapClosed.on && (
+          <li className="flex flex-1 items-start justify-center">
+            <IdeaCaptureLauncher
+              size="lg"
+              className="-mt-4 bg-white shadow-lg"
+              caption={en.roadmapV2.newIdea.button}
+            />
+          </li>
+        )}
         {!bugsInHub && (
           <li className="flex flex-1">
             <Link

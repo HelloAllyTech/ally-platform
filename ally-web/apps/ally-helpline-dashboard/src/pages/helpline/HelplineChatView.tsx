@@ -731,5 +731,3 @@ export const HelplineChatView: FC = () => {
     </div>
   );
 };
-
-export default HelplineChatView;

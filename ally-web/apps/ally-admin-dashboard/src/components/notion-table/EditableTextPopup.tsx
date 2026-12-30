@@ -123,5 +123,3 @@ export const EditableTextPopup: React.FC<EditableTextPopupProps> = ({
     </div>
   );
 };
-
-export default EditableTextPopup;

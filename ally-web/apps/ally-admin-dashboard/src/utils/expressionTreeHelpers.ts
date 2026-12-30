@@ -135,38 +135,6 @@ export const updateNodeAtPath = (
 };
 
 /**
- * Get a node at a specific path
- */
-export const getNodeAtPath = (
-  root: CombinationExpressionNode | undefined,
-  targetPath: string,
-): CombinationExpressionNode | undefined => {
-  if (!root) return undefined;
-  if (targetPath === "root") return root;
-
-  const pathParts = targetPath.split(".").slice(1); // Remove 'root'
-
-  const getRecursive = (
-    node: CombinationExpressionNode,
-    parts: string[],
-  ): CombinationExpressionNode | undefined => {
-    if (parts.length === 0) return node;
-
-    const [current, ...rest] = parts;
-    if (current === "left" && node.left) {
-      return getRecursive(node.left, rest);
-    }
-    if (current === "right" && node.right) {
-      return getRecursive(node.right, rest);
-    }
-
-    return undefined;
-  };
-
-  return getRecursive(root, pathParts);
-};
-
-/**
  * Delete a node at a specific path
  */
 export const deleteNodeAtPath = (
@@ -279,71 +247,6 @@ export const flattenExpression = (
   }
 
   return [];
-};
-
-/**
- * Get all leaf nodes (events) from expression tree
- */
-export const getAllLeafNodes = (
-  node: CombinationExpressionNode | undefined,
-): CombinationExpressionNode[] => {
-  if (!node) return [];
-
-  const leaves: CombinationExpressionNode[] = [];
-
-  const traverse = (n: CombinationExpressionNode) => {
-    if (isLeafNode(n)) {
-      leaves.push(n);
-    } else if (isOperatorNode(n)) {
-      if (n.left) traverse(n.left);
-      if (n.right) traverse(n.right);
-    }
-  };
-
-  traverse(node);
-  return leaves;
-};
-
-/**
- * Group nodes by creating a new operator node
- * Creates a new nested level with selected nodes as children
- */
-export const groupNodes = (
-  nodes: CombinationExpressionNode[],
-  operator: CombinationOperator = COMBINATION_OPERATOR.AND,
-): CombinationExpressionNode => {
-  if (nodes.length === 0) return { id: "" };
-  if (nodes.length === 1) return nodes[0];
-
-  // Create grouped expression
-  let groupedNode: CombinationExpressionNode = {
-    type: operator,
-    left: nodes[0],
-    right: nodes[1],
-  };
-
-  // Add remaining nodes
-  for (let i = 2; i < nodes.length; i++) {
-    groupedNode = {
-      type: operator,
-      left: groupedNode,
-      right: nodes[i],
-    };
-  }
-
-  return groupedNode;
-};
-
-/**
- * Get sibling nodes at the same depth
- */
-export const getSiblingPaths = (root: CombinationExpressionNode, targetPath: string): string[] => {
-  const allNodes = flattenExpression(root);
-  const targetNode = allNodes.find(n => n.path === targetPath);
-
-  if (!targetNode) return [];
-
-  return allNodes.filter(n => n.depth === targetNode.depth && isLeafNode(n.node)).map(n => n.path);
 };
 
 /**

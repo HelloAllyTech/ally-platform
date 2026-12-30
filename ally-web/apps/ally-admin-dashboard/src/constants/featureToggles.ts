@@ -108,8 +108,6 @@ export const FeatureToggleKey = {
   PRODUCT_HUB_SETTINGS: "product_hub_settings",
 } as const;
 
-export type FeatureToggleKeyType = (typeof FeatureToggleKey)[keyof typeof FeatureToggleKey];
-
 /**
  * Org-level (per-tenant) toggles — a different axis from FeatureToggleKey
  * above, which is per-USER and only ever set for platform admins. An org

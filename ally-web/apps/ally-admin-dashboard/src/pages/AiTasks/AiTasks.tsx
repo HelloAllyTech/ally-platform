@@ -167,5 +167,3 @@ export const AiTasks: React.FC = () => {
     </div>
   );
 };
-
-export default AiTasks;

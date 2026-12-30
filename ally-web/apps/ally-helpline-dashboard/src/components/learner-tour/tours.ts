@@ -9,11 +9,6 @@ export const WELCOME_TOUR = "welcome";
 
 export const itemTourKey = (type: TrackItemType | string): string => `item:${type}`;
 
-export interface TourStep {
-  title: string;
-  body: string;
-}
-
 /** i18n key stems for each tour's cards, in order. */
 const WELCOME_STEPS = ["welcome", "learn", "progress", "help"];
 const ITEM_STEPS = ["what", "how"];

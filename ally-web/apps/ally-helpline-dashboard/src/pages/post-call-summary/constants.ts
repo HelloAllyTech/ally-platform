@@ -677,85 +677,6 @@ export const getSummaryFields = (t: TFunction): SummaryField[] => [
   },
 ];
 
-// ─── Static fallbacks (used by utils.ts and other non-component files) ────────
-
-export const summaryTabs = [
-  { label: "Return to Self", value: SectionType.BoxBreathing },
-  { label: "Session summary", value: SectionType.SessionSummary },
-];
-
-export const summarySections = [
-  {
-    icon: { icon: CallDetails, alt: "features-and-demographics" },
-    key: SummarySectionKey.FeaturesAndDemographics,
-    title: "Features and Demographics",
-  },
-  {
-    icon: { icon: SessionSummary, alt: "session-summary" },
-    key: SummarySectionKey.SessionSummary,
-    title: "Session Summary",
-  },
-  { icon: { icon: Flow, alt: "flow" }, key: SummarySectionKey.Flow, title: "Flow" },
-  {
-    icon: { icon: KeyConcerns, alt: "key-concerns" },
-    key: SummarySectionKey.KeyConcerns,
-    title: "Key concerns",
-  },
-  {
-    icon: { icon: ObjectiveObservations, alt: "objective-observations" },
-    key: SummarySectionKey.ObjectiveObservations,
-    title: "Objective Observations",
-  },
-  {
-    icon: { icon: SubjectiveObservations, alt: "subjective-observations" },
-    key: SummarySectionKey.SubjectiveObservations,
-    title: "Subjective Observations",
-  },
-  {
-    icon: { icon: Assessment, alt: "assessment" },
-    key: SummarySectionKey.Assessment,
-    title: "Assessment",
-  },
-  {
-    icon: { icon: DominantFeelings, alt: "dominant-feelings" },
-    key: SummarySectionKey.DominantFeelings,
-    title: "Dominant Feelings",
-  },
-  {
-    icon: { icon: IssuesWorkedOn, alt: "issues-worked-on" },
-    key: SummarySectionKey.IssuesWorkedOn,
-    title: "Issues Worked On",
-  },
-  {
-    icon: { icon: TherapeuticTechniques, alt: "key-therapeutic-techniques" },
-    key: SummarySectionKey.KeyTherapeuticTechniques,
-    title: "Key Therapeutic Techniques",
-  },
-  {
-    icon: { icon: ReferralsProvided, alt: "referrals-provided" },
-    key: SummarySectionKey.ReferralsProvided,
-    title: "Referrals Provided",
-  },
-  {
-    icon: { icon: HomeworkRecommended, alt: "homework-recommended" },
-    key: SummarySectionKey.HomeworkRecommended,
-    title: "Homework Recommended",
-  },
-  {
-    icon: { icon: PlansForNextCall, alt: "plans-for-next-call" },
-    key: SummarySectionKey.PlansForNextCall,
-    title: "Plans for Next Call",
-  },
-  { icon: { icon: Tags, alt: "tags" }, key: SummarySectionKey.Tags, title: "Tags" },
-  { icon: { icon: Metrics, alt: "metrics" }, key: SummarySectionKey.Metrics, title: "Metrics" },
-  { icon: { icon: Intake, alt: "intake" }, key: SummarySectionKey.Intake, title: "Intake" },
-  {
-    icon: { icon: OngoingRisks, alt: "ongoing-risks" },
-    key: SummarySectionKey.OngoingRisks,
-    title: "Risk Assessment",
-  },
-];
-
 export const summaryFields: SummaryField[] = [
   {
     isEditable: false,
@@ -1323,20 +1244,6 @@ export const getPostCallProcessingMessages = (t: TFunction) => [
   t("summaryLoading.processing.generatingSummary"),
   t("summaryLoading.processing.enrichingSummary"),
   t("summaryLoading.processing.validatingSummary"),
-];
-
-export const PostCallProcessingMessages = [
-  "Generating transcription",
-  "Deleting audio",
-  "Segregating utterances",
-  "Understanding conversation",
-  "Charting flow",
-  "Extracting key points",
-  "Identifying themes",
-  "Analysing",
-  "Generating summary",
-  "Enriching summary",
-  "Validating summary",
 ];
 
 // TODO: Decide on a format for const files

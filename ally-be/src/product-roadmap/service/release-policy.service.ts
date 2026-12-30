@@ -64,6 +64,9 @@ const LOCK_NAME = 'roadmap-release-policy';
 const COMPARISON_GIVE_UP_MS = 24 * 60 * 60_000;
 
 /**
+ * Since 12-30 nothing schedules `tick()`: the shadow trial ended when the old Roadmap closed, and
+ * `release_policy_log` keeps what it wrote. The Release buttons still use the rest of this service.
+ *
  * The mode the policy runs in. **P5 is shadow only**: whatever the settings
  * say, the policy computes and logs and never dispatches. It takes no
  * settings on purpose: nothing stored can change the answer.

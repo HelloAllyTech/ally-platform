@@ -591,5 +591,3 @@ export const useTalkerSession = (tenantCode: string) => {
     quickExit,
   };
 };
-
-export type TalkerSession = ReturnType<typeof useTalkerSession>;

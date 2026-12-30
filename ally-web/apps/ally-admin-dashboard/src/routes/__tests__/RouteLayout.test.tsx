@@ -125,6 +125,7 @@ vi.mock("@pages", () => ({
   PmAgentFeed: () => <div>PmAgentFeedPage</div>,
   RoadmapSuggestedPage: () => <div>RoadmapSuggestedPage</div>,
   // The route wrapper that sends a Product Hub holder to the Hub (2026-12-20); same stand-in.
+  OldIdeaRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   RoadmapHomeRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   RoadmapSuggestedRoute: () => <div>RoadmapSuggestedPage</div>,
   Contacts: () => <div>ContactsPage</div>,

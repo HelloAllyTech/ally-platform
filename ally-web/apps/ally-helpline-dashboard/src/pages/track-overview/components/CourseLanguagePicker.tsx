@@ -115,5 +115,3 @@ export const CourseLanguagePicker: FC<CourseLanguagePickerProps> = ({
     </div>
   );
 };
-
-export default CourseLanguagePicker;

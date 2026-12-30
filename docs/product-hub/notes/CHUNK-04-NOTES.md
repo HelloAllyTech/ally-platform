@@ -55,7 +55,7 @@ Roadmap screens pass none. `Roadmap/__tests__/dictationTransport.test.tsx` pins 
 `ApiEndpoints.PRODUCT_HUB` and `TAG_TYPES` entries appended and one tag type in `baseApi.ts`.
 
 **Shared code touched (ally-be):** two `LlmTask` values, two registry rows and one prompt contract
-appended. `ProductHubModule` provides its own instance of `RoadmapIdeaTranscriptionService` (stateless;
+appended. `ProductHubModule` provides its own instance of `SpeechToTextService` (stateless;
 needs only `AppConfigService`) rather than importing the Roadmap module, and imports `LlmUsageModule`.
 
 ## Code map

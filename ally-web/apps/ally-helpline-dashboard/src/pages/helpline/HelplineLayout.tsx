@@ -153,5 +153,3 @@ export const HelplineLayout: FC = () => {
     </HelplineAccessProvider>
   );
 };
-
-export default HelplineLayout;

@@ -18,8 +18,6 @@ export type ListFieldType =
   | "url"
   | "relation";
 
-export type ListRuleKind = "unique" | "capacity" | "limit_per_person" | "transitions";
-
 export type ListAbility = "do_it" | "never";
 
 export interface ListFieldPrivacy {
