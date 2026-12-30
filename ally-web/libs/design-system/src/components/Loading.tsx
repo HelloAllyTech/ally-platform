@@ -51,30 +51,6 @@ export function Spinner({
   );
 }
 
-/** Wraps a region: announces "Loading" once and shows the skeleton until `loading` is false. */
-export function LoadingRegion({
-  loading,
-  skeleton,
-  children,
-}: {
-  loading: boolean;
-  skeleton: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div aria-busy={loading} aria-live="polite">
-      {loading ? (
-        <>
-          <span className="sr-only">Loading</span>
-          {skeleton}
-        </>
-      ) : (
-        children
-      )}
-    </div>
-  );
-}
-
 /** What to show when there is nothing yet: say what this place is for and offer the first step. */
 export function EmptyState({
   title,
