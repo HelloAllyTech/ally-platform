@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useDescribeCampaignMutation,
   useGetCampaignTestTargetQuery,
   useGetCampaignsQuery,
   type Campaign,
 } from "@api";
-import { StatusPill, Textarea } from "@components/v2";
 
 import { CampaignForm } from "./CampaignForm";
 import { CampaignPreview } from "./CampaignPreview";
@@ -18,6 +17,7 @@ import { fill } from "../../copy";
 import { WA_C } from "../../copy/waC";
 import { Group } from "../../fields";
 import { Sheet } from "../../ui/Sheet";
+import { StatusTag } from "../../ui/StatusTag";
 
 const t = WA_C.list;
 
@@ -104,7 +104,7 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
                     </Button>
                   </td>
                   <td>
-                    <StatusPill
+                    <StatusTag
                       label={WA_C.status[campaign.status]}
                       tone={CAMPAIGN_TONE[campaign.status]}
                     />

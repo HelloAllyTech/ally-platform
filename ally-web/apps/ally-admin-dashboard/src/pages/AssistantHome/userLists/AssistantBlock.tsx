@@ -1,8 +1,8 @@
 import React, { useId, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { useSetListAbilitiesMutation } from "@api";
-import { Segmented, Textarea } from "@components/v2";
+import { Segmented } from "@components/v2";
 import type { ListAbility, UserList } from "@types";
 
 import { HOME, fill } from "../copy";

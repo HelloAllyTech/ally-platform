@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Input } from "@ally-ui-mono/design-system";
+import { Progress } from "@ally-ui-mono/design-system";
 import { useInstallReadyMadeListMutation, useUpdateListFieldMutation } from "@api";
-import { Input, ProgressBar } from "@components/v2";
 import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
@@ -71,7 +71,7 @@ export const ReadyMadeSetup: React.FC<{
           {t().setup.close}
         </Button>
       </div>
-      <ProgressBar value={((at + 1) / total) * 100} label={t().setup.title} />
+      <Progress value={((at + 1) / total) * 100} label={t().setup.title} />
 
       {step === "choose" && (
         <Choose

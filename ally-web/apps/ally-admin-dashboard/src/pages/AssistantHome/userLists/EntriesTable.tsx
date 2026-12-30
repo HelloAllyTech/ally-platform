@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 
+import { Skeleton, Input } from "@ally-ui-mono/design-system";
 import {
   listRefusalOf,
   useDeleteListEntryMutation,
@@ -7,12 +8,11 @@ import {
   useLazyGetListEntriesQuery,
   useRestoreListEntryMutation,
 } from "@api";
-import { Button, Input, Select, Skeleton, StatusPill } from "@components/v2";
+import { Button, Select } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListFilter, ListRefusal, UserList } from "@types";
 
 import { TEMPLATE_COPY } from "../../Templates/copy";
 import { HOME, fill } from "../copy";
-import { Sheet } from "../ui/Sheet";
 import { HomeSavesContext } from "../useHomeField";
 import { EntryForm } from "./EntryForm";
 import {
@@ -27,6 +27,8 @@ import {
 } from "./format";
 import { RepeatWeekly } from "./RepeatWeekly";
 import { PHONE, useMedia } from "./useMedia";
+import { Sheet } from "../ui/Sheet";
+import { StatusTag } from "../ui/StatusTag";
 
 const t = () => HOME.userLists;
 /** How often an open list checks for new entries. */
@@ -451,7 +453,7 @@ export const Value: React.FC<{ list: UserList; field: ListField; entry: ListEntr
   const rule = statusRule(list);
   if (field.type === "select" && rule?.field === field.key) {
     return (
-      <StatusPill label={shown} tone={toneOf(list, field.key, String(entry.data[field.key]))} />
+      <StatusTag label={shown} tone={toneOf(list, field.key, String(entry.data[field.key]))} />
     );
   }
   return (
@@ -563,7 +565,7 @@ const TableSkeleton: React.FC<{ columns: number }> = ({ columns }) => (
     {[0, 1, 2, 3, 4, 5].map(row => (
       <div key={row} className="ally-lists__skeleton-row">
         {Array.from({ length: Math.max(columns, 2) }, (_, i) => (
-          <Skeleton key={i} width={`${18 + ((row + i) % 3) * 6}%`} />
+          <Skeleton key={i} />
         ))}
       </div>
     ))}

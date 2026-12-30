@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { InlineMessage } from "@ally-ui-mono/design-system";
 import {
   useAddShelfPartMutation,
   useGetShelfPartQuery,
@@ -175,13 +176,13 @@ const ChangeCard: React.FC<{
         </label>
       ))}
       {problems.length > 0 && (
-        <Notice kind="error" title={C.card.problem}>
+        <InlineMessage tone="danger" title={C.card.problem}>
           <ul>
             {problems.map(p => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-        </Notice>
+        </InlineMessage>
       )}
       <div className="ally-shelf__actions">
         <Button onClick={onBack}>{C.card.back}</Button>

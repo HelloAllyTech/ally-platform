@@ -10,13 +10,13 @@ import {
   useResumeCampaignMutation,
   type Campaign,
 } from "@api";
-import { StatusPill } from "@components/v2";
 
 import { CAMPAIGN_TONE } from "./campaignTone";
 import { shortDate } from "./shared";
 import { fill } from "../../copy";
 import { WA_B } from "../../copy/waB";
 import { WA_C } from "../../copy/waC";
+import { StatusTag } from "../../ui/StatusTag";
 
 const t = WA_C.results;
 
@@ -50,7 +50,7 @@ export const CampaignResults: React.FC<{
   return (
     <div className="ally-home__stack" data-testid="wa-campaign-results">
       <div className="ally-home__row">
-        <StatusPill label={WA_C.status[campaign.status]} tone={CAMPAIGN_TONE[campaign.status]} />
+        <StatusTag label={WA_C.status[campaign.status]} tone={CAMPAIGN_TONE[campaign.status]} />
         {campaign.status === "scheduled" && campaign.scheduledAt && (
           <span className="ally-small">
             {fill(t.scheduledFor, { when: shortDate(campaign.scheduledAt) })}

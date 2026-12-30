@@ -1,10 +1,10 @@
 import React from "react";
 
-import { Switch } from "@components/v2";
 import type { AssistantHomeView } from "@types";
 
 import { HOME } from "../copy";
 import { Group } from "../fields";
+import { SwitchRow } from "../ui/SwitchRow";
 import { useHomeField } from "../useHomeField";
 
 const t = HOME.share;
@@ -26,7 +26,7 @@ export const SignOutOnCloseGroup: React.FC<{
   );
   return (
     <Group title={t.signOutTitle} testId="share-sign-out">
-      <Switch
+      <SwitchRow
         label={t.signOutLabel}
         hint={t.signOutHint}
         checked={Boolean(field.value)}
