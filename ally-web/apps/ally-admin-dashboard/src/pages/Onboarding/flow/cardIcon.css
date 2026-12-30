@@ -1,0 +1,16 @@
+/* The start-card icons: one ink and one accent fill, and a faint ghost of the shape. */
+.ally-flow__icon {
+  display: inline-flex;
+  color: var(--ds-ink);
+  margin-bottom: 4px;
+}
+.ally-flow__icon-ink {
+  fill: var(--ds-ink);
+}
+.ally-flow__icon-accent {
+  fill: var(--ds-accent);
+}
+.ally-flow__icon-off {
+  fill: var(--ds-ink);
+  opacity: 0.08;
+}
