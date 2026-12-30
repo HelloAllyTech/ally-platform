@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Image } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import { Button, Image, RichText } from "@ally-ui-mono/design-system";
 import {
   useEnrollTrackMutation,
   useGetPartnerSsoLoginStartQuery,
@@ -311,10 +310,9 @@ export const CourseLanding: FC = () => {
           </p>
 
           {outline.description && (
-            <RichTextRenderer
-              content={outline.description}
-              className="mb-4 break-words text-sm sm:text-base"
-            />
+            <div className="mb-4">
+              <RichText content={outline.description} size="responsive" />
+            </div>
           )}
 
           {phase === "denied" ? (

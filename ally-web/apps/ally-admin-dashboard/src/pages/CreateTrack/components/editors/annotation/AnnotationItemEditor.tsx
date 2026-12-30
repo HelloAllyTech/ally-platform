@@ -11,7 +11,7 @@ import {
   Field,
   Textarea,
 } from "@ally-ui-mono/design-system";
-import { ArtifactLabelPalette, ArtifactMarker } from "@ally-ui-mono/ui-shared";
+import { ArtifactLabelPalette, ArtifactMarker } from "@ally-ui-mono/design-system";
 import { TooltipIcon } from "@assets";
 import {
   ANNOTATION_KIND_OPTIONS,

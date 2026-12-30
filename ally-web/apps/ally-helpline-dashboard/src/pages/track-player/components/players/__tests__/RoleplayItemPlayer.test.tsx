@@ -22,6 +22,11 @@ const mockUseGetLatestDebriefPointsQuery = vi.fn((_scenarioId: number, _opts: an
 }));
 const mockMoveOn = vi.fn();
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
+}));
+
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
 }));
@@ -80,7 +85,6 @@ vi.mock("@ally-ui-mono/ui-shared", () => ({
       {children}
     </button>
   ),
-  RichTextRenderer: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
 }));
 
 vi.mock("../RoleplaySessionLogPanel", () => ({

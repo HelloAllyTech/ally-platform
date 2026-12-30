@@ -91,6 +91,7 @@ vi.mock("@utils", () => ({
 }));
 
 vi.mock("@ally-ui-mono/design-system", () => ({
+  RichText: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
   Button: ({ children, onClick, disabled }: any) => (
     <button type="button" onClick={onClick} disabled={disabled}>
       {children}
@@ -104,7 +105,6 @@ vi.mock("@ally-ui-mono/design-system", () => ({
 }));
 
 vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: any) => <div data-testid="rich-text">{content}</div>,
   DropdownField: ({ options, value, onChange, label }: any) => (
     <select
       aria-label={label || "language"}

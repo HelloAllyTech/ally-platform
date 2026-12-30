@@ -5,6 +5,11 @@ import { ArticleQuestion, VideoInterjection } from "../../../../../types/tracks"
 import { ArticleQuestionCard } from "../ArticleQuestionCard";
 import { VideoInterjectionOverlay } from "../VideoInterjectionOverlay";
 
+vi.mock("@ally-ui-mono/design-system", async importOriginal => ({
+  ...(await importOriginal<typeof import("@ally-ui-mono/design-system")>()),
+  RichText: ({ content }: { content: string }) => <div data-testid="rich-text">{content}</div>,
+}));
+
 vi.mock("@api", () => ({
   useSubmitArticleQuestionAnswerMutation: () => [vi.fn(), { isLoading: false }],
   useSubmitInterjectionAnswerMutation: () => [vi.fn(), { isLoading: false }],
@@ -14,11 +19,6 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  RichTextRenderer: ({ content }: { content: string }) => (
-    <div data-testid="rich-text">{content}</div>
-  ),
-}));
 vi.mock("@ally-ui-mono/shared", () => ({
   htmlToPlainText: (html: string) => html.replace(/<[^>]*>/g, ""),
 }));

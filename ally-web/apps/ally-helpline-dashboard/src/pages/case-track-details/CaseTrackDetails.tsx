@@ -4,8 +4,13 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button, Dropdown, Image, SimulationDetailsDialog } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
+import {
+  Button,
+  Dropdown,
+  Image,
+  SimulationDetailsDialog,
+  RichText,
+} from "@ally-ui-mono/design-system";
 import {
   useGetScenarioPathwayDetailsQuery,
   useLazyGetScenarioSessionByPathItemQuery,
@@ -364,7 +369,7 @@ export const CaseTrackDetails: FC<CaseTrackDetailsProps> = ({ type }) => {
         onClose={handleCloseModal}
         heading={`${t("common.simulation")} ${t("common.details")}`}
         title={selectedScenario.title}
-        description={<RichTextRenderer content={selectedScenario.description} />}
+        description={<RichText content={selectedScenario.description} />}
         coverImageUrl={selectedScenario.coverImageUrl}
         coverVideoUrl={selectedScenario.coverVideoUrl}
         scenarioLabel={t("learn.scenario.scenarioLabel")}

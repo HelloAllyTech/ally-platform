@@ -6,8 +6,8 @@ import {
   Dropdown,
   MaxActiveUsersDialog,
   SimulationDetailsDialog,
+  RichText,
 } from "@ally-ui-mono/design-system";
-import { RichTextRenderer } from "@ally-ui-mono/ui-shared";
 import { useEndScenarioPreviewMutation, useScenarioPreviewMutation } from "@api";
 import { ActionConfirmationPopup } from "@components";
 import { en, LOCAL_STORAGE_KEYS, ROUTES } from "@constants";
@@ -216,7 +216,7 @@ export const SimulationPreview: FC<SimulationPreviewProps> = ({ simulation, isOp
         onClose={onClose}
         heading={`${en.simulation.simulation} ${en.simulation.preview}`}
         title={simulation.title}
-        description={<RichTextRenderer content={simulation.description} />}
+        description={<RichText content={simulation.description} />}
         coverImageUrl={simulation.coverImageUrl}
         coverVideoUrl={simulation.coverVideoUrl}
         scenarioLabel={`${en.simulation.scenario}:`}
