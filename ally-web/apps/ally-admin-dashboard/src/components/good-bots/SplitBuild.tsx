@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { TabStrip } from "@ally-ui-mono/design-system";
+import { Button } from "@ally-ui-mono/design-system";
 
 /** Two halves need room: below this width the build and test areas become tabs. */
 export const SPLIT_MIN_WIDTH = 1280;
@@ -136,6 +136,19 @@ export const SplitBuild: React.FC<{
   const [tab, setTab] = useState<"build" | "test">("build");
   const tabs = ["build", "test"] as const;
 
+  const onTabKey = (event: React.KeyboardEvent) => {
+    const at = tabs.indexOf(tab);
+    let next = at;
+    if (event.key === "ArrowRight") next = (at + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (at + tabs.length - 1) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    setTab(tabs[next]);
+    document.getElementById(`${ids}-tab-${tabs[next]}`)?.focus();
+  };
+
   // One element tree in both modes (book plan P6, accessibility spike S1): crossing 1280px (which
   // 200% zoom does on a laptop) only changes attributes and the extra chrome around the panes, so
   // React never remounts them and typed text, a streaming chat and focus survive. The tab list is
@@ -158,18 +171,24 @@ export const SplitBuild: React.FC<{
       style={wide ? { ["--split-build" as string]: `${layout.pct}%` } : undefined}
     >
       {!wide && (
-        <TabStrip
-          variant="pill"
-          label={labels.group}
-          idPrefix={`${ids}-tab`}
-          value={tab}
-          onValueChange={v => setTab(v as "build" | "test")}
-          items={tabs.map(key => ({
-            value: key,
-            label: labels[key],
-            "aria-controls": `${ids}-panel-${key}`,
-          }))}
-        />
+        <div role="tablist" aria-label={labels.group} className="ally-split__tabs">
+          {tabs.map(key => (
+            <Button
+              key={key}
+              id={`${ids}-tab-${key}`}
+              role="tab"
+              size="sm"
+              variant={tab === key ? "primary" : "secondary"}
+              aria-selected={tab === key}
+              aria-controls={`${ids}-panel-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              onClick={() => setTab(key)}
+              onKeyDown={onTabKey}
+            >
+              {labels[key]}
+            </Button>
+          ))}
+        </div>
       )}
       <div
         id={`${ids}-panel-build`}
