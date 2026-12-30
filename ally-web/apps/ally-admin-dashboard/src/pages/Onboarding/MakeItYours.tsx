@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   ColorField,
@@ -11,8 +11,9 @@ import {
   TabStrip,
   Textarea,
   useEnterToSubmit,
+  useToast,
 } from "@ally-ui-mono/design-system";
-import { PhonePreview, Toast } from "@components/v2";
+import { PhonePreview } from "@components/v2";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";
@@ -36,6 +37,13 @@ const fileOf = (url: string | null | undefined) => {
  * screenshot's controls. Uploads and saves are the editor's.
  */
 const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ view, editor }) => {
+  const toast = useToast();
+  const { changed, undo, dismissChanged } = editor;
+  useEffect(() => {
+    if (!changed) return;
+    toast(COPY.look.changed, "success", { label: COPY.look.undo, onAction: undo });
+    dismissChanged();
+  }, [changed, toast, undo, dismissChanged]);
   const brand = editor.brand;
   if (!brand) return null;
   const logo = editor.imageFor("logo");
@@ -85,14 +93,6 @@ const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ 
           />
         </div>
       </div>
-      {editor.changed && (
-        <Toast
-          message={COPY.look.changed}
-          actionLabel={COPY.look.undo}
-          onAction={editor.undo}
-          onDone={editor.dismissChanged}
-        />
-      )}
     </>
   );
 };
