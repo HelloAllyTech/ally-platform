@@ -488,3 +488,47 @@
     border-top-color: var(--ally-line-strong);
   }
 }
+
+/*
+ * The page's own fixed values (sizes, corners, shadows and colours that have no design-system
+ * token): page.css and look/look.css draw from these. Shadows whose colour is the owner's brand keep
+ * the colour at the use site, so it resolves there.
+ */
+:root {
+  --bp-alert-red: #b3261e;
+  --bp-amber: #d97706;
+  --bp-focus-default: #2a2aa8;
+  --bp-night-green: #0e1d1a;
+  --bp-radius-10: 10px;
+  --bp-radius-12: 12px;
+  --bp-radius-14: 14px;
+  --bp-radius-18: 18px;
+  --bp-radius-20: 20px;
+  --bp-radius-24: 24px;
+  --bp-radius-32: 32px;
+  --bp-radius-4: 4px;
+  --bp-radius-6: 6px;
+  --bp-radius-8: 8px;
+  --bp-scrim-lightbox: rgba(10, 12, 12, 0.92);
+  --bp-scrim-soft: rgba(0, 0, 0, 0.58);
+  --bp-scrim-strong: rgba(0, 0, 0, 0.85);
+  --bp-shadow-bar: inset 3px 0 0;
+  --bp-shadow-card: 0 10px 30px rgba(23, 23, 28, 0.12);
+  --bp-shadow-lift: 0 4px 14px;
+  --bp-shadow-ring: 0 0 0 4px;
+  --bp-stone-200: #e7e5e4;
+  --bp-stone-50: #fafaf9;
+  --bp-text-0_8125rem: 0.8125rem;
+  --bp-text-0_85rem: 0.85rem;
+  --bp-text-0_875rem: 0.875rem;
+  --bp-text-0_8rem: 0.8rem;
+  --bp-text-0_9375rem: 0.9375rem;
+  --bp-text-0_9rem: 0.9rem;
+  --bp-text-11px: 11px;
+  --bp-text-12px: 12px;
+  --bp-text-13px: 13px;
+  --bp-text-14px: 14px;
+  --bp-text-15px: 15px;
+  --bp-text-1_0625rem: 1.0625rem;
+  --bp-white: #ffffff;
+}
