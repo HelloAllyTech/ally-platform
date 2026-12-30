@@ -9,23 +9,8 @@ export interface FeedScenario {
   coverVideoUrl?: string;
 }
 
-export interface FeedUser {
-  name: string;
-  profileImage?: string;
-  id: number;
-}
-
 export interface Reactions {
   [reactionCode: string]: number;
-}
-
-export interface FeedItem {
-  id: string;
-  createdAt: string;
-  scenario: FeedScenario;
-  commentsCount: number;
-  reactions: Reactions;
-  user: FeedUser;
 }
 
 export interface Comment {

@@ -475,45 +475,6 @@ export interface RoadmapComment {
   updatedAt: string;
 }
 
-/**
- * The guided-interview surface (the spark-bulb icon).
- *
- * `role` is admin/agent rather than user/assistant: these rows are rendered, not replayed into a
- * model, and the wire contract is the backend's own DTO.
- */
-export interface RoadmapInterviewMessage {
-  role: "admin" | "agent";
-  content: string;
-}
-
-/** One readiness criterion's live verdict during the interview. */
-export interface RoadmapInterviewGate {
-  /** A readiness-criterion id — the same ids the filing checklist grades. */
-  id: string;
-  met: boolean;
-  note: string;
-}
-
-export interface RoadmapInterviewDraft {
-  description: string;
-  productGoal: string | null;
-  effort: RoadmapOpportunityEffort | null;
-}
-
-export interface RoadmapInterviewTurn {
-  reply: string;
-  gates: RoadmapInterviewGate[];
-  /** Null until every gate is met. */
-  draft: RoadmapInterviewDraft | null;
-  /** Hand back as `readinessToken` when filing the draft. Null unless `draft` is set. */
-  readinessToken: string | null;
-  /**
-   * The copilot's working brief. Send it back unchanged on the next turn, and with the draft
-   * when filing — the token is minted over it. Null until there is anything in it.
-   */
-  brief?: RoadmapOpportunityBrief | null;
-}
-
 /** The copilot's verdict on how strong the case is. Three words, never a score. */
 export type RoadmapBriefRating = "needs_work" | "promising" | "strong";
 
@@ -546,15 +507,6 @@ export interface RoadmapOpportunityBrief {
     summary: string;
     openRecommendations: string[];
   };
-}
-
-/** One research lookup the copilot ran during a turn, as the activity feed shows it. */
-export interface RoadmapCopilotActivity {
-  id: string;
-  label: string;
-  /** Null while it is still running. */
-  summary: string | null;
-  ok: boolean | null;
 }
 
 /** The roadmap's Vision & strategy page. Every field is a string, empty when unwritten. */

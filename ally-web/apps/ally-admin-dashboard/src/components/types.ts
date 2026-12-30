@@ -149,15 +149,6 @@ export interface VerticalStepperProps {
   disabled?: boolean;
 }
 
-// Demographics Section Types
-export interface FormFieldConfig {
-  id: string;
-  label: string;
-  placeholder?: string;
-  type: "text" | "select";
-  options?: Array<{ value: string; label: string }>;
-}
-
 export interface NavigationItem {
   id: string;
   label: string;
