@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 
+import { CourseChatKind, CourseChatMessage } from "@api";
 import { TrackDetailItem } from "@types";
 
 /** What every part of a chat course is given. */
@@ -21,4 +22,16 @@ export interface StepProps {
    * everything asked at later steps (and anything with no step), for the last thing on screen.
    */
   askedAt: (step: number, andLater?: boolean) => ReactNode;
+  /** Everything said to and by Ally on this part, oldest first. */
+  messages: CourseChatMessage[];
+  /**
+   * One of Ally's activities on a reading. Resolves with her message, or null when she had
+   * nothing to say or it failed (the course carries on either way).
+   */
+  askAlly: (input: {
+    kind: CourseChatKind;
+    text?: string;
+    about?: string;
+    step: number;
+  }) => Promise<CourseChatMessage | null>;
 }

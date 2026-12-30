@@ -55,6 +55,9 @@ const stepFor = (type: TrackItemType): FC<StepProps> => {
   }
 };
 
+/** Ally's messages that a reading shows in its own place, not with the typed questions. */
+const PLACED_BY_STEP = new Set(["think_first", "check_in", "check_answer"]);
+
 interface FlatItem {
   item: TrackDetailItem;
   sectionTitle: string;
@@ -207,8 +210,11 @@ const CourseChat: FC = () => {
 
   const askedAt = useCallback(
     (step: number, andLater = false): ReactNode => {
-      const mine = messagesHere.filter((m: CourseChatMessage) =>
-        andLater ? m.step >= step || m.step === 0 : m.step === step && m.step !== 0,
+      const mine = messagesHere.filter(
+        (m: CourseChatMessage) =>
+          // Ally's question before a reading and the check-in after it are placed by the reading.
+          !PLACED_BY_STEP.has(m.kind ?? "") &&
+          (andLater ? m.step >= step || m.step === 0 : m.step === step && m.step !== 0),
       );
       if (mine.length === 0) return null;
       return (
@@ -289,6 +295,26 @@ const CourseChat: FC = () => {
       setPending(null);
     }
   };
+
+  const askAlly = useCallback<StepProps["askAlly"]>(
+    async ({ kind, text, about, step }) => {
+      if (!currentId) return null;
+      setAskProblem(null);
+      // What the learner tapped or wrote shows at once, as their own message.
+      if (text && kind !== "check_answer") setPending(text);
+      try {
+        const result = await ask({ trackId, itemId: currentId, kind, text, about, step }).unwrap();
+        return result.answer;
+      } catch (error) {
+        // Ally speaking first is a bonus: when it fails, the reading simply carries on.
+        if (text) setAskProblem(serverMessage(error) ?? t("courseChat.active.failed"));
+        return null;
+      } finally {
+        setPending(null);
+      }
+    },
+    [ask, currentId, t, trackId],
+  );
 
   const enroll = async () => {
     try {
@@ -526,6 +552,8 @@ const CourseChat: FC = () => {
                       onNext={() => void goNext()}
                       hasNext={hasNext}
                       askedAt={askedAt}
+                      messages={messagesHere}
+                      askAlly={askAlly}
                     />
                     {/* Where the course itself leaves the next part open, the learner may come back to this one. */}
                     {hasNext && nextItem && current.item.status !== TrackItemStatus.COMPLETED && (
