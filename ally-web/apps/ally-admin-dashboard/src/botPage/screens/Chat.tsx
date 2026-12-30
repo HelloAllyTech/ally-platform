@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { X } from "lucide-react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 
 import { CrisisInfo } from "./Access";
-import { Textarea } from "../../components/v2/core/Input";
 import { LazyMediaView } from "../components/LazyMedia";
 import { LazyStartCards } from "../components/LazyStartCards";
 import {
