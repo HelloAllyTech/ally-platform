@@ -1,7 +1,12 @@
 import { useNavigate } from "react-router-dom";
 
 import { useLazyGetNextTrackItemQuery } from "@api";
-import { buildJourneyRoute, buildTrackItemRoute, buildTrackRoute } from "@constants";
+import {
+  buildCourseChatRoute,
+  buildJourneyRoute,
+  buildTrackItemRoute,
+  buildTrackRoute,
+} from "@constants";
 import { ACTIVE_TRACK_CONTEXT_KEY, ActiveTrackContext } from "@types";
 
 /**
@@ -21,6 +26,12 @@ export const useContinueTrack = (trackContext: ActiveTrackContext | null) => {
     if (trackContext.returnTo === "guided") {
       sessionStorage.removeItem(ACTIVE_TRACK_CONTEXT_KEY);
       navigate(buildJourneyRoute(trackContext.trackId, { returned: trackContext.cardId }));
+      return;
+    }
+    // A chat course picks up the next part itself, in the conversation.
+    if (trackContext.returnTo === "chat") {
+      sessionStorage.removeItem(ACTIVE_TRACK_CONTEXT_KEY);
+      navigate(buildCourseChatRoute(trackContext.trackId));
       return;
     }
     try {

@@ -1,0 +1,440 @@
+import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { I18nextProvider, useTranslation } from "react-i18next";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+
+import { Button, Textarea } from "@ally-ui-mono/design-system";
+import {
+  CourseChatMessage,
+  useAskCourseChatMutation,
+  useEnrollTrackMutation,
+  useGetCourseChatThreadQuery,
+  useGetLearnTrackDetailQuery,
+  useSaveCourseChatPlaceMutation,
+} from "@api";
+import { ROUTES, buildTrackItemRoute, buildTrackRoute } from "@constants";
+import { useCourseChatAccess } from "@hooks";
+import { TrackDetailItem, TrackItemStatus, TrackItemType } from "@types";
+
+import { AllyBubble, LearnerBubble, NextMove, StepFailed, StepLoading } from "./Bubbles";
+import { serverMessage } from "./serverMessage";
+import { ActivityStep } from "./steps/ActivityStep";
+import { ArticleStep } from "./steps/ArticleStep";
+import { JournalStep } from "./steps/JournalStep";
+import { QuizStep } from "./steps/QuizStep";
+import { StepProps } from "./steps/stepTypes";
+import { useCourseI18n } from "../track-player/useCourseI18n";
+
+/** The longest message a learner can send (the server enforces the same). */
+const MESSAGE_MAX = 1000;
+
+const stepFor = (type: TrackItemType): FC<StepProps> => {
+  switch (type) {
+    case TrackItemType.ARTICLE:
+      return ArticleStep;
+    case TrackItemType.QUIZ:
+      return QuizStep;
+    case TrackItemType.JOURNAL:
+      return JournalStep;
+    default:
+      return ActivityStep;
+  }
+};
+
+interface FlatItem {
+  item: TrackDetailItem;
+  sectionTitle: string;
+}
+
+/**
+ * A course taken as one conversation. The course itself is unchanged: this screen reads the same
+ * course, opens and completes each part through the same learner routes as the step-by-step
+ * player, and shares its progress. Only the way the course is told is different.
+ */
+const CourseChat: FC = () => {
+  const { i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { trackId = "" } = useParams<{ trackId: string }>();
+  const { hasChat, isLoading: isAccessLoading } = useCourseChatAccess();
+  const allowed = hasChat(trackId);
+
+  const {
+    data: track,
+    isLoading: isTrackLoading,
+    refetch: refetchTrack,
+  } = useGetLearnTrackDetailQuery({ trackId, languageCode: i18n.language }, { skip: !trackId });
+  const { data: thread, isError: isThreadError } = useGetCourseChatThreadQuery(
+    { trackId },
+    { skip: !trackId || !allowed },
+  );
+  // The whole chat reads in the language the course is being read in, as the step-by-step player
+  // does: our own words here and every question, result and player underneath.
+  const courseI18n = useCourseI18n(track?.languageCode);
+  const { t } = useTranslation(undefined, { i18n: courseI18n });
+  const [enrollTrack, { isLoading: isEnrolling }] = useEnrollTrackMutation();
+  const [savePlace] = useSaveCourseChatPlaceMutation();
+  const [ask, { isLoading: isAsking }] = useAskCourseChatMutation();
+
+  const flat = useMemo<FlatItem[]>(
+    () =>
+      (track?.sections ?? []).flatMap(section =>
+        section.items.map(item => ({ item, sectionTitle: section.title })),
+      ),
+    [track],
+  );
+
+  /** The part the conversation is on. Null until the course and the saved place are both known. */
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const stepRef = useRef(0);
+  const [initialStep, setInitialStep] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [askProblem, setAskProblem] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  // Pick up where the learner left off: the saved place if it is still to do, otherwise the next
+  // open part after it, otherwise anything skipped earlier, otherwise (everything done) the end.
+  useEffect(() => {
+    if (currentId || !track?.enrolled || flat.length === 0 || (!thread && !isThreadError)) return;
+    const notDone = (f: FlatItem) => f.item.status === TrackItemStatus.UNLOCKED;
+    const savedIndex = flat.findIndex(
+      f => f.item.id === thread?.place?.itemId && f.item.status !== TrackItemStatus.LOCKED,
+    );
+    const saved = savedIndex >= 0 ? flat[savedIndex] : null;
+    const pick =
+      saved && notDone(saved)
+        ? saved
+        : // The saved part is finished: carry on forwards from it before going back to anything skipped.
+          (flat.slice(savedIndex + 1).find(notDone) ??
+          flat.find(notDone) ??
+          saved ??
+          flat.at(-1) ??
+          null);
+    if (!pick) return;
+    const step = pick.item.id === thread?.place?.itemId ? (thread?.place?.step ?? 0) : 0;
+    stepRef.current = step;
+    setInitialStep(step);
+    setCurrentId(pick.item.id);
+  }, [currentId, track, flat, thread, isThreadError]);
+
+  const currentIndex = flat.findIndex(f => f.item.id === currentId);
+  const current = currentIndex >= 0 ? flat[currentIndex] : null;
+  const nextItem = currentIndex >= 0 ? (flat[currentIndex + 1] ?? null) : null;
+  const hasNext = Boolean(nextItem && nextItem.item.status !== TrackItemStatus.LOCKED);
+  const allDone = flat.length > 0 && flat.every(f => f.item.status === TrackItemStatus.COMPLETED);
+
+  const goTo = useCallback(
+    (itemId: string) => {
+      stepRef.current = 0;
+      setInitialStep(0);
+      setCurrentId(itemId);
+      setAskProblem(null);
+      void savePlace({ trackId, place: { itemId, step: 0 } });
+    },
+    [savePlace, trackId],
+  );
+
+  /**
+   * Move on, but only to a part the course has opened. What is on screen can be a moment behind
+   * the server (a part unlocks when the one before it is completed), so when the next part still
+   * looks locked the course is read again before deciding; a locked part is never opened.
+   */
+  const goNext = useCallback(async () => {
+    if (!nextItem) return;
+    let unlocked = nextItem.item.status !== TrackItemStatus.LOCKED;
+    if (!unlocked) {
+      const fresh = await refetchTrack();
+      unlocked = (fresh.data?.sections ?? [])
+        .flatMap(section => section.items)
+        .some(item => item.id === nextItem.item.id && item.status !== TrackItemStatus.LOCKED);
+    }
+    if (unlocked) goTo(nextItem.item.id);
+  }, [goTo, nextItem, refetchTrack]);
+
+  const onStep = useCallback(
+    (step: number) => {
+      stepRef.current = step;
+      if (currentId) void savePlace({ trackId, place: { itemId: currentId, step } });
+    },
+    [currentId, savePlace, trackId],
+  );
+
+  const messagesHere = useMemo(
+    () => (thread?.messages ?? []).filter(m => m.itemId === currentId),
+    [thread, currentId],
+  );
+
+  const askedAt = useCallback(
+    (step: number, andLater = false): ReactNode => {
+      const mine = messagesHere.filter((m: CourseChatMessage) =>
+        andLater ? m.step >= step || m.step === 0 : m.step === step && m.step !== 0,
+      );
+      if (mine.length === 0) return null;
+      return (
+        <>
+          {mine.map(m =>
+            m.role === "learner" ? (
+              <LearnerBubble key={m.id}>{m.text}</LearnerBubble>
+            ) : (
+              <AllyBubble key={m.id} testId="ally-answer">
+                <p className="whitespace-pre-wrap">{m.text}</p>
+              </AllyBubble>
+            ),
+          )}
+        </>
+      );
+    },
+    [messagesHere],
+  );
+
+  // Keep the newest thing in view as the conversation grows.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+  }, [currentId, messagesHere.length, pending]);
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || !currentId || isAsking) return;
+    setAskProblem(null);
+    setPending(text);
+    setDraft("");
+    try {
+      await ask({ trackId, itemId: currentId, text, step: stepRef.current }).unwrap();
+    } catch (error) {
+      // Nothing was saved: give the words back so they are not lost.
+      setDraft(text);
+      setAskProblem(serverMessage(error) ?? t("courseChat.ask.failed"));
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const enroll = async () => {
+    try {
+      await enrollTrack({ trackId, languageCode: i18n.language }).unwrap();
+    } catch (error) {
+      setAskProblem(serverMessage(error) ?? t("courseChat.sendFailed"));
+    }
+  };
+
+  if (!trackId) return <Navigate to={ROUTES.LEARN} replace />;
+  // Chat courses are turned on per organisation: without it, this is the step-by-step course.
+  if (!isAccessLoading && !allowed) return <Navigate to={buildTrackRoute(trackId)} replace />;
+
+  const Step = current ? stepFor(current.item.type) : null;
+  const doneCount = flat.filter(f => f.item.status === TrackItemStatus.COMPLETED).length;
+
+  return (
+    <I18nextProvider i18n={courseI18n}>
+      <div className="flex h-dvh flex-col bg-background-50" data-testid="course-chat">
+        <header className="shrink-0 border-b border-border-light bg-white">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate(ROUTES.LEARN)}>
+              {t("courseChat.header.back")}
+            </Button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-typography-900">{track?.title ?? ""}</p>
+              {flat.length > 0 && (
+                <p className="text-xs text-typography-700" data-testid="course-chat-progress">
+                  {t("courseChat.header.progress", { done: doneCount, total: flat.length })}
+                </p>
+              )}
+            </div>
+            <Button variant="link" size="sm" onClick={() => navigate(buildTrackRoute(trackId))}>
+              {t("courseChat.header.classic")}
+            </Button>
+          </div>
+          {flat.length > 0 && (
+            <div
+              className="h-1 bg-neutral-200"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={flat.length}
+              aria-valuenow={doneCount}
+            >
+              <div
+                className="h-1 bg-primary-500 transition-all"
+                style={{ width: `${(doneCount / flat.length) * 100}%` }}
+              />
+            </div>
+          )}
+        </header>
+
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
+            {isTrackLoading || isAccessLoading ? (
+              <StepLoading />
+            ) : !track ? (
+              <StepFailed onRetry={() => void refetchTrack()} />
+            ) : (
+              <>
+                <AllyBubble testId="course-welcome">
+                  <p className="font-semibold">{t("courseChat.welcome", { title: track.title })}</p>
+                  {track.description && (
+                    <p className="mt-1 text-typography-700">{track.description}</p>
+                  )}
+                  <p className="mt-2 text-sm text-typography-700">{t("courseChat.howItWorks")}</p>
+                </AllyBubble>
+
+                {!track.enrolled && flat.length > 0 && (
+                  <NextMove
+                    label={t("courseChat.start")}
+                    onClick={() => void enroll()}
+                    disabled={isEnrolling}
+                    hint={askProblem}
+                    testId="start-course"
+                  />
+                )}
+
+                {flat.length === 0 && (
+                  <AllyBubble testId="course-empty">
+                    <p>{t("courseChat.empty")}</p>
+                  </AllyBubble>
+                )}
+
+                {/* Parts already passed: one line each, to open again. */}
+                {track.enrolled &&
+                  flat.slice(0, Math.max(0, currentIndex)).map(({ item }) => (
+                    <div key={item.id} className="ml-9">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        align="start"
+                        fullWidth
+                        onClick={() => goTo(item.id)}
+                        data-testid="earlier-part"
+                      >
+                        {item.status === TrackItemStatus.COMPLETED ? (
+                          <span aria-hidden className="text-success-800">
+                            ✓
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs">
+                            {t("courseChat.notDoneYet")}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        <span className="shrink-0 text-xs">{t("courseChat.openAgain")}</span>
+                      </Button>
+                    </div>
+                  ))}
+
+                {track.enrolled && current && Step && (
+                  <>
+                    <AllyBubble testId="part-intro">
+                      <p className="text-xs font-medium uppercase tracking-wide text-typography-700">
+                        {current.sectionTitle} ·{" "}
+                        {t("courseChat.partOf", { current: currentIndex + 1, total: flat.length })}
+                      </p>
+                      <p className="mt-1 font-semibold">{current.item.title}</p>
+                      {current.item.description && (
+                        <p className="mt-1 text-typography-700">{current.item.description}</p>
+                      )}
+                      {current.item.hasDiscussion && (
+                        <div className="mt-2">
+                          <Button
+                            variant="link"
+                            size="sm"
+                            onClick={() => navigate(buildTrackItemRoute(trackId, current.item.id))}
+                          >
+                            {t("courseChat.discussion")}
+                          </Button>
+                        </div>
+                      )}
+                    </AllyBubble>
+                    <Step
+                      // A new part is a new conversation step: start it clean.
+                      key={current.item.id}
+                      trackId={trackId}
+                      item={current.item}
+                      languageCode={track.languageCode}
+                      initialStep={initialStep}
+                      onStep={onStep}
+                      onNext={() => void goNext()}
+                      hasNext={hasNext}
+                      askedAt={askedAt}
+                    />
+                    {/* Where the course itself leaves the next part open, the learner may come back to this one. */}
+                    {hasNext && nextItem && current.item.status !== TrackItemStatus.COMPLETED && (
+                      <div className="flex justify-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => goTo(nextItem.item.id)}
+                          data-testid="skip-for-now"
+                        >
+                          {t("courseChat.skipForNow")}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {pending && (
+                  <>
+                    <LearnerBubble>{pending}</LearnerBubble>
+                    <StepLoading />
+                  </>
+                )}
+
+                {track.enrolled && allDone && (
+                  <AllyBubble testId="course-complete">
+                    <p className="font-semibold">{t("courseChat.complete.title")}</p>
+                    <p className="mt-1 text-typography-700">{t("courseChat.complete.body")}</p>
+                    <div className="mt-3">
+                      <Button variant="secondary" onClick={() => navigate(ROUTES.LEARN)}>
+                        {t("courseChat.complete.back")}
+                      </Button>
+                    </div>
+                  </AllyBubble>
+                )}
+              </>
+            )}
+            <div ref={endRef} />
+          </div>
+        </main>
+
+        {track?.enrolled && current && (
+          <footer className="shrink-0 border-t border-border-light bg-white">
+            <form
+              className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 py-3"
+              onSubmit={event => {
+                event.preventDefault();
+                void send();
+              }}
+            >
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Textarea
+                    value={draft}
+                    onChange={event => setDraft(event.target.value.slice(0, MESSAGE_MAX))}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        void send();
+                      }
+                    }}
+                    rows={1}
+                    autoGrow
+                    maxRows={4}
+                    placeholder={t("courseChat.ask.placeholder")}
+                    aria-label={t("courseChat.ask.placeholder")}
+                    data-testid="ask-input"
+                  />
+                </div>
+                <Button type="submit" disabled={isAsking || draft.trim().length === 0}>
+                  {t("courseChat.ask.send")}
+                </Button>
+              </div>
+              <p className="text-xs text-typography-700" role={askProblem ? "alert" : undefined}>
+                {askProblem ?? t("courseChat.ask.note")}
+              </p>
+            </form>
+          </footer>
+        )}
+      </div>
+    </I18nextProvider>
+  );
+};
+
+export default CourseChat;

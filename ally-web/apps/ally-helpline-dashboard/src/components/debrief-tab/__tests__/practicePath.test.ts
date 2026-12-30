@@ -19,4 +19,12 @@ describe("practicePath", () => {
       "/track/t1/item/i1",
     );
   });
+
+  it("opens a chat course item in the chat it was launched from", () => {
+    sessionStorage.setItem(
+      "activeTrackContext",
+      JSON.stringify({ trackId: "t1", itemId: "i1", returnTo: "chat" }),
+    );
+    expect(practicePath({ id: 42, trackItemId: "i1" })).toBe("/course-chat/t1");
+  });
 });

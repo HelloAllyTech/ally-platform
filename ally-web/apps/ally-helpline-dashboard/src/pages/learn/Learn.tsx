@@ -25,9 +25,10 @@ import {
   ROLEPLAY_ENTRY_POINT,
   Permissions,
   ROUTES,
+  buildCourseChatRoute,
   buildTrackRoute,
 } from "@constants";
-import { useAnalytics, useProgressSummary, useUser } from "@hooks";
+import { useAnalytics, useCourseChatAccess, useProgressSummary, useUser } from "@hooks";
 import { ScenarioStatus } from "@types";
 import { hasPermissions } from "@utils";
 
@@ -60,6 +61,7 @@ const labBadge = (item: { labRoleplay?: { playState: string } }) =>
 export const Learn: FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { opensInChat } = useCourseChatAccess();
   const { permissions, isAuthenticated } = useUser();
   const { track } = useAnalytics();
   const hasPathPermissions = hasPermissions(permissions, Permissions.VIEW_SCENARIO_PATHS);
@@ -181,7 +183,9 @@ export const Learn: FC = () => {
     navigate(isPathway ? `/pathway/${itemId}` : isCase ? `/case/${itemId}` : `/scenario/${itemId}`);
   };
 
-  const onTrackCardClick = (trackId: string) => navigate(buildTrackRoute(trackId));
+  // A course opens as a chat only where the learner's organisation has chat courses and opens them first.
+  const onTrackCardClick = (trackId: string) =>
+    navigate(opensInChat(trackId) ? buildCourseChatRoute(trackId) : buildTrackRoute(trackId));
 
   const renderPageHeader = () => {
     const emphasisStyles = "font-bold text-primary-500";

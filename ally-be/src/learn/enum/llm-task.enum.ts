@@ -457,6 +457,8 @@ export enum LlmTask {
   // metadata.courseCopilotSessionId, which is what the session budget sums.
   COURSE_COPILOT_INTERVIEW = 'course_copilot_interview',
   COURSE_LAB_COURSE_BUILDER = 'course_lab_course_builder',
+  // A learner's typed question in a chat course, answered from the item's text.
+  COURSE_CHAT_ANSWER = 'course_chat_answer',
   COURSE_COPILOT_BLUEPRINT = 'course_copilot_blueprint',
   COURSE_COPILOT_BLUEPRINT_CRITIC = 'course_copilot_blueprint_critic',
   COURSE_COPILOT_COURSE_ANALYST = 'course_copilot_course_analyst',

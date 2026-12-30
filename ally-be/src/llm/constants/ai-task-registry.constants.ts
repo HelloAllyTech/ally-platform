@@ -4005,6 +4005,26 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'course_lab_course_builder',
   },
   {
+    id: 'course-chat-answer',
+    task: LlmTask.COURSE_CHAT_ANSWER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner types a message while taking a course as a chat (chat courses, on only for the ' +
+      'organisations platform admins list)',
+    detail:
+      'One call per learner message: answers from the learner-safe text of the item they are on ' +
+      '(an article body and takeaways, or journal prompts; a title and description only for ' +
+      'assessed items, so no answer key reaches the model) plus the last few messages on that item. ' +
+      'Plain text out. The course content itself is shown from the course without a model call. ' +
+      'Capped per learner per day.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_chat_answer',
+  },
+  {
     id: 'ai-lab-run',
     task: LlmTask.AI_LAB_RUN,
     runtime: LlmRuntime.ALLY_BE,

@@ -130,6 +130,8 @@ const mockUseSimulationCredits = vi.fn();
 const mockUseUser = vi.fn();
 const mockUseAchievementBadgeModal = vi.fn();
 vi.mock("@hooks", () => ({
+  // Chat courses are off unless the organisation has them: cards open the course page.
+  useCourseChatAccess: () => ({ hasChat: () => false, opensInChat: () => false }),
   // Decides which progression strip heads the page — see the hoisted default.
   useProgressSummary: () => mockUseProgressSummary(),
   useSimulationCredits: () => mockUseSimulationCredits(),
