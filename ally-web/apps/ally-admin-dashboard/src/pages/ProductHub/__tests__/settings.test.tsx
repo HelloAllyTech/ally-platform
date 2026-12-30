@@ -157,6 +157,7 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
 
   it("one row: your tabs, then every tool in its order with the import last", () => {
     tools.current = [
+      link("builder", "Builder"),
       link("updates", "Updates"),
       link("pm-agent", "PM Agent"),
       link("manual", "Manual", true),
@@ -176,6 +177,7 @@ describe("Hub Settings: its tabs, and Tools (12-25)", () => {
       "pm-agent",
       "interviews",
       "updates",
+      "builder",
       "old-roadmap",
     ]);
     // Inside a tool the menu carries its name.
