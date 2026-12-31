@@ -3,12 +3,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  font-family: var(--ally-font-ui);
+  font-family: var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-gaps__title {
   margin: 0;
-  font: 600 18px/1.3 var(--ally-font-ui);
+  font: 600 18px/1.3 var(--ds-font-serif);
 }
 .ally-gaps__note,
 .ally-gaps__empty {

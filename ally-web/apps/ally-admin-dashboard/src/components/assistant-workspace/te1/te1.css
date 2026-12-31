@@ -14,7 +14,7 @@
 }
 .ally-rules__scope {
   margin: 0 0 4px;
-  font: 600 11px/1.4 var(--ally-font-label);
+  font: 600 11px/1.4 var(--ds-font-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ds-muted);
@@ -54,7 +54,7 @@
   align-items: center;
   gap: 4px;
   margin: 0 0 4px;
-  font: 600 11px/1.4 var(--ally-font-label);
+  font: 600 11px/1.4 var(--ds-font-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
