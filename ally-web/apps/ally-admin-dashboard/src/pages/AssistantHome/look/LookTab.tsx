@@ -360,7 +360,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             disabled={disabled}
             maxLength={MAX_WELCOME}
           />
-          <h3 className="ally-heading cp1-sub">{C.welcome.media}</h3>
+          <h3 className="ally-heading cp1-sub ds-type-label">{C.welcome.media}</h3>
           <p className="ally-small">{C.welcome.mediaHint}</p>
           <div className="cp1-row" data-testid={chosenMedia ? "welcome-media-chosen" : undefined}>
             {chosenMedia && (
