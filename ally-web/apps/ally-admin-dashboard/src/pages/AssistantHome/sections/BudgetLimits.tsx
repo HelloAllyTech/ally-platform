@@ -140,12 +140,12 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
   return (
     <Group title={C.title} hint={C.hint} testId="settings-budget">
       {!data.hasBudget && (
-        <p className="ally-body" role="status" data-testid="budget-none">
+        <p className="ds-type-body text-ds-ink-2" role="status" data-testid="budget-none">
           <strong>{C.noBudget.title}.</strong> {C.noBudget.body}
         </p>
       )}
       {out && (
-        <p className="ally-body" role="status" data-testid="budget-out">
+        <p className="ds-type-body text-ds-ink-2" role="status" data-testid="budget-out">
           <strong>{C.out.title}.</strong> {C.out.body}
         </p>
       )}
@@ -400,10 +400,10 @@ const WhoUsedHowMuch: React.FC<{ sharing: BudgetSharing }> = ({ sharing }) => {
               </tbody>
             </table>
           )}
-          <p className="ally-body" data-testid="used-by-pool">
+          <p className="ds-type-body text-ds-ink-2" data-testid="used-by-pool">
             {fill(U.pool, { used: money(sharing.poolUsedUsd), pool: money(sharing.poolUsd) })}
           </p>
-          <p className="ally-body" data-testid="used-by-total">
+          <p className="ds-type-body text-ds-ink-2" data-testid="used-by-total">
             {fill(U.total, {
               used: money(sharing.totalUsedUsd),
               setAside: money(sharing.setAsideUsd),

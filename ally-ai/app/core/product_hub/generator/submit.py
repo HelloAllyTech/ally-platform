@@ -275,6 +275,7 @@ def assemble(
             if not t.get("meetsBar")
         ],
         dropped=dropped,
+        sessions=run.sessions,
     )
     left = {d.theme_key: d.reason for d in dropped}
     payload = SubmitDrafts(

@@ -80,7 +80,7 @@ export const SourcesList: React.FC<{ botId: string; canEdit: boolean }> = ({ bot
       </ul>
       {confirming && (
         <div className="ally-card" role="alertdialog" aria-label={t.remove}>
-          <p className="ally-body">
+          <p className="ds-type-body text-ds-ink-2">
             {fill(t.confirm, { page: confirming.title, n: confirming.details })}
           </p>
           <div className="ally-btn-row">

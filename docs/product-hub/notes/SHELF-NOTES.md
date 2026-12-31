@@ -41,6 +41,11 @@ a handful of organisations or learners make up, so the target was invented, what
 - PRDs written the old way go back in line by themselves (`recheckOld`) and are written again from their
   evidence, not from the old text, except one a person edited, which stays.
 
+## One session, one PRD (12-31, owner)
+A PRD is no longer written in one go: each comes out of a session of its own, led by an orchestrator agent.
+How it works, and how to judge it: [`PRD-SESSIONS-NOTES.md`](PRD-SESSIONS-NOTES.md). Where it differs from
+the lines below, it wins: a PRD the evaluator does not find good enough is **not** shown.
+
 ## Ten a day, and doubts are shown (12-30, owner)
 The first day in use showed nothing: the critic refused every PRD, and the day's 12 writings were gone.
 - **At least ten wait** (`SHELF.PLACES`), all of them shown. **Write 5 more** (`POST shelf/more`, product

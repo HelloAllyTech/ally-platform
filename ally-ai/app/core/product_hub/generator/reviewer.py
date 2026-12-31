@@ -60,7 +60,7 @@ import time
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Literal, NamedTuple, Optional, Set, Tuple
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.errors import NodeError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send
@@ -75,13 +75,18 @@ from app.core.product_hub.generator.decisions import (
 from app.core.product_hub.generator.drafter import read_claims, readable_ids
 from app.core.product_hub.generator.lessons import read_by_writer
 from app.core.product_hub.generator.memory import match_by_notes, note_ids_of
-from app.core.product_hub.generator.mini_prd import ITEMS_MAX, STORIES_MAX
+from app.core.product_hub.generator.mini_prd import (
+    ITEMS_MAX,
+    STORIES_MAX,
+    released_near,
+)
 from app.core.product_hub.generator.one_page import (
     CRITIC_AGAIN,
     DIRECT_CRITIC_ASK,
     HOLDS,
     ONE_PAGE_FIX,
     SAID_CRITIC_ASK,
+    WONT_DO,
     critic_schema,
     is_direct,
     metrics_shown,
@@ -119,6 +124,7 @@ from app.core.product_hub.generator.signals import (
 from app.core.product_hub.generator.slips import tidy
 from app.core.product_hub.generator.sourcing import Repair, source_or_remove, unsourced
 from app.core.product_hub.generator.state import ReviewOut, ReviewState, SubagentState
+from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
 REVIEW_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -187,7 +193,7 @@ class Fault(NamedTuple):
 #: Checks a person may know the answer to; for the rest no answer could help.
 MAY_KNOW = ("empty", "unsourced", "bar")
 #: 12-29: refusals of the one page. The writer may fix the first two; nobody is asked.
-BET, CRITIC, WONT_DO = "bet", "critic", "wont_do"
+BET, CRITIC = "bet", "critic"
 ONE_PAGE_CHECKS = (BET, CRITIC, WONT_DO)
 #: How a reason starts when no model read the draft; ally-be tries those again
 #: (`neverJudged`).
@@ -231,6 +237,10 @@ def review_schema(
         },
         "required": [*base["required"], "checklist"],
     }
+
+
+#: What the rewrite is told went wrong: four checks and a note, in the critic's words.
+WRONG_MAX = 3000
 
 
 def rewrite_schema(
@@ -545,26 +555,6 @@ async def duplicates_of(
     return sorted(found, key=lambda o: -o["sameChange"])
 
 
-#: Finished work the critic compares a draft with.
-RELEASED_SHOWN = 6
-
-
-def released_near(draft: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """The finished work a draft looks like, for the critic."""
-    found = {
-        o.get("code")
-        or o["title"]: {
-            "code": o.get("code"),
-            "title": o["title"],
-            "about": str(o.get("problem") or "")[:400],
-            "on": str(o.get("releasedAt") or "")[:10],
-        }
-        for o in [*(draft.get("duplicates") or []), *(draft.get("similar") or [])]
-        if str(o.get("stage") or "").lower() == "released"
-    }
-    return list(found.values())[:RELEASED_SHOWN]
-
-
 async def settled_first(
     run: HubRun,
     memory_themes: Dict[str, Dict[str, Any]],
@@ -582,6 +572,27 @@ async def settled_first(
     return settled(idea, remembered_as(memory_themes, c.theme_key, theme["refs"]))
 
 
+async def look_at(
+    run: HubRun,
+    memory_themes: Dict[str, Dict[str, Any]],
+    key: str,
+    draft: Dict[str, Any],
+    theme: Dict[str, Any],
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """A session's reviewer and critic: the draft as they leave it, and the verdict."""
+    out = await build_reviewer_graph(run, memory_themes, only_look=True).ainvoke(
+        {
+            "messages": [HumanMessage(content=f"Review {key}")],
+            "drafts": {key: draft},
+            "themes": {key: theme},
+            "verdicts": {},
+            "retries": {},
+            "source_slips": {},
+        }
+    )
+    return out["drafts"].get(key, draft), out["verdicts"][key]
+
+
 def one_per_cause(verdicts: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """The passed drafts to drop: each has the root cause of an earlier one in this run
     that passed too. The first of a chain has none before it, so one always stays."""
@@ -594,7 +605,11 @@ def one_per_cause(verdicts: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, An
     }
 
 
-def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
+def build_reviewer_graph(
+    run: HubRun, memory_themes: Dict[str, Dict[str, Any]], only_look: bool = False
+):
+    """`only_look`: judges a draft as it is, for a session that decides itself what to
+    do about it: nothing is rewritten and nobody is asked."""
     req = run.request
     case = list(req.case_criteria)
     case_keys = [c.key for c in case]
@@ -628,7 +643,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         words = {c.key: c for c in case}
         mini = draft.get("miniPrd") or {}
         body = {
-            "whatWentWrong": wrong[:600],
+            # Every point: cut at 600, the later ones were never read (12-31).
+            "whatWentWrong": wrong[:WRONG_MAX],
             "whatToDoDifferently": fix,
             "title": draft["title"],
             "summary": draft["summary"],
@@ -644,6 +660,11 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                             "metrics": metrics_shown(req),
                             **past_shown(req.past_bets),
                             **said_shown(req.owner_said),
+                            **(
+                                {"released": done}
+                                if is_direct(req) and (done := released_near(draft))
+                                else {}
+                            ),
                         }
                         if req.metrics
                         else {}
@@ -803,7 +824,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
 
     def may_retry(state: ReviewState) -> bool:
         used = state["key"] in (state.get("retries") or {})
-        return not used and not run.stopped_for_budget
+        return not only_look and not used and not run.stopped_for_budget
 
     def retry(key: str, fault: Fault) -> Dict[str, Any]:
         """Counted before the call: a rewrite that fails was still the one try."""
@@ -875,6 +896,22 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             **({"source_slips": {key: did.slip}} if did.slip else {}),
         }
 
+    async def find_figure(state: ReviewState) -> Dict[str, Any]:
+        """Today's number, for the one rewrite. A draft that had it already used up its
+        rewrite, or a budget that is spent, goes on as it is."""
+        if not is_direct(req):
+            return {}
+        draft = only_counted(state["draft"])
+        if "first" in state or not may_retry(state):
+            return {"draft": draft}
+        found = await ask_today(run, state["key"], draft)
+        if not found:
+            return {"draft": draft}
+        return {
+            "draft": {**draft, "signals": [*draft["signals"], found]},
+            "figure": found["ref"],
+        }
+
     async def judge_it(state: ReviewState) -> Dict[str, Any]:
         key, remembered = state["key"], remembered_of(state)
         wrong = one_page_fault(
@@ -899,6 +936,12 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                 verdict = await criticise(
                     key, state["draft"], verdict, asked.get("critic_asked")
                 )
+        figure = state.get("figure") if "first" not in state else None
+        if figure and verdict["passed"]:
+            verdict["critic_asked"] = [
+                use_it(figure),
+                *(verdict.get("critic_asked") or []),
+            ]
         out = {"verdict": verdict, "fault": None}
         if "first" in state:
             return out
@@ -947,13 +990,22 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         candidate = by_key.get(key)
         asks = bool(
             may_know
+            and not only_look
             and candidate
             and kinds_left(run, candidate)
             and not settled(draft, remembered_of(state))
         )
         return {
             "draft": draft,
-            "verdict": {"passed": False, "reason": verdict["reason"]},
+            "verdict": {
+                "passed": False,
+                "reason": verdict["reason"],
+                **(
+                    {k: verdict.get(k) or [] for k in ("failed", "critic_asked")}
+                    if only_look
+                    else {}
+                ),
+            },
             "asks": asks,
             "empty": empty,
         }
@@ -1012,8 +1064,8 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         # Only a draft written again as a whole can have become other work.
         return "check" if state["fault"]["failing"] else "duplicates"
 
-    def after_check(state: ReviewState) -> Literal["judge", "settle"]:
-        return "settle" if state["why"] else "judge"
+    def after_check(state: ReviewState) -> Literal["figure", "settle"]:
+        return "settle" if state["why"] else "figure"
 
     def after_judge(state: ReviewState) -> Literal["rewrite", "settle"]:
         return "rewrite" if state["fault"] else "settle"
@@ -1399,6 +1451,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
         ("tidy", tidy_up),
         ("duplicates", find_duplicates),
         ("check", check),
+        ("figure", find_figure),
         ("judge", judge_it),
         ("settle", settle),
         ("non_goal", non_goal),
@@ -1419,6 +1472,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
     one.add_conditional_edges("rewrite", after_rewrite)
     one.add_edge("duplicates", "check")
     one.add_conditional_edges("check", after_check)
+    one.add_edge("figure", "judge")
     one.add_conditional_edges("judge", after_judge)
     one.add_conditional_edges("settle", after_settle)
     one.add_conditional_edges("non_goal", after_non_goal)

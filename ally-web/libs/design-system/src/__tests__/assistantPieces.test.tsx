@@ -13,6 +13,7 @@ import {
   Orb,
   PrimaryAction,
   Question,
+  StepList,
   ToastProvider,
   ToggleChip,
   useEnterToSubmit,
@@ -313,5 +314,47 @@ describe("ChoiceInput", () => {
     const input = screen.getByLabelText("One");
     expect(input.className).not.toContain("mine");
     expect(input.getAttribute("style")).toBeNull();
+  });
+});
+
+describe("useToast duration", () => {
+  it("stays 5 seconds by default and as long as asked when given a duration", () => {
+    vi.useFakeTimers();
+    const Demo = () => {
+      const toast = useToast();
+      return (
+        <>
+          <button type="button" onClick={() => toast("Quick")}>
+            quick
+          </button>
+          <button type="button" onClick={() => toast("Slow", "success", undefined, 10000)}>
+            slow
+          </button>
+        </>
+      );
+    };
+    render(
+      <ToastProvider>
+        <Demo />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("quick"));
+    fireEvent.click(screen.getByText("slow"));
+    expect(screen.getByText("Quick")).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(6000));
+    expect(screen.queryByText("Quick")).not.toBeInTheDocument();
+    expect(screen.getByText("Slow")).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(screen.queryByText("Slow")).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});
+
+describe("StepList", () => {
+  it("marks rows done, active and waiting by the current index", () => {
+    render(<StepList steps={["Read", "Write", "Check"]} current={1} />);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map(r => r.getAttribute("data-state"))).toEqual(["done", "active", "waiting"]);
+    expect(screen.getByText("Write")).toBeInTheDocument();
   });
 });

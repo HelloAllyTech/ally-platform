@@ -15,9 +15,9 @@
   gap: 16px;
   min-width: 0;
   padding: 20px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-md);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 @media (max-width: 640px) {
   .ally-plan__card {
@@ -32,8 +32,8 @@
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-sunken);
-  color: var(--ally-ink);
+  background: var(--ds-line);
+  color: var(--ds-ink);
 }
 
 .ally-credits__request {

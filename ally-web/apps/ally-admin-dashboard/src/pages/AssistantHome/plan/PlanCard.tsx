@@ -89,19 +89,19 @@ export const PlanParts: React.FC<{ plan: AssistantPlan; addedHeading?: string }>
         <h4 className="ally-plan__heading">{P.aims}</h4>
         {plan.aims.length ? (
           plan.aims.map(a => (
-            <p className="ally-body" key={a.outcome}>
+            <p className="ds-type-body text-ds-ink-2" key={a.outcome}>
               {rich(a.text)}
             </p>
           ))
         ) : (
-          <p className="ally-body">{P.aimsNone}</p>
+          <p className="ds-type-body text-ds-ink-2">{P.aimsNone}</p>
         )}
       </div>
 
       {plan.later && (
         <div className="ally-plan__part" data-testid="plan-later">
           <h4 className="ally-plan__heading">{P.later}</h4>
-          <p className="ally-body">{plan.later}</p>
+          <p className="ds-type-body text-ds-ink-2">{plan.later}</p>
         </div>
       )}
 

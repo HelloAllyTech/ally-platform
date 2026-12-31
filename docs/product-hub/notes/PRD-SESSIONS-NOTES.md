@@ -1,0 +1,61 @@
+# PRD sessions (12-31, owner)
+
+> Every session is one pain or gain, one goal (a PRD worth deciding on), one budget. An orchestrator agent
+> has researchers, specialists, a writer and an evaluator, lets them work in turns or side by side, and may
+> close with nothing when nothing reaches the mark.
+
+## Code map (ally-ai `app/core/product_hub/generator/`)
+| File | What it holds |
+|---|---|
+| `session.py` | the session: its case file, the orchestrator's six tools, the budget, how it ends, its log |
+| `session_skills.py` | what the orchestrator, the seven specialists and the evaluator are told; the marks and the bar |
+| `research_skills.py`, `desks.py` | the five research desks: what each is told, and how one is run |
+| `todays_number.py` | one question to the Analytics Agent about the number a PRD bets on |
+| `drafter.py` (`draft_one`, `write`) | starts the session, and writes a version when the orchestrator asks |
+| `reviewer.py` (`look_at`) | the reviewer's and the critic's checks on one version, with no rewrite |
+
+ally-be: `generator.service.ts` (`draftLiked`, `start`), `generator.store.ts` (`running`, `insertRun`),
+`codebase-lookup.ts` (the manual as a place to look, code with the lines that matched).
+
+## How a session goes
+```
+too few PRDs wait -> one run per idea, up to SHELF.SESSIONS (3) side by side
+  orchestrator -> research (analytics | manual | wiki | code | web)   several at once
+               -> consult (problem | options | size | slice | experience | measure | premortem)
+               -> write_prd (up to 4 versions) -> evaluate_prd
+               -> publish_prd, or close_session with the reason
+```
+The orchestrator chooses the steps. Code keeps these, whatever it says:
+- **The mark.** Publishing works only for the last version, once it passed the reviewer, the critic and the
+  evaluator. The evaluator gives nine marks from 1 to 5; problem, cause, solution and worth need 4, the
+  others 3, the average 3.7 (`short_of`). What the critic only doubts is passed on and shown, not a bar of its own. It runs on another company's model than the writer and sees the
+  facts, not the team's reasoning.
+- **The budget.** Research and thinking stop while there is still money to write and evaluate. A session need
+  not spend it all. Under `MIN_USD` no session starts: the PRD is written the short way, as before.
+- **The facts.** A desk's fact is kept only when its tool returned that ref and those words. Facts are
+  `uncounted`: never proof that someone has the problem.
+- **The number.** Today's value comes only from what the product counts (`COUNTED_SOURCES`), never a note.
+- **The end.** Closed: the idea is dropped with "session closed: …". Broken, or never evaluated: "not
+  reviewed …", and ally-be puts it back in line.
+
+## Judging the harness
+Each run keeps its session in the database, `product_hub_generation_runs.report.sessions`: every question with
+its answer, each specialist's conclusion, each version's marks and what it lacked, the money after each step,
+and why it ended. Read there which desk finds nothing, which specialist is never used, which mark keeps failing.
+It holds Hub content: never copy it into the repo, the wiki or a PR.
+
+To improve one skill, change its text in `session_skills.py` or `research_skills.py` alone, then compare the
+marks and the logs of the sessions before and after. The desks and specialists are told in code, not in the
+Skills Store: their text and the answer's shape change together.
+
+## Decisions
+- One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.
+- Three side by side: they share GitHub's code searches a minute and the providers' limits. A run that looks
+  for problems still goes alone.
+- The writer, the orchestrator and the specialists use a stronger model (`GENERATOR_WRITER_MODEL`) unless
+  Settings picks one; the desks stay on the everyday one. A session costs about $1, where a PRD cost cents.
+- At most 15 sessions a day (`SHELF.WRITES_PER_DAY`, was 60 when a PRD cost cents): a closed one costs too.
+- `ONE_PAGE_LIMITS.RULES` is 4: the agent's own waiting PRDs go back in line and get a session each.
+
+## Order of release
+ally-ai first: an older ally-be still sends several ideas in a run, and each then gets its session. Then ally-be.

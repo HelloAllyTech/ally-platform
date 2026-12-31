@@ -355,22 +355,20 @@ export const BuiltInPanel: React.FC<{
       data-testid={`tool-${name}`}
     >
       {tool === "@pages" && (
-        <Card>
-          <div className="ally-tools__card">
-            <h3 className="ally-home__group-title">{t().tools.pages}</h3>
-            <p className="ds-type-body-compact text-ds-muted">{t().tools.pagesBody}</p>
-            {how && documentCount !== null && (
-              <p className="ally-body">
-                {documentCount === 1
-                  ? t().tools.documentsCountOne
-                  : fill(t().tools.documentsCount, { n: documentCount })}
-              </p>
-            )}
-            <div>
-              <Button variant="secondary" type="button" onClick={() => go("knowledge", "knows")}>
-                {t().tools.pagesManage}
-              </Button>
-            </div>
+        <div className="ally-card ally-tools__card">
+          <h3 className="ally-home__group-title">{t().tools.pages}</h3>
+          <p className="ally-small">{t().tools.pagesBody}</p>
+          {how && documentCount !== null && (
+            <p className="ds-type-body text-ds-ink-2">
+              {documentCount === 1
+                ? t().tools.documentsCountOne
+                : fill(t().tools.documentsCount, { n: documentCount })}
+            </p>
+          )}
+          <div>
+            <Button variant="secondary" type="button" onClick={() => go("knowledge", "knows")}>
+              {t().tools.pagesManage}
+            </Button>
           </div>
         </Card>
       )}

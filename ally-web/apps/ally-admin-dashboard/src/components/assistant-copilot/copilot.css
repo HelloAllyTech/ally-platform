@@ -198,7 +198,7 @@
   margin-top: 4px;
 }
 .ally-copilot__card--confirm {
-  border-color: var(--ally-line-strong);
+  border-color: var(--ds-line-strong);
 }
 .ally-copilot__card--heads-up {
   border-color: var(--ds-warning);
@@ -259,7 +259,7 @@
 }
 .ally-copilot__ba-row {
   padding: 8px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-copilot__ba-row p {
   margin: 0;
@@ -295,7 +295,7 @@
 .ally-copilot__quote {
   margin: 0;
   padding-left: 8px;
-  border-left: 2px solid var(--ally-line-strong);
+  border-left: 2px solid var(--ds-line-strong);
   white-space: pre-line;
 }
 .ally-copilot__quote-gone {
@@ -310,7 +310,7 @@
 .ally-copilot__why-body {
   margin-top: 4px;
   padding: 8px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-copilot__why-body p {
   margin: 0;
@@ -336,7 +336,7 @@
 }
 .ally-copilot__used-chip > summary {
   padding: 2px 8px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-pill);
   background: var(--ds-surface);
   cursor: pointer;
@@ -353,8 +353,8 @@
   width: 256px;
   margin-top: 4px;
   padding: 8px;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface-2);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-sunken);
 }
 .ally-copilot__used-note p {
   margin: 0;

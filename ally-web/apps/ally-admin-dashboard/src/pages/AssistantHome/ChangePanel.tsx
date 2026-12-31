@@ -166,7 +166,9 @@ export const ChangePanel: React.FC<{
             {proposal && !proposal.refused && (
               <Card data-testid="change-proposal">
                 <section className="ally-change__proposal">
-                  {proposal.message && <p className="ally-body">{proposal.message}</p>}
+                  {proposal.message && (
+                    <p className="ds-type-body text-ds-ink-2">{proposal.message}</p>
+                  )}
                   {proposal.changes.length > 0 && (
                     <>
                       <h3 className="ally-heading">{t.proposal}</h3>
@@ -240,7 +242,9 @@ export const ChangePanel: React.FC<{
               </ul>
               {confirming && (
                 <Card role="group">
-                  <p className="ally-body">{fill(t.undoConfirm, { change: confirming.summary })}</p>
+                  <p className="ds-type-body text-ds-ink-2">
+                    {fill(t.undoConfirm, { change: confirming.summary })}
+                  </p>
                   <div className="ally-btn-row">
                     <Button
                       variant="primary"
