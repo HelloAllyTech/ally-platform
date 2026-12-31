@@ -406,9 +406,9 @@ const Headline: React.FC<{ view: ScorecardView; onUnknown: () => void }> = ({
   return (
     <p className="ally-body ally-score__headline" data-testid="scorecard-headline">
       {before}
-      <button type="button" className="ally-link" onClick={onUnknown}>
+      <Button type="button" variant="link" size="sm" onClick={onUnknown}>
         {w.declined.toLocaleString("en-IN")}
-      </button>
+      </Button>
       {after}
     </p>
   );

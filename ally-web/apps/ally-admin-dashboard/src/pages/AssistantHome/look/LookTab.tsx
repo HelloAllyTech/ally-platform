@@ -8,6 +8,7 @@ import {
   useUploadBotImageMutation,
 } from "@api";
 
+import { SWATCHES, WHITE } from "./brandColours";
 import { LookPreview, type PreviewDevice, type PreviewScreen } from "./LookPreview";
 import { StartCardsEditor, previewStartCards } from "./StartCardsEditor";
 import { useLookEditor } from "./useLookEditor";
@@ -29,8 +30,6 @@ import type { SectionProps } from "../sections/props";
 
 const C = CP1_COPY;
 
-/** The other swatches beside the preset's own colour. */
-const SWATCHES = ["#B4441F", "#1F5FAF", "#5B2BD1", "#7A2E5B", "#17171C"];
 const MAX_WELCOME = 140;
 const MAX_BUBBLE = 24;
 
@@ -281,7 +280,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
           </div>
           {onAccent && (
             <p className="ally-small cp1-ok">
-              {onAccent === "#FFFFFF" ? C.colour.readsWith.white : C.colour.readsWith.ink}
+              {onAccent === WHITE ? C.colour.readsWith.white : C.colour.readsWith.ink}
             </p>
           )}
           <details className="cp1-exact" open={Boolean(editor.refusal || exact.error) || undefined}>
@@ -312,7 +311,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                     >
                       <span
                         className="cp1-dot"
-                        style={{ background: editor.refusal.darker }}
+                        style={{ "--dot": editor.refusal.darker } as React.CSSProperties}
                         aria-hidden="true"
                       />
                       {C.colour.useDarker}
@@ -326,7 +325,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                     >
                       <span
                         className="cp1-dot"
-                        style={{ background: editor.refusal.lighter }}
+                        style={{ "--dot": editor.refusal.lighter } as React.CSSProperties}
                         aria-hidden="true"
                       />
                       {C.colour.useLighter}

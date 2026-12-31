@@ -83,9 +83,10 @@ export const PackChoices: React.FC<{
 
   if (!open) {
     return (
-      <button
+      <Button
         type="button"
-        className="ally-link"
+        variant="link"
+        size="sm"
         data-testid="pack-not-right"
         onClick={() => {
           setChoice(currentId);
@@ -93,7 +94,7 @@ export const PackChoices: React.FC<{
         }}
       >
         {t.notRight}
-      </button>
+      </Button>
     );
   }
   return (
