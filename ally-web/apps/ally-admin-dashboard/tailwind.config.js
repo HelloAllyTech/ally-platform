@@ -17,7 +17,7 @@ module.exports = withDarkMode({
   theme: {
     fontFamily: {
       // Serif-only design language: every UI font resolves to the one serif the design system
-      // names (`--ally-font-serif`, components/v2/core/tokens.css): IBM Plex Serif across the
+      // names (`--ally-font-serif`, components/good-bots/legacy/tokens.css): IBM Plex Serif across the
       // console, Newsreader inside a Good Bots screen (`.ally-gb`). The quoted name is only the
       // fallback for a page that sits outside every `.ally-v2` scope (the sign-in page).
       // `sans`/`serif` are defined so Tailwind preflight and any `font-sans`
@@ -71,7 +71,7 @@ module.exports = withDarkMode({
     extend: {
       /*
        * Agents v2 (docs/agents-v2/DESIGN.md): new, prefixed keys only, so no existing class
-       * changes. The values are the CSS variables in components/v2/core/tokens.css, which exist
+       * changes. The values are the CSS variables in components/good-bots/legacy/tokens.css, which exist
        * only inside `.ally-v2` and `.brand-surface`.
        */
       fontFamily: {

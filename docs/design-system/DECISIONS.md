@@ -7,6 +7,7 @@ admin, Good Bots, helpline, visitor and staff screens. Decided by the product ow
 |---|---|
 | Look | A new look from scratch, one language for all web surfaces |
 | Personality | Warm editorial: calm, human, serif-led |
+| Good Bots | A **look** of the one system, not a second system: `data-look="good-bots"` on a screen root re-points colour (ivory, slate ink, one clay accent), type (Newsreader) and a few shapes (square boxes, ink primary button, sunken segmented track). The old app-local set `components/v2` is deleted (V6). Values: `docs/good-bots-design/README.md`; rules: `docs/good-bots-design/design-system.md` |
 | Typeface | One serif family everywhere: Source Serif 4 (optical sizes, tabular figures) |
 | Mono | Source Code Pro, for IDs, code and token values only |
 | Other scripts | Hindi (Devanagari) and other Indian languages: a matching Noto Serif fallback chosen once in the system, loaded only when needed |
