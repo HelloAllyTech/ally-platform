@@ -54,9 +54,9 @@ export const LearnedCard: React.FC<{
           </div>
         </form>
       ) : (
-        <p className="ally-learned__text">{text}</p>
+        <p className="ally-learned__text ds-type-body">{text}</p>
       )}
-      <div className="ally-learned__meta">
+      <div className="ally-learned__meta ds-type-body-compact">
         <SourceChip label={source.label} />
         {!editing && (
           <>

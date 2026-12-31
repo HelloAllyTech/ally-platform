@@ -212,7 +212,7 @@ export const RepeatWeekly: React.FC<{
   return (
     <div className="ally-repeat" data-testid="repeat-weekly">
       <fieldset className="ally-field">
-        <legend className="ally-field__label">{t().repeat.days}</legend>
+        <legend className="ally-field__label ds-type-label">{t().repeat.days}</legend>
         <div className="ally-lists__chips">
           {t().repeat.weekdays.map((day, index) => {
             const n = index + 1;
@@ -253,7 +253,7 @@ export const RepeatWeekly: React.FC<{
       {details.length > 0 && (
         <fieldset className="ally-repeat__each" data-testid="repeat-each">
           <legend className="ally-repeat__each-title ds-type-h4">{t().repeat.forEach}</legend>
-          <p className="ally-field__hint">{t().repeat.forEachHint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t().repeat.forEachHint}</p>
           {multi && (
             <EachInput
               field={multi}
@@ -328,11 +328,11 @@ const EachInput: React.FC<{
   const choices = field.type === "select" ? (field.options.values ?? []) : null;
   return (
     <fieldset className="ally-field ally-repeat__multi" data-testid="repeat-each-values">
-      <legend className="ally-field__label">
+      <legend className="ally-field__label ds-type-label">
         {field.label}
         {field.required && <span className="ally-lists__needed"> {t().form.needed}</span>}
       </legend>
-      <span className="ally-field__hint">{t().repeat.eachHint}</span>
+      <span className="ally-field__hint ds-type-body-compact">{t().repeat.eachHint}</span>
       {choices ? (
         <div className="ally-lists__chips">
           {choices.map(choice => (

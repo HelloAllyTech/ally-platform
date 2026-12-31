@@ -440,7 +440,7 @@ export const Copilot: React.FC<{
           const p = line.proposal;
           return (
             <li key={line.id} className="ally-build__proposal" data-testid="copilot-proposal">
-              <p className="ally-field__label">{C.proposalHeading}</p>
+              <p className="ally-field__label ds-type-label">{C.proposalHeading}</p>
               {p.message && <p className="ally-small">{p.message}</p>}
               <dl>
                 {p.changes.map((change: ProposedChange, n) => (

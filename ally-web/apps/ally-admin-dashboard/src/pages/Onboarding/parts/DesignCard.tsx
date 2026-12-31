@@ -53,7 +53,7 @@ export const DesignCard: React.FC<{
     style={{ ["--ally-i" as string]: Math.min(index, 8) }}
   >
     <div className="ally-design__head">
-      <h2 className="ally-design__title">{title}</h2>
+      <h2 className="ally-design__title ds-type-h1">{title}</h2>
       {comingSoon && <span className="ally-badge">{labels.comingSoon}</span>}
       {recommended && labels.recommended && (
         <span className="ally-badge ally-badge--accent">{labels.recommended}</span>
@@ -70,7 +70,7 @@ export const DesignCard: React.FC<{
         )}
         <div>
           <span className="ally-label">{labels.will}</span>
-          <ul className="ally-design__will">
+          <ul className="ally-design__will ds-type-body-compact">
             {will.map(item => (
               <li key={item}>{item}</li>
             ))}
@@ -79,7 +79,7 @@ export const DesignCard: React.FC<{
         {wont.length > 0 && (
           <div>
             <span className="ally-label">{labels.wont}</span>
-            <ul className="ally-design__wont">
+            <ul className="ally-design__wont ds-type-body-compact">
               {wont.map(item => (
                 <li key={item}>{item}</li>
               ))}
@@ -88,7 +88,7 @@ export const DesignCard: React.FC<{
         )}
         {limit && <p className="ally-small ally-flush ally-design__limit">{limit}</p>}
         {sample.length > 0 && (
-          <div className="ally-design__sample">
+          <div className="ally-design__sample ds-type-body-compact">
             {sample.map((line, i) => (
               <p key={i} data-from={line.from}>
                 {line.text}
@@ -98,7 +98,7 @@ export const DesignCard: React.FC<{
         )}
         {canChoose && onChoose && (
           <div className="ally-design__choose">
-            <Button variant={chosen ? "primary" : "secondary"} onClick={onChoose}>
+            <Button variant={chosen ? "primary" : "secondary"} fullWidth onClick={onChoose}>
               {labels.choose}
             </Button>
           </div>

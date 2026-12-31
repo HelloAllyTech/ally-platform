@@ -74,7 +74,7 @@ export const AddFactBox: React.FC<{
   return (
     <form className="ally-dt__addfact" id={`ally-dt-addfact-${id}`} onSubmit={submit}>
       {!bare && <p className="ally-small ally-dt__addfact-head">{A.heading}</p>}
-      <label className="ally-field__label" htmlFor={`ally-dt-addfact-text-${id}`}>
+      <label className="ally-field__label ds-type-label" htmlFor={`ally-dt-addfact-text-${id}`}>
         {A.label}
       </label>
       <Textarea
@@ -221,7 +221,7 @@ export const FixPanel: React.FC<{
                 void run(() => sendPatch(tools, correctFactPatch(factPick, factEdit)));
               }}
             >
-              <label className="ally-field__label" htmlFor={`fix-fact-text-${id}`}>
+              <label className="ally-field__label ds-type-label" htmlFor={`fix-fact-text-${id}`}>
                 {F.factEdit}
               </label>
               <Textarea
@@ -261,7 +261,7 @@ export const FixPanel: React.FC<{
             void run(() => sendPatch(tools, avoidTopicPatch(topic)));
           }}
         >
-          <label className="ally-field__label" htmlFor={`fix-topic-${id}`}>
+          <label className="ally-field__label ds-type-label" htmlFor={`fix-topic-${id}`}>
             {F.avoidLabel}
           </label>
           <DsInput

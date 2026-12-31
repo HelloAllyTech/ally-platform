@@ -75,7 +75,7 @@ const DescribePurpose: React.FC<{ onDescribe: (text: string) => void }> = ({ onD
         if (text.trim()) onDescribe(text.trim());
       }}
     >
-      <label className="ally-field__label" htmlFor="purpose-note">
+      <label className="ally-field__label ds-type-label" htmlFor="purpose-note">
         {COPY.purposes.customPrompt}
       </label>
       <Textarea
