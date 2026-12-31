@@ -44,7 +44,9 @@ export const AudienceAgeField: React.FC<{
           <span>{C.audience[id]}</span>
         </label>
       ))}
-      {current === "unstated" && <p className="ally-small">{C.audience.unstated}</p>}
+      {current === "unstated" && (
+        <p className="ds-type-body-compact text-ds-muted">{C.audience.unstated}</p>
+      )}
       <Problem text={problem ?? missing ?? null} />
     </fieldset>
   );
@@ -70,7 +72,7 @@ export const AboutChildrenField: React.FC<{
         />
         <span>{C.aboutChildren.label}</span>
       </label>
-      <p className="ally-small" id={hint}>
+      <p className="ds-type-body-compact text-ds-muted" id={hint}>
         {C.aboutChildren.hint}
       </p>
       <Problem text={problem} />
@@ -116,7 +118,7 @@ export const HumanContactField: React.FC<{
       <span className="ally-field__hint">{C.contact.hint}</span>
       {keys.map(key => (
         <div key={key} className="ally-field">
-          <label className="ally-small" htmlFor={`${id}-${key}`}>
+          <label className="ds-type-body-compact text-ds-muted" htmlFor={`${id}-${key}`}>
             {C.contact[key]}
           </label>
           <Input
@@ -156,7 +158,7 @@ export const HumanContactField: React.FC<{
         </Button>
       </div>
       {done && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {C.saved}
         </p>
       )}
@@ -257,7 +259,7 @@ export const AlertPolicyField: React.FC<{
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-alerts">
       <legend className="ally-field__label">{label}</legend>
-      <p className="ally-small">{C.alerts.hint}</p>
+      <p className="ds-type-body-compact text-ds-muted">{C.alerts.hint}</p>
       {(["immediate", "digest"] as const).map(mode => (
         <label key={mode} className="ally-build__choice">
           <ChoiceInput
@@ -270,10 +272,10 @@ export const AlertPolicyField: React.FC<{
         </label>
       ))}
       <label className="ally-field">
-        <span className="ally-small">{C.alerts.recipients}</span>
+        <span className="ds-type-body-compact text-ds-muted">{C.alerts.recipients}</span>
         <Textarea rows={2} value={text} onChange={e => setText(e.target.value)} />
       </label>
-      <p className="ally-small">{C.alerts.recipientsHint}</p>
+      <p className="ds-type-body-compact text-ds-muted">{C.alerts.recipientsHint}</p>
       <div>
         <Button variant="secondary" type="button" onClick={() => void write(policy.mode)}>
           {C.alerts.save}
@@ -298,13 +300,13 @@ export const SafeguardingContactField: React.FC<{
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-safeguarding">
       <legend className="ally-field__label">{C.safeguarding.label}</legend>
-      <p className="ally-small">{C.safeguarding.hint}</p>
+      <p className="ds-type-body-compact text-ds-muted">{C.safeguarding.hint}</p>
       <label className="ally-field" htmlFor={nameId}>
-        <span className="ally-small">{C.safeguarding.name}</span>
+        <span className="ds-type-body-compact text-ds-muted">{C.safeguarding.name}</span>
         <Input id={nameId} value={name} onChange={e => setName(e.target.value)} />
       </label>
       <label className="ally-field" htmlFor={emailId}>
-        <span className="ally-small">{C.safeguarding.email}</span>
+        <span className="ds-type-body-compact text-ds-muted">{C.safeguarding.email}</span>
         <Input id={emailId} type="email" value={email} onChange={e => setEmail(e.target.value)} />
       </label>
       <div>

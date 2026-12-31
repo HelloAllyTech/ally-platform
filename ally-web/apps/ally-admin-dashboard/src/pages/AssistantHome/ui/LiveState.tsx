@@ -101,7 +101,7 @@ export const LiveState: React.FC<{
 
   if (publishing) {
     return (
-      <span className="ally-small ally-home__live-state" role="status">
+      <span className="ds-type-body-compact text-ds-muted ally-home__live-state" role="status">
         {H.publishing}
       </span>
     );
@@ -111,13 +111,21 @@ export const LiveState: React.FC<{
   if (n === 0) {
     if (said !== "done") return null;
     return (
-      <span className="ally-small ally-home__live-state" role="status" data-testid="live-state">
+      <span
+        className="ds-type-body-compact text-ds-muted ally-home__live-state"
+        role="status"
+        data-testid="live-state"
+      >
         {said === "done" ? H.done : H.published}
       </span>
     );
   }
   return (
-    <span className="ally-small ally-home__live-state" role="status" data-testid="live-state">
+    <span
+      className="ds-type-body-compact text-ds-muted ally-home__live-state"
+      role="status"
+      data-testid="live-state"
+    >
       {said === "failed"
         ? refused
           ? H.refused
@@ -127,7 +135,7 @@ export const LiveState: React.FC<{
           : fill(H.pending, { n })}
       {said === "failed" && refused && (
         <span className="ally-home__live-reasons" data-testid="live-refused">
-          <span className="ally-small">
+          <span className="ds-type-body-compact text-ds-muted">
             {fill(H.refusedChange, { field: fieldLabel(refused.field), why: refused.why })}
           </span>
           {canEdit && onEdit && (
@@ -140,7 +148,7 @@ export const LiveState: React.FC<{
       {said === "failed" && reasons.length > 0 && (
         <span className="ally-home__live-reasons" data-testid="live-reasons">
           {reasons.map(reason => (
-            <span key={reason} className="ally-small">
+            <span key={reason} className="ds-type-body-compact text-ds-muted">
               {reason}
             </span>
           ))}

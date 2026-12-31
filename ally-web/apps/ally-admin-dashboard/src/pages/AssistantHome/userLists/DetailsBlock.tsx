@@ -342,7 +342,7 @@ const DetailEditor: React.FC<{
       {draft.type === "select" && (
         <fieldset className="ally-field">
           <legend className="ally-field__label">{d.choices}</legend>
-          <div className="ally-chips">
+          <div className="ally-lists__chips">
             {draft.values.map(value => (
               <span key={value} className="ally-choice ds-type-body-compact">
                 {human(value)}

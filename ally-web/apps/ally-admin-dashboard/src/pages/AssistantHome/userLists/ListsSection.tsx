@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, OptionCard, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
+import { Button, Card, OptionCard, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotDocumentsQuery,
   useGetHowItWorksQuery,
@@ -515,7 +515,7 @@ const ListsSkeleton: React.FC = () => (
       <Skeleton />
       <Skeleton />
     </div>
-    <div className="ally-card">
+    <Card>
       {[0, 1, 2, 3, 4].map(i => (
         <div key={i} className="ally-lists__skeleton-row">
           <Skeleton />
@@ -523,6 +523,6 @@ const ListsSkeleton: React.FC = () => (
           <Skeleton />
         </div>
       ))}
-    </div>
+    </Card>
   </div>
 );

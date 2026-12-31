@@ -152,7 +152,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
 
   if (isLoading) {
     return (
-      <p className="ally-small mm-lib__loading" role="status">
+      <p className="ds-type-body-compact text-ds-muted mm-lib__loading" role="status">
         …
       </p>
     );
