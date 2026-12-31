@@ -158,3 +158,9 @@ li[data-status="failed"] .ally-reads__why {
 .ally-reads__site .ally-btn-row {
   margin-top: 8px;
 }
+
+/* The fact's text actions read as inline text, so a phone's 44px button height does not stretch
+   the row or push the second link onto a line of its own. */
+.ally-learned__actions > * + * {
+  margin-left: 14px;
+}
