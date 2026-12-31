@@ -48,9 +48,9 @@ export const UploadSummary: React.FC<{
         </div>
         {showing && (
           <div data-testid="summary-changes">
-            <h4 className="ally-label">{BOOK.summary.changesHeading}</h4>
+            <h4 className="ds-type-label text-ds-muted">{BOOK.summary.changesHeading}</h4>
             {changes.isLoading ? (
-              <p className="ally-small">{BOOK.loading}</p>
+              <p className="ds-type-body-compact text-ds-muted">{BOOK.loading}</p>
             ) : changes.isError ? (
               <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                 {BOOK.summary.changesFailed}
@@ -60,12 +60,14 @@ export const UploadSummary: React.FC<{
                 {changes.data.changes.slice(0, 20).map(change => (
                   <li key={change.id}>
                     <span>{change.summary}</span>{" "}
-                    <span className="ally-small">{dateTime(change.createdAt)}</span>
+                    <span className="ds-type-body-compact text-ds-muted">
+                      {dateTime(change.createdAt)}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="ally-small">{BOOK.summary.changesEmpty}</p>
+              <p className="ds-type-body-compact text-ds-muted">{BOOK.summary.changesEmpty}</p>
             )}
           </div>
         )}

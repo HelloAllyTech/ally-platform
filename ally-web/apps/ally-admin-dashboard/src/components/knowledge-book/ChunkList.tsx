@@ -80,7 +80,7 @@ export const ChunkList: React.FC<{
               }
               aria-label={fill(BOOK.chunk.selectAll, { title: chapter.title })}
             />
-            <span className="ally-small" aria-live="polite">
+            <span className="ds-type-body-compact text-ds-muted" aria-live="polite">
               {selected.length ? fill(BOOK.bulk.selected, { n: selected.length }) : ""}
             </span>
           </div>
@@ -106,7 +106,7 @@ export const ChunkList: React.FC<{
         />
       )}
       {message && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {message}
         </p>
       )}
@@ -132,7 +132,7 @@ export const ChunkList: React.FC<{
           ))}
         </ul>
       ) : (
-        <p className="ally-small">{BOOK.chapter.noPassages}</p>
+        <p className="ds-type-body-compact text-ds-muted">{BOOK.chapter.noPassages}</p>
       )}
       {editable && <AddPassage botId={botId} chapterId={chapter.id} />}
     </div>
