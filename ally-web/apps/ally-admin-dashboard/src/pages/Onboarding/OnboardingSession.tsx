@@ -86,7 +86,7 @@ export const OnboardingView: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb"
+        className="ally-v2"
         style={{ height: "100%", display: "grid", placeItems: "center" }}
       >
         <Orb size={56} working />

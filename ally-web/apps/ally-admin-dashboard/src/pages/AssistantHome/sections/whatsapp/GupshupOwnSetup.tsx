@@ -412,7 +412,7 @@ export const ReplaceGupshupKey: React.FC<{
   };
   return (
     <div
-      className="wa-setup ally-v2 ally-gb wa-setup--inline"
+      className="wa-setup ally-v2 wa-setup--inline"
       data-look="good-bots"
       data-testid="wa-replace-gupshup-key"
     >

@@ -4,48 +4,20 @@ Status: design signed off 2026-12-19 (`DECISIONS.md`, `COMPONENT-MAP.md`, and th
 page). This plan covers every **web** surface: admin, Good Bots, the public bot page and visitor
 pages, helpline, staff and learner screens. Mobile is out of scope.
 
-## Status (2026-12-30)
+## Status (2026-12-31)
 
-`libs/ui-shared` and the Carbon packages are deleted. Phase 6 (V6) removes `components/v2`: Good Bots is
-now a **look** of the one library (`data-look="good-bots"`, with `.ally-gb` kept as an alias until
-the last user moves; the old `--ally-*` variables and `.ally-*` classes live on in
-`components/good-bots/legacy/`, a bridge that is deleted with the ratchet), the old set's controls all have library equivalents (table in
-`libs/design-system/README.md`), and once nothing imports `components/v2` it is deleted. The Good Bots ratchet
-(`designSystem/scope.ts`, its guard test and baselines) stays, shrinking, until the screens it lists are
-token/library clean; each cleanup PR lowers it and the last one deletes it. Still to do after that:
-the helpline's remaining baseline.
+The migration is done for the admin app. `libs/ui-shared`, the Carbon packages and `components/v2` are
+deleted. Good Bots is a **look** of the one library (`data-look="good-bots"`), with no `.ally-gb` alias and no
+legacy `--ally-*` bridge: the shared classes that screens still use (`ally-btn-row`, `ally-card`,
+`ally-small`, `ally-label`, `ally-heading`, `ally-display`, `ally-link`, ...) live in
+`components/good-bots/good-bots.css` on `--ds-*` tokens. The Good Bots ratchet (`designSystem/scope.ts`, its
+guard test and baselines) is deleted: those screens now pass the one admin guard with no baseline. What is
+left of `--ally-*` is the public bot page's brand layer (`src/botPage`), the caret and `kbd` skins, and
+`GoodBotsWordmark`. Still to do: the helpline's remaining baseline.
 
-## Status (2026-12-29)
-
-Phase 6 prep done: the admin guard has no baseline file (the admin paid off its debt), the old Good Bots
-design-system viewer (Assistants admin → Design system) is removed in favour of the one Design System tab,
-and the unused IBM Plex fonts and font files are removed from both apps. Still to do: the `libs/ui-shared`
-visual components, the Carbon packages, and the helpline's remaining baseline.
-
-## Status (2026-12-24)
-
-Live for everyone: admin (PR #786) and helpline (PR #787), released as `frontend-v1.226.0`; the public bot
-page and visitor pages were live earlier. The `design_system_v2` toggle and the helpline build switch are
-removed. Remaining (Phase 5): convert the raw buttons, inputs, selects and textareas and the side panels
-that still draw their own markup; close the library gaps adapters still fall back on; delete the old
-Carbon `libs/ui-shared` components, `components/v2` and old fonts as their last user moves.
-
-## Goal and rules
-
-Every web screen takes colour, type, corners, shadow, spacing, motion and every control from one
-library. A change to the design system changes every screen. No engineer can bypass it.
-
-1. One library, one source of truth. Nothing else may hold a design value or a component.
-2. No exceptions and no escape comments. A missing component is added to the library, never worked around.
-3. Existing behaviour does not change. Only the look and feel does. Each wave keeps its tests green.
-4. Old systems are deleted as their last screen moves, not left to rot.
-
-## What exists today (the problem)
-
-- 3 component sets (at the start of the migration): `libs/ui-shared`, the Good Bots `components/v2` set, and the helpline app's own `components`. Only the library remains once V6 lands.
 - 3 visual languages: Carbon, square, Plex Serif (admin); the rounded Ally look (Good Bots, visitor pages); the helpline's own.
 - 4 places where a design system is visible: the public `/designsystem` gallery, `/dev/v2-components`, and the Good Bots design-system panel. (`/component-library` was first listed here by mistake: it is the track content-template library, a real feature, and stays.)
-- 3 guards that each cover a slice: the Hub token test, the Good Bots ratchet, and the staged admin guard.
+- 3 guards that each cover a slice: the Hub token test, the Good Bots ratchet, and the staged admin guard (now one guard: the ratchet is deleted).
 - Raw `<button>`, `<input>`, `<select>` and `<textarea>` about 1,900 times in admin, hex colours 259 times, pixel text sizes 241 times (staged `adminBaseline.json`).
 
 ## The new structure
@@ -111,7 +83,7 @@ Each wave: swap screens to library components, delete the replaced old component
 ### Phase 5: Docs and tests (in every wave, finished at the end)
 
 - Rewrite the agent docs (`ally-web/CLAUDE.md` and `AGENTS.md`, the root `CLAUDE.md`), the wiki pages, the concepts card, and replace `docs/good-bots-design/`.
-- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them (the Good Bots ratchet stays, shrinking, until its listed screens are clean).
+- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them (done: the Good Bots ratchet was deleted when its screens were clean).
 - Update `.docs-map.yml` so CI enforces the docs.
 - Done when: one set of docs, one guard, no reference to the old systems.
 

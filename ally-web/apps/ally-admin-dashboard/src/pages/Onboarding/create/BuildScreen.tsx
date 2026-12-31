@@ -448,7 +448,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--loading"
+        className="ally-v2 ally-build ally-build--loading"
         data-testid="build-screen"
       >
         {copy.failed ? (
@@ -677,7 +677,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--loading"
+        className="ally-v2 ally-build ally-build--loading"
         data-testid="build-screen"
       >
         <Orb size={48} working />
@@ -689,7 +689,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--book"
+        className="ally-v2 ally-build ally-build--book"
         data-testid="build-screen"
       >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
@@ -744,7 +744,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--interview"
+        className="ally-v2 ally-build ally-build--interview"
         data-testid="build-screen"
       >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
@@ -880,7 +880,7 @@ export const BuildScreen: React.FC<{
       return (
         <div
           data-look="good-bots"
-          className="ally-v2 ally-gb ally-build ally-build--workspace ally-build--shell"
+          className="ally-v2 ally-build ally-build--workspace ally-build--shell"
           data-testid="build-screen"
           data-live={copy.live ? "1" : "0"}
         >
@@ -901,7 +901,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--workspace"
+        className="ally-v2 ally-build ally-build--workspace"
         data-testid="build-screen"
         data-live={copy.live ? "1" : "0"}
       >
@@ -914,7 +914,7 @@ export const BuildScreen: React.FC<{
   return (
     <div
       data-look="good-bots"
-      className={`ally-v2 ally-gb ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
+      className={`ally-v2 ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
       data-testid="build-screen"
       data-live={copy.live ? "1" : "0"}
     >

@@ -1,9 +1,9 @@
 /*
  * The public bot page's core styles: the visitor surface's tokens (`.brand-surface`), motion and the
  * handful of classes the page draws itself (heading, body text, buttons, chips, progress, key cap,
- * caret), on plain CSS so a visitor downloads only what the page uses. Ported from the old
- * `components/good-bots/legacy` (which is being retired); the owner's brand arrives as inline variables
- * (`look/style.ts`).
+ * caret), on plain CSS so a visitor downloads only what the page uses. The owner's brand arrives as
+ * inline variables (`look/style.ts`). This file is the one place the visitor surface's `--ally-*`
+ * variables are defined; the admin app reads none of them.
  */
 @import "./look/fonts-base.css";
 
@@ -115,6 +115,18 @@
   color: var(--brand-ink);
   background: var(--brand-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Focus on a visitor surface: the owner's accent, so the page and its admin previews match. */
+.brand-surface :focus-visible {
+  outline: 2px solid var(--ally-accent);
+  outline-offset: 2px;
+  --focus-ring: 0 0 0 4px var(--ally-accent-soft);
+  box-shadow: var(--focus-ring);
+}
+.brand-surface [tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 /* A visitor surface previewed inside a builder screen wears the builder's typeface, not the owner's. */

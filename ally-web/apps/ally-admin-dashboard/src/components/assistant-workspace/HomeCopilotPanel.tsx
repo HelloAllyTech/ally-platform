@@ -32,11 +32,7 @@ export const HomeCopilotPanel: React.FC<{
     if (request) setTab("copilot");
   }, [request]);
   return (
-    <div
-      className="ally-v2 ally-gb ally-ws__home"
-      data-look="good-bots"
-      data-testid="home-copilot-panel"
-    >
+    <div className="ally-v2 ally-ws__home" data-look="good-bots" data-testid="home-copilot-panel">
       {header}
       {/* The two panes stay below (the copilot's chat must stay mounted), so the tabs hold none. */}
       <Tabs

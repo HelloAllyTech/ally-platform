@@ -45,7 +45,7 @@ export const TemplatesAdminPanel: React.FC = () => {
 
   if (open) {
     return (
-      <div data-look="good-bots" className="ally-v2 ally-gb" data-testid="templates-admin">
+      <div data-look="good-bots" className="ally-v2" data-testid="templates-admin">
         <TemplateEditor templateKey={open} onBack={() => go(null)} onOpen={go} />
       </div>
     );
@@ -55,7 +55,7 @@ export const TemplatesAdminPanel: React.FC = () => {
   return (
     <div
       data-look="good-bots"
-      className="ally-v2 ally-gb flex flex-col gap-4"
+      className="ally-v2 flex flex-col gap-4"
       data-testid="templates-admin"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

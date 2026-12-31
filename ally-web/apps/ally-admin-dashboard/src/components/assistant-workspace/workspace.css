@@ -408,7 +408,7 @@
  * the design system's float shadow, one accent (the Good Bots clay, 4.5:1 on white). The typeface
  * is the design system's (`--ds-font-serif`); this look sets none of its own.
  */
-.ally-v2.ally-gb.ally-ws--builder {
+.ally-v2.ally-ws--builder {
   font-family: var(--ds-font-serif);
   line-height: 1.5;
 }

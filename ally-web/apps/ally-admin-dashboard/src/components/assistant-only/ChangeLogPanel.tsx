@@ -36,7 +36,7 @@ export const ChangeLogPanel: React.FC = () => {
   return (
     <div
       data-look="good-bots"
-      className="ally-v2 ally-gb corner-changelog"
+      className="ally-v2 corner-changelog"
       data-testid="corner-menu-changelog"
     >
       <p className="corner-changelog__intro">{t.intro}</p>

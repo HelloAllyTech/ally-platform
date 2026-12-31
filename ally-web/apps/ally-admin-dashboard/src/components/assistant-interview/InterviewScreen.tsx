@@ -387,7 +387,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   return (
     <section
       data-look="good-bots"
-      className="ally-v2 ally-gb ally-iv"
+      className="ally-v2 ally-iv"
       aria-label={IV.region}
       data-testid="interview-screen"
     >
