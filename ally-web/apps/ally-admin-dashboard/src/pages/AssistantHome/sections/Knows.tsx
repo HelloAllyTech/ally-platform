@@ -116,7 +116,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
         <p className="ally-learned__text ds-type-body">{fact.text}</p>
       )}
       {showOriginal && fact.correction && (
-        <p className="ally-small ally-home__original">
+        <p className="ds-type-body-compact text-ds-muted ally-home__original">
           <span className="ally-label">{t.original}</span> {fact.correction.originalText}
         </p>
       )}
@@ -152,7 +152,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
         )}
       </div>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -217,7 +217,7 @@ const Notes: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }
         onBlur={() => void save()}
       />
       {status && (
-        <span className="ally-small" aria-live="polite">
+        <span className="ds-type-body-compact text-ds-muted" aria-live="polite">
           {status}
         </span>
       )}

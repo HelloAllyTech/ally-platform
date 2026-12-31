@@ -52,7 +52,7 @@ export const CampaignResults: React.FC<{
       <div className="ally-home__row">
         <StatusTag label={WA_C.status[campaign.status]} tone={CAMPAIGN_TONE[campaign.status]} />
         {campaign.status === "scheduled" && campaign.scheduledAt && (
-          <span className="ally-small">
+          <span className="ds-type-body-compact text-ds-muted">
             {fill(t.scheduledFor, { when: shortDate(campaign.scheduledAt) })}
           </span>
         )}
@@ -98,7 +98,7 @@ export const CampaignResults: React.FC<{
             ))}
           </dl>
           {Object.keys(results.skipped).length > 0 && (
-            <p className="ally-small">
+            <p className="ds-type-body-compact text-ds-muted">
               {t.skipped}:{" "}
               {Object.entries(results.skipped)
                 .map(([reason, n]) => `${WA_C.preview.skipped[reason] ?? reason} ${n}`)
@@ -134,7 +134,7 @@ export const CampaignResults: React.FC<{
           {running &&
             (confirmStop ? (
               <span className="ally-home__row" role="group">
-                <span className="ally-small">{t.cancelConfirm}</span>
+                <span className="ds-type-body-compact text-ds-muted">{t.cancelConfirm}</span>
                 <Button
                   variant="secondary"
                   onClick={() => void cancel(ref).then(() => setConfirmStop(false))}
@@ -181,7 +181,7 @@ export const CampaignResults: React.FC<{
                   {p.repliedAt ? ` · ${t.replied}` : ""}
                   {p.optedOutAt ? ` · ${t.optedOut}` : ""}
                 </td>
-                <td className="ally-small">
+                <td className="ds-type-body-compact text-ds-muted">
                   {p.failedReason ??
                     (p.skipReason ? (WA_C.preview.skipped[p.skipReason] ?? p.skipReason) : "")}
                 </td>

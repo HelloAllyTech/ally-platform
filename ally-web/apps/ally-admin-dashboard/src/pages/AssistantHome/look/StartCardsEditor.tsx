@@ -123,11 +123,11 @@ export const StartCardsEditor: React.FC<{
           onValueChange={next => choose(next as "automatic" | "own")}
         />
         {shown.length ? (
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {C.automaticShows} {shown.map(optionName).join(" · ")}
           </p>
         ) : (
-          <p className="ally-small">{C.automaticNone}</p>
+          <p className="ds-type-body-compact text-ds-muted">{C.automaticNone}</p>
         )}
       </div>
     );
@@ -213,7 +213,11 @@ export const StartCardsEditor: React.FC<{
                 {thumb && <img className="cp1-start__thumb" src={thumb} alt="" />}
                 <span className="cp1-grow">
                   <span>{name}</span>
-                  {gone && <span className="ally-small cp1-start__gone">{C.gone}</span>}
+                  {gone && (
+                    <span className="ds-type-body-compact text-ds-muted cp1-start__gone">
+                      {C.gone}
+                    </span>
+                  )}
                 </span>
                 <Button
                   variant="ghost"
@@ -247,17 +251,19 @@ export const StartCardsEditor: React.FC<{
           })}
         </ol>
       ) : (
-        <p className="ally-small">{C.noCards}</p>
+        <p className="ds-type-body-compact text-ds-muted">{C.noCards}</p>
       )}
 
       {full ? (
-        <p className="ally-small">{fill(C.limit, { max: String(START_CARD_LIMITS.maxCards) })}</p>
+        <p className="ds-type-body-compact text-ds-muted">
+          {fill(C.limit, { max: String(START_CARD_LIMITS.maxCards) })}
+        </p>
       ) : (
         <div className="cp1-start__add">
           <h4 className="ally-field__label ds-type-label">{C.add}</h4>
           {unusedLists.length > 0 && (
             <div className="cp1-start__group">
-              <span className="ally-small">{C.addSuggested}</span>
+              <span className="ds-type-body-compact text-ds-muted">{C.addSuggested}</span>
               <div className="cp1-row">
                 {unusedLists.map(o => (
                   <Button
@@ -274,7 +280,7 @@ export const StartCardsEditor: React.FC<{
             </div>
           )}
           <div className="cp1-start__group">
-            <span className="ally-small">{C.addFile}</span>
+            <span className="ds-type-body-compact text-ds-muted">{C.addFile}</span>
             {unusedFiles.length ? (
               <div className="cp1-row">
                 {unusedFiles.map(f => (
@@ -291,7 +297,9 @@ export const StartCardsEditor: React.FC<{
                 ))}
               </div>
             ) : (
-              <p className="ally-small">{sendable.length ? C.filesHint : C.noFiles}</p>
+              <p className="ds-type-body-compact text-ds-muted">
+                {sendable.length ? C.filesHint : C.noFiles}
+              </p>
             )}
           </div>
           {adding === "own" ? (
