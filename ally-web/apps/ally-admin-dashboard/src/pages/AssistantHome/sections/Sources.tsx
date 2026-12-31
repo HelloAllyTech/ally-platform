@@ -106,7 +106,7 @@ export const SourcesList: React.FC<{ botId: string; canEdit: boolean }> = ({ bot
         </div>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

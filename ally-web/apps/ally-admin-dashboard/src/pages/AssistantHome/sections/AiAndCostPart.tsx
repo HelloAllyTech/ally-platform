@@ -84,7 +84,7 @@ const UndoToPublished: React.FC<{ chatbotId: string; partRef: string; testId: st
       </Button>
       {note && (
         <p
-          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error"}`}
+          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}`}
           role={note.ok ? "status" : "alert"}
           data-testid={`${testId}-undo-note`}
         >
@@ -127,7 +127,11 @@ export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
   if (!on) return null;
   if (isError)
     return (
-      <p className="ally-error" role="alert" data-testid={`ai-and-cost-${partKind}-error`}>
+      <p
+        className="ally-error-gap ds-type-caption text-ds-danger"
+        role="alert"
+        data-testid={`ai-and-cost-${partKind}-error`}
+      >
         {C.loadFailed}
       </p>
     );
@@ -386,7 +390,7 @@ const PartBlock: React.FC<{
       )}
       {note && (
         <p
-          className={note.ok ? "ally-field__hint" : "ally-error"}
+          className={note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
           role={note.ok ? "status" : "alert"}
         >
           {note.text}

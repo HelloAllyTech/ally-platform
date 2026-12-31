@@ -261,7 +261,7 @@ export const CampaignForm: React.FC<{
       </fieldset>
 
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

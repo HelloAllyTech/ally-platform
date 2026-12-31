@@ -90,7 +90,7 @@ export const HowItsDoing: React.FC<{
       <Group title={t.title} testId="overview-doing">
         {head}
         <div className="ally-home__row" role="alert">
-          <p className="ally-error">{t.loadFailed}</p>
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{t.loadFailed}</p>
           <Button variant="secondary" type="button" onClick={() => void refetch()}>
             {t.retry}
           </Button>

@@ -144,7 +144,7 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
       </form>
       {note && (
         <p
-          className={note.ok ? "ally-field__hint" : "ally-error"}
+          className={note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
           role={note.ok ? "status" : "alert"}
         >
           {note.text}

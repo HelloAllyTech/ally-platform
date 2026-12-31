@@ -157,7 +157,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
