@@ -2,8 +2,8 @@ import React from "react";
 
 import { useGetChatbotQuery } from "@api";
 
-import { WhoMayChat } from "../../AssistantHome/sections/WhoMayChat";
 import { BUILD_COPY } from "./copy";
+import { WhoMayChat } from "../../AssistantHome/sections/WhoMayChat";
 
 import type { SectionProps } from "../../AssistantHome/sections/props";
 
@@ -18,7 +18,7 @@ export const AccessSection: React.FC<{ chatbotId: string | null; canEdit: boolea
   const { data: bot } = useGetChatbotQuery(chatbotId ?? "", { skip: !chatbotId });
   if (!bot) {
     return (
-      <p className="ally-small" data-testid="access-placeholder">
+      <p className="ds-type-caption text-ds-muted" data-testid="access-placeholder">
         {BUILD_COPY.accessPlaceholder}
       </p>
     );

@@ -64,7 +64,7 @@ export const DesignCard: React.FC<{
     ) : (
       <>
         {bestFor && (
-          <p className="ally-small ally-flush">
+          <p className="ds-type-caption text-ds-muted ally-flush">
             <strong>{labels.bestFor}</strong> {bestFor}
           </p>
         )}
@@ -86,7 +86,9 @@ export const DesignCard: React.FC<{
             </ul>
           </div>
         )}
-        {limit && <p className="ally-small ally-flush ally-design__limit">{limit}</p>}
+        {limit && (
+          <p className="ds-type-caption text-ds-muted ally-flush ally-design__limit">{limit}</p>
+        )}
         {sample.length > 0 && (
           <div className="ally-design__sample ds-type-body-compact">
             {sample.map((line, i) => (

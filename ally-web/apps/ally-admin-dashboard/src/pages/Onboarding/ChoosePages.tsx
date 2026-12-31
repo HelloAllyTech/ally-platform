@@ -73,12 +73,12 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
   return (
     <section className="ally-card ally-pages" data-testid="choose-pages">
       <h2 className="ally-heading">{t.title}</h2>
-      <p className="ally-small">{t.note}</p>
+      <p className="ds-type-caption text-ds-muted">{t.note}</p>
       <div className="ally-pages__shortcuts">
         <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
         <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
       </div>
-      {found.isLoading && <p className="ally-small">{COPY.working.thinking}</p>}
+      {found.isLoading && <p className="ds-type-caption text-ds-muted">{COPY.working.thinking}</p>}
       {found.isError && (
         <p className="ally-error-gap ds-type-caption text-ds-danger">{COPY.problems.generic}</p>
       )}
@@ -113,7 +113,9 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
                         onChange={() => toggle([page.url], !leftOut.has(page.url))}
                       />{" "}
                       <span>{page.title || page.path}</span>
-                      {!page.read && <span className="ally-small"> · {t.notRead}</span>}
+                      {!page.read && (
+                        <span className="ds-type-caption text-ds-muted"> · {t.notRead}</span>
+                      )}
                     </label>
                   </li>
                 ))}

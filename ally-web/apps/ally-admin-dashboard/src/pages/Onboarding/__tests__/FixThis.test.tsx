@@ -440,7 +440,9 @@ describe("Couldn't answer list", () => {
       () => expect(document.body.textContent).toContain(U.announce.replace("{n}", "2")),
       { timeout: 5000 },
     );
-    expect(screen.queryByText("first?", { selector: "span.ally-small" })).toBeNull();
+    expect(
+      screen.queryByText("first?", { selector: "span.ds-type-caption.text-ds-muted" }),
+    ).toBeNull();
     fireEvent.click(button);
     const list = screen.getByRole("list", { name: U.heading });
     expect(list.textContent).toContain("first?");

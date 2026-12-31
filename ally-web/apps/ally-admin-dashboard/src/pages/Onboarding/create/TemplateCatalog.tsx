@@ -31,7 +31,7 @@ const FieldInput: React.FC<{
     return (
       <fieldset className="ally-field ally-build__choices">
         <legend className="ally-field__label ds-type-label">{field.label}</legend>
-        {field.hint && <p className="ally-small">{field.hint}</p>}
+        {field.hint && <p className="ds-type-caption text-ds-muted">{field.hint}</p>}
         {[true, false].map(v => (
           <label key={String(v)} className="ally-build__choice">
             <ChoiceInput
@@ -51,7 +51,7 @@ const FieldInput: React.FC<{
     return (
       <fieldset className="ally-field ally-build__choices">
         <legend className="ally-field__label ds-type-label">{field.label}</legend>
-        {field.hint && <p className="ally-small">{field.hint}</p>}
+        {field.hint && <p className="ds-type-caption text-ds-muted">{field.hint}</p>}
         {field.choices.map(choice => (
           <label key={choice} className="ally-build__choice">
             <ChoiceInput
@@ -74,7 +74,7 @@ const FieldInput: React.FC<{
       <label className="ally-field__label ds-type-label" htmlFor={id}>
         {field.label}
       </label>
-      {field.hint && <p className="ally-small">{field.hint}</p>}
+      {field.hint && <p className="ds-type-caption text-ds-muted">{field.hint}</p>}
       {field.kind === "long_text" || field.kind === "choices" ? (
         <Textarea
           id={id}
@@ -170,7 +170,7 @@ export const TemplateCatalog: React.FC<{
         {BUILD_COPY.start.back}
       </Button>
       <h2 className="ally-create__title">{T.heading}</h2>
-      {catalogue.isLoading && <p className="ally-small">{T.loading}</p>}
+      {catalogue.isLoading && <p className="ds-type-caption text-ds-muted">{T.loading}</p>}
       {catalogue.isError && (
         <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {T.failed}{" "}
@@ -191,9 +191,9 @@ export const TemplateCatalog: React.FC<{
             >
               <span className="ally-option__text">
                 <strong>{t.name}</strong>
-                <span className="ally-small"> {t.oneLiner}</span>
+                <span className="ds-type-caption text-ds-muted"> {t.oneLiner}</span>
                 {t.documents.length > 0 && (
-                  <span className="ally-small">
+                  <span className="ds-type-caption text-ds-muted">
                     {" "}
                     · {fill(T.documents, { n: t.documents.length })}
                   </span>

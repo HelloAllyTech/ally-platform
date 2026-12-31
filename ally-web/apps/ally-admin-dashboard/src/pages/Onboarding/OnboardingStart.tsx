@@ -72,7 +72,7 @@ export const OnboardingStart: React.FC<{
       ) : (
         <>
           <Orb size={48} working />
-          <p className="ally-small">{BUILD_COPY.loading}</p>
+          <p className="ds-type-caption text-ds-muted">{BUILD_COPY.loading}</p>
         </>
       )}
     </div>
