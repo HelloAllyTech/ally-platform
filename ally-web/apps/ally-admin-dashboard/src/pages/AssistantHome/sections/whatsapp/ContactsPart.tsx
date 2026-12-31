@@ -54,7 +54,7 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
       <Group title={t.title} hint={t.hint}>
         <div className="ally-home__row">
           <label className="ally-field">
-            <span className="ally-sr-only">{t.search}</span>
+            <span className="sr-only">{t.search}</span>
             <Input
               type="search"
               placeholder={t.search}

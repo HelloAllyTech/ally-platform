@@ -183,7 +183,7 @@ export const RegistryForm: React.FC<{
           data-group={group}
         >
           <h3
-            className={`ally-ws__section-title${single ? " ally-sr-only" : ""}`}
+            className={`ally-ws__section-title${single ? " sr-only" : ""}`}
             id={`ws-heading-${group}`}
           >
             {label}

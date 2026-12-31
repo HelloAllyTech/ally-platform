@@ -168,7 +168,7 @@ export const ProgressLine: React.FC<{
     >
       {blocks && (
         <span className="ally-ws-progress__dot">
-          <span className="ally-sr-only">{`${S.state.blocks}: `}</span>
+          <span className="sr-only">{`${S.state.blocks}: `}</span>
         </span>
       )}
       <span className="ally-ws-progress__step">{text}</span>

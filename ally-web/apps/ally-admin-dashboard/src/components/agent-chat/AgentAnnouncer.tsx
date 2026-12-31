@@ -64,7 +64,7 @@ export const AgentAnnouncer: React.FC<{
     setSpoken(announcement.text);
   }, [announcement]);
   return (
-    <p className="ally-sr-only" role="status" aria-live="polite" data-testid="agent-announcer">
+    <p className="sr-only" role="status" aria-live="polite" data-testid="agent-announcer">
       {spoken}
     </p>
   );
