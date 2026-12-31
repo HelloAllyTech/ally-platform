@@ -213,7 +213,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       )}
       {message && (
         <p
-          className={message.ok ? "ally-field__hint" : "ally-error"}
+          className={
+            message.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"
+          }
           role={message.ok ? "status" : "alert"}
           data-testid="access-message"
         >
@@ -227,7 +229,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       )}
 
       {isError && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {C.list.loadFailed}
         </p>
       )}
@@ -397,7 +399,7 @@ const AccessChoices: React.FC<{
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

@@ -85,7 +85,10 @@ export const HelpersCard: React.FC<{
       </ul>
       {readOnly && <p className="ally-field__hint">{H.readOnly}</p>}
       {note && (
-        <p className={note.ok ? "ally-small" : "ally-error"} role={note.ok ? "status" : "alert"}>
+        <p
+          className={note.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}
+          role={note.ok ? "status" : "alert"}
+        >
           {note.text}
         </p>
       )}

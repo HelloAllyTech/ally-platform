@@ -47,7 +47,7 @@ export const BudgetLimits: React.FC<SectionProps> = props => {
   if (isError) {
     return (
       <Group title={C.title} testId="settings-budget">
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {C.loadFailed}
         </p>
       </Group>
@@ -230,7 +230,7 @@ const BudgetForm: React.FC<SectionProps & { data: BudgetData }> = ({ bot, canMan
 const noteView = (n: Note, testId: string) =>
   n && (
     <p
-      className={n.ok ? "ally-field__hint" : "ally-error"}
+      className={n.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
       role={n.ok ? "status" : "alert"}
       data-testid={testId}
     >

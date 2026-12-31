@@ -71,7 +71,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
             />
           )}
           {tone.error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {tone.error}
             </p>
           )}
@@ -90,7 +90,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
             />
           )}
           {language.error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {language.error}
             </p>
           )}

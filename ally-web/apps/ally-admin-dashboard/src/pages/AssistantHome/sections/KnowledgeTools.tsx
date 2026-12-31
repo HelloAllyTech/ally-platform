@@ -33,7 +33,7 @@ const reasonOf = (error: unknown, fallback: string): string => {
 
 const Problem: React.FC<{ text: string | null }> = ({ text }) =>
   text ? (
-    <p className="ally-error" role="alert">
+    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
       {text}
     </p>
   ) : null;

@@ -36,7 +36,7 @@ const serverMessage = (error: unknown): string => {
 const noteView = (n: Note, testId: string) =>
   n && (
     <p
-      className={n.ok ? "ally-field__hint" : "ally-error"}
+      className={n.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
       role={n.ok ? "status" : "alert"}
       data-testid={testId}
     >
