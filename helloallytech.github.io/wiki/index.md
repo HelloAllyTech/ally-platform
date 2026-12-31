@@ -43,7 +43,7 @@ Superseded by Ally's **Context Library** — see [Working with the Context Libra
 - [ally-be](repos/ally-be.md) — Core backend (NestJS)
 - [ally-ai](repos/ally-ai.md) — AI copilot service (FastAPI + Weaviate)
 - [ally-ai-learn](repos/ally-ai-learn.md) — Voice training agent (LiveKit + LangGraph)
-- [ally-web](repos/ally-web.md) — Web apps (Nx: Next.js + Vite/React)
+- [ally-web](repos/ally-web.md) — Web apps (Nx: Vite/React) and the one design system, Good Bots look included
 - [ally-mobile](repos/ally-mobile.md) — Mobile app (Flutter)
 - [infra](repos/infra.md) — Infrastructure & dev environment (Ansible + Terraform)
 - [calibrate](repos/calibrate.md) — Voice-agent evaluation framework (open-source, Python)

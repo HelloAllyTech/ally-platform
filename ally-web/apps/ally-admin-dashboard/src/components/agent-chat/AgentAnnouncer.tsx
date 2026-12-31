@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import type { AgentChatMessage } from "@types";
 
-import "../v2/core/styles.css";
+import "../good-bots/legacy/styles.css";
 
 /** One thing to say, once. A new `key` is a new announcement; the same key is never re-read. */
 export interface AgentAnnouncement {
