@@ -207,6 +207,13 @@ const buildNavigationItems = (): NavigationItem[] => {
       path: ROUTES.ASSISTANTS_ADMIN,
       section: "product",
     },
+    // Ally Storypot's staff page: organisations, credits, templates, safety, failed jobs, support.
+    {
+      id: S.STORYPOT_ADMIN,
+      label: l.storypotAdmin,
+      path: ROUTES.STORYPOT_ADMIN,
+      section: "product",
+    },
     { id: S.ALLY_GUIDE, label: l.allyConsole, path: ROUTES.ALLY_CONSOLE, section: "product" },
     // Settings & Logs
     { id: S.SETTINGS, label: l.settings, path: ROUTES.SETTINGS, section: "settings-logs" },

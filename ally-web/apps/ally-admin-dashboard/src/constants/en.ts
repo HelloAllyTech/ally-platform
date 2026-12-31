@@ -77,6 +77,7 @@ export const en = {
       billingCosts: "Costs",
       billingCredits: "Credits",
       assistantsAdmin: "Good Bots admin",
+      storypotAdmin: "Storypot",
       voices: "Voices",
       aiTasks: "AI Tasks",
       languages: "Languages",

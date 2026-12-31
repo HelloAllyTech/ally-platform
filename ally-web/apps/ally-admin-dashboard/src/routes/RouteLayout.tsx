@@ -83,6 +83,7 @@ import { NotFound } from "./NotFound";
 import { PmAgentRedirect } from "./PmAgentRedirect";
 import { PrivateLayout } from "./PrivateLayout";
 import { PublicRoute } from "./PublicRoute";
+import { StorypotShell } from "../components/storypot/StorypotShell";
 import { StandaloneRouteTitle } from "./StandaloneRouteTitle";
 import { AssistantHome } from "../pages/AssistantHome";
 import { AssistantInvite } from "../pages/AssistantInvite";
@@ -151,6 +152,36 @@ const ChatbotDetailRoute: React.FC = () => (
 
 // Lazy-loaded (the shell's Suspense shows the loading state) so legacy + the legacy charts (+ d3) and the scoped the legacy system
 // stylesheet ship as their own chunk, loaded only when the Analytics tab opens.
+// Ally Storypot: its pages load only when someone opens them.
+const StorypotHome = lazy(() =>
+  import("../pages/Storypot/StorypotHome").then(m => ({ default: m.StorypotHome })),
+);
+const StorypotNew = lazy(() =>
+  import("../pages/Storypot/StorypotNew").then(m => ({ default: m.StorypotNew })),
+);
+const StorypotVideo = lazy(() =>
+  import("../pages/Storypot/StorypotVideo").then(m => ({ default: m.StorypotVideo })),
+);
+const StorypotIngredients = lazy(() =>
+  import("../pages/Storypot/StorypotIngredients").then(m => ({ default: m.StorypotIngredients })),
+);
+const StorypotTeam = lazy(() =>
+  import("../pages/Storypot/StorypotTeam").then(m => ({ default: m.StorypotTeam })),
+);
+const StorypotCredits = lazy(() =>
+  import("../pages/Storypot/StorypotCredits").then(m => ({ default: m.StorypotCredits })),
+);
+const StorypotAccounts = lazy(() =>
+  import("../pages/Storypot/StorypotAccounts").then(m => ({ default: m.StorypotAccounts })),
+);
+const StorypotAccountsReturn = lazy(() =>
+  import("../pages/Storypot/StorypotAccountsReturn").then(m => ({
+    default: m.StorypotAccountsReturn,
+  })),
+);
+const StorypotAdmin = lazy(() =>
+  import("../pages/StorypotAdmin/StorypotAdmin").then(m => ({ default: m.StorypotAdmin })),
+);
 const Analytics = lazy(() =>
   import("../pages/Analytics/Analytics").then(module => ({ default: module.Analytics })),
 );
@@ -327,6 +358,21 @@ export const RouteLayout: React.FC = () => {
             </PrivateLayout>
           }
         />
+        {/* Ally Storypot: an organisation's own area. Outside the admin shell on purpose: no
+            admin sidebar for anyone, its own sign-in screen and its own slim header. ally-be
+            checks team membership and role on every request. */}
+        <Route path={ROUTES.STORYPOT} element={<StorypotShell />}>
+          <Route index element={<StorypotHome />} />
+          <Route path="new" element={<StorypotNew />} />
+          <Route path="videos/:id" element={<StorypotVideo />} />
+          <Route path="ingredients" element={<StorypotIngredients />} />
+          <Route path="accounts" element={<StorypotAccounts />} />
+          <Route path="accounts/return/:platform" element={<StorypotAccountsReturn />} />
+          <Route path="team" element={<StorypotTeam />} />
+          <Route path="credits" element={<StorypotCredits />} />
+          <Route path="*" element={<Navigate to={ROUTES.STORYPOT} replace />} />
+        </Route>
+
         {/* Private Routes: one shared layout route, so the sidebar, palette and scroll area stay
             mounted across navigation. Each page's PrivateLayout only gates access. */}
         <Route element={<AdminShell />}>
@@ -494,6 +540,19 @@ export const RouteLayout: React.FC = () => {
             element={
               <PrivateLayout requiredFeature={FeatureToggleKey.LEARNING_HUB}>
                 <Learning />
+              </PrivateLayout>
+            }
+          />
+          {/* Ally Storypot's staff page: staff only, behind the Storypot toggle. */}
+          <Route
+            path={ROUTES.STORYPOT_ADMIN}
+            element={<Navigate to={`${ROUTES.STORYPOT_ADMIN}/organisations`} replace />}
+          />
+          <Route
+            path={`${ROUTES.STORYPOT_ADMIN}/:section`}
+            element={
+              <PrivateLayout requiredFeature={FeatureToggleKey.STORYPOT}>
+                <StorypotAdmin />
               </PrivateLayout>
             }
           />

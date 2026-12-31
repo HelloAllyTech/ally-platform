@@ -1,0 +1,26 @@
+{
+  "name": "ally-storypot-worker",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Ally Storypot: makes the final MP4. Headless Chrome draws every frame with storypot-player, ffmpeg joins the frames and the sound.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sample": "tsx src/cli.ts sample",
+    "render": "tsx src/cli.ts render",
+    "stills": "tsx src/cli.ts stills",
+    "work": "tsx src/cli.ts work",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "tsx": "^4.23.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3"
+  }
+}

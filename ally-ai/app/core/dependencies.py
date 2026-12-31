@@ -27,6 +27,7 @@ from app.core.reference_documents.reference_document_service import (
     ReferenceDocumentService,
 )
 from app.core.roadmap.roadmap_opportunity_service import RoadmapOpportunityService
+from app.core.storypot.service import StorypotAgentService
 from app.core.summaries.summary_service import SummaryService
 from app.core.text_generations.base import BaseTextGenerationService
 from app.core.text_generations.openai_text_generation_client import (
@@ -356,6 +357,17 @@ async def get_knowledge_agent_service() -> KnowledgeAgentService:
 @lru_cache(maxsize=1)
 def _get_helpline_copilot_service_cached() -> HelplineCopilotService:
     return HelplineCopilotService()
+
+
+@lru_cache(maxsize=1)
+def _get_storypot_agent_service_cached() -> StorypotAgentService:
+    return StorypotAgentService()
+
+
+# Dependency for Ally Storypot's script and storyboard agent
+async def get_storypot_agent_service() -> StorypotAgentService:
+    """Returns the StorypotAgentService. Stateless: it only calls the LLM dispatcher."""
+    return _get_storypot_agent_service_cached()
 
 
 # Dependency for the text-helpline copilot (risk classifier + listener suggestions)

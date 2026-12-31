@@ -302,6 +302,11 @@ export enum UserRole {
    * organisation). Reaches only the chatbots they are a member of; can't create one.
    */
   ASSISTANT_MEMBER = "ASSISTANT_MEMBER",
+  /**
+   * Ally Storypot: someone on an organisation's Storypot team. Carries no permissions; it only
+   * lets them sign in. They are sent to `/storypot` and can open nothing else here.
+   */
+  STORYPOT_MEMBER = "STORYPOT_MEMBER",
 }
 
 /**
@@ -323,6 +328,8 @@ export const PLATFORM_MANAGED_ROLES: string[] = [
   UserRole.ASSISTANT_OWNER,
   // Stage 1b: granted only by accepting a chatbot invite.
   UserRole.ASSISTANT_MEMBER,
+  // Ally Storypot: granted only by a Storypot invitation.
+  UserRole.STORYPOT_MEMBER,
 ];
 
 /**
@@ -366,6 +373,9 @@ export const ADMIN_PORTAL_LOGIN_ROLES: UserRole[] = [
   UserRole.ASSISTANT_OWNER,
   // Stage 1b: invited chatbot team members sign in here too; same reasoning, never an admin tier.
   UserRole.ASSISTANT_MEMBER,
+  // Ally Storypot team members sign in with the same code or link; never an admin tier. Whichever
+  // sign-in page they use, the shell sends them to `/storypot` and keeps them there.
+  UserRole.STORYPOT_MEMBER,
 ];
 
 /**
