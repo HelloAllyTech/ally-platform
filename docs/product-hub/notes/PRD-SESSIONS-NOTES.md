@@ -56,7 +56,7 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
 - **The facts.** A desk's fact is kept only when its tool returned that ref and those words. Facts are
   `uncounted`: never proof that someone has the problem.
 - **The number.** Today's value comes only from what the product counts (`COUNTED_SOURCES`), never a note.
-- **The end.** Closed: the idea is dropped with "session closed: …". Broken, or never evaluated: "not
+- **The end.** Closed: the idea is dropped with "its session found no PRD: …". Broken, or never evaluated: "not
   reviewed …", and ally-be puts it back in line.
 
 ## Judging the harness
@@ -101,6 +101,23 @@ Thirteen sessions, two PRDs. What the logs showed, and what changed:
   a first slice that tells.
 - Still open: several sessions can work on the same cause without knowing of each other.
 
+## What the second round taught (12-31, night)
+Longer sessions, better researched, and still few PRDs. Read from their logs:
+- **The Analytics desk couldn't answer plain counts**, and good ideas closed for "nobody could count it". Its
+  planner asked back ("which courses?") where nobody could answer, or guessed a value (`COMPLETED` for a roleplay that
+  is `ENDED`), and the zero that came back was believed. Now it is told what words mean in the data
+  (`analytics-words.constants.ts`, built from the code's own values), never asks back, gets three goes, may read a
+  roleplay's language (only that key of `metadata`), and may not guess a key of `settings`. Only zeros are refused as an
+  answer. Replaying 14 questions that failed: 5 usable plans before, 8 after; the other 6 ask for
+  things the catalogue doesn't hold (page views, a setting, background tasks), and now say so.
+- **The lead never heard why.** The desk now passes on what the Analytics Agent said (`whyNot`), also in the log.
+- **Proposals shrank to investigations.** The evaluator's smaller proposal was often an audit or a trace, and one was
+  published. An audit is a task (`changes: own_work`), never a proposal; the session closes and names what to find out.
+- **Sessions went over $2.** ally-be pays for Analytics and the web on the same cap, and ally-ai didn't know: each
+  answer now carries `toolSpendUsd`.
+- Ideas that closed after a version was written get one more session (`recheckOld`), since they were judged without
+  the numbers.
+
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.
 - Three side by side: they share GitHub's code searches a minute and the providers' limits. A run that looks
@@ -112,3 +129,4 @@ Thirteen sessions, two PRDs. What the logs showed, and what changed:
 
 ## Order of release
 ally-ai first: an older ally-be still sends several ideas in a run, and each then gets its session. Then ally-be.
+The second round too: ally-be takes the closed ideas back in line, and ally-ai must word its closings the new way first.

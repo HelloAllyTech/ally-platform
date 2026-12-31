@@ -519,7 +519,7 @@ describe('AnalyticsAgentService', () => {
       expect(mockedAxios.post.mock.calls[0][0]).toMatch(/\/plan$/);
     });
 
-    it('never runs a query that lists people: one retry, then says no', async () => {
+    it('never runs a query that lists people: tries again, then says no', async () => {
       mockedAxios.post.mockResolvedValue(
         planResponse({
           intent: 'sql',
@@ -529,7 +529,36 @@ describe('AnalyticsAgentService', () => {
       const out = await service.askTotals('Who practises most?');
       expect(out.ok).toBe(false);
       expect(executor.run).not.toHaveBeenCalled();
-      expect(mockedAxios.post).toHaveBeenCalledTimes(2);
+      expect(mockedAxios.post).toHaveBeenCalledTimes(3);
+    });
+
+    it('has the planner choose when it asks back: another agent asks, nobody answers', async () => {
+      mockedAxios.post
+        .mockResolvedValueOnce(
+          planResponse({ intent: 'clarify', message: 'Which courses?' }),
+        )
+        .mockResolvedValue(planResponse({ intent: 'sql', sql: good }));
+      executor.run.mockResolvedValue({
+        columns: ['status', 'people'],
+        rows: [{ status: 'ENDED', people: '40' }],
+        truncated: false,
+        durationMs: 3,
+      });
+      await expect(service.askTotals('How many stall?')).resolves.toMatchObject(
+        { ok: true },
+      );
+      const again = mockedAxios.post.mock.calls[1][1] as {
+        history: { answer: string }[];
+      };
+      expect(again.history[0].answer).toContain('Which courses?');
+      // One that keeps asking back is a no, with what it wanted to know.
+      mockedAxios.post.mockResolvedValue(
+        planResponse({ intent: 'clarify', message: 'Which courses?' }),
+      );
+      await expect(service.askTotals('How many stall?')).resolves.toEqual({
+        ok: false,
+        reason: 'Which courses?',
+      });
     });
 
     it("passes on the planner's own no", async () => {

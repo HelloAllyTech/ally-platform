@@ -1411,12 +1411,14 @@ describe('Hub agent generator (chunk 13g)', () => {
       const w = await started();
       const tool = w.tool(GENERATOR_TOOLS.ASK_ANALYTICS);
       const ctx = w.ctxOf(w.runId, 'x');
+      // The session has to know: it comes out of the same cap as its models.
+      w.store.runs[0].toolSpendUsd = 0.06;
       const ask = (question?: string) => tool.run({ question }, ctx);
       const out = (await ask('How many learners practise in Hindi?')) as {
         source: string;
         items: { sourceRef: string; text: string }[];
       };
-      expect(out.source).toBe('analytics');
+      expect(out).toMatchObject({ source: 'analytics', toolSpendUsd: 0.06 });
       expect(out.items[0].sourceRef).toMatch(/^analytics:ask:[0-9a-f]{16}$/);
       expect(out.items[0].text).toMatch(
         /^How many learners practise in Hindi\? Answer on .*: language: Hindi, people: 40\.$/,
@@ -1440,7 +1442,14 @@ describe('Hub agent generator (chunk 13g)', () => {
       await expect(ask('How many?')).rejects.toMatchObject({
         reason: 'analytics_no_rows',
       });
-      for (let n = 4; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
+      w.analyticsAgent.askTotals.mockResolvedValueOnce({
+        ok: true,
+        lines: ['period: Last 90 days, completed: 0, rate: none, people: 0'],
+      });
+      await expect(ask('How many?')).rejects.toMatchObject({
+        reason: 'analytics_only_zeros',
+      });
+      for (let n = 5; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
         await ask('How many?');
       await expect(ask('How many?')).rejects.toMatchObject({
         reason: 'analytics_question_limit',

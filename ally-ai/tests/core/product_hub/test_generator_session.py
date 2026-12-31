@@ -86,7 +86,7 @@ async def test_a_weak_version_is_written_again_with_what_it_lacks():
 async def test_nothing_good_enough_closes_with_no_prd():
     p, _, _, s, result = await hold(marks=[3])
     assert p.drafts == [] and s["outcome"] == "closed"
-    assert reasons(p) == ["session closed: It stayed thin."]
+    assert reasons(p) == ["its session found no PRD: It stayed thin."]
     assert result["status"] == "finished"
 
 
@@ -324,3 +324,50 @@ def test_a_library_code_never_reaches_the_reader():
     assert out["summary"] == "Say it at once."
     assert out["claims"] == [{"text": "A fact", "signalRefs": ["context:FP-0001"]}]
     assert out["signals"][0]["quote"] == "As it says (FP-0001)"
+
+
+@pytest.mark.asyncio
+async def test_a_task_for_our_own_team_is_no_proposal():
+    p, model, _, s, _ = await hold(changes="own_work")
+    assert p.drafts == [] and s["outcome"] == "closed"
+    judged = [x for x in s["log"] if x["what"] == "evaluate"]
+    assert judged and all(x["lacks"][0].startswith("Nothing changes") for x in judged)
+
+
+@pytest.mark.asyncio
+async def test_what_the_tools_cost_counts_on_the_same_cap():
+    from app.core.product_hub.generator.runtime import build_run
+    from app.core.product_hub.generator.schemas import GeneratorRunRequest
+    from tests.core.product_hub.test_generator import week
+
+    class Gateway:
+        spent = iter([0.5, 0.4, None])
+
+        async def call(self, name, args):
+            return {"ok": True, "items": [], "toolSpendUsd": next(self.spent)}
+
+    req = GeneratorRunRequest.model_validate(week(budgetUsd=2))
+    run = build_run(req, Gateway())
+    for left in (1.5, 1.5, 1.5):  # side by side, an older sum may come last
+        assert "toolSpendUsd" not in await run.call_tool("hub_gen_web_search", {})
+        assert run.guard.remaining_usd == left
+
+
+@pytest.mark.asyncio
+async def test_the_lead_hears_why_a_number_cannot_be_had(monkeypatch):
+    from app.core.product_hub.generator.fake_gateway import FakeGeneratorGateway
+
+    read = FakeGeneratorGateway._read
+
+    def no_count(self, tool, query, figures=""):
+        if tool == "hub_gen_ask_analytics":
+            why = "Page views are not kept; roleplays per person are."
+            return {"ok": False, "refused": "analytics_cannot_answer", "reason": why}
+        return read(self, tool, query, figures)
+
+    monkeypatch.setattr(FakeGeneratorGateway, "_read", no_count)
+    some = [t for t in tool_defs() if t["name"] != "hub_gen_analytics"]
+    _, _, _, s, _ = await hold(over={"tools": some})
+    [desk] = [x for x in s["log"] if x["what"] == "research:analytics"]
+    said = [a["whyNot"] for a in desk["answers"] if a["found"] == "no"]
+    assert said and all("roleplays per person are" in x for x in said)

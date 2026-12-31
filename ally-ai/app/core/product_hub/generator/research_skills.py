@@ -65,6 +65,13 @@ finished, how many got what they came for. Where most are lost is the finding.
 - Say in `answer` exactly what was counted. When it is not what was asked (reviewed \
 instead of shared, all users instead of trainers), `found` is partly, and ask once \
 more for the thing itself.
+- When it says it can't count that, `reason` names what is missing or the nearest \
+thing it can count. Ask for that, in the data's own words: roleplays started, \
+finished, rated or reviewed; courses started, finished or stalled; roleplays and \
+courses created and by how many people; per organisation, role, language or month. \
+Never ask the same again, and never stop at the first no.
+- It does not know who opened a page, clicked a button, switched a setting on or read \
+a message. Ask for the nearest act that leaves a record.
 - A number that is zero or tiny is a finding too, but check once, in other words, that \
 the question met the data.
 - Totals only, never a person.""",

@@ -168,6 +168,33 @@ describePg('The shelf, in Postgres (12-29)', () => {
     expect((await generator.likedToDraft(200)).map((d) => d.id)).toContain(old);
   });
 
+  it('gives an idea its session gave up on one more session, once', async () => {
+    const closed = async (versions: number, why: string) => {
+      const id = await draft('dropped', null);
+      const r = await run('candidate');
+      await q.query(
+        `UPDATE "product_hub_generated_drafts" SET "draftRunId" = $2, "dropReason" = $3 WHERE "id" = $1`,
+        [id, r, why],
+      );
+      const { themeKey } = await row('product_hub_generated_drafts', id);
+      await q.query(
+        `UPDATE "product_hub_generation_runs" SET "report" = $2::jsonb WHERE "id" = $1`,
+        [r, JSON.stringify({ sessions: { [themeKey]: { versions } } })],
+      );
+      return id;
+    };
+    const [tried, atOnce, again] = [
+      await closed(3, 'session closed: nobody could count it'),
+      await closed(0, 'session closed: a bug'),
+      await closed(3, 'its session found no PRD: nobody could count it'),
+    ];
+    expect(await shelf.recheckOld()).toBeGreaterThanOrEqual(1);
+    const states = [];
+    for (const id of [tried, atOnce, again])
+      states.push((await row('product_hub_generated_drafts', id)).state);
+    expect(states).toEqual(['candidate', 'dropped', 'dropped']);
+  });
+
   it('sends a PRD written under older rules back, unless a person worked on it', async () => {
     const mine = parseOnePage(
       directPage(),

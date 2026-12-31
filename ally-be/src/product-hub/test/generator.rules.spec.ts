@@ -9,6 +9,7 @@ import {
   gateDrafts,
   leftOutKind,
   neverJudged,
+  onlyZeros,
   NOT_WRITTEN,
   hubAgentSettings,
   istMonthStart,
@@ -27,6 +28,13 @@ import {
 
 /** Chunk 13g: the generator's pure rules (Settings › Hub agent, the IST schedule, the gate). */
 describe('Hub agent rules (chunk 13g)', () => {
+  it('12-31: tells an answer of nothing but zeros from one that counted something', () => {
+    expect(onlyZeros(['n: 0, people: 0'])).toBe(true);
+    expect(onlyZeros(['n: 0', 'n: 0.0'])).toBe(true);
+    expect(onlyZeros(['started: 40, finished: 0'])).toBe(false);
+    expect(onlyZeros(['n: 0', 'n: 12'])).toBe(false);
+  });
+
   describe('Settings › Hub agent', () => {
     it('pieces 8-10: candidate cards on, 60/30/10, hypotheses counted; a split must add to 100', () => {
       const s = hubAgentSettings({});

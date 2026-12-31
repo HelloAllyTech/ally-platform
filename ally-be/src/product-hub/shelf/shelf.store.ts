@@ -42,7 +42,9 @@ export interface ShelfStorePort {
    * (`ONE_PAGE_LIMITS.RULES`), go back in line to be written again through its checks; their waiting
    * decision is withdrawn. One a person changed by hand stays. Those hidden because the critic doubted
    * them, or took a neighbour for a repeat, go back too: neither reason is given any more (12-30), so
-   * each goes back once. Nothing is deleted. Returns how many.
+   * each goes back once. So does an idea whose session wrote a version and then closed (12-31): the
+   * Analytics Agent couldn't answer it yet, and sessions word it differently now. Nothing is deleted.
+   * Returns how many.
    */
   recheckOld(): Promise<number>;
   /** One the product owner sent back: written next, with their comment. In the decision's `m`. */
@@ -183,7 +185,11 @@ export class ShelfStore implements ShelfStorePort {
               SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
                   "draftRunId" = NULL, "dropReason" = NULL, "againAt" = now(), "updatedAt" = now()
             WHERE "state" = 'dropped' AND ("dropReason" LIKE 'the critic said no:%'
-                   OR "dropReason" LIKE 'Same root cause as %')
+                   OR "dropReason" LIKE 'Same root cause as %'
+                   OR ("dropReason" LIKE 'session closed:%' AND EXISTS (
+                     SELECT 1 FROM "product_hub_generation_runs" r
+                      WHERE r."id" = "draftRunId"
+                        AND (r."report"->'sessions'->"themeKey"->>'versions')::int > 0)))
             RETURNING "id"`,
         ),
       );
