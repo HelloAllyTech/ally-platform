@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { Storyboard } from "../../ally-web/libs/storypot-player/src";
+import { keepBrowserThroughStopSignals } from "./page";
 import { renderVideo } from "./render";
 
 /**
@@ -108,8 +109,14 @@ export async function runQueue(once = false): Promise<boolean> {
   headers(); // fail now, not later, when the key is missing
   console.log(`Storypot worker ${WORKER_ID} asking ${API} for videos to make.`);
   let stopping = false;
-  process.once("SIGINT", () => (stopping = true));
-  process.once("SIGTERM", () => (stopping = true));
+  // Told to stop: finish the video in hand, take no more, then leave.
+  keepBrowserThroughStopSignals();
+  const stop = (): void => {
+    if (!stopping) console.log("  asked to stop; finishing the video in hand first");
+    stopping = true;
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
   while (!stopping) {
     let job: Job | null = null;
     try {

@@ -108,7 +108,7 @@ export const AddPassage: React.FC<{
         </form>
       )}
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}

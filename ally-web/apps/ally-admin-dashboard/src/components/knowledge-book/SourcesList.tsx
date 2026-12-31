@@ -152,7 +152,9 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
         ) : null
       }
     >
-      {source.shared && <span className="ally-small">{BOOK.sources.sharedNote}</span>}
+      {source.shared && (
+        <span className="ds-type-body-compact text-ds-muted">{BOOK.sources.sharedNote}</span>
+      )}
 
       {steps.length > 0 && (
         <ol
@@ -182,7 +184,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
       )}
 
       {state === "paused" && (
-        <p className="ally-small" data-testid="source-paused">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="source-paused">
           {source.statusMessage}
         </p>
       )}
@@ -225,7 +227,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
         />
       )}
       {message && (
-        <span className="ally-small" role="status">
+        <span className="ds-type-body-compact text-ds-muted" role="status">
           {message}
         </span>
       )}
@@ -244,7 +246,8 @@ export const SourcesList: React.FC<{
   sources: BookSource[];
   canEdit: boolean;
 }> = ({ botId, sources, canEdit }) => {
-  if (!sources.length) return <p className="ally-small">{BOOK.sources.empty}</p>;
+  if (!sources.length)
+    return <p className="ds-type-body-compact text-ds-muted">{BOOK.sources.empty}</p>;
   return (
     <ListRows label={BOOK.sources.label} testId="sources-list">
       {sources.map(source => (

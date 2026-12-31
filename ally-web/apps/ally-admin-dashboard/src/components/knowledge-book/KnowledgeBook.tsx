@@ -95,7 +95,7 @@ export const KnowledgeBook: React.FC<{
   if (!book && chapters.isLoading) {
     return (
       <Group testId="knowledge-book" title={BOOK.title}>
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {BOOK.loading}
         </p>
         <ListSkeleton rows={3} />
@@ -132,7 +132,7 @@ export const KnowledgeBook: React.FC<{
                 {BOOK.title}
               </h3>
               <HelpToggle label={BOOK.title}>
-                <p className="ally-small">{BOOK.help}</p>
+                <p className="ds-type-body-compact text-ds-muted">{BOOK.help}</p>
               </HelpToggle>
             </div>
             {/* FIX-14DEC 10: while the book is empty its empty state carries the one button. */}
@@ -197,7 +197,11 @@ export const KnowledgeBook: React.FC<{
             />
           )}
           {added && (
-            <p className="ally-small" role="status" data-testid="added-note">
+            <p
+              className="ds-type-body-compact text-ds-muted"
+              role="status"
+              data-testid="added-note"
+            >
               {BOOK.add.added}
             </p>
           )}

@@ -120,12 +120,12 @@ export const SourcesSection: React.FC<{
 
   return (
     <div className="ally-build__sources" data-testid="build-sources">
-      {empty && <p className="ally-small">{T.sourcesEmpty}</p>}
+      {empty && <p className="ds-type-caption text-ds-muted">{T.sourcesEmpty}</p>}
       <ul className="ally-build__list">
         {crawl?.domain && (
           <li data-testid="source-website">
             <span>{crawl.domain}</span>
-            <span className="ally-small">
+            <span className="ds-type-caption text-ds-muted">
               {sitePaused
                 ? PAUSED_REASON_COPY[sitePaused].site
                 : crawl.status === "running"
@@ -139,14 +139,16 @@ export const SourcesSection: React.FC<{
         {(sources.data?.queue ?? []).map(q => (
           <li key={q}>
             <span>{q}</span>
-            <span className="ally-small">{fill(BUILD_COPY.copilot.queued, { address: q })}</span>
+            <span className="ds-type-caption text-ds-muted">
+              {fill(BUILD_COPY.copilot.queued, { address: q })}
+            </span>
           </li>
         ))}
         {attached.map(d => (
           <li key={d.id}>
             <span>{d.title}</span>
             <span
-              className="ally-small"
+              className="ds-type-caption text-ds-muted"
               data-testid={pausedKindOf(d.statusMessage) ? "source-paused" : undefined}
             >
               {(() => {
@@ -163,7 +165,7 @@ export const SourcesSection: React.FC<{
         {staged.map(d => (
           <li key={d.id} data-testid="source-staged">
             <span>{d.passages === undefined ? d.title : T.stagedPassages(d.passages)}</span>
-            <span className="ally-small">{T.fileStatus.staged}</span>
+            <span className="ds-type-caption text-ds-muted">{T.fileStatus.staged}</span>
           </li>
         ))}
       </ul>
@@ -176,9 +178,9 @@ export const SourcesSection: React.FC<{
           heldIds={heldIds}
         />
       )}
-      {creditsOut && <p className="ally-small">{BUILD_COPY.credits.field}</p>}
+      {creditsOut && <p className="ds-type-caption text-ds-muted">{BUILD_COPY.credits.field}</p>}
       {pausedNotes.length > 0 && (
-        <p className="ally-small" role="status" data-testid="sources-paused">
+        <p className="ds-type-caption text-ds-muted" role="status" data-testid="sources-paused">
           {pausedNotes.join(" ")}
         </p>
       )}

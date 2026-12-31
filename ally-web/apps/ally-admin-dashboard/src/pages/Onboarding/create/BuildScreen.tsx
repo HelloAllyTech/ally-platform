@@ -461,7 +461,7 @@ export const BuildScreen: React.FC<{
         ) : (
           <>
             <Orb size={48} working />
-            <p className="ally-small">{B.loading}</p>
+            <p className="ds-type-caption text-ds-muted">{B.loading}</p>
           </>
         )}
       </div>
@@ -556,7 +556,7 @@ export const BuildScreen: React.FC<{
       )}
       <PendingBar copy={copy} disabled={!canEdit} />
       {templateNote && (
-        <p className="ally-small" role="status" data-testid="template-applied">
+        <p className="ds-type-caption text-ds-muted" role="status" data-testid="template-applied">
           {templateNote.indexing > 0
             ? fill(templateNote.indexing === 1 ? B.templates.indexingOne : B.templates.indexing, {
                 name: templateNote.name,
@@ -795,7 +795,7 @@ export const BuildScreen: React.FC<{
                 </Button>
               </>
             ) : (
-              <span className="ally-small">
+              <span className="ds-type-caption text-ds-muted">
                 {startName
                   ? fill(B.templates.settingUp, { name: startName })
                   : B.templates.settingUpPlain}

@@ -46,7 +46,7 @@ export const CheckRow: React.FC<{
       {detail ? (
         <details className="ally-check__more">
           <summary className="ally-check__summary">{head}</summary>
-          <div className="ally-small" data-testid="check-row-detail">
+          <div className="ds-type-caption text-ds-muted" data-testid="check-row-detail">
             {detail}
           </div>
         </details>

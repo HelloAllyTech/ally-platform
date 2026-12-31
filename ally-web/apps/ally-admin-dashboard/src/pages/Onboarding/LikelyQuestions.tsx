@@ -69,7 +69,7 @@ export const LikelyQuestions: React.FC<{
   return (
     <section className="ally-dt__likely" aria-label={T_LIKELY.heading}>
       <div className="ally-dt__fix-head">
-        <strong className="ally-small">{T_LIKELY.heading}</strong>
+        <strong className="ds-type-caption text-ds-muted">{T_LIKELY.heading}</strong>
         {state !== "running" && (
           <Button variant="link" onClick={() => onClose()}>
             {T_LIKELY.close}
@@ -77,18 +77,18 @@ export const LikelyQuestions: React.FC<{
         )}
       </div>
       {state === "running" && (
-        <p className="ally-small ally-dt__status" role="status">
+        <p className="ds-type-caption text-ds-muted ally-dt__status" role="status">
           <Orb size={14} working />
           {T_LIKELY.running}
         </p>
       )}
       {state === "failed" && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-caption text-ds-muted" role="alert">
           {T_LIKELY.failed}
         </p>
       )}
       {state === "done" && results.length === 0 && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {T_LIKELY.empty}
         </p>
       )}
@@ -108,7 +108,7 @@ export const LikelyResultsList: React.FC<{
   const [openRow, setOpenRow] = useState<number | null>(null);
   return (
     <>
-      <p className="ally-small" role="status">
+      <p className="ds-type-caption text-ds-muted" role="status">
         {fill(
           results.filter(r => r.verdict === "ok").length === 1
             ? T_LIKELY.summaryOne
@@ -140,19 +140,21 @@ export const LikelyResultsList: React.FC<{
                   onClick={() => setOpenRow(open ? null : n)}
                 >
                   <strong>{row.question}</strong>
-                  {!open && <span className="ally-small">{oneLine(row.reply)}</span>}
+                  {!open && (
+                    <span className="ds-type-caption text-ds-muted">{oneLine(row.reply)}</span>
+                  )}
                 </RowButton>
               </div>
               {open && (
                 <div className="ally-dt__likely-body">
                   <p>{row.reply}</p>
                   {(row.facts?.length ?? 0) > 0 && (
-                    <p className="ally-small" data-testid="likely-source">
+                    <p className="ds-type-caption text-ds-muted" data-testid="likely-source">
                       {T_LIKELY.source} {row.facts?.join(" ")}
                     </p>
                   )}
                   {row.reason && (
-                    <p className="ally-small">
+                    <p className="ds-type-caption text-ds-muted">
                       {T_LIKELY.reason}: {row.reason}
                     </p>
                   )}

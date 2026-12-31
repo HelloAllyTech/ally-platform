@@ -249,7 +249,7 @@ const NothingFound: React.FC<
           if (files.length) sent(await onUpload(files));
         }}
       />
-      <p className="ally-small" style={{ margin: 0 }}>
+      <p className="ds-type-caption text-ds-muted" style={{ margin: 0 }}>
         {COPY.start.uploadLimits}
       </p>
     </>
