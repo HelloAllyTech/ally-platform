@@ -103,7 +103,9 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           </p>
         ) : (
           <>
-            <p className="ally-small">{fill(t.total, { n: data?.total ?? 0 })}</p>
+            <p className="ds-type-body-compact text-ds-muted">
+              {fill(t.total, { n: data?.total ?? 0 })}
+            </p>
             <table className="ally-table" data-testid="wa-contact-table">
               <thead>
                 <tr>

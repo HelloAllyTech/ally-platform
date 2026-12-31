@@ -68,7 +68,7 @@ const MemoryCard: React.FC<{
             </li>
           ))}
         </ul>
-        <p className="ally-small ally-how__never-note">{t.alwaysOn}</p>
+        <p className="ds-type-body-compact text-ds-muted ally-how__never-note">{t.alwaysOn}</p>
       </div>
       <LinesField
         label={t.addHint}

@@ -173,10 +173,14 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
           <div role="status" data-testid="wa-import-summary">
             <p>{fill(t.willImport, { n: preview.rows.length })}</p>
             {preview.existing > 0 && (
-              <p className="ally-small">{fill(t.existing, { n: preview.existing })}</p>
+              <p className="ds-type-body-compact text-ds-muted">
+                {fill(t.existing, { n: preview.existing })}
+              </p>
             )}
             {preview.optedOut > 0 && (
-              <p className="ally-small">{fill(t.optedOut, { n: preview.optedOut })}</p>
+              <p className="ds-type-body-compact text-ds-muted">
+                {fill(t.optedOut, { n: preview.optedOut })}
+              </p>
             )}
           </div>
           {preview.problems.length > 0 && (
@@ -184,7 +188,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
               <p className="ally-home__strong">
                 {fill(t.problemsTitle, { n: preview.problems.length })}
               </p>
-              <ul className="ally-small">
+              <ul className="ds-type-body-compact text-ds-muted">
                 {preview.problems.slice(0, 20).map(p => (
                   <li key={`${p.line}-${p.problem}`}>
                     {fill(t.problems[p.problem] ?? p.problem, { line: p.line, value: p.value })}

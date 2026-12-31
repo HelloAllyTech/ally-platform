@@ -225,7 +225,7 @@ export const CampaignForm: React.FC<{
           </Field>
         )}
         {chosen && (
-          <blockquote className="ally-small" data-testid="wa-campaign-body">
+          <blockquote className="ds-type-body-compact text-ds-muted" data-testid="wa-campaign-body">
             {chosen.content.body}
           </blockquote>
         )}

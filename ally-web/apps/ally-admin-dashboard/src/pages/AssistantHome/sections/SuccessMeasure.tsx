@@ -76,12 +76,15 @@ export const SuccessMeasureCard: React.FC<{ view: SuccessMeasureView }> = ({ vie
             </p>
             <p className="ds-type-body text-ds-ink-2">{measureDetail(view)}</p>
             {change && (
-              <p className="ally-small" data-testid="success-measure-change">
+              <p
+                className="ds-type-body-compact text-ds-muted"
+                data-testid="success-measure-change"
+              >
                 {change}
               </p>
             )}
             {thinNote && (
-              <p className="ally-small" data-testid="success-measure-thin">
+              <p className="ds-type-body-compact text-ds-muted" data-testid="success-measure-thin">
                 {c.thin}
               </p>
             )}
@@ -89,11 +92,11 @@ export const SuccessMeasureCard: React.FC<{ view: SuccessMeasureView }> = ({ vie
         ) : (
           <p className="ally-empty ds-type-body-compact">{c.notCounted}</p>
         )}
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           <span className="ally-label">{c.whatCounts}</span> {view.counts}
         </p>
         {view.suggested && view.why && (
-          <p className="ally-small" data-testid="success-measure-suggested">
+          <p className="ds-type-body-compact text-ds-muted" data-testid="success-measure-suggested">
             {fill(c.suggested, { why: view.why })}
           </p>
         )}
