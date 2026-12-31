@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
+import { Button, Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
 import { useGetHowItWorksQuery } from "@api";
 import type { HowItWorks, HowLayer } from "@types";
 
@@ -75,19 +75,20 @@ const Layer: React.FC<{
       {control}
       <div className="ally-btn-row">
         {exact && (
-          <button
+          <Button
             type="button"
-            className="ally-link ally-small"
+            variant="link"
+            size="sm"
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
           >
             {open ? t.hideText : t.showText}
-          </button>
+          </Button>
         )}
         {go && sectionName && (
-          <button type="button" className="ally-link ally-small" onClick={go}>
+          <Button type="button" variant="link" size="sm" onClick={go}>
             {fill(t.editIn, { section: sectionName })}
-          </button>
+          </Button>
         )}
       </div>
       {open && exact && <pre className="ally-how__text">{exact}</pre>}
@@ -173,9 +174,9 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
         {head}
         <p className="ally-note ally-note--warn" role="alert">
           {t.unavailable}{" "}
-          <button type="button" className="ally-link" onClick={() => void refetch()}>
+          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>
             {HOME.lists.retry}
-          </button>
+          </Button>
         </p>
       </>
     );

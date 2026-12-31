@@ -1,39 +1,15 @@
 /*
  * WA-G: the guided WhatsApp setup (Share → On WhatsApp → Connect), as in the approved mock
- * (docs/agents-v2/wa-g/mock/setup.html). It uses the admin skin's tokens, and brings its own dark
- * values (legacy Gray 100, as the app shell's dark mode), since the v2 skin has none.
+ * (docs/agents-v2/wa-g/mock/setup.html). It draws on the design system's tokens, light and dark.
  */
 .wa-setup {
-  --ws-ok: var(--ally-good);
-  --ws-ok-bg: var(--ally-good-bg);
-  --ws-warn: var(--ally-warn);
-  --ws-warn-bg: var(--ally-warn-bg);
-  --ws-info-bg: var(--ally-info-bg);
-  background: var(--ally-bg);
-  color: var(--ally-ink);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
 html.dark .wa-setup {
-  --ally-bg: #161616;
-  --ally-surface: #262626;
-  --ally-surface-2: #262626;
-  --ally-sunken: #393939;
-  --ally-line: #393939;
-  --ally-line-strong: #6f6f6f;
-  --ally-ink: #f4f4f4;
-  --ally-ink-2: #e0e0e0;
-  --ally-muted: #c6c6c6;
-  --ally-faint: #a8a8a8;
-  --ally-accent: #78a9ff;
-  --ally-accent-soft: rgba(120, 169, 255, 0.16);
-  --ally-on-accent: #161616;
-  --ws-ok: #42be65;
-  --ws-ok-bg: #044317;
-  --ws-warn: #ffb784;
-  --ws-warn-bg: #3e1a00;
-  --ws-info-bg: #001d6c;
   color-scheme: dark;
 }
 
@@ -42,11 +18,11 @@ html.dark .wa-setup {
   align-items: center;
   gap: 16px;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .wa-setup__saved {
   font-size: 13px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -56,7 +32,7 @@ html.dark .wa-setup {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ws-ok);
+  background: var(--ds-success);
 }
 .wa-setup__top > button[data-variant] {
   margin-left: auto;
@@ -64,13 +40,13 @@ html.dark .wa-setup {
 }
 .wa-setup__progress {
   height: 2px;
-  background: var(--ally-line);
+  background: var(--ds-line);
 }
 .wa-setup__progress > i {
   display: block;
   height: 100%;
-  background: var(--ally-accent);
-  transition: width 300ms var(--ally-ease);
+  background: var(--ds-accent);
+  transition: width 300ms var(--ds-ease-standard);
 }
 .wa-setup__stage {
   padding: 48px 24px 96px;
@@ -81,7 +57,7 @@ html.dark .wa-setup {
   margin: 0 auto;
 }
 .wa-setup__screen {
-  animation: wa-setup-in 180ms var(--ally-ease) both;
+  animation: wa-setup-in 180ms var(--ds-ease-standard) both;
 }
 @keyframes wa-setup-in {
   from {
@@ -98,7 +74,7 @@ html.dark .wa-setup {
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
   margin: 0 0 12px;
 }
 .wa-setup h1 {
@@ -108,13 +84,13 @@ html.dark .wa-setup {
   margin: 0 0 12px;
 }
 .wa-setup__sub {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   margin: 0 0 28px;
   font-size: 17px;
 }
 .wa-setup__small {
   font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 
 .wa-setup__actions {
@@ -136,17 +112,17 @@ html.dark .wa-setup {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   text-underline-offset: 3px;
 }
 .wa-setup .wa-setup__link--quiet button[data-variant="link"] {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .wa-setup__cancel {
   margin-top: var(--ds-space-6);
 }
 .wa-setup :focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 
@@ -158,7 +134,7 @@ html.dark .wa-setup {
 /* The choice cards are the library OptionCard; this lays out what is inside one. */
 .wa-setup__opts > button[aria-disabled="true"] {
   cursor: not-allowed;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .wa-setup__opt {
   grid-column: 1 / -1;
@@ -175,7 +151,7 @@ html.dark .wa-setup {
   flex-wrap: wrap;
 }
 .wa-setup__opt-body {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-size: 15px;
 }
 .wa-setup__tag {
@@ -186,21 +162,21 @@ html.dark .wa-setup {
   border: 1px solid currentColor;
 }
 .wa-setup__tag--rec {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .wa-setup__tag--closed {
-  color: var(--ws-warn);
+  color: var(--ds-warning);
 }
 .wa-setup__explain {
   margin-top: 16px;
-  border-left: 3px solid var(--ally-accent);
-  background: var(--ws-info-bg);
+  border-left: 3px solid var(--ds-accent);
+  background: var(--ds-sunken);
   padding: 12px 14px;
   font-size: 15px;
 }
 .wa-setup__explain--warn {
-  border-left-color: var(--ws-warn);
-  background: var(--ws-warn-bg);
+  border-left-color: var(--ds-warning);
+  background: var(--ds-warning-bg);
 }
 .wa-setup__explain p {
   margin: 0 0 6px;
@@ -210,15 +186,15 @@ html.dark .wa-setup {
 }
 .wa-setup__error {
   margin-top: 16px;
-  border-left: 3px solid var(--ws-warn);
-  background: var(--ws-warn-bg);
+  border-left: 3px solid var(--ds-warning);
+  background: var(--ds-warning-bg);
   padding: 12px 14px;
   font-size: 15px;
 }
 .wa-setup__got {
   margin-top: 16px;
-  border: 1px solid var(--ws-ok);
-  background: var(--ws-ok-bg);
+  border: 1px solid var(--ds-success);
+  background: var(--ds-success-bg);
   padding: 14px;
 }
 
@@ -242,7 +218,7 @@ html.dark .wa-setup {
   font-size: 13px;
   width: 24px;
   height: 24px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   display: grid;
   place-items: center;
 }
@@ -261,11 +237,11 @@ html.dark .wa-setup {
 }
 .wa-setup__where {
   font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .wa-setup__counter {
   font-size: 12px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
   margin-bottom: 8px;
 }
 .wa-setup__copy {
@@ -275,9 +251,9 @@ html.dark .wa-setup {
 }
 .wa-setup__copy code {
   flex: 1;
-  font-family: var(--ally-font-mono);
+  font-family: var(--ds-font-mono);
   font-size: 13px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   padding: 12px 14px;
   word-break: break-all;
 }
@@ -290,14 +266,14 @@ html.dark .wa-setup {
   list-style: none;
   padding: 0;
   margin: 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .wa-setup__check > li {
   display: grid;
   grid-template-columns: 28px 1fr auto;
   gap: 12px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   align-items: start;
 }
 .wa-setup__icon {
@@ -307,35 +283,35 @@ html.dark .wa-setup {
   place-items: center;
   font-size: 13px;
   margin-top: 2px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
 }
 .st-done .wa-setup__icon {
-  background: var(--ws-ok);
-  border-color: var(--ws-ok);
-  color: var(--ally-bg);
+  background: var(--ds-success);
+  border-color: var(--ds-success);
+  color: var(--ds-paper);
 }
 .st-waiting .wa-setup__icon {
   border-style: dashed;
 }
 .st-needs_you .wa-setup__icon {
-  background: var(--ws-warn);
-  border-color: var(--ws-warn);
-  color: var(--ally-bg);
+  background: var(--ds-warning);
+  border-color: var(--ds-warning);
+  color: var(--ds-paper);
 }
 .wa-setup__row-label {
   font-weight: 500;
 }
 .wa-setup__why {
   font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   margin-top: 2px;
 }
 .st-needs_you .wa-setup__why {
-  color: var(--ws-warn);
+  color: var(--ds-warning);
 }
 .wa-setup__time {
   font-size: 13px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
   margin-top: 2px;
 }
 .wa-setup__state {
@@ -346,19 +322,19 @@ html.dark .wa-setup {
   white-space: nowrap;
 }
 .st-done .wa-setup__state {
-  color: var(--ws-ok);
-  background: var(--ws-ok-bg);
+  color: var(--ds-success);
+  background: var(--ds-success-bg);
 }
 .st-waiting .wa-setup__state {
-  color: var(--ally-muted);
-  background: var(--ally-surface-2);
+  color: var(--ds-muted);
+  background: var(--ds-sunken);
 }
 .st-needs_you .wa-setup__state {
-  color: var(--ws-warn);
-  background: var(--ws-warn-bg);
+  color: var(--ds-warning);
+  background: var(--ds-warning-bg);
 }
 .st-not_yet .wa-setup__state {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .wa-setup__do {
   margin-top: 6px;
@@ -368,7 +344,7 @@ html.dark .wa-setup {
   display: grid;
   grid-template-columns: 128px 1fr;
   gap: 20px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   padding: 16px;
   margin-top: 8px;
   align-items: center;
@@ -376,7 +352,9 @@ html.dark .wa-setup {
 .wa-setup__qr {
   width: 128px;
   height: 128px;
-  background: #fff;
+  /* A QR code is read on white whatever the theme: a light colour scheme gives Canvas that. */
+  color-scheme: light;
+  background: Canvas;
   padding: 4px;
 }
 .wa-setup__qr img,
@@ -389,7 +367,7 @@ html.dark .wa-setup {
   font-size: 24px;
 }
 .wa-setup__url {
-  font-family: var(--ally-font-mono);
+  font-family: var(--ds-font-mono);
   font-size: 13px;
   word-break: break-all;
 }
@@ -398,7 +376,7 @@ html.dark .wa-setup {
   align-items: center;
   gap: 10px;
   margin-top: 16px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-size: 15px;
 }
 .wa-setup__wait::before {
@@ -406,7 +384,7 @@ html.dark .wa-setup {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ally-accent);
+  background: var(--ds-accent);
   animation: wa-setup-pulse 1.2s ease-in-out infinite;
 }
 @keyframes wa-setup-pulse {
@@ -476,7 +454,7 @@ html.dark .wa-setup {
 .wa-setup--inline {
   min-height: 0;
   background: transparent;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
   padding: 16px 0 8px;
 }
 
@@ -484,6 +462,6 @@ html.dark .wa-setup {
 .wa-setup__hook {
   width: 22px;
   text-align: center;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   margin-top: 2px;
 }
