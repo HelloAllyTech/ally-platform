@@ -618,6 +618,15 @@ out which meaning is in play before you change anything.
 **Code:** `ally-ai-learn/app/core/livekit/video_actor.py` · `ally-be/src/learn/service/video-actor-catalog.service.ts`
 **Deep doc:** [AI video actor](https://github.com/HelloAllyTech/ally-platform/blob/master/ally-ai-learn/docs/video-actor.md)
 
+### Ally Storypot
+<!-- concept: storypot -->
+**Is:** A product where an organisation puts in ingredients (theme, website, data, images, scripts, rules) and gets short animated videos to download or share. "Your ingredients in, your story out."
+**Also called:** Storypot, `storypot` · **Not to be confused with:** [Good Bots](#good-bots) (separate product; Storypot shares no code, tables, prompts or permissions with it), [Video actor](#video-actor), [Image studio](#image-studio).
+**Composed of:** An organisation's own area at `/storypot` (own sign-in screen and header, no admin sidebar) for its team of Owner, Editor, Approver and Viewer; a staff page at `/storypot-admin`; `storypot-player`, which draws a storyboard (validated JSON) at any given time, used by both the preview and `ally-storypot-worker`, which makes the MP4 with headless Chrome and ffmpeg. Every table starts with `storypot_` and carries the organisation's id.
+**Status:** Dark — gate: per-organisation switch `storypot_org_settings.enabled` (off by default, set by Ally staff) for the organisation area; `FeatureToggleKey.STORYPOT` (platform only, off by default) for the staff page
+**Code:** `ally-be/src/storypot/` · `ally-ai/app/core/storypot/` · `ally-web/apps/ally-admin-dashboard/src/pages/Storypot/` · `ally-web/apps/ally-admin-dashboard/src/pages/StorypotAdmin/` · `ally-web/libs/storypot-player/` · `ally-storypot-worker/`
+**Deep doc:** [Storypot build notes](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/storypot/CONTEXT.md)
+
 ## Internal agent tooling
 
 ### Builder

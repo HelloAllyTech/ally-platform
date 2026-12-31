@@ -17,6 +17,7 @@ import { Sidebar } from "@components/sidebar";
 import { LOCAL_STORAGE_KEYS, ROUTES, en } from "@constants";
 import { useAdminPageView } from "@hooks/useAdminAnalytics";
 import { useAssistantOnly } from "@hooks/useAssistantOnly";
+import { useStorypotOnly } from "@hooks/useStorypotOnly";
 import { UploadDockHost } from "@pages/ContextLibrary/upload/UploadDock";
 import { DirectoryHeader } from "@pages/Directory/DirectoryHeader";
 import { Login } from "@pages/Login/Login";
@@ -72,6 +73,8 @@ const SignedInShell: React.FC = () => {
   // Usage tracking: one `admin_page_viewed` per route change (route pattern only, never ids).
   useAdminPageView(pathname);
   const { assistantOnly } = useAssistantOnly();
+  // Someone whose only way in is an Ally Storypot team belongs on `/storypot` and nowhere else.
+  const { ready: storypotReady, storypotOnly } = useStorypotOnly();
   // The shell takes the paper-and-serif look and the design-system tokens.
   const Look = DesignSystemV2Scope;
   // The assistants area (the list and every page under it: New assistant, one assistant's home,
@@ -99,6 +102,13 @@ const SignedInShell: React.FC = () => {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isMobileNavOpen]);
+
+  // Checked before the assistants-only case: a Storypot-only account has nothing in the
+  // navigation either, and must not be taken for one. Any admin address sends them to Storypot.
+  if (storypotOnly) return <Navigate to={ROUTES.STORYPOT} replace />;
+  // Until their roles are known, a Storypot-only person could be mistaken for assistants-only
+  // and sent to the wrong place; wait for the answer instead.
+  if (!storypotReady && assistantOnly) return <PageFallback />;
 
   // Someone whose only way in is an assistant's team (chunk 6b): their assistant and nothing else.
   if (assistantOnly) {

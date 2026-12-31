@@ -14,6 +14,7 @@ import { LOCAL_STORAGE_KEYS, ROUTES, OrgToggle, SIDEBAR_ITEMS, en } from "@const
 // Import the specific module rather than the "@utils" barrel: the barrel pulls
 // in Redux-logger and component dependencies that this root-path redirect has no
 // need for, and would otherwise bloat its chunk.
+import { useStorypotOnly } from "@hooks/useStorypotOnly";
 import { deriveNavigationItems, isChatbotsOnly } from "@utils/navigation";
 
 import { FeatureToggleKey } from "../constants/featureToggles";
@@ -67,6 +68,8 @@ export const DefaultRedirect: React.FC = () => {
   // The assistants whose team they're on (chunk 6b): someone with nothing else lands on them.
   const { data: assistants } = useGetChatbotsQuery(undefined, { skip: !isAuthenticated });
   const onATeam = Boolean(assistants?.chatbots?.length);
+  // Someone whose only way in is an Ally Storypot team lands on Storypot.
+  const { storypotOnly } = useStorypotOnly(!isAuthenticated);
 
   // Post-login, these gates have been seen to never clear (white page at "/",
   // reported 2026-11-10): rather than render nothing forever, show a spinner
@@ -122,6 +125,8 @@ export const DefaultRedirect: React.FC = () => {
       </div>
     );
   }
+
+  if (storypotOnly) return <Navigate to={ROUTES.STORYPOT} replace />;
 
   // A login whose only feature is Chatbots (a custom login, A1) lands on its assistants, as does
   // anyone with Chatbots and nothing else in the navigation.

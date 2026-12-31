@@ -302,6 +302,9 @@ const buildTable = (): RouteMetaEntry[] => {
     // Ally staff's one home for the Assistants product (`/assistants-admin/<section>`).
     { path: ROUTES.ASSISTANTS_ADMIN, title: i.assistantsAdmin, section: "product" },
     { path: `${ROUTES.ASSISTANTS_ADMIN}/:section`, title: i.assistantsAdmin, section: "product" },
+    // Ally staff's Storypot page (`/storypot-admin/<section>`).
+    { path: ROUTES.STORYPOT_ADMIN, title: i.storypotAdmin, section: "product" },
+    { path: `${ROUTES.STORYPOT_ADMIN}/:section`, title: i.storypotAdmin, section: "product" },
     { path: ROUTES.DIRECTORY, title: "Resources directory", section: "product", fullBleed: true },
     {
       path: ROUTES.DIRECTORY_COLLECTION,

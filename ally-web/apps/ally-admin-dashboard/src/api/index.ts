@@ -83,6 +83,7 @@ export * from "./roadmapV2Measures";
 export * from "./roadmapPairs";
 export * from "./billing";
 export * from "./customLogins";
+export * from "./storypot";
 export * from "./partnerSso";
 export * from "./credits";
 export * from "./wallet";
