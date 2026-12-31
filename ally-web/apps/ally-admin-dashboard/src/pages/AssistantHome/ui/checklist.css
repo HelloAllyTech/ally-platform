@@ -181,7 +181,7 @@
 }
 .ally-check-next__title {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   font-weight: 500;
   line-height: 1.2;
 }
