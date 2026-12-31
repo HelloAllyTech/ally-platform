@@ -108,13 +108,13 @@ const Mark: React.FC<{ state: SectionState; locked?: boolean }> = ({ state, lock
   <span className="ally-ws-nav__marks">
     {state === "needsYou" && (
       <span className="ally-ws-nav__dot" data-testid="nav-needs-you">
-        <span className="ally-sr-only">{N.state.needsYou}</span>
+        <span className="sr-only">{N.state.needsYou}</span>
       </span>
     )}
     {state === "done" && (
       <span className="ds-type-caption ally-ws-nav__done">
         <span aria-hidden="true">✓</span>
-        <span className="ally-sr-only">{N.state.done}</span>
+        <span className="sr-only">{N.state.done}</span>
       </span>
     )}
     {locked && (
@@ -128,7 +128,7 @@ const Mark: React.FC<{ state: SectionState; locked?: boolean }> = ({ state, lock
             strokeLinejoin="round"
           />
         </svg>
-        <span className="ally-sr-only">{N.state.locked}</span>
+        <span className="sr-only">{N.state.locked}</span>
       </span>
     )}
   </span>

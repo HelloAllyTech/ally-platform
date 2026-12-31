@@ -70,7 +70,7 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
           setQuery(text.trim());
         }}
       >
-        <label htmlFor={inputId} className="ally-sr-only">
+        <label htmlFor={inputId} className="sr-only">
           {c.searchLabel}
         </label>
         <Input

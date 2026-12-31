@@ -328,7 +328,7 @@ const AccessChoices: React.FC<{
   return (
     <>
       <fieldset className="ally-home__choices" disabled={!canEdit}>
-        <legend className="ally-sr-only">{C.mode.label}</legend>
+        <legend className="sr-only">{C.mode.label}</legend>
         <RadioGroup
           label={C.mode.label}
           display="list"

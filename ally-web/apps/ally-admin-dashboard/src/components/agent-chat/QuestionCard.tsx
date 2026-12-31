@@ -702,7 +702,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </p>
         )}
         {disabled && !answered && (
-          <span id={ids.waiting} className="ally-sr-only">
+          <span id={ids.waiting} className="sr-only">
             {strings.waitingForReply}
           </span>
         )}
