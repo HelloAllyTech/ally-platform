@@ -164,6 +164,11 @@ def writer_findings(
     return for_writer(found, names, quoted_only=bool(state.get("anchor_quotes")))
 
 
+def writer_thinking(ctx: Ctx) -> Dict[str, Any]:
+    """`thinking` for the Writer and Reviser, only when the release caps it."""
+    return {"thinking": "low"} if ctx.setting("writerThinking") == "low" else {}
+
+
 def writer_body(state: State, ctx: Ctx) -> Dict[str, Any]:
     r = recipe(state, ctx)
     out = {
@@ -182,6 +187,7 @@ def writer_body(state: State, ctx: Ctx) -> Dict[str, Any]:
         "system_prompt": ctx.prompt(PROMPT_CODES["writer"]),
         "risk_cue_definition": ctx.prompt(PROMPT_CODES["risk_cue_definition"]),
         **contract_extras(ctx, "risk_cue", "speaker_labels"),
+        **writer_thinking(ctx),
     }
     if state.get("orchestrated"):
         out["findings"] = writer_findings(state) or None
@@ -279,6 +285,7 @@ def reviser_body(state: State, ctx: Ctx) -> Dict[str, Any]:
         "safety": state.get("safety") or {},
         "risk_cue_definition": ctx.prompt(PROMPT_CODES["risk_cue_definition"]),
         **contract_extras(ctx, "risk_cue", "speaker_labels"),
+        **writer_thinking(ctx),
         # Guidance the tool phase fetched for the Reviser (only when it did).
         **(
             {"passages": passages_for_writer(state["tool_passages"])}

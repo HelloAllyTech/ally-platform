@@ -1,6 +1,9 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { DebriefAgentsConfigController } from '../controller/debrief-agents-config.controller';
-import { DEBRIEF_SEED_BUNDLE } from '../constants/debrief-release.constants';
+import {
+  DEBRIEF_SEED_BUNDLE,
+  validateDebriefBundle,
+} from '../constants/debrief-release.constants';
 import { DebriefAgentsConfigService } from '../service/debrief-agents-config.service';
 import {
   agentsView,
@@ -121,6 +124,27 @@ describe('agents config changes', () => {
     expect(out.bundle).toBeUndefined();
     expect(reasons(out)).toContain(why);
     expect(out.refusals[0].index).toBe(0);
+  });
+
+  it('sets how long the Writer thinks, a person only', () => {
+    const change = (value: unknown) =>
+      applyAgentsConfigChanges(
+        bundle(),
+        [{ kind: 'setting', key: 'writerThinking', value }],
+        APPROVED,
+      ) as any;
+    expect(DEBRIEF_SEED_BUNDLE.settings.writerThinking).toBeUndefined();
+    const low = change('low').bundle;
+    expect(low.settings.writerThinking).toBe('low');
+    expect(validateDebriefBundle(low)).toEqual([]);
+    // Learners read the result, so it has to climb the whole ladder.
+    expect(bundleDiff(bundle(), low).learnerVisible).toBe(true);
+    expect(reasons(change('none'))).toContain('default or low');
+    expect(settingRefusal('writerThinking', 'low')?.reason).toContain(
+      'not a setting the PM agent may change',
+    );
+    low.settings.writerThinking = 'none';
+    expect(validateDebriefBundle(low).join()).toContain('writerThinking');
   });
 
   it('one refusal refuses the whole batch with its index', () => {

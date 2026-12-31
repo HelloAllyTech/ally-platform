@@ -3,7 +3,10 @@ import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.r
 import { PlatformAnalyticsService } from './platform-analytics.service';
 import { LoggerService } from '../../logger/logger.service';
 import { RedisService } from '../../redis/service/redis.service';
-import { DRIFT_CATCHUP_WINDOW_DAYS } from '../constants/judge-scheduling.constants';
+import {
+  DRIFT_CATCHUP_WINDOW_DAYS,
+  QUALITY_JUDGE_SAMPLE,
+} from '../constants/judge-scheduling.constants';
 import { startCatchupUnlessRunning } from '../util/catchup-job-guard.util';
 
 /**
@@ -51,7 +54,7 @@ export class DriftBackfillSchedulerRegistrationService implements OnModuleInit {
             undefined,
             undefined,
             undefined,
-            { honourAttemptLedger: true },
+            { honourAttemptLedger: true, sample: QUALITY_JUDGE_SAMPLE },
           ),
       });
       this.logger.debug(

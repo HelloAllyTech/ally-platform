@@ -25,6 +25,16 @@ export const LAST_RUN_KEY = 'product-updates:last-run';
  */
 const SETTLE_MS = 45 * 60 * 1000;
 
+/**
+ * How long scheduled passes wait between consolidations. Every call re-sends
+ * up to 40 open updates, so placing merges in one batch every few hours costs a
+ * fraction of placing them a few at a time every half hour. Only the model
+ * step waits: reading the journal and publishing what has shipped still happen
+ * on every pass. An admin's run, a backfill and a large backlog never wait.
+ */
+const CONSOLIDATE_EVERY_SECONDS = 3 * 60 * 60;
+export const CONSOLIDATED_RECENTLY_KEY = 'product-updates:consolidated';
+
 const SCHEDULED = { enrichLimit: 80, maxBatches: 3, lockSeconds: 50 * 60 };
 /** A backfill replays the whole journal: every entry enriched, batches until nothing waits. */
 const BACKFILL = {
@@ -101,10 +111,9 @@ export class ProductUpdatePipelineService {
     trigger: PipelineRunResult['trigger'],
   ): Promise<PipelineRunResult | null> {
     if (trigger === 'scheduled' && !this.enabled) return null;
-    const limits =
-      trigger === 'backfill' || (await this.backlog()) > BACKLOG_FOR_BACKFILL
-        ? BACKFILL
-        : SCHEDULED;
+    const catchingUp =
+      trigger === 'backfill' || (await this.backlog()) > BACKLOG_FOR_BACKFILL;
+    const limits = catchingUp ? BACKFILL : SCHEDULED;
     if (!(await this.redisService.acquireLock(LOCK_KEY, limits.lockSeconds))) {
       return null;
     }
@@ -127,7 +136,12 @@ export class ProductUpdatePipelineService {
       result.enriched = enrich.enriched;
       result.degraded = enrich.degraded;
 
-      for (let batch = 0; batch < limits.maxBatches; batch += 1) {
+      const wait =
+        trigger === 'scheduled' &&
+        !catchingUp &&
+        Boolean(await this.redisService.get(CONSOLIDATED_RECENTLY_KEY));
+      const maxBatches = wait ? 0 : limits.maxBatches;
+      for (let batch = 0; batch < maxBatches; batch += 1) {
         const outcome = await this.consolidation.consolidateBatch({
           now: new Date(),
           settleMs: SETTLE_MS,
@@ -135,6 +149,20 @@ export class ProductUpdatePipelineService {
         if (outcome.done) break;
         result.batches.push(outcome);
         if (outcome.error) break;
+      }
+
+      // Only a pass that called the model starts the wait: a quiet one costs
+      // nothing, and a failed one is retried on the next tick as before.
+      if (
+        result.batches.some((b) => b.clusters > 0) &&
+        !result.batches.some((b) => b.error)
+      ) {
+        await this.redisService.set(
+          CONSOLIDATED_RECENTLY_KEY,
+          result.startedAt,
+          // A little short of the interval, so the tick that lands on it runs.
+          CONSOLIDATE_EVERY_SECONDS - 5 * 60,
+        );
       }
 
       result.liveness = await this.liveness.refresh(new Date());

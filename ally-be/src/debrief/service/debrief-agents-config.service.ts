@@ -201,6 +201,7 @@ export class DebriefAgentsConfigService {
       settings: {
         guidanceAgentMaxCalls: s.guidanceAgentMaxCalls ?? 3,
         guidanceTools: guidanceToolsView(s.guidanceTools),
+        writerThinking: s.writerThinking ?? 'default',
         roleplayFields: enabledRoleplayKeys(s.roleplayFields),
       },
       // What each agent can read, and the optional roleplay fields the release has on.

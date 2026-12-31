@@ -5,7 +5,10 @@ import { ProductUpdateSourceRepository } from '../../repository/product-update-s
 import { ProductUpdateConsolidationService } from '../product-update-consolidation.service';
 import { ProductUpdateIngestService } from '../product-update-ingest.service';
 import { ProductUpdateLivenessService } from '../product-update-liveness.service';
-import { ProductUpdatePipelineService } from '../product-update-pipeline.service';
+import {
+  CONSOLIDATED_RECENTLY_KEY,
+  ProductUpdatePipelineService,
+} from '../product-update-pipeline.service';
 
 describe('ProductUpdatePipelineService', () => {
   let counts: Record<string, number>;
@@ -104,5 +107,59 @@ describe('ProductUpdatePipelineService', () => {
 
     expect(result?.error).toBe('GitHub unreachable');
     expect(redis.releaseLock).toHaveBeenCalled();
+  });
+
+  describe('waiting between consolidations', () => {
+    const recentlyConsolidated = () =>
+      redis.get.mockImplementation(async (key: string) =>
+        key === CONSOLIDATED_RECENTLY_KEY ? 'x' : null,
+      );
+
+    it('starts the wait after a scheduled pass that called the model', async () => {
+      await service.run('scheduled');
+
+      expect(redis.set).toHaveBeenCalledWith(
+        CONSOLIDATED_RECENTLY_KEY,
+        expect.any(String),
+        3 * 60 * 60 - 5 * 60,
+      );
+    });
+
+    it('while waiting, still reads the journal and publishes', async () => {
+      recentlyConsolidated();
+      await service.run('scheduled');
+
+      expect(consolidation.consolidateBatch).not.toHaveBeenCalled();
+      expect(ingest.ingestJournal).toHaveBeenCalled();
+      expect(liveness.refresh).toHaveBeenCalled();
+    });
+
+    it("never holds back an admin's run or a large backlog", async () => {
+      recentlyConsolidated();
+      await service.run('manual');
+      expect(consolidation.consolidateBatch).toHaveBeenCalled();
+
+      consolidation.consolidateBatch.mockClear();
+      counts = { pending: 400, enriched: 0, consolidated: 40, noise: 10 };
+      await service.run('scheduled');
+      expect(consolidation.consolidateBatch).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a failed call', { done: false, error: 'boom', clusters: 2 }],
+      ['a batch of only noise', { done: false, error: null, clusters: 0 }],
+    ])('does not start the wait after %s', async (_name, outcome) => {
+      consolidation.consolidateBatch
+        .mockReset()
+        .mockResolvedValueOnce(outcome)
+        .mockResolvedValue({ done: true, error: null, clusters: 0 });
+      await service.run('scheduled');
+
+      expect(redis.set).not.toHaveBeenCalledWith(
+        CONSOLIDATED_RECENTLY_KEY,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
   });
 });
