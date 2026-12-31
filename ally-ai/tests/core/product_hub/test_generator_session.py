@@ -178,7 +178,7 @@ async def test_closing_needs_a_reason_that_the_facts_carry():
 @pytest.mark.asyncio
 async def test_a_claim_without_a_fact_is_put_right_first():
     claim = {"claim": "Everyone loses work", "signalSays": "One person did."}
-    claim["kind"] = "overstated"
+    claim["kind"] = "other_people"
     # Only what the proposal itself says counts, not the idea it came from.
     _, model, _, s, _ = await hold(unsupported=[[claim]])
     assert s["versions"] == 1 and s["outcome"] == "published"
@@ -191,6 +191,10 @@ async def test_a_claim_without_a_fact_is_put_right_first():
     # Not put right: it keeps the version back, and the next one is told.
     _, model, _, s, _ = await hold(unsupported=[[claim]], still_there=[1])
     assert s["versions"] == 2 and "not in the facts" in model.asked["submit_draft"][2]
+    # A loose word is put right where it can be, and never keeps a version back.
+    loose = [[{**claim, "kind": "overstated"}]]
+    _, _, _, s, _ = await hold(unsupported=loose, still_there=[1])
+    assert "repair" in whats(s) and s["versions"] == 1 and s["outcome"] == "published"
     # With weak marks there is nothing to repair yet.
     _, _, _, s, _ = await hold(unsupported=[[claim]], marks=[{"cause": 3}, 5])
     assert "repair" not in whats(s) and s["versions"] == 2

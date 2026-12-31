@@ -67,6 +67,7 @@ from app.core.product_hub.generator.session_skills import (
     CLOSE_SYSTEM,
     DIRECTION_SYSTEM,
     EVALUATOR_SYSTEM,
+    LOOSE_KINDS,
     MARKS,
     ORCHESTRATOR_SYSTEM,
     SPECIALISTS,
@@ -82,7 +83,7 @@ from app.core.product_hub.generator.todays_number import ask_today, only_counted
 #: Below this a session does not start: the draft is written the short way.
 MIN_USD = 0.6
 #: Kept for writing and evaluating: research and thinking stop above it.
-RESERVE_USD = 0.45
+RESERVE_USD = 0.65
 MAX_TURNS = 30
 MAX_VERSIONS = 4
 QUESTIONS_PER_CALL = 5
@@ -135,9 +136,11 @@ agree. Keep what was good.
 REPAIR_WRITE = """
 
 `lastVersion` is good and stays as it is, but for the statements in `whatMustChange`, \
-which the facts don't carry. Say exactly what the facts say instead, about exactly the \
-people they are about, or call it a guess, or leave it out, everywhere it is said. \
-Change nothing else.
+which the facts don't carry or a reader doubts. Say exactly what the facts say \
+instead, about exactly the people they are about, or call it a guess, or leave it \
+out, everywhere it is said. When a reader doubts a part, drop that part, or answer \
+with a fact, or say openly that it is not known; a part that the number of this work \
+can't show goes to what is not included, unless the rest needs it. Change nothing else.
 """
 
 Writer = Callable[..., Awaitable[Optional[Dict[str, Any]]]]
@@ -528,8 +531,10 @@ class Session:
             lacks, claims = short_of(marks), unsupported_of(value, page)
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
-            if claims and not lacks:
-                mended = await self.repair(draft, claims)
+            loose = unsupported_of(value, page, LOOSE_KINDS)
+            asked = list(verdict.get("critic_asked") or [])
+            if not lacks and (claims or loose or asked):
+                mended = await self.repair(draft, claims, [*loose, *asked])
                 if mended:
                     draft, verdict = mended
                     claims = []
@@ -550,8 +555,7 @@ class Session:
                 for k, v in marks.items()
                 if v < 5 and (value.get(k) or {}).get("fix")
             ]
-            fixes += unsupported_of(value, page, wrong=False)
-            asked = list(verdict.get("critic_asked") or [])
+            fixes += loose + unsupported_of(value, page, ("no_source",))
             weakest = str(value.get("biggestWeakness") or "")
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
@@ -581,17 +585,19 @@ class Session:
             return self.reply(out)
 
     async def repair(
-        self, draft: Dict[str, Any], claims: List[str]
+        self, draft: Dict[str, Any], claims: List[str], doubts: List[str]
     ) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
         """A version whose marks are good, with what the facts don't carry put right.
-        None when it did not work out: then the claims keep it back. The new version is
-        asked about these claims only: a judge that reads all of it again finds others,
+        None when it did not work out: then the claims keep it back, and the doubts
+        (loose words, what the second reader asks) don't. The new version is asked about
+        these only: a judge that reads all of it again finds others,
         for ever (three trials, 12-31)."""
+        items = [*claims, *doubts][:8]
         new = await self.write(
             self.signals,
             {**self.research(thinking=False), "direction": "Put these right."},
             SESSION_ASK + REPAIR_WRITE,
-            {"lastVersion": page_of(draft), "whatMustChange": claims},
+            {"lastVersion": page_of(draft), "whatMustChange": items},
         )
         if not new:
             self.note("repair", failed=True)
@@ -608,7 +614,7 @@ class Session:
                 CLAIMS_SCHEMA,
                 "Is each of these put right in the proposal?",
                 {
-                    "claims": [{"n": n, "was": c} for n, c in enumerate(claims, 1)],
+                    "claims": [{"n": n, "was": c} for n, c in enumerate(items, 1)],
                     "proposal": judged_page(new),
                     "signals": [
                         {"ref": r, "source": s.get("source"), "text": shown(s)}
@@ -619,10 +625,11 @@ class Session:
             ),
         )
         left = value.get("stillThere") if value else None
-        ok = left == [] and verdict["passed"]
+        wrong = [n for n in left or [] if n <= len(claims)]
+        ok = left is not None and not wrong and verdict["passed"]
         self.note(
             "repair",
-            claims=[c[:LOG_TEXT] for c in claims],
+            claims=[c[:LOG_TEXT] for c in items],
             stillThere=left,
             passed=ok,
             reason=None if verdict["passed"] else str(verdict.get("reason"))[:300],

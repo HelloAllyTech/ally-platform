@@ -32,7 +32,8 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   facts, not the team's reasoning.
 - **Claims.** The evaluator lists claims that no fact states, or that a fact says about other people, another
   language or role. When the marks are good, code has the writer put just those right (`repair`), and
-  a judge says only whether they are: one that reads it all again finds others for ever. One that only lacks a
+  a judge says only whether they are: one that reads it all again finds others for ever. Loose words
+  ("frequent") and the second reader's doubts go into the same repair, but keep nothing back. One that only lacks a
   source is advice: in a trial the judge found three of those in every version.
 - **The groundwork** (`to_do_first`). A first version waits until analytics, web and one of manual, wiki or code
   were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
