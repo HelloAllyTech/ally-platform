@@ -49,9 +49,9 @@
   gap: 8px;
   padding-top: 12px;
   /* A straight hairline: the shared wrapper's rounded corners curled it into a stray arc. */
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
   border-radius: 0;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-copilot .ally-chat__attach > .ally-chat__composer {
   display: contents;
@@ -84,7 +84,7 @@
   content: "";
   position: absolute;
   inset: 7px;
-  background-color: var(--ally-surface);
+  background-color: var(--ds-surface);
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
     center / contain no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
@@ -130,14 +130,14 @@
   content: "";
   position: absolute;
   inset: 4px;
-  background-color: var(--ally-muted);
+  background-color: var(--ds-muted);
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
     center / contain no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
     center / contain no-repeat;
 }
 .ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child:hover::before {
-  background-color: var(--ally-ink);
+  background-color: var(--ds-ink);
 }
 /* Room under the typing for the icon. */
 .ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
@@ -163,20 +163,20 @@
 }
 .ally-copilot__who {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-copilot__muted {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-copilot__deleted {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-style: italic;
 }
 .ally-copilot__status {
   padding: 0 4px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-copilot__busy {
   display: flex;
@@ -187,8 +187,8 @@
 /* Cards: a change, a confirmation, the weekly check, a catch-up. Flat, hairline, square. */
 .ally-copilot__card {
   padding: 12px;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 /* FIX-14DEC (UI10): Open this setting beside Undo. */
 .ally-copilot__card-actions {
@@ -201,8 +201,8 @@
   border-color: var(--ally-line-strong);
 }
 .ally-copilot__card--heads-up {
-  border-color: var(--ally-warn);
-  background: var(--ally-warn-bg);
+  border-color: var(--ds-warning);
+  background: var(--ds-warning-bg);
 }
 .ally-copilot__card p {
   margin: 0;
@@ -216,7 +216,7 @@
 }
 .ally-copilot__small {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-copilot__text {
   overflow-wrap: anywhere;
@@ -269,16 +269,16 @@
 }
 .ally-copilot__worse {
   margin-left: 8px;
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-copilot__verdict {
   font-weight: 600;
 }
 .ally-copilot__verdict--worse {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-copilot__error {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-copilot__pills {
   display: flex;
@@ -299,7 +299,7 @@
   white-space: pre-line;
 }
 .ally-copilot__quote-gone {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-style: italic;
 }
 
@@ -329,7 +329,7 @@
 .ally-copilot__used-label {
   padding: 2px 0;
   font-weight: 600;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-copilot__used-chip {
   position: relative;
@@ -338,12 +338,12 @@
   padding: 2px 8px;
   border: 1px solid var(--ally-line-strong);
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
   cursor: pointer;
   list-style: none;
 }
 .ally-copilot__used-chip > summary:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 .ally-copilot__used-note {
@@ -362,7 +362,7 @@
 .ally-copilot__used-link {
   display: inline-block;
   margin-top: 4px;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   text-decoration: underline;
 }
 
@@ -370,10 +370,10 @@
 .ally-copilot__credits {
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface);
-  color: var(--ally-ink-2);
+  background: var(--ds-surface);
+  color: var(--ds-ink-2);
   font: 400 14px/1.5 var(--ally-font-ui);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -418,13 +418,13 @@
 }
 .ally-copilot__analysis-table th,
 .ally-copilot__analysis-table td {
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   padding: 4px 8px;
   text-align: left;
   white-space: nowrap;
 }
 .ally-copilot__analysis-note {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   margin: 6px 0 0;
 }
 .ally-copilot__analysis-opens {
