@@ -98,7 +98,7 @@ export const DesignCard: React.FC<{
         )}
         {canChoose && onChoose && (
           <div className="ally-design__choose">
-            <Button variant={chosen ? "primary" : "secondary"} onClick={onChoose}>
+            <Button variant={chosen ? "primary" : "secondary"} fullWidth onClick={onChoose}>
               {labels.choose}
             </Button>
           </div>
