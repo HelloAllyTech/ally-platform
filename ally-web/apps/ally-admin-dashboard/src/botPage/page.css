@@ -856,9 +856,6 @@ body {
   gap: 8px;
   margin-top: 12px;
 }
-.bp-card__actions .ally-btn {
-  min-height: 40px;
-}
 .bp-card__test {
   margin: 8px 0 0;
   font-size: var(--bp-text-0_8125rem);
@@ -1172,4 +1169,31 @@ body {
 .bp-welcome-media__open button {
   background: transparent;
   font: inherit;
+}
+
+/* WhatsApp sign-in: the two links out. The first is the screen's main action, so it is drawn solid. */
+.bp-wa-open {
+  display: flex;
+}
+.bp-root .bp-wa-open a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+  font: 500 var(--bp-text-15px)/1 var(--ally-font-ui);
+  text-decoration: none;
+}
+.bp-wa-chat {
+  margin: 0;
+  text-align: center;
+}
+.bp-root .bp-wa-chat a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ally-ink-2);
 }
