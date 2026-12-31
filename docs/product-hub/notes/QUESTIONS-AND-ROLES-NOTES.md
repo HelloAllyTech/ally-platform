@@ -3,6 +3,7 @@
 Branch `feat/product-hub-questions-and-roles`, on top of [`NEW-PRD-NOTES.md`](NEW-PRD-NOTES.md).
 
 ## Ten questions a day
+- (Since then, five questions for PRDs always wait: [`PRD-QUESTIONS-NOTES.md`](PRD-QUESTIONS-NOTES.md).)
 - Whoever decides opportunities is asked at most `questionsPerDay` questions a day (Settings › Agent, 10 by
   default), from every agent and colleague together. `ally-be/src/product-hub/question-budget/` is the only
   place it is applied: whatever keeps questions registers a source, whatever shows them asks `only(…)`.

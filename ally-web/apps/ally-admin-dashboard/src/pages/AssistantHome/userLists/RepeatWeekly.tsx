@@ -196,7 +196,7 @@ export const RepeatWeekly: React.FC<{
           )}
         </p>
         {preview.first.length > 0 && (
-          <div className="ally-repeat__first">
+          <div className="ally-repeat__first ds-type-body-compact">
             <span className="ally-small">{t().repeat.first}</span>
             <ul>
               {preview.first.map(line => (
@@ -252,7 +252,7 @@ export const RepeatWeekly: React.FC<{
 
       {details.length > 0 && (
         <fieldset className="ally-repeat__each" data-testid="repeat-each">
-          <legend className="ally-repeat__each-title">{t().repeat.forEach}</legend>
+          <legend className="ally-repeat__each-title ds-type-h4">{t().repeat.forEach}</legend>
           <p className="ally-field__hint ds-type-body-compact">{t().repeat.forEachHint}</p>
           {multi && (
             <EachInput
@@ -354,7 +354,7 @@ const EachInput: React.FC<{
           {values.length > 0 && (
             <ul className="ally-repeat__values">
               {values.map(value => (
-                <li key={value} className="ally-repeat__value">
+                <li key={value} className="ally-repeat__value ds-type-body-compact">
                   <span>{value}</span>
                   <Button
                     variant="ghost"

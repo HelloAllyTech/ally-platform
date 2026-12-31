@@ -268,7 +268,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
           facts={learned}
         />
       )}
-      <p className="ally-reads__summary" data-testid="reads-from-summary">
+      <p className="ds-type-body ally-reads__summary" data-testid="reads-from-summary">
         {readsFromSummary(usedPages, usedDocs, learned)}
         {reading && <span className="ally-reads__reading"> · {C.stillReading}</span>}
       </p>
@@ -280,7 +280,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
             <span className="ally-small">
               {C.site.kind} · {C.site.failed}
             </span>
-            <span className="ally-reads__why">{failedSite.why}</span>
+            <span className="ds-type-body-compact ally-reads__why">{failedSite.why}</span>
             {canEdit && (
               <span className="ally-btn-row">
                 <Button
@@ -321,18 +321,20 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                       {row.facts.length > 0 && ` · ${plural(row.facts.length, C.factOne, C.facts)}`}
                     </span>
                     {row.status === "failed" && (
-                      <span className="ally-reads__why">
+                      <span className="ds-type-body-compact ally-reads__why">
                         {plainReason(row.reason) ? `${plainReason(row.reason)} ` : ""}
                         {C.failedNext}
                       </span>
                     )}
                     {row.status === "partly" && (
-                      <span className="ally-reads__why">{C.partlyNext}</span>
+                      <span className="ds-type-body-compact ally-reads__why">{C.partlyNext}</span>
                     )}
-                    {row.status === "held" && <span className="ally-reads__why">{C.heldNext}</span>}
+                    {row.status === "held" && (
+                      <span className="ds-type-body-compact ally-reads__why">{C.heldNext}</span>
+                    )}
                   </span>
                 </summary>
-                <div className="ally-reads__facts">
+                <div className="ds-type-body ally-reads__facts">
                   {/* UX3 (U17): a file that couldn't be read can be removed from here. */}
                   {canEdit && row.kind === "document" && row.status === "failed" && (
                     <Button

@@ -251,7 +251,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
           <section className="ally-card ally-checkup__summary" data-testid="checkup-summary">
             <div className="ally-checkup__ring" aria-hidden="true">
               <strong>{accuracyPct(view.totals)}%</strong>
-              <span>{t.accurate}</span>
+              <span className="ds-type-caption">{t.accurate}</span>
             </div>
             <div>
               <h3 className="ally-heading">{summaryHeading(view, clients)}</h3>

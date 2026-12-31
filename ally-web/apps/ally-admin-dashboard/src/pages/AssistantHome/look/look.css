@@ -30,7 +30,6 @@
   min-width: 180px;
 }
 .cp1-sub {
-  font-size: 15px;
   margin: 14px 0 0;
 }
 .cp1-ok {
@@ -185,7 +184,6 @@
   border-radius: var(--ds-radius-full);
   background: var(--launcher-bg);
   color: var(--launcher-fg);
-  font: 600 14px/1 var(--ds-font-serif);
   box-shadow: var(--ds-shadow-float);
 }
 .cp1-site__mark {

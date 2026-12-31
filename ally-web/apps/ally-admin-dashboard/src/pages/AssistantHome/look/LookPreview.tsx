@@ -99,7 +99,7 @@ export const LookPreview: React.FC<{
         </div>
         <div className={`cp1-site__panel cp1-site__panel--${look.bubblePosition}`}>{drawn}</div>
         <span
-          className={`cp1-site__launcher cp1-site__launcher--${look.bubblePosition}`}
+          className={`ds-type-label cp1-site__launcher cp1-site__launcher--${look.bubblePosition}`}
           style={launcherStyle}
         >
           <span className="cp1-site__mark" />

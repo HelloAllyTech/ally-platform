@@ -733,7 +733,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   }
                   saving={
                     <>
-                      <span className="ally-small ally-home__saving" aria-live="polite">
+                      <span
+                        className="ally-small ally-home__saving ds-type-caption"
+                        aria-live="polite"
+                      >
                         {saveState === "saving"
                           ? HOME.saving.saving
                           : saveState === "failed"

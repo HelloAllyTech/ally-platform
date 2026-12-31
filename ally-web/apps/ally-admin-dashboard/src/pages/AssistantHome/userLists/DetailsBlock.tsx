@@ -114,7 +114,7 @@ export const DetailsBlock: React.FC<{
                   {field.label}
                   {field.required && <span className="ally-lists__needed"> {t().form.needed}</span>}
                 </span>
-                <span className="ally-details__kind">
+                <span className="ally-details__kind ds-type-body-compact">
                   {kindOf(field, lists)}
                   {field.type === "select" && field.options.values?.length
                     ? `: ${field.options.values.map(human).join(", ")}`
@@ -193,7 +193,9 @@ const PrivacyLine: React.FC<{ field: ListField }> = ({ field }) => {
     !field.privacy.never_store && field.agent_write ? d.fill : null,
     field.privacy.masked ? d.masked : null,
   ].filter(Boolean);
-  return on.length ? <span className="ally-details__privacy">{on.join(" · ")}</span> : null;
+  return on.length ? (
+    <span className="ally-details__privacy ds-type-caption">{on.join(" · ")}</span>
+  ) : null;
 };
 
 interface Draft {
@@ -342,7 +344,7 @@ const DetailEditor: React.FC<{
           <legend className="ally-field__label ds-type-label">{d.choices}</legend>
           <div className="ally-chips">
             {draft.values.map(value => (
-              <span key={value} className="ally-choice">
+              <span key={value} className="ally-choice ds-type-body-compact">
                 {human(value)}
                 <Button
                   variant="ghost"

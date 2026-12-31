@@ -202,7 +202,7 @@ export const EntriesTable: React.FC<{
   } else if (!entries.length) {
     body = (
       <div className="ally-lists__nothing" data-testid="entries-empty">
-        <p className="ally-lists__nothing-title">{t().table.emptyTitle}</p>
+        <p className="ally-lists__nothing-title ds-type-h4">{t().table.emptyTitle}</p>
         <p className="ally-small">{dated ? t().table.emptyDated : t().table.emptyBody}</p>
         {canEdit && (
           <div className="ally-btn-row">
@@ -235,7 +235,7 @@ export const EntriesTable: React.FC<{
   } else {
     body = (
       <div className="ally-lists__table-wrap">
-        <table className="ally-lists__table">
+        <table className="ally-lists__table ds-type-body-compact">
           <caption className="sr-only">{list.name}</caption>
           <thead>
             <tr>
@@ -483,13 +483,13 @@ const EntryCard: React.FC<{
   return (
     <li className="ally-lists__card">
       <StretchedButton onClick={onOpen}>
-        <span className="ally-lists__card-title">{titleOf(list, entry)}</span>
+        <span className="ally-lists__card-title ds-type-h4">{titleOf(list, entry)}</span>
       </StretchedButton>
       {entry.created_by?.kind === "agent" && (
         <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
       )}
       {entry.created_by?.example && <ExampleMark />}
-      <dl className="ally-lists__card-details">
+      <dl className="ally-lists__card-details ds-type-body-compact">
         {rest.map(field => (
           <div key={field.key}>
             <dt>{field.label}</dt>
@@ -524,7 +524,7 @@ const RemoveEntry: React.FC<{
           <div className="ally-lists__refusal" role="alert">
             <p>{refusal.message}</p>
             {!!refusal.conflict?.records?.length && (
-              <ul className="ally-lists__refusal-list">
+              <ul className="ally-lists__refusal-list ds-type-body-compact">
                 {refusal.conflict.records.slice(0, 5).map(r => (
                   <li key={r.id}>{r.title}</li>
                 ))}
@@ -597,7 +597,7 @@ const TrashIcon = () => (
 
 /** A template's neutral example the owner hasn't changed yet (T1): replace it with your own. */
 const ExampleMark: React.FC = () => (
-  <span className="ally-lists__example" data-testid="entry-example">
+  <span className="ally-lists__example ds-type-caption" data-testid="entry-example">
     {TEMPLATE_COPY.example}
   </span>
 );
