@@ -32,7 +32,7 @@ export const GapCard: React.FC<{
           <p className="ally-gap__prompt">{labels.prompt}</p>
           <span className="ally-gap__counter">{labels.counter}</span>
         </div>
-        <p className="ally-label">{labels.said}</p>
+        <p className="ds-type-label text-ds-muted">{labels.said}</p>
         <p className="ally-gap__said ds-type-body">{said}</p>
         <form
           onSubmit={async event => {

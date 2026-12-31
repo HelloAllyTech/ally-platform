@@ -56,9 +56,9 @@ export const ReadingScreen: React.FC<{
       <>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Orb size={44} working />
-          <span className="ally-label">{COPY.reading.documentsTitle}</span>
+          <span className="ds-type-label text-ds-muted">{COPY.reading.documentsTitle}</span>
         </div>
-        <h1 className="ally-display" data-testid="reading-documents">
+        <h1 className="ds-type-h1 ally-flush" data-testid="reading-documents">
           {COPY.reading.documentsStatus}
         </h1>
         <p className="ds-type-caption text-ds-muted" aria-live="polite">
@@ -80,9 +80,9 @@ export const ReadingScreen: React.FC<{
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <Orb size={44} working={!done} />
-        <span className="ally-label">{COPY.reading.title}</span>
+        <span className="ds-type-label text-ds-muted">{COPY.reading.title}</span>
       </div>
-      <h1 className="ally-display">
+      <h1 className="ds-type-h1 ally-flush">
         {done ? fill(COPY.reading.done, done) : fill(COPY.reading.status, { domain })}
       </h1>
       <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -91,7 +91,7 @@ export const ReadingScreen: React.FC<{
           className="ds-type-caption text-ds-muted"
         >
           <span>{fill(COPY.reading.progress, { n: read })}</span>
-          <span className="ally-label" aria-hidden="true">
+          <span className="ds-type-label text-ds-muted" aria-hidden="true">
             {read}/{MAX_PAGES}
           </span>
         </div>
@@ -125,7 +125,7 @@ export const ReadingScreen: React.FC<{
       )}
       {done && Boolean(view.crawl.notRead?.length) && (
         <section data-testid="not-read" aria-labelledby="not-read-title">
-          <p id="not-read-title" className="ally-label">
+          <p id="not-read-title" className="ds-type-label text-ds-muted">
             {COPY.reading.notRead}
           </p>
           <p className="ds-type-caption text-ds-muted">{COPY.reading.notReadHint}</p>

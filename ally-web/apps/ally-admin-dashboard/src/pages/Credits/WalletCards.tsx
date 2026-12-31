@@ -47,7 +47,9 @@ const serverMessage = (error: unknown): string => {
 const noteView = (n: Note, testId: string) =>
   n && (
     <p
-      className={n.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}
+      className={
+        n.ok ? "ds-type-caption text-ds-muted" : "ally-error-gap ds-type-caption text-ds-danger"
+      }
       role={n.ok ? "status" : "alert"}
       data-testid={testId}
     >
@@ -78,10 +80,10 @@ export const AccountLimitsCard: React.FC = () => {
 
 const AccountLimitsBody: React.FC<{ data: AccountLimits }> = ({ data }) => (
   <Card title={L.title} testId="credits-account-limits">
-    <p className="ally-small">{L.intro}</p>
+    <p className="ds-type-caption text-ds-muted">{L.intro}</p>
     <LimitForm period="month" label={L.month} cap={data.month} />
     <LimitForm period="quarter" label={L.quarter} cap={data.quarter} />
-    <p className="ally-small">{L.help}</p>
+    <p className="ds-type-caption text-ds-muted">{L.help}</p>
   </Card>
 );
 
@@ -133,7 +135,7 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
         </Button>
       </div>
       {cap.capMicros !== null && (
-        <p className="ally-small" data-testid={`${id}-progress`}>
+        <p className="ds-type-caption text-ds-muted" data-testid={`${id}-progress`}>
           {fill(L.progress, {
             used: moneyMicros(cap.usedMicros),
             cap: moneyMicros(cap.capMicros),
@@ -159,7 +161,7 @@ export const UsageBody: React.FC<{ data: UsageReport }> = ({ data }) => {
   return (
     <Card title={U.title} testId="credits-usage">
       {data.totalMicros <= 0 ? (
-        <p className="ally-small" data-testid="credits-usage-empty">
+        <p className="ds-type-caption text-ds-muted" data-testid="credits-usage-empty">
           {U.empty}
         </p>
       ) : (
@@ -188,7 +190,7 @@ export const UsageBody: React.FC<{ data: UsageReport }> = ({ data }) => {
             </tbody>
           </table>
           {data.ownKeyMicros > 0 && (
-            <p className="ally-small" data-testid="credits-usage-own-key">
+            <p className="ds-type-caption text-ds-muted" data-testid="credits-usage-own-key">
               {fill(U.ownKey, { amount: moneyMicros(data.ownKeyMicros) })}
             </p>
           )}
@@ -260,7 +262,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
 
   return (
     <Card title={K.title} testId="credits-own-key">
-      <p className="ally-small">{K.intro}</p>
+      <p className="ds-type-caption text-ds-muted">{K.intro}</p>
       {status.key?.failingSince && (
         <p
           className="ally-error-gap ds-type-caption text-ds-danger"
