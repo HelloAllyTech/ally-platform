@@ -70,8 +70,8 @@
 }
 
 .ally-home__count.ally-home__count--quiet {
-  background: var(--ally-surface-2, #eef0f3);
-  color: var(--ally-ink, #1f2328);
+  background: var(--ds-sunken);
+  color: var(--ds-ink);
 }
 /* UX2 (§6): someone is chatting right now. */
 .ally-home__live {
@@ -80,8 +80,8 @@
   height: 8px;
   margin-left: 6px;
   border-radius: 50%;
-  background: #1f8a4c;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #1f8a4c 22%, transparent);
+  background: var(--ds-success);
+  outline: 3px solid color-mix(in srgb, var(--ds-success) 22%, transparent);
   vertical-align: middle;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -91,7 +91,8 @@
 }
 @keyframes ally-live {
   50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, #1f8a4c 8%, transparent);
+    outline-width: 5px;
+    outline-color: color-mix(in srgb, var(--ds-success) 8%, transparent);
   }
 }
 .ally-home__count {
@@ -378,7 +379,6 @@
 
 /* Older pieces shown inside a section keep their own look until they're redrawn. */
 .ally-home__classic {
-  font-family: var(--ally-font-ui);
   min-width: 0;
 }
 .ally-home__look .ally-look {
@@ -437,7 +437,6 @@
     background: var(--ally-bg);
     border-top: 1px solid var(--ally-line);
     border-radius: var(--ally-radius-lg) var(--ally-radius-lg) 0 0;
-    box-shadow: var(--ally-shadow-phone);
   }
   .ally-home__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -620,7 +619,6 @@
 }
 .ally-score__last {
   display: block;
-  font-family: var(--ally-font-ui);
 }
 
 /* When someone asks for a person (chunk 11a). */
@@ -701,26 +699,6 @@
 .ally-home__section-action {
   margin-left: auto;
 }
-.ally-help {
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface);
-  color: var(--ally-muted);
-  font: 600 14px/1 var(--ally-font-ui);
-  cursor: pointer;
-}
-.ally-help[aria-expanded="true"],
-.ally-help:hover {
-  color: var(--ally-ink);
-  border-color: var(--ally-ink-2);
-}
-.ally-help:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
-  border-color: var(--ally-accent);
-}
 .ally-help__body {
   flex-basis: 100%;
   max-width: 620px;
@@ -796,7 +774,6 @@
     padding: 0;
     border-radius: var(--ally-radius-md);
     background: none;
-    box-shadow: none;
     border: 1px solid var(--ally-line);
   }
   .ally-sheet--bottom .ally-home__try .ally-phone__screen {
@@ -912,7 +889,7 @@
 .ally-checkup__step--now .ally-checkup__step-mark {
   border-color: var(--ally-accent);
   color: var(--ally-accent);
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+  outline: 4px solid var(--ally-accent-soft);
 }
 .ally-checkup__how {
   margin: 0;
@@ -1147,16 +1124,17 @@
   max-height: 560px;
 }
 .ally-how__mine {
-  background: var(--ally-accent-soft);
+  background:
+    linear-gradient(var(--ally-accent), var(--ally-accent)) left / 2px 100% no-repeat,
+    var(--ally-accent-soft);
   color: inherit;
   border-radius: 0;
-  box-shadow: inset 2px 0 0 var(--ally-accent);
 }
 .ally-how__edit {
   margin-left: 6px;
   border: 0;
   background: var(--ally-accent);
-  color: var(--ally-on-accent, #fff);
+  color: var(--ds-on-accent);
   border-radius: var(--ally-radius-pill);
   padding: 1px 8px;
   font: 600 11px/1.6 var(--ally-font-ui);
@@ -1354,7 +1332,9 @@
   border-radius: 0;
   background: var(--ally-sunken);
 }
-button.ally-home__part {
+button.ally-home__part,
+.ally-home__parts > button {
+  height: 40px;
   min-height: 40px;
   padding: 0 14px;
   border: 0;
@@ -1365,14 +1345,14 @@ button.ally-home__part {
   white-space: nowrap;
   cursor: pointer;
 }
-button.ally-home__part[aria-selected="true"] {
+button.ally-home__part[aria-selected="true"],
+.ally-home__parts > button[aria-selected="true"] {
   background: var(--ally-surface);
   color: var(--ally-ink);
-  box-shadow: none;
 }
-button.ally-home__part:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ally-accent);
+button.ally-home__part:focus-visible,
+.ally-home__parts > button:focus-visible {
+  outline: 3px solid var(--ally-accent);
 }
 .ally-home__stack {
   display: flex;
@@ -1455,11 +1435,11 @@ button.ally-home__part:focus-visible {
   display: block;
   margin-top: 2px;
   padding: 6px 10px;
-  border-left: 3px solid var(--ally-warn, #9a3412);
-  background: var(--ally-warn-bg, #fdf0e7);
+  border-left: 3px solid var(--ds-warning);
+  background: var(--ds-warning-bg);
   border-radius: var(--ally-radius-xs, 6px);
   font-size: 14px;
-  color: var(--ally-ink-2, #3c3b42);
+  color: var(--ds-ink-2);
 }
 
 /* UX2 (§7): the first answer from the owner's own sources, said once. */
@@ -1470,8 +1450,8 @@ button.ally-home__part:focus-visible {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: var(--ally-radius-xs, 12px);
-  border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
-  background: color-mix(in srgb, #1f8a4c 7%, var(--ally-surface, #fff));
+  border: 1px solid color-mix(in srgb, var(--ds-success) 30%, transparent);
+  background: color-mix(in srgb, var(--ds-success) 7%, var(--ds-surface));
 }
 .ally-proof__tick {
   display: inline-grid;
@@ -1480,8 +1460,8 @@ button.ally-home__part:focus-visible {
   height: 24px;
   flex: none;
   border-radius: 50%;
-  background: #1f8a4c;
-  color: #fff;
+  background: var(--ds-success);
+  color: var(--ds-on-accent);
   font-weight: 700;
 }
 .ally-proof__text {
@@ -1531,8 +1511,8 @@ button.ally-home__part:focus-visible {
 }
 .ally-rules__head {
   padding: 14px 16px;
-  background: var(--ally-surface-2, #f4f4f4);
-  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  background: var(--ds-sunken);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-rules__head p {
   margin: 4px 0 0;
@@ -1558,8 +1538,8 @@ button.ally-home__part:focus-visible {
   padding: 14px 16px;
   text-align: left;
   border: 0;
-  border-top: 1px solid var(--ally-line, #e0e0e0);
-  background: var(--ally-surface, #fff);
+  border-top: 1px solid var(--ds-line);
+  background: var(--ds-surface);
   cursor: pointer;
   min-height: 44px;
 }
@@ -1567,11 +1547,11 @@ button.ally-home__part:focus-visible {
   border-top: 0;
 }
 .ally-rules__list li > button:hover {
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-rules__list li > button:focus-visible,
 .ally-rules__starters > button:focus-visible {
-  outline: 2px solid var(--ally-accent, #0f62fe);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .ally-rules__main {
@@ -1585,7 +1565,7 @@ button.ally-home__part:focus-visible {
   font-weight: 500;
 }
 .ally-rules__does {
-  color: var(--ally-muted, #525252);
+  color: var(--ds-muted);
   font-size: 14px;
 }
 .ally-rules__state {
@@ -1596,34 +1576,33 @@ button.ally-home__part:focus-visible {
   text-align: right;
 }
 .ally-rules__chip {
-  font-family: var(--ally-mono, monospace);
-  font-size: 11px;
+  font: 11px var(--ds-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 3px 8px;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  border: 1px solid var(--ds-line-strong);
   white-space: nowrap;
 }
 .ally-rules__chip--on {
-  color: var(--ally-good, #198038);
+  color: var(--ds-success);
   border-color: currentColor;
-  background: var(--ally-good-bg, #defbe6);
+  background: var(--ds-success-bg);
 }
 .ally-rules__chip--tight {
-  color: var(--ally-accent, #0f62fe);
+  color: var(--ds-accent);
   border-color: currentColor;
-  background: var(--ally-info-bg, #edf5ff);
+  background: var(--ds-sunken);
 }
 .ally-rules__chip--off {
-  color: var(--ally-warn, #8a3800);
+  color: var(--ds-warning);
   border-color: currentColor;
-  background: var(--ally-warn-bg, #fff2e8);
+  background: var(--ds-warning-bg);
 }
 .ally-rules__chip--lock {
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-rules__chip--pending {
-  color: var(--ally-warn, #8a3800);
+  color: var(--ds-warning);
   border-style: dashed;
 }
 .ally-rules__empty {
@@ -1636,15 +1615,15 @@ button.ally-home__part:focus-visible {
   margin: 0 0 8px;
 }
 .ally-rules__quote {
-  border-left: 3px solid var(--ally-line-strong, #c6c6c6);
+  border-left: 3px solid var(--ds-line-strong);
   padding: 6px 12px;
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
   font-size: 14px;
 }
 .ally-rules__warn {
   padding: 12px 16px;
-  background: var(--ally-warn-bg, #fff2e8);
-  color: var(--ally-warn, #8a3800);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-rules__choices {
   border: 0;
@@ -1656,7 +1635,7 @@ button.ally-home__part:focus-visible {
   gap: 10px;
   align-items: flex-start;
   padding: 12px;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  border: 1px solid var(--ds-line-strong);
   margin-top: 8px;
   cursor: pointer;
 }
@@ -1671,29 +1650,29 @@ button.ally-home__part:focus-visible {
   padding: 14px 16px;
   margin-top: 8px;
   text-align: left;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
-  background: var(--ally-surface, #fff);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
   cursor: pointer;
 }
 .ally-rules__bubble {
   padding: 10px 14px;
   max-width: 85%;
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-rules__bubble--out {
   margin-left: auto;
-  background: var(--ally-info-bg, #edf5ff);
+  background: var(--ds-sunken);
 }
 .ally-rules__verdict {
   padding: 10px 14px;
 }
 .ally-rules__verdict--pass {
-  background: var(--ally-good-bg, #defbe6);
-  color: var(--ally-good, #198038);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-rules__verdict--fail {
-  background: var(--ally-bad-bg, #fff1f1);
-  color: var(--ally-bad, #a2191f);
+  background: var(--ds-danger-bg);
+  color: var(--ds-danger);
 }
 .ally-rules__actions {
   display: flex;

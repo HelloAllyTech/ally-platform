@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
+
 import { STRUCTURE } from "../copy/structure";
 
 /** The parts of Build, Knowledge or Channels: a tab each, arrow keys move between them. */
@@ -25,16 +27,15 @@ export function Parts<T extends string>({
       data-testid={testId}
     >
       {parts.map((part, index) => (
-        <button
+        <Button
           key={part}
-          type="button"
+          variant="ghost"
           role="tab"
           id={`part-tab-${part}`}
           data-testid={`part-${part}`}
           aria-selected={part === value}
           aria-controls={`part-panel-${part}`}
           tabIndex={part === value ? 0 : -1}
-          className="ally-home__part"
           onClick={() => onChange(part)}
           onKeyDown={event => {
             const next =
@@ -44,7 +45,7 @@ export function Parts<T extends string>({
           }}
         >
           {labels?.[part] ?? STRUCTURE.parts[part as keyof typeof STRUCTURE.parts] ?? part}
-        </button>
+        </Button>
       ))}
     </div>
   );
