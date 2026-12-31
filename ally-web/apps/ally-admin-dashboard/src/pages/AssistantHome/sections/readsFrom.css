@@ -1,7 +1,6 @@
 /* UX2 (§4): What it reads from. */
 .ally-reads__summary {
   margin: 0 0 12px;
-  font-size: 17px;
   font-weight: 600;
   color: var(--ally-ink);
 }
@@ -76,7 +75,6 @@ li[data-status="removed"] .ally-reads__name * {
   min-width: 0;
 }
 .ally-reads__why {
-  font-size: 14px;
   color: var(--ally-warn);
 }
 li[data-status="failed"] .ally-reads__why {
@@ -91,7 +89,6 @@ li[data-status="failed"] .ally-reads__why {
 .ally-reads__facts ul {
   margin: 0;
   padding-left: 18px;
-  font-size: 15px;
   color: var(--ally-ink-2);
 }
 @media (prefers-reduced-motion: reduce) {
