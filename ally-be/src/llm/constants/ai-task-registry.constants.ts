@@ -2887,7 +2887,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 8 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 20 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       '12-25 (asking.py, lessons.py): when an idea lacks something a person may know, the drafter role decides ' +
@@ -2903,6 +2903,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       '12-30: a PRD bets on the number its own work moves (directResult) and only names the metric. In the same call the ' +
       "critic also says whether a person's note was kept, what the number counts and whether a doubt is only polish, and " +
       'drops what is only a bug, only a decision for the team, or would be solved by a PRD that waits. ' +
+      '12-31 (session.py): each such PRD comes out of a session of its own, up to three side by side. An orchestrator agent ' +
+      "(role drafter, up to 30 turns) puts questions to five research desks (role researcher, the Hub agent's answer graph: " +
+      'Analytics Agent, Product Manual, developer wiki, code, web), consults up to seven specialists (role drafter, one ' +
+      'call each: problem, options, size, slice, experience, measure, premortem), has the PRD written up to four times ' +
+      '(role drafter) and marked by an independent evaluator (role critic, beside the reviewer and the critic). Only a ' +
+      'version that reaches the marks set in code is shown; otherwise the session closes with none. About $1 a session, ' +
+      'inside the run cap. The orchestrator, specialists and writer use GENERATOR_WRITER_MODEL (gemini-3.1-pro-preview) ' +
+      'unless Settings picks another. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

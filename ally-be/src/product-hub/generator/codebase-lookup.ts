@@ -9,7 +9,13 @@ import type { SourceItem } from './generator.store';
  * What exists is never proof that someone has a problem, so these refs count for nothing toward
  * the evidence bar (`CONTEXT_SOURCES`).
  */
-export const CODEBASE_PLACES = ['product', 'code', 'wiki', 'changes'] as const;
+export const CODEBASE_PLACES = [
+  'manual',
+  'product',
+  'code',
+  'wiki',
+  'changes',
+] as const;
 export type CodebasePlace = (typeof CODEBASE_PLACES)[number];
 
 export type CodebaseReader = Pick<
@@ -17,12 +23,20 @@ export type CodebaseReader = Pick<
   'knowledge' | 'searchCode' | 'searchMergedPulls' | 'wikiSearch' | 'wikiRead'
 >;
 
+/** The Product Manual as the interview's researcher reads it: hits, then a page by its slug. */
+export type ManualReader = (
+  tool: 'manual_search' | 'manual_read',
+  input: Record<string, string>,
+) => Promise<Record<string, any>>;
+
+const MANUAL_PAGES = 3;
 const CHANGE_DAYS = 120;
 const CATALOG_HITS = 8;
 const REPO_MAPS = 3;
 const CODE_HITS = 8;
 const WIKI_PAGES = 2;
 const TEXT_MAX = 700;
+const MANUAL_TEXT = 1500;
 const PAGE_PARTS = 6;
 /** One sentence at most. */
 const SENTENCE = 320;
@@ -105,6 +119,32 @@ const failed = (out: Record<string, any>): CodebaseAnswer => ({
   error: String(out?.error ?? 'unknown').slice(0, 80),
 });
 
+/** What the Product Manual says about the words: the parts of the best pages that name them. */
+export async function lookUpManual(
+  read: ManualReader,
+  query: string,
+  now = new Date().toISOString(),
+): Promise<CodebaseAnswer> {
+  const found = await read('manual_search', { query });
+  if (!found?.ok) return failed(found);
+  const hits = ((found.items ?? []) as SourceItem[]).slice(0, MANUAL_PAGES);
+  const items = await Promise.all(
+    hits.map(async (h) => {
+      // `manual:<slug>`
+      const slug = h.sourceRef.slice(h.sourceRef.indexOf(':') + 1);
+      const page = await read('manual_read', { slug }).catch(() => null);
+      const body = String(page?.ok ? (page.items?.[0]?.text ?? '') : '');
+      return {
+        sourceRef: `codebase:manual/${slug}`.slice(0, 500),
+        title: String(h.title ?? '').slice(0, 200),
+        text: excerpt(body, query, MANUAL_TEXT) || String(h.text ?? ''),
+        seenAt: now,
+      };
+    }),
+  );
+  return { ok: true, items: items.filter((i) => i.text) };
+}
+
 /** One lookup in one place. Finding nothing is an empty list; not being able to look is an error. */
 export async function lookUpCodebase(
   code: CodebaseReader,
@@ -124,6 +164,9 @@ export async function lookUpCodebase(
     seenAt,
   });
 
+  // Read through the Hub's own sources, not the code tools: `lookUpManual`.
+  if (place === 'manual') return { ok: false, error: 'manual_unavailable' };
+
   if (place === 'product') {
     const out = await code.knowledge(query);
     if (!out?.ok) return failed(out);
@@ -136,7 +179,8 @@ export async function lookUpCodebase(
             item(
               `product/${h.kind}/${h.repo}/${h.name}`,
               `${h.name} (${h.kind}, ${h.repo})`,
-              h.detail || `${h.name} exists in ${h.repo}.`,
+              h.detail ||
+                `Only the name is known: a ${h.kind} called ${h.name} in ${h.repo}. What it does or holds is not said.`,
             ),
           ),
         ...(out.repoMaps ?? [])
@@ -159,17 +203,26 @@ export async function lookUpCodebase(
   }
 
   if (place === 'code') {
-    const out = await code.searchCode(query);
+    const out = await code.searchCode(query, undefined, { lineNumbers: true });
     if (!out?.ok) return failed(out);
     return {
       ok: true,
-      items: ((out.results ?? []) as { repo: string; path: string }[])
+      items: (
+        (out.results ?? []) as {
+          repo: string;
+          path: string;
+          lines?: { line: number; text: string }[];
+        }[]
+      )
         .slice(0, CODE_HITS)
         .map((r) =>
           item(
             `code/${r.repo}/${r.path}`,
             `${r.repo}: ${r.path}`,
-            `The code mentions this in ${r.repo}, file ${r.path}.`,
+            `The code mentions this in ${r.repo}, file ${r.path}` +
+              (r.lines?.length
+                ? `:\n${r.lines.map((l) => `${l.line}: ${l.text.trim()}`).join('\n')}`
+                : '. What it says there was not read.'),
           ),
         ),
     };

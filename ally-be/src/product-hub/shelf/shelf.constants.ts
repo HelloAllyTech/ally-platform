@@ -8,8 +8,11 @@ export const SHELF = {
   /** "Write more" adds this many places, for that day. */
   MORE: 5,
   PLACES_MAX: 50,
-  /** PRDs one run writes side by side. */
-  AT_ONCE: 5,
+  /**
+   * 12-31 (owner): one run is one session on one pain or gain, researched in depth for its PRD. This
+   * many sessions run side by side; they share GitHub's code searches a minute and the providers' limits.
+   */
+  SESSIONS: 3,
   /** Researched problems kept unwritten: with fewer, the agent looks for more, once a day. */
   BACKLOG_MIN: 20,
   /**

@@ -40,6 +40,7 @@ from app.core.product_hub.generator.mini_prd import (
     MINI_PRD_SCHEMA,
     read_mini_prd,
     rejections_for,
+    released_near,
 )
 from app.core.product_hub.generator.one_page import (
     AGAIN_ASK,
@@ -65,6 +66,12 @@ from app.core.product_hub.generator.runtime import (
     not_judged,
 )
 from app.core.product_hub.generator.schemas import CandidateIn
+from app.core.product_hub.generator.session import (
+    Reviewer,
+    Session,
+    can_run,
+    hold_session,
+)
 from app.core.product_hub.generator.signals import (
     BELOW_BAR,
     bar_counts,
@@ -338,8 +345,11 @@ def build_drafter_graph(
     settled: Callable[
         [CandidateIn, Dict[str, Any]], Awaitable[bool]
     ] = _nothing_settled,
+    look: Optional[Reviewer] = None,
 ):
-    """`settled`: whether no answer could save this idea (the reviewer's hard stops)."""
+    """`settled`: whether no answer could save this idea (the reviewer's hard stops).
+    `look`: how a session's draft is reviewed (reviewer.look_at); with it, a one-page
+    PRD comes out of a session (session.py) with its verdict."""
     req = run.request
     # Piece 12: with the Opportunity case's criteria, the draft answers them, as the
     # manual interview does; otherwise the older PRD sections.
@@ -431,172 +441,209 @@ def build_drafter_graph(
             run.stopped_for_budget = True
             run.step(f"draft:{key}", "budget", started)
             return {}
+        direct, near = is_direct(req), released_near({"similar": similar})
         people = candidates(run, signals, similar)
-        signals.update(await look_up(run, key, theme, signals))
-        role = run.roles["drafter"].model_copy(
-            update={
-                "answer_schema": draft_schema(
-                    sections,
-                    labels,
-                    [t.key for t in req.types],
-                    bool(req.metrics),
-                    is_direct(req),
-                ),
-                "schema_name": "submit_draft",
-            }
-        )
-        body = {
-            "theme": {"key": key, "title": theme["title"], "problem": theme["problem"]},
-            "signals": [
-                {
-                    "ref": r,
-                    "source": s.get("source"),
-                    "text": shown(s),
-                    **({"bears": s["bears"]} if s.get("bears") else {}),
-                }
-                for r, s in signals.items()
-            ],
-            **(
-                {
-                    "caseCriteria": [
-                        {"key": c.key, "label": c.label, "check": c.check} for c in case
-                    ]
-                }
-                if case
-                else {"requiredSections": sections}
-            ),
-            **(
-                {"types": [{"key": t.key, "name": t.name} for t in req.types]}
-                if req.types
-                else {}
-            ),
-            "strategyGoals": [
-                {"id": g.id, "statement": g.statement} for g in req.strategy.goals
-            ],
-            "similarOpportunities": similar,
-            **({"rejectedBefore": rejected} if rejected else {}),
-            "peopleYouMayAsk": people,
-            **(
-                {
-                    "questionLimits": {
-                        "atLeast": req.question_limits.min,
-                        "atMost": req.question_limits.max,
-                    }
-                }
-                if req.question_limits
-                else {}
-            ),
-        }
         idea = f"{theme['title']}. {theme['problem']}"
         learned = await read_by_writer(run, key, idea)
-        body.update(learned)
+        told: Dict[str, Any] = {**learned}
         before = ideas.get(key)
         answered = bool(before and before.answers)
         again = bool(before and before.again and before.draft)
         if req.metrics:
-            body["today"] = today_utc().isoformat()
-            body["metrics"] = metrics_shown(req)
-            body.update(past_shown(req.past_bets))
-            body.update(said_shown(req.owner_said))
+            told["today"] = today_utc().isoformat()
+            told["metrics"] = metrics_shown(req)
+            told.update(past_shown(req.past_bets))
+            told.update(said_shown(req.owner_said))
         if again:
-            body["earlierVersion"] = before.draft.model_dump(by_alias=True)
+            told["earlierVersion"] = before.draft.model_dump(by_alias=True)
             if before.owner_comment:
-                body["ownerComment"] = before.owner_comment
+                told["ownerComment"] = before.owner_comment
         if answered:
-            body["answersFromPeople"] = [
+            told["answersFromPeople"] = [
                 {"asked": a.question, "answer": a.answer, "by": a.name, "on": a.at[:10]}
                 for a in before.answers
             ]
             if before.draft:
-                body["earlierVersion"] = before.draft.model_dump(by_alias=True)
-        page_ask = DIRECT_PAGE_ASK if is_direct(req) else ONE_PAGE_ASK
-        out = await run.guard.structured(
-            "drafter",
-            role,
-            "Write the draft Opportunity for this theme."
-            + (GO_ON_ASK if answered else "")
-            + (READ_ASK if learned else "")
-            + (page_ask if req.metrics else "")
-            + (PAST_ASK if req.metrics and req.past_bets else "")
-            + (SAID_ASK if req.metrics and req.owner_said else "")
-            + again_ask(before if again else None, bool(req.metrics))
-            + "\n\n"
-            + json.dumps(body, ensure_ascii=False),
-        )
-        if out.status == "budget":
-            run.stopped_for_budget = True
-        run.step(
-            f"draft:{key}",
-            out.status,
-            started,
-            cost_usd=round(out.cost_usd, 4),
-            model=out.model,
-            error=out.error,
-        )
-        v = out.value or {}
-        if out.status != "ok" or not v:
-            return {}
-        allowed = {(p["userId"], p["why"]) for p in people}
-        goal = str(v.get("strategyGoalId") or "none")
-        goal_words = {g.id: g.statement for g in req.strategy.goals}
-        claims = read_claims(v.get("claims"), signals, req.metrics)
-        questions = [
-            {
-                "text": str(q.get("text") or "").strip(),
-                "proposedAnswers": [
-                    str(a).strip()
-                    for a in q.get("proposedAnswers") or []
-                    if str(a).strip()
-                ],
-                "recipients": [
-                    {"userId": r["userId"], "why": r["why"]}
-                    for r in q.get("recipients") or []
-                    if isinstance(r, dict)
-                    and (r.get("userId"), r.get("why")) in allowed
+                told["earlierVersion"] = before.draft.model_dump(by_alias=True)
+
+        async def write(
+            signals: Dict[str, Dict[str, Any]],
+            research: Optional[Dict[str, Any]] = None,
+            more_ask: str = "",
+            again_from: Optional[Dict[str, Any]] = None,
+        ) -> Optional[Dict[str, Any]]:
+            """One version of the draft; None when the call gave nothing."""
+            started = time.monotonic()
+            more = {
+                **told,
+                **({"research": research} if research else {}),
+                **(again_from or {}),
+            }
+            role = run.roles["drafter"].model_copy(
+                update={
+                    "answer_schema": draft_schema(
+                        sections,
+                        labels,
+                        [t.key for t in req.types],
+                        bool(req.metrics),
+                        direct,
+                    ),
+                    "schema_name": "submit_draft",
+                }
+            )
+            body = {
+                "theme": {
+                    "key": key,
+                    "title": theme["title"],
+                    "problem": theme["problem"],
+                },
+                "signals": [
+                    {
+                        "ref": r,
+                        "source": s.get("source"),
+                        "text": shown(s),
+                        **({"bears": s["bears"]} if s.get("bears") else {}),
+                    }
+                    for r, s in signals.items()
                 ],
                 **(
-                    {"criterionKey": q["criterionKey"]}
-                    if q.get("criterionKey") in labels
+                    {
+                        "caseCriteria": [
+                            {"key": c.key, "label": c.label, "check": c.check}
+                            for c in case
+                        ]
+                    }
+                    if case
+                    else {"requiredSections": sections}
+                ),
+                **(
+                    {"types": [{"key": t.key, "name": t.name} for t in req.types]}
+                    if req.types
+                    else {}
+                ),
+                "strategyGoals": [
+                    {"id": g.id, "statement": g.statement} for g in req.strategy.goals
+                ],
+                "similarOpportunities": similar,
+                **({"released": near} if direct and near else {}),
+                **({"rejectedBefore": rejected} if rejected else {}),
+                "peopleYouMayAsk": people,
+                **(
+                    {
+                        "questionLimits": {
+                            "atLeast": req.question_limits.min,
+                            "atMost": req.question_limits.max,
+                        }
+                    }
+                    if req.question_limits
                     else {}
                 ),
             }
-            for q in v.get("questions") or []
-            if isinstance(q, dict) and str(q.get("text") or "").strip()
-        ]
-        type_key = str(v.get("typeKey") or "")
-        draft = {
-            "themeKey": key,
-            **({"typeKey": type_key} if type_key in {t.key for t in req.types} else {}),
-            "title": str(v.get("title") or theme["title"]).strip(),
-            "summary": str(v.get("summary") or "").strip(),
-            "prd": {
-                s: readable_ids(
-                    str((v.get("prd") or {}).get(s) or "").strip(), goal_words
-                )
-                for s in sections
-            },
-            "miniPrd": read_mini_prd(
-                v.get("miniPrd"), signals, lambda t: readable_ids(t, goal_words)
-            ),
-            "signals": list(signals.values()),
-            "claims": claims,
-            "questions": questions,
-            "strategyGoalId": goal if goal in goal_ids else None,
-            "exploration": goal not in goal_ids,
-            "similar": similar,
-        }
-        if req.metrics:
-            draft["onePage"] = read_one_page(
-                v.get("onePage"),
-                req,
-                [r for r, s in signals.items() if s.get("bears") != "contradicts"],
-                lambda t: readable_ids(t, goal_words),
+            page_ask = DIRECT_PAGE_ASK if direct else ONE_PAGE_ASK
+            out = await run.guard.structured(
+                "drafter",
+                role,
+                "Write the draft Opportunity for this theme."
+                + (GO_ON_ASK if answered else "")
+                + (READ_ASK if learned else "")
+                + (page_ask if req.metrics else "")
+                + more_ask
+                + (PAST_ASK if req.metrics and req.past_bets else "")
+                + (SAID_ASK if req.metrics and req.owner_said else "")
+                + again_ask(before if again else None, bool(req.metrics))
+                + "\n\n"
+                + json.dumps({**body, **more}, ensure_ascii=False),
             )
-            metric = metric_of(req, draft["onePage"])
-            # The metric says which goal it serves, when the writer named none.
-            if not draft["strategyGoalId"] and metric and metric.goal_id in goal_ids:
-                draft.update(strategyGoalId=metric.goal_id, exploration=False)
-        return {"drafts": {key: draft}}
+            if out.status == "budget":
+                run.stopped_for_budget = True
+            run.step(
+                f"draft:{key}",
+                out.status,
+                started,
+                cost_usd=round(out.cost_usd, 4),
+                model=out.model,
+                error=out.error,
+            )
+            v = out.value or {}
+            if out.status != "ok" or not v:
+                return None
+            allowed = {(p["userId"], p["why"]) for p in people}
+            goal = str(v.get("strategyGoalId") or "none")
+            goal_words = {g.id: g.statement for g in req.strategy.goals}
+            claims = read_claims(v.get("claims"), signals, req.metrics)
+            questions = [
+                {
+                    "text": str(q.get("text") or "").strip(),
+                    "proposedAnswers": [
+                        str(a).strip()
+                        for a in q.get("proposedAnswers") or []
+                        if str(a).strip()
+                    ],
+                    "recipients": [
+                        {"userId": r["userId"], "why": r["why"]}
+                        for r in q.get("recipients") or []
+                        if isinstance(r, dict)
+                        and (r.get("userId"), r.get("why")) in allowed
+                    ],
+                    **(
+                        {"criterionKey": q["criterionKey"]}
+                        if q.get("criterionKey") in labels
+                        else {}
+                    ),
+                }
+                for q in v.get("questions") or []
+                if isinstance(q, dict) and str(q.get("text") or "").strip()
+            ]
+            type_key = str(v.get("typeKey") or "")
+            draft = {
+                "themeKey": key,
+                **(
+                    {"typeKey": type_key}
+                    if type_key in {t.key for t in req.types}
+                    else {}
+                ),
+                "title": str(v.get("title") or theme["title"]).strip(),
+                "summary": str(v.get("summary") or "").strip(),
+                "prd": {
+                    s: readable_ids(
+                        str((v.get("prd") or {}).get(s) or "").strip(), goal_words
+                    )
+                    for s in sections
+                },
+                "miniPrd": read_mini_prd(
+                    v.get("miniPrd"), signals, lambda t: readable_ids(t, goal_words)
+                ),
+                "signals": list(signals.values()),
+                "claims": claims,
+                "questions": questions,
+                "strategyGoalId": goal if goal in goal_ids else None,
+                "exploration": goal not in goal_ids,
+                "similar": similar,
+            }
+            if req.metrics:
+                draft["onePage"] = read_one_page(
+                    v.get("onePage"),
+                    req,
+                    [r for r, s in signals.items() if s.get("bears") != "contradicts"],
+                    lambda t: readable_ids(t, goal_words),
+                )
+                metric = metric_of(req, draft["onePage"])
+                # The metric says which goal it serves, when the writer named none.
+                if (
+                    not draft["strategyGoalId"]
+                    and metric
+                    and metric.goal_id in goal_ids
+                ):
+                    draft.update(strategyGoalId=metric.goal_id, exploration=False)
+            return draft
+
+        if direct and look and can_run(run):
+            return await hold_session(
+                Session(run, key, theme, dict(signals), near, write, look)
+            )
+        signals.update(await look_up(run, key, theme, signals))
+        draft = await write(signals)
+        return {"drafts": {key: draft}} if draft else {}
 
     def report(state: SubagentState) -> Dict[str, Any]:
         drafts = state.get("drafts") or {}

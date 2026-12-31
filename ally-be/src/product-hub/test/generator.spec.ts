@@ -10,6 +10,7 @@ import type { GenerationRunRequest } from '../generator/generator-ai.client';
 import {
   GENERATOR_TOOLS,
   GENERATOR_LIMITS,
+  GENERATOR_WRITER_MODEL,
   HUB_AGENT_DEFAULTS,
 } from '../generator/generator.constants';
 import { bounded, HubGeneratorService } from '../generator/generator.service';
@@ -66,6 +67,9 @@ class FakeStore {
   sentSince = jest.fn(async () => this.sent);
   runningRun = jest.fn(
     async () => this.runs.find((r) => r.status === 'running') ?? null,
+  );
+  running = jest.fn(async () =>
+    this.runs.filter((r) => r.status === 'running'),
   );
   insertRun = jest.fn(async (row: Record<string, any>) => {
     if (
@@ -622,6 +626,7 @@ describe('Hub agent generator (chunk 13g)', () => {
       expect(w.store.settingsRaw).toHaveBeenCalled();
       for (const spy of [
         w.store.runningRun,
+        w.store.running,
         w.store.insertRun,
         w.store.pmFilingsToCopy,
         w.store.askingDrafts,
@@ -2725,13 +2730,18 @@ describe('The shelf', () => {
     return w;
   };
 
-  it('writes a few at a time, the strongest first, with the metrics it may bet on', async () => {
+  it('holds a session for each idea, side by side, with the metrics it may bet on', async () => {
     const w = shelfWorld();
+    w.store.drafts.push(candidate(4));
     await w.service.tick(NOW);
-    const body = w.posted[w.posted.length - 1];
+    // One idea each, and no more sessions than may run at once.
+    expect(w.posted.map((b) => b.candidates!.length)).toEqual([1, 1, 1]);
+    expect(w.posted.map((b) => b.maxDrafts)).toEqual([1, 1, 1]);
+    expect(w.store.insertRun.mock.calls.map(([row]) => row.sessions)).toEqual([
+      3, 3, 3,
+    ]);
+    const body = w.posted[0];
     expect(body.mode).toBe('draft_candidates');
-    expect(body.candidates).toHaveLength(3);
-    expect(body.maxDrafts).toBe(3);
     expect(body.metrics).toEqual([
       expect.objectContaining({ id: METRIC.id, value: 40, direction: 'up' }),
     ]);
@@ -2765,7 +2775,9 @@ describe('The shelf', () => {
       { title: 'A shorter setup', summary: 'Three steps.' },
     ]);
     const sent = (n: number) =>
-      w.posted[0].candidates!.find((c) => c.title === `Problem ${n}`)!;
+      w.posted
+        .flatMap((b) => b.candidates!)
+        .find((c) => c.title === `Problem ${n}`)!;
     expect(sent(8).draft).toBeUndefined();
     expect(sent(9).draft).toBeUndefined();
     expect(sent(10).draft).toBeDefined();
@@ -2784,18 +2796,26 @@ describe('The shelf', () => {
     }
   });
 
-  it('writes no more than there is room for, five at once at most', async () => {
-    const asked = async (open: number, shelf = {}) => {
+  it('starts no more sessions than there is room for, beside those going on', async () => {
+    const asked = async (open: number, shelf = {}, going: string[] = []) => {
       const w = shelfWorld(shelf);
       w.store.drafts.push(...[4, 5, 6, 7].map((n) => candidate(n)));
       w.store.open = open;
+      w.store.runs.push(
+        ...going.map((trigger) => ({ trigger, status: 'running' }) as any),
+      );
       await w.service.tick(NOW);
-      return w.posted[0]?.candidates?.length ?? 0;
+      return w.posted.length;
     };
-    expect(await asked(0)).toBe(5);
+    expect(await asked(0)).toBe(3);
     expect(await asked(8)).toBe(2);
-    expect(await asked(10, { places: jest.fn(async () => 15) })).toBe(5);
+    expect(await asked(10, { places: jest.fn(async () => 15) })).toBe(3);
     expect(await asked(0, { writesSince: jest.fn(async () => 59) })).toBe(1);
+    // Two sessions are going: one more, and only where a place is left for it.
+    expect(await asked(0, {}, ['candidate', 'candidate'])).toBe(1);
+    expect(await asked(8, {}, ['candidate', 'candidate'])).toBe(0);
+    // A run that looks for problems goes alone.
+    expect(await asked(0, {}, ['schedule'])).toBe(0);
   });
 
   it('one sent back carries its last version and what the owner said', async () => {
@@ -2812,7 +2832,9 @@ describe('The shelf', () => {
     );
     await w.service.tick(NOW);
     expect(
-      w.posted[0].candidates!.find((c) => c.title === 'Problem 0'),
+      w.posted
+        .flatMap((b) => b.candidates!)
+        .find((c) => c.title === 'Problem 0'),
     ).toMatchObject({
       again: true,
       ownerComment: 'Make it smaller',
@@ -2872,7 +2894,7 @@ describe('The shelf', () => {
       }),
     });
     await w.service.tick(NOW);
-    expect(w.posted).toHaveLength(1);
+    expect(w.posted).toHaveLength(3);
   });
 
   it('no badge for cards nobody can see', async () => {
@@ -2928,6 +2950,28 @@ describe('The shelf', () => {
       expect(roles!.critic.model).toBe(critic);
       expect(Object.keys(prices!)).toContain(critic);
     }
+  });
+
+  it('a stronger model writes, unless Settings picked one; the everyday one stands in', async () => {
+    const pick = jest.fn(async (o: { codeDefault?: string }) => ({
+      model: o.codeDefault ?? 'gemini-3-flash-preview',
+      backup: null,
+    }));
+    const strong = world({
+      candidates: true,
+      metrics: [METRIC],
+      models: { pick } as never,
+    });
+    strong.store.drafts.push(candidate(1));
+    await strong.service.tick(NOW);
+    const { roles, prices } = strong.posted[0];
+    expect(roles!.drafter).toEqual({
+      model: GENERATOR_WRITER_MODEL,
+      backupModel: 'gemini-3-flash-preview',
+    });
+    expect(roles!.researcher.model).toBe('gemini-3-flash-preview');
+    expect(roles!.critic.model).toBe('gpt-5.4');
+    expect(Object.keys(prices!)).toContain(GENERATOR_WRITER_MODEL);
   });
 
   it('approving part keeps those parts, and writes the rest down as left out', async () => {

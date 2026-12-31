@@ -177,6 +177,34 @@ _DIRECT_RESULT: Dict[str, Any] = {
 }
 
 
+#: A check that says again what it counts drifts from the bet (12-31), so code says it.
+_DIRECT_CHECK: Dict[str, Any] = {
+    "type": "object",
+    "description": "How we see that bet.result moved. What is counted is always "
+    "bet.result itself, and is filled in for you: never name another number.",
+    "properties": {
+        "kind": {"type": "string", "enum": ["ab_test", "before_after"]},
+        "why": {**_TEXT, "description": "Why this way and not the other."},
+        "days": {
+            "type": "integer",
+            "description": "For how many days it is counted: on each side of the "
+            "release, or with both groups running.",
+        },
+        "elseMoves": {
+            **_TEXT,
+            "description": "What else could move this number in that time, and how we "
+            "would tell. One or two sentences.",
+        },
+        "clearWin": {
+            **_TEXT,
+            "description": "For ab_test only: what counts as a clear win. Otherwise "
+            "empty.",
+        },
+    },
+    "required": ["kind", "why", "days", "elseMoves", "clearWin"],
+}
+
+
 def _direct_schema() -> Dict[str, Any]:
     out = copy.deepcopy(ONE_PAGE_SCHEMA)
     bet = out["properties"]["bet"]
@@ -192,6 +220,7 @@ def _direct_schema() -> Dict[str, Any]:
     )
     bet["properties"]["result"] = _DIRECT_RESULT
     bet["required"].append("result")
+    out["properties"]["check"] = _DIRECT_CHECK
     return out
 
 
@@ -221,12 +250,16 @@ things or give more help with the test itself. Count what people then do differe
 which can already be counted today. Take today's number only from a signal, exactly \
 as it says it, and name the signal in sourceRef. Never use a company metric \
 as bet.result, by its name, its number or what it counts said in other words. \
-A number about something nearby is not today's number: check what it \
-counts, among whom, and over what time. When nothing says it, leave `from` and `to` \
-empty and say in `collect` how we count it before building starts: that is a good \
-answer, a guess is not. Choose a `to` you could defend to a sceptic, and assume low: \
-say in `because` what its size rests on. When nothing shows how far work like this \
-moves it, promise a small step, never several times today's number.
+Not from a note or a report someone wrote: that number is as old as \
+the note. A number about something nearby is not today's number: check what it \
+counts, among whom, and over what time; one language, group or screen never stands \
+for several. When the work helps two groups that are counted apart, choose the one \
+whose number you have, and leave the other for later in notIncluded. When nothing \
+says it, leave `from` and `to` empty and say in `collect` how we count it before \
+building starts: that is a good answer, a guess is not. Choose a `to` you could \
+defend to a sceptic, and assume low: say in `because` what its size rests on. When \
+nothing shows how far work like this moves it, promise a small \
+step, never several times today's number.
   - metricId is the company metric it should help. Promise no number for it. Its \
 madeOf says who is counted and how each stands today: choose a metric these people \
 are counted in, with room left to move.
@@ -237,10 +270,25 @@ assumption.
 - effort: small is days, medium is one to three weeks, large is longer.
 - sees: what people would see on screen, one to four sentences.
 - check: ab_test when two groups can be compared at the same time and there are enough \
-people for it; otherwise before_after, on the people this change reaches, with what \
-else could explain a move and how you would tell. Say why, and how bet.result is \
-compared for how long. For ab_test, `how` also says what counts as a clear win; the \
-test ends on `by`.
+people for it; otherwise before_after. It counts bet.result and nothing else. Say why \
+this way, for how many days, and what else could move that number and how you would \
+tell. An ab_test ends on `by`.
+
+Ask of each thing the page rests on whether it would work today. When the work sends \
+people to a next step (a reviewer, a page, a message), and the signals show that step \
+fails or nobody does it, fix that step or say it is the first thing to settle: more \
+people sent there is no gain.
+
+`released` lists finished work near this, and `codebase` signals say what the product \
+has. Where one already does part of this, build only what is left, and say both in the \
+answer about what hurts: "Today a trainer can ...; what is missing is ...", naming the \
+finished work by its code. A `codebase` signal that gives only a name shows that a \
+thing of that name exists, not what it does or holds: never count from it. When one \
+states a rule the product keeps on purpose, do not propose to break it without saying \
+so.
+
+Keep to the problem the person's note describes: work that shares its words but solves \
+another problem is not it.
 
 When a person's note already says what to build, what to leave out, to try or measure \
 something first, or when it is done, keep that. Where you leave part of it out or \
@@ -278,14 +326,21 @@ people, another cause or another part of the product. No when the fix would not 
 what that number counts. An empty number with a sound way to count it first is a yes.
 
 `released` lists finished work on something near this. For not_built: no when one of \
-them already does all of it, fix when one does much of it and the page does not say \
-what is left; name it.
+them, or what a `codebase` signal describes, already does all of it; fix when one does \
+much of it and the page does not say what is left; name it. A signal that gives only a \
+name shows nothing either way. When a `codebase` signal states a rule the product \
+keeps on purpose and this breaks it, that is the objection that matters most.
+For believable, look one step further too: fix when the work sends people to a step \
+that the signals show fails today.
+For checkable: what is counted is always bet.result, so judge only the time, the \
+comparison and what else could move it.
 
 Answer five more:
 6. keeps_note: when a person's note among the signals says what to build, what to \
 leave out, to try or measure something first, or when it is done, does the page keep \
-it, or say openly what it changed and why? Fix when not: name what was lost. Yes when \
-no note says any of this.
+it, or say openly what it changed and why? And is this the problem the note is about, \
+not another one that shares its words? Fix when not: name what was lost, or what the \
+note really asks for. Yes when no note says any of this.
 7. plain_bug: is this only making something that exists work as it was meant to, with \
 nothing for a product owner to decide? Yes only when all of it is. A gap, a limit or a \
 design that disappoints is not a bug.
@@ -405,6 +460,8 @@ SAID_MAX = 15
 #: Fewer words than this say too little to call two numbers the same.
 SAME_WORDS_MIN = 5
 
+#: The refusal no rewrite can turn: work we decided against, or that is not ours.
+WONT_DO = "wont_do"
 CHECKS = ("believable", "objection_answered", "not_built", "checkable")
 
 #: The answers that leave nothing to put right.
@@ -593,6 +650,26 @@ def metric_of(req: HasMetrics, one_page: Any) -> Optional[MetricIn]:
     return next((m for m in req.metrics if m.id == wanted), None)
 
 
+#: Fewer days than this show nothing, and more than this is a year's wait.
+CHECK_DAYS = (7, 180)
+
+
+def check_how(result: Dict[str, Any], check: Dict[str, Any]) -> str:
+    """How the result is checked, in words: always the number the bet is judged on."""
+    what = str(result.get("what") or "").strip().rstrip(".") or "bet.result"
+    days = _number(check.get("days"))
+    if days is None:
+        return ""
+    n = min(max(int(days), CHECK_DAYS[0]), CHECK_DAYS[1])
+    if check.get("kind") == "ab_test":
+        said = f"We compare this between the two groups for {n} days: {what}."
+        more = [check.get("clearWin"), check.get("elseMoves")]
+    else:
+        said = f"We compare this for the {n} days before release and after it: {what}."
+        more = [check.get("elseMoves")]
+    return " ".join([said, *(str(x).strip() for x in more if x)])
+
+
 def read_one_page(
     raw: Any,
     req: HasMetrics,
@@ -613,6 +690,8 @@ def read_one_page(
     sees = v.get("sees") if isinstance(v.get("sees"), list) else []
     cited = bet.get("becauseRefs")
     size, kind = effort.get("size"), check.get("kind")
+    if is_direct(req) and "days" in check:
+        check = {**check, "how": check_how(_dict(bet.get("result")), check)}
     result = _dict(bet.get("result"))
     better = result.get("better")
     direct = (
