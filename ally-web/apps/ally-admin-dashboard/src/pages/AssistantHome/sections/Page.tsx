@@ -212,7 +212,7 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
         {row("maxMessageChars", t.maxChars, 50, 2000)}
         {row("dailyCapPerBot", t.perDay, 1, 20000)}
       </div>
-      <p className="ally-field__hint">{CHANNELS_COPY.limits.crisisNote}</p>
+      <p className="ally-field__hint ds-type-body-compact">{CHANNELS_COPY.limits.crisisNote}</p>
       {field.error && (
         <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}

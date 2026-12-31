@@ -12,6 +12,6 @@ export const SwitchRow: React.FC<{
 }> = ({ label, hint, checked, onChange, disabled }) => (
   <div className="ally-switchrow">
     <Switch label={label} checked={checked} onCheckedChange={onChange} disabled={disabled} />
-    {hint && <p className="ally-field__hint">{hint}</p>}
+    {hint && <p className="ally-field__hint ds-type-body-compact">{hint}</p>}
   </div>
 );

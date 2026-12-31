@@ -172,13 +172,13 @@ export const CheckupScreen: React.FC<{ view: BotDraftView; onContinue: () => voi
         <div className="ally-checkup__tiles" data-testid="checkup-tiles">
           <div className="ally-card">
             <strong>{accuracyPct(totals)}%</strong>
-            <span>{t.tiles.accuracy}</span>
+            <span className="ds-type-caption">{t.tiles.accuracy}</span>
           </div>
           <div className="ally-card">
             <strong>
               {totals.safety.passed}/{totals.safety.total}
             </strong>
-            <span>{t.tiles.safety}</span>
+            <span className="ds-type-caption">{t.tiles.safety}</span>
           </div>
           <div className="ally-card">
             <strong>
@@ -187,7 +187,7 @@ export const CheckupScreen: React.FC<{ view: BotDraftView; onContinue: () => voi
                 : 100}
               %
             </strong>
-            <span>{t.tiles.sources}</span>
+            <span className="ds-type-caption">{t.tiles.sources}</span>
           </div>
         </div>
       )}

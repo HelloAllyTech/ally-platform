@@ -157,7 +157,7 @@ export const CampaignPreview: React.FC<{
       {n > 0 && (
         <div>
           <p data-testid="wa-campaign-cost">{costLine(result)}</p>
-          <p className="ally-field__hint">{t.costNote}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t.costNote}</p>
           <p
             className={
               creditsCover(result) ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"
@@ -181,7 +181,7 @@ export const CampaignPreview: React.FC<{
               : fill(t.test, { code: target.countryCode ?? "91", last4: target.last4 })}
           </Button>
         ) : (
-          <p className="ally-field__hint">{t.noPhone}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t.noPhone}</p>
         )}
         {testNote && (
           <p className="ally-small" role="status">
@@ -203,7 +203,7 @@ export const CampaignPreview: React.FC<{
         />
         {when === "later" && (
           <fieldset className="ally-field" data-testid="wa-campaign-at">
-            <legend className="ally-field__label">{t.at}</legend>
+            <legend className="ally-field__label ds-type-label">{t.at}</legend>
             <Field label={HOME.userLists.picker.date}>
               <DateField
                 value={atDay}
@@ -219,7 +219,7 @@ export const CampaignPreview: React.FC<{
               />
             </Field>
             {target?.timeZone && (
-              <span className="ally-field__hint">
+              <span className="ally-field__hint ds-type-body-compact">
                 {fill(t.zoneNote, { zone: target.timeZone })}
               </span>
             )}

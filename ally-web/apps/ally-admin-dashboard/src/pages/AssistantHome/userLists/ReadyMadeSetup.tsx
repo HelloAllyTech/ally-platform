@@ -347,7 +347,7 @@ const MakeItYours: React.FC<{
       </p>
       <Card>
         <fieldset className="ally-field">
-          <legend className="ally-field__label">{need.label}</legend>
+          <legend className="ally-field__label ds-type-label">{need.label}</legend>
           <div className="ally-lists__chips" data-testid="choices">
             {values.map(value => (
               <span
@@ -393,7 +393,7 @@ const MakeItYours: React.FC<{
               {t().setup.addChoice}
             </Button>
           </div>
-          {empty && <p className="ally-field__hint">{t().setup.needOne}</p>}
+          {empty && <p className="ally-field__hint ds-type-body-compact">{t().setup.needOne}</p>}
         </fieldset>
       </Card>
       {failed && (
