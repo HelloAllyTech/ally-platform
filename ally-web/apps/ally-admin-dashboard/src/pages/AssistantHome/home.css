@@ -1703,7 +1703,7 @@ button.ally-home__part:focus-visible,
 }
 .ally-home__body--shell > .ally-home-menu:not(.ally-home-menu--phone) {
   position: sticky;
-  top: calc(var(--ally-sticky-top, 0px) + 96px);
+  top: 96px;
   align-self: start;
   max-height: calc(100vh - 120px);
   overflow-y: auto;

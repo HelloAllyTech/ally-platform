@@ -3,7 +3,7 @@ const { join } = require("path");
 
 const { withDarkMode } = require("./dark-mode.tailwind");
 
-const SERIF = 'var(--ally-font-serif, "IBM Plex Serif")';
+const SERIF = "var(--ds-font-serif)";
 
 /** @type {import('tailwindcss').Config} */
 module.exports = withDarkMode({
@@ -17,9 +17,7 @@ module.exports = withDarkMode({
   theme: {
     fontFamily: {
       // Serif-only design language: every UI font resolves to the one serif the design system
-      // names (`--ally-font-serif`, components/good-bots/legacy/tokens.css): IBM Plex Serif across the
-      // console, Newsreader inside a Good Bots screen (`.ally-gb`). The quoted name is only the
-      // fallback for a page that sits outside every `.ally-v2` scope (the sign-in page).
+      // names (`--ds-font-serif`), so every screen and every look reads the same variable.
       // `sans`/`serif` are defined so Tailwind preflight and any `font-sans`
       // utility are serif too; `secondary`/`tertiary` are kept as aliases so the
       // existing `font-secondary` (was Replay Pro) and `font-tertiary` (was
@@ -69,26 +67,6 @@ module.exports = withDarkMode({
       "button-group": "0",
     },
     extend: {
-      /*
-       * Agents v2 (docs/agents-v2/DESIGN.md): new, prefixed keys only, so no existing class
-       * changes. The values are the CSS variables in components/good-bots/legacy/tokens.css, which exist
-       * only inside `.ally-v2` and `.brand-surface`.
-       */
-      fontFamily: {
-        display: ["var(--ally-font-display)"],
-        ui: ["var(--ally-font-ui)"],
-        label: ["var(--ally-font-label)"],
-      },
-      borderRadius: {
-        "ally-sm": "12px",
-        "ally-md": "16px",
-        "ally-lg": "20px",
-        "ally-xl": "32px",
-      },
-      boxShadow: {
-        "ally-hover": "0 10px 30px rgba(23,23,28,.08)",
-        "ally-float": "0 12px 30px rgba(0,0,0,.2)",
-      },
       fontSize: {
         // Type scale. Kept legacy-compatible: these px steps already line up
         // with the legacy system's productive type scale (12/14/16/18/24/28/32), so we
@@ -107,22 +85,6 @@ module.exports = withDarkMode({
         "4xl": ["32px", { lineHeight: "44px" }], // 4X large - hero titles, main headers
       },
       colors: {
-        ally: {
-          bg: "var(--ally-bg)",
-          surface: "var(--ally-surface)",
-          "surface-2": "var(--ally-surface-2)",
-          sunken: "var(--ally-sunken)",
-          line: "var(--ally-line)",
-          "line-strong": "var(--ally-line-strong)",
-          ink: "var(--ally-ink)",
-          "ink-2": "var(--ally-ink-2)",
-          muted: "var(--ally-muted)",
-          faint: "var(--ally-faint)",
-          accent: "var(--ally-accent)",
-          good: "var(--ally-good)",
-          warn: "var(--ally-warn)",
-          danger: "var(--ally-danger)",
-        },
         /*
          * Mirrors the consumer app's tailwind.config.ts, where the changelog
          * heatmap uses these. Unused in this console today; defined so a

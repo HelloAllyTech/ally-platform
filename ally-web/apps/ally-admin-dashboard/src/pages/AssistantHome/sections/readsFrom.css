@@ -33,7 +33,7 @@
   display: none;
 }
 .ally-reads__rows summary:hover {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-reads__dot {
   width: 10px;
@@ -54,7 +54,7 @@ li[data-status="failed"] .ally-reads__dot {
   background: var(--ds-danger);
 }
 li[data-status="removed"] .ally-reads__dot {
-  background: var(--ally-line-strong);
+  background: var(--ds-line-strong);
 }
 /* A removed source reads as set aside by its colour, not by fading it: opacity dropped the text
    below the 4.5:1 contrast the accessibility check requires. */
@@ -119,7 +119,7 @@ li[data-status="failed"] .ally-reads__why {
   gap: 16px 24px;
   padding: 16px;
   margin-bottom: 16px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-reads__add > p {
   grid-column: 1 / -1;
