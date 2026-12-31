@@ -6,6 +6,7 @@ import {
   Input,
   isTypingTarget,
   optionKey,
+  Progress,
   Textarea,
 } from "@ally-ui-mono/design-system";
 
@@ -127,24 +128,10 @@ export function Prechat({
         <p className="bp-small" data-testid="bp-prechat-intro">
           {words.questionsIntro}
         </p>
-        <div className="bp-progress-row">
-          <div
-            className="ally-progress"
-            role="progressbar"
-            aria-valuemin={1}
-            aria-valuemax={fields.length}
-            aria-valuenow={index + 1}
-            aria-label={fill(copy.prechat.progress, { n: index + 1, total: fields.length })}
-          >
-            <div
-              className="ally-progress__bar"
-              style={{ width: `${((index + 1) / fields.length) * 100}%` }}
-            />
-          </div>
-          <span className="bp-small">
-            {fill(copy.prechat.progress, { n: index + 1, total: fields.length })}
-          </span>
-        </div>
+        <Progress
+          value={((index + 1) / fields.length) * 100}
+          label={fill(copy.prechat.progress, { n: index + 1, total: fields.length })}
+        />
         {field.type === "choice" ? (
           <fieldset
             className="bp-stack"
