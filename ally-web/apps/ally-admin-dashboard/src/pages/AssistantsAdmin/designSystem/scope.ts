@@ -8,10 +8,7 @@
  */
 export const GOOD_BOTS_SURFACES: readonly string[] = [
   "components/good-bots/",
-  "components/context-citation/",
   "pages/AssistantHome/",
-  "pages/AssistantInvite/",
-  "pages/Credits/MyCredits.tsx",
   "pages/AssistantsAdmin/designSystem/",
   "pages/Onboarding/",
   "botPage/",
