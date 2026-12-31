@@ -136,10 +136,10 @@ def test_the_mark():
     good = {k: 4 for k in MARKS}
     assert short_of(good) == []
     assert short_of({**good, "clarity": 3, "risk": 5}) == []
-    assert short_of({**good, "solution": 3, "risk": 5, "scope": 5}) == [
-        "solution is 3, needs 4"
-    ]
-    assert "average" in short_of({**good, "clarity": 3, "risk": 3})[0]
+    assert short_of({**good, "solution": 3}) == ["solution is 3, needs 4"]
+    fair = {**good, "clarity": 3, "risk": 3}
+    assert short_of(fair) == []
+    assert short_of({**fair, "scope": 3}) == ["the average is 3.67, needs 3.70"]
     # A mark it left out, or that is no mark, is the lowest.
     assert marks_of({"risk": {"score": 9}, "scope": {"score": True}})["scope"] == 1
     assert marks_of({"risk": {"score": 9}})["risk"] == 5

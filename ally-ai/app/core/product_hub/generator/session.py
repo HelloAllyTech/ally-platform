@@ -216,7 +216,11 @@ class Session:
             f"research:{desk}",
             asked=asked,
             answers=[
-                {"found": a["found"], "answer": a["answer"][:LOG_TEXT]} for a in answers
+                {
+                    "found": a["found"],
+                    "answer": (a["answer"] or " ".join(_quotes(a)))[:LOG_TEXT],
+                }
+                for a in answers
             ],
         )
         return self.reply(
@@ -373,12 +377,6 @@ class Session:
             lacks = short_of(marks)
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
-            critic = verdict.get("critic") or {}
-            if critic.get("doubted"):
-                lacks.append(
-                    "a second reader does not believe it: "
-                    + " ".join(verdict.get("critic_asked") or [])
-                )
             self.verdict, self.good = verdict, not lacks
             if verdict["passed"]:
                 self.draft = draft

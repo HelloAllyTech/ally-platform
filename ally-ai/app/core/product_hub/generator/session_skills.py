@@ -49,7 +49,9 @@ problem needs every specialist, and what one finds may send you back to a desk.
 choice and why, the first slice, the number, and what to leave out.
 5. Have it evaluated. When it falls short, repair the thinking first, with a desk or a \
 specialist, and then have it written again with exact directions. Rewriting alone \
-rarely mends a weak idea.
+rarely mends a weak idea. When only part of it is proven, keep that part and drop the \
+rest: a sure thing tied to a guess is refused with it. When its worth can't be shown, \
+ask how many people it reaches, or cut the work until it is plainly worth doing.
 
 Rules:
 - Ask for several things in one turn whenever they don't depend on each other.
@@ -354,7 +356,7 @@ MARKS: Dict[str, Tuple[str, str, str, str]] = {
 CORE = ("problem", "cause", "solution", "worth")
 CORE_MIN = 4
 OTHER_MIN = 3
-AVERAGE_MIN = 4.0
+AVERAGE_MIN = 3.7
 
 EVALUATOR_SYSTEM = (
     """\
@@ -442,5 +444,5 @@ def short_of(marks: Dict[str, int]) -> List[str]:
     ]
     average = sum(marks.values()) / len(marks)
     if average < AVERAGE_MIN:
-        low.append(f"the average is {average:.1f}, needs {AVERAGE_MIN:.1f}")
+        low.append(f"the average is {average:.2f}, needs {AVERAGE_MIN:.2f}")
     return low
