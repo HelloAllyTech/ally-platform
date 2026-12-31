@@ -128,7 +128,7 @@ export const RetrievalTester: React.FC<{
           </form>
 
           {failed && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {T.failed}
             </p>
           )}

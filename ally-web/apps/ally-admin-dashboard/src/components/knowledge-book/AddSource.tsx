@@ -195,7 +195,7 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
       )}
 
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

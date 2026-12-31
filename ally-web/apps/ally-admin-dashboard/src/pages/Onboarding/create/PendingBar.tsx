@@ -51,17 +51,25 @@ export const PendingBar: React.FC<{ copy: WorkingCopy; disabled?: boolean }> = (
         </p>
       ))}
       {a.status === "conflict" && (
-        <p className="ally-error" role="alert" data-testid="pending-conflict">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="pending-conflict"
+        >
           {fill(P.safetyConflict, { reason: a.reason ?? "" })}
         </p>
       )}
       {a.status === "unavailable" && (
-        <p className="ally-error" role="alert" data-testid="pending-unavailable">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="pending-unavailable"
+        >
           {P.unavailable}
         </p>
       )}
       {a.status === "failed" && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {a.reason ?? P.failed}
         </p>
       )}
