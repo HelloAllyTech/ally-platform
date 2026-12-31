@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { Button, Input, Spinner } from "@ally-ui-mono/design-system";
+import { Button, Card, Input, Spinner } from "@ally-ui-mono/design-system";
 import {
   useGetFirstWinStatusQuery,
   useLazyGetCopilotPassageQuery,
@@ -103,122 +103,124 @@ export const FirstWinCard: React.FC<{
   };
 
   return (
-    <div className="ally-card ally-iv__firstwin" data-testid="first-win">
-      <h3 className="ally-iv__firstwin-title">{F.card(source.title)}</h3>
-      <p className="ally-small" id="first-win-cost">
-        {F.cost}
-      </p>
-      {progress && !readyAll && progress.total > 0 && (
-        <p className="ally-small" role="status">
-          {F.stillReading(progress.ready, progress.total)}
+    <Card>
+      <div className="ally-iv__firstwin" data-testid="first-win">
+        <h3 className="ally-iv__firstwin-title">{F.card(source.title)}</h3>
+        <p className="ally-small" id="first-win-cost">
+          {F.cost}
         </p>
-      )}
-      {!anyReady ? (
-        <p className="ally-small" role="status">
-          {F.waiting}
-        </p>
-      ) : questions === null ? (
-        <Button
-          variant="secondary"
-          disabled={writing.isLoading}
-          aria-describedby="first-win-cost"
-          onClick={() => void getQuestions()}
-          data-testid="first-win-get"
-        >
-          {writing.isLoading ? <Spinner label={F.writing} size="sm" showLabel /> : F.getQuestions}
-        </Button>
-      ) : (
-        <>
-          {questions.length === 0 && <p className="ally-small">{F.none}</p>}
-          <ul className="ally-iv__firstwin-list">
-            {questions.map(q => (
-              <li key={q.question}>
+        {progress && !readyAll && progress.total > 0 && (
+          <p className="ally-small" role="status">
+            {F.stillReading(progress.ready, progress.total)}
+          </p>
+        )}
+        {!anyReady ? (
+          <p className="ally-small" role="status">
+            {F.waiting}
+          </p>
+        ) : questions === null ? (
+          <Button
+            variant="secondary"
+            disabled={writing.isLoading}
+            aria-describedby="first-win-cost"
+            onClick={() => void getQuestions()}
+            data-testid="first-win-get"
+          >
+            {writing.isLoading ? <Spinner label={F.writing} size="sm" showLabel /> : F.getQuestions}
+          </Button>
+        ) : (
+          <>
+            {questions.length === 0 && <p className="ally-small">{F.none}</p>}
+            <ul className="ally-iv__firstwin-list">
+              {questions.map(q => (
+                <li key={q.question}>
+                  <Button
+                    variant="ghost"
+                    disabled={asking}
+                    aria-describedby="first-win-cost"
+                    onClick={() => void ask(q.question)}
+                  >
+                    {q.question}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <form
+              className="ally-iv__firstwin-own"
+              onSubmit={event => {
+                event.preventDefault();
+                if (own.trim()) void ask(own.trim());
+              }}
+            >
+              <div className="ally-field">
+                <label className="ally-field__label ds-type-label" htmlFor="first-win-own">
+                  {F.ownLabel}
+                </label>
+                <Input
+                  id="first-win-own"
+                  value={own}
+                  onChange={event => setOwn(event.target.value)}
+                />
+              </div>
+              <Button variant="secondary" type="submit" disabled={asking || !own.trim()}>
+                {F.ask}
+              </Button>
+            </form>
+          </>
+        )}
+
+        {answer && (
+          <section
+            className="ally-iv__answer"
+            aria-label={F.answerHeading}
+            aria-live="polite"
+            aria-busy={asking}
+            data-testid="first-win-answer"
+          >
+            <p className="ally-small ally-iv__answer-q">{answer.question}</p>
+            {asking ? (
+              <Spinner label={F.asking} size="sm" showLabel />
+            ) : answer.failed ? (
+              <p className="ally-small">{F.answerFailed}</p>
+            ) : (
+              <>
+                <p>{answer.reply}</p>
+                {answer.passage ? (
+                  <blockquote className="ally-iv__passage" data-testid="first-win-passage">
+                    <p className="ally-small">
+                      {F.from}: {answer.passage.sourceTitle}
+                      {answer.passage.section ? ` › ${answer.passage.section}` : ""}
+                    </p>
+                    <p className="ally-iv__passage-text">{answer.passage.text}</p>
+                  </blockquote>
+                ) : answer.sourceTitle ? (
+                  <p className="ally-small">
+                    {F.from}: {answer.sourceTitle}
+                  </p>
+                ) : (
+                  <p className="ally-small">{F.noSource}</p>
+                )}
                 <Button
                   variant="ghost"
-                  disabled={asking}
-                  aria-describedby="first-win-cost"
-                  onClick={() => void ask(q.question)}
+                  onClick={() =>
+                    onWrong(
+                      `${F.wrong}: I asked "${answer.question}" and it said "${(answer.reply ?? "").slice(0, 300)}"`,
+                    )
+                  }
                 >
-                  {q.question}
+                  {F.wrong}
                 </Button>
-              </li>
-            ))}
-          </ul>
-          <form
-            className="ally-iv__firstwin-own"
-            onSubmit={event => {
-              event.preventDefault();
-              if (own.trim()) void ask(own.trim());
-            }}
-          >
-            <div className="ally-field">
-              <label className="ally-field__label ds-type-label" htmlFor="first-win-own">
-                {F.ownLabel}
-              </label>
-              <Input
-                id="first-win-own"
-                value={own}
-                onChange={event => setOwn(event.target.value)}
-              />
-            </div>
-            <Button variant="secondary" type="submit" disabled={asking || !own.trim()}>
-              {F.ask}
-            </Button>
-          </form>
-        </>
-      )}
+              </>
+            )}
+          </section>
+        )}
 
-      {answer && (
-        <section
-          className="ally-iv__answer"
-          aria-label={F.answerHeading}
-          aria-live="polite"
-          aria-busy={asking}
-          data-testid="first-win-answer"
-        >
-          <p className="ally-small ally-iv__answer-q">{answer.question}</p>
-          {asking ? (
-            <Spinner label={F.asking} size="sm" showLabel />
-          ) : answer.failed ? (
-            <p className="ally-small">{F.answerFailed}</p>
-          ) : (
-            <>
-              <p>{answer.reply}</p>
-              {answer.passage ? (
-                <blockquote className="ally-iv__passage" data-testid="first-win-passage">
-                  <p className="ally-small">
-                    {F.from}: {answer.passage.sourceTitle}
-                    {answer.passage.section ? ` › ${answer.passage.section}` : ""}
-                  </p>
-                  <p className="ally-iv__passage-text">{answer.passage.text}</p>
-                </blockquote>
-              ) : answer.sourceTitle ? (
-                <p className="ally-small">
-                  {F.from}: {answer.sourceTitle}
-                </p>
-              ) : (
-                <p className="ally-small">{F.noSource}</p>
-              )}
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  onWrong(
-                    `${F.wrong}: I asked "${answer.question}" and it said "${(answer.reply ?? "").slice(0, 300)}"`,
-                  )
-                }
-              >
-                {F.wrong}
-              </Button>
-            </>
-          )}
-        </section>
-      )}
-
-      <div>
-        <Button variant="ghost" onClick={onSkip}>
-          {F.skip}
-        </Button>
+        <div>
+          <Button variant="ghost" onClick={onSkip}>
+            {F.skip}
+          </Button>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 };

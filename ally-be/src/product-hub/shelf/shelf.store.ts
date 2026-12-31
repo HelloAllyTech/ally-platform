@@ -125,11 +125,13 @@ export class ShelfStore implements ShelfStorePort {
 
   async writesSince(since: Date) {
     const [row] = await this.db.query(
-      `SELECT COALESCE(sum(COALESCE(("inputCounts"->>'candidates')::int, 1)), 0)::int AS "n"
+      `SELECT count(*)::int AS "n"
          FROM "product_hub_generation_runs"
         WHERE "trigger" = 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1
           -- ally-ai was down: nothing was written, so it takes nothing from the day.
-          AND "stopReason" IS DISTINCT FROM 'start_failed'`,
+          AND "stopReason" IS DISTINCT FROM 'start_failed'
+          -- A session has one idea. A run of several is from before sessions (12-31) and cost cents.
+          AND COALESCE(("inputCounts"->>'candidates')::int, 1) = 1`,
       [since],
     );
     return Number(row?.n ?? 0);

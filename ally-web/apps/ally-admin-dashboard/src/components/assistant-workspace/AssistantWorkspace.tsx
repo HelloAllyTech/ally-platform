@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Menu, X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 
-import { BarButton, Button, Tabs, ToggleChip } from "@ally-ui-mono/design-system";
+import { BarButton, Button, Tabs, ToggleChip, useToast } from "@ally-ui-mono/design-system";
 import {
   invalidateKnowledgeBook,
   useGetAssistantConfigQuery,
@@ -278,41 +278,33 @@ const BookWorking: React.FC<{ chatbotId: string; onOpenSources: () => void }> = 
   );
 };
 
-/** The change toast: the same one after every change, whoever made it (story C7). */
+/** The change toast: the same one after every change, whoever made it (story C7). The library's toast, kept ten seconds, with Undo when the change can be undone. */
 const ChangeToast: React.FC<{
   row: AssistantChangeHistoryRow;
   canUndo: boolean;
   onUndo: () => void;
   onDone: () => void;
 }> = ({ row, canUndo, onUndo, onDone }) => {
-  const done = useRef(onDone);
-  done.current = onDone;
+  const toast = useToast();
+  const latest = useRef({ onUndo, onDone, canUndo });
+  latest.current = { onUndo, onDone, canUndo };
+  const shown = useRef<string | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => done.current(), CHANGE_TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [row.id]);
-  return (
-    <div
-      className="ally-toast ally-ws__toast"
-      role="status"
-      aria-live="polite"
-      data-testid="change-toast"
-    >
-      {/* A summary in words already ends its sentence ("… Live now."). */}
-      <span>{/[.!?]”?$/.test(row.summary) ? row.summary : `${row.summary}.`}</span>
-      {canUndo && (
-        <Button
-          variant="link"
-          onClick={() => {
-            onUndo();
-            onDone();
-          }}
-        >
-          {WS.toast.undo}
-        </Button>
-      )}
-    </div>
-  );
+    if (shown.current === row.id) return;
+    shown.current = row.id;
+    // A summary in words already ends its sentence ("… Live now.").
+    const message = /[.!?]”?$/.test(row.summary) ? row.summary : `${row.summary}.`;
+    toast(
+      message,
+      "success",
+      latest.current.canUndo
+        ? { label: WS.toast.undo, onAction: () => latest.current.onUndo() }
+        : undefined,
+      CHANGE_TOAST_MS,
+    );
+    latest.current.onDone();
+  }, [row.id, row.summary, toast]);
+  return null;
 };
 
 /**

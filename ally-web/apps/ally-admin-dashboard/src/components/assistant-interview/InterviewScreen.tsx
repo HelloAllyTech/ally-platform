@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 
 import {
   Button as DsButton,
+  Card,
   FileInput,
   type FileInputHandle,
   Input as DsInput,
@@ -413,57 +414,67 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       </header>
 
       {state.unlocked && !state.emergency && !summary && !readySeen && (
-        <div className="ally-card ally-iv__ready" data-testid="interview-ready">
-          <p className="ally-iv__ready-title" role="status">
-            <span className="ally-iv__ready-wide">{IV.ready}</span>
-            <span className="ally-iv__ready-phone">{IV.readyPhone}</span>
-          </p>
-          <div className="ally-iv__row">
-            <DsButton variant="primary" onClick={() => onLeave("test")} data-testid="interview-try">
-              {IV.tryNow}
-            </DsButton>
-            <DsButton
-              variant="secondary"
-              disabled={!next || busy}
-              onClick={() => {
-                setReadySeen(true);
-                if (!pending) void send(IV.carryOn, { interview: { resume: true } });
-              }}
-            >
-              {IV.keepGoing}
-            </DsButton>
-            {state.canFinish && (
-              <DsButton variant="ghost" onClick={() => void onFinish()} disabled={busy}>
-                {IV.finish}
+        <Card>
+          <div className="ally-iv__ready" data-testid="interview-ready">
+            <p className="ally-iv__ready-title" role="status">
+              <span className="ally-iv__ready-wide">{IV.ready}</span>
+              <span className="ally-iv__ready-phone">{IV.readyPhone}</span>
+            </p>
+            <div className="ally-iv__row">
+              <DsButton
+                variant="primary"
+                onClick={() => onLeave("test")}
+                data-testid="interview-try"
+              >
+                {IV.tryNow}
               </DsButton>
-            )}
+              <DsButton
+                variant="secondary"
+                disabled={!next || busy}
+                onClick={() => {
+                  setReadySeen(true);
+                  if (!pending) void send(IV.carryOn, { interview: { resume: true } });
+                }}
+              >
+                {IV.keepGoing}
+              </DsButton>
+              {state.canFinish && (
+                <DsButton variant="ghost" onClick={() => void onFinish()} disabled={busy}>
+                  {IV.finish}
+                </DsButton>
+              )}
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {summary && (
-        <div className="ally-card ally-iv__ready" data-testid="interview-summary">
-          <p role="status">{summary}</p>
-          <div>
-            <DsButton variant="primary" onClick={() => onLeave("copilot")}>
-              {IV.openForm}
-            </DsButton>
+        <Card>
+          <div className="ally-iv__ready" data-testid="interview-summary">
+            <p role="status">{summary}</p>
+            <div>
+              <DsButton variant="primary" onClick={() => onLeave("copilot")}>
+                {IV.openForm}
+              </DsButton>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {(creditsOut || aiDown) && (
-        <div className="ally-card ally-iv__exit" data-testid="interview-exit">
-          <p role="alert">{creditsOut ? IV.creditsOut : IV.aiDown}</p>
-          <div>
-            <DsButton
-              variant="primary"
-              onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
-            >
-              {IV.openForm}
-            </DsButton>
+        <Card>
+          <div className="ally-iv__exit" data-testid="interview-exit">
+            <p role="alert">{creditsOut ? IV.creditsOut : IV.aiDown}</p>
+            <div>
+              <DsButton
+                variant="primary"
+                onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
+              >
+                {IV.openForm}
+              </DsButton>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="ally-iv__main">
@@ -522,42 +533,46 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         )}
 
         {pending?.question && (
-          <div className="ally-card ally-iv__card" data-testid="interview-card">
-            {plainAnswer ? (
-              <AnswerBox
-                key={pending.question.id}
-                question={pending.question}
-                disabled={busy}
-                hideAnswer={copilotOpen}
-                onAnswer={payload => send(payload.message, { payload })}
-                actions={quietActions}
-                actionsLabel={stageLine}
-              />
-            ) : (
-              <>
-                <div className="ally-iv__shared">
-                  <QuestionCard
-                    key={pending.question.id}
-                    question={pending.question}
-                    onAnswer={payload => send(payload.message, { payload })}
-                    disabled={busy}
-                    focusOnMount
-                    strings={{ addCustom: IV.somethingElse }}
-                  />
-                </div>
-                {!copilotOpen && (
-                  <div className="ally-iv__row" role="group" aria-label={stageLine}>
-                    {quietActions}
+          <Card>
+            <div className="ally-iv__card" data-testid="interview-card">
+              {plainAnswer ? (
+                <AnswerBox
+                  key={pending.question.id}
+                  question={pending.question}
+                  disabled={busy}
+                  hideAnswer={copilotOpen}
+                  onAnswer={payload => send(payload.message, { payload })}
+                  actions={quietActions}
+                  actionsLabel={stageLine}
+                />
+              ) : (
+                <>
+                  <div className="ally-iv__shared">
+                    <QuestionCard
+                      key={pending.question.id}
+                      question={pending.question}
+                      onAnswer={payload => send(payload.message, { payload })}
+                      disabled={busy}
+                      focusOnMount
+                      strings={{ addCustom: IV.somethingElse }}
+                    />
                   </div>
-                )}
-              </>
-            )}
-            {knowledgeAdder}
-          </div>
+                  {!copilotOpen && (
+                    <div className="ally-iv__row" role="group" aria-label={stageLine}>
+                      {quietActions}
+                    </div>
+                  )}
+                </>
+              )}
+              {knowledgeAdder}
+            </div>
+          </Card>
         )}
 
         {!pending?.question && knowledgeAdder && (
-          <div className="ally-card ally-iv__card">{knowledgeAdder}</div>
+          <Card>
+            <div className="ally-iv__card">{knowledgeAdder}</div>
+          </Card>
         )}
 
         {!pending && !isStreaming && next && messages.length > 0 && !lastError && (
@@ -738,7 +753,7 @@ const AnswerBox: React.FC<{
       {!hideAnswer && (
         <>
           {options.length > 0 && (
-            <div className="ally-chips ally-iv__chips" role="group" aria-labelledby={ids.prompt}>
+            <div className="ally-iv__chips" role="group" aria-labelledby={ids.prompt}>
               {options.map(option => (
                 <ToggleChip
                   key={option.id}
