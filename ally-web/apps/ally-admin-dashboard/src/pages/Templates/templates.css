@@ -10,7 +10,7 @@
   margin: 0;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-templates__cards {
   display: grid;
@@ -31,9 +31,9 @@
   overflow: hidden;
   padding: 0;
   text-align: left;
-  color: var(--ally-ink);
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
+  color: var(--ds-ink);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-lg);
   cursor: pointer;
   transition:
@@ -45,7 +45,7 @@
   transform: translateY(-2px);
 }
 .ally-templates__card:has(:focus-visible) {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 /* The RowButton's own padding and border are cancelled so the art runs to the card's edge. */
@@ -77,19 +77,19 @@
 .ally-templates__badge {
   align-self: flex-start;
   padding: 2px 8px;
-  color: var(--ally-on-accent);
-  background: var(--ally-accent);
+  color: var(--ds-on-accent);
+  background: var(--ds-accent);
   border-radius: var(--ds-radius-full);
 }
 .ally-templates__name {
   font-weight: 600;
 }
 .ally-templates__line {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-templates__use {
   margin-top: 6px;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   font-weight: 600;
 }
 
@@ -112,7 +112,7 @@
   font-weight: 600;
 }
 .ally-templates__skip {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-templates__choices {
   display: flex;
@@ -143,7 +143,7 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-templates__offers p {
   margin: 0;
@@ -169,7 +169,7 @@
 }
 .ally-templates__offer-error {
   flex-basis: 100%;
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-templates__failed {
   display: flex;
