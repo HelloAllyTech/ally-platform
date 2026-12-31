@@ -54,7 +54,7 @@ export const Group: React.FC<{
 
 const FieldError: React.FC<{ id: string; error: string | null }> = ({ id, error }) =>
   error ? (
-    <p id={id} className="ally-error" role="alert">
+    <p id={id} className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
       {error}
     </p>
   ) : null;

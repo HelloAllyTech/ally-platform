@@ -86,7 +86,7 @@ export const AlwaysReadPicker: React.FC<{
         {status === "saved" ? S.saved : ""}
       </p>
       {typeof status === "object" && (
-        <p className="ally-error ally-small" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {status.error}
         </p>
       )}

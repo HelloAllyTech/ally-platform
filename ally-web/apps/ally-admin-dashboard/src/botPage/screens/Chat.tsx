@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { X } from "lucide-react";
 
-import { Button, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Textarea, ToggleChip } from "@ally-ui-mono/design-system";
 
 import { CrisisInfo } from "./Access";
 import { LazyMediaView } from "../components/LazyMedia";
@@ -232,9 +232,11 @@ export function Chat({
       {knownName && onForgetName && (
         <p className="bp-signed-in" data-testid="bp-known-name">
           {fill(copy.chat.yourName, { name: knownName })} ·{" "}
-          <button type="button" className="bp-link" onClick={onForgetName}>
-            {copy.chat.removeName}
-          </button>
+          <span className="bp-link">
+            <Button variant="link" size="sm" onClick={onForgetName}>
+              {copy.chat.removeName}
+            </Button>
+          </span>
         </p>
       )}
 
@@ -286,18 +288,20 @@ export function Chat({
                     {onResend && (
                       <>
                         {" · "}
-                        <button
-                          type="button"
-                          className="bp-link"
-                          onClick={() => {
-                            // Its words were put back in the box: they go with it.
-                            if (draft.trim() === m.text.trim()) setDraft("");
-                            onResend(m);
-                          }}
-                          disabled={busy}
-                        >
-                          {copy.chat.sendAgain}
-                        </button>
+                        <span className="bp-link">
+                          <Button
+                            variant="link"
+                            size="sm"
+                            onClick={() => {
+                              // Its words were put back in the box: they go with it.
+                              if (draft.trim() === m.text.trim()) setDraft("");
+                              onResend(m);
+                            }}
+                            disabled={busy}
+                          >
+                            {copy.chat.sendAgain}
+                          </Button>
+                        </span>
                       </>
                     )}
                   </p>
@@ -443,15 +447,9 @@ export function Chat({
                 )}
                 <div className="ally-chips" role="group" aria-label={copy.look.suggested}>
                   {questions.map(q => (
-                    <button
-                      key={q}
-                      type="button"
-                      className="ally-chip ally-press"
-                      onClick={() => send(q)}
-                      disabled={busy}
-                    >
+                    <ToggleChip key={q} outline onClick={() => send(q)} disabled={busy}>
                       {q}
-                    </button>
+                    </ToggleChip>
                   ))}
                 </div>
               </div>
@@ -492,24 +490,27 @@ export function Chat({
             aria-invalid={tooLong || undefined}
             aria-describedby="bp-count"
           />
-          <button
-            type="submit"
-            className="bp-send ally-press"
-            aria-label={copy.chat.send}
-            disabled={busy || !draft.trim() || tooLong}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              aria-hidden="true"
-            >
-              <path d="M12 19V5M6 11l6-6 6 6" />
-            </svg>
-          </button>
+          <span className="bp-send">
+            <Button
+              type="submit"
+              iconOnly
+              aria-label={copy.chat.send}
+              disabled={busy || !draft.trim() || tooLong}
+              icon={
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+              }
+            />
+          </span>
         </div>
         <p id="bp-count" className="bp-count" data-over={tooLong}>
           {draft.length > page.maxMessageChars * 0.8
@@ -517,9 +518,11 @@ export function Chat({
             : ""}
         </p>
         {onAskPerson && !(personCard && !messages.length && !pending) && (
-          <button type="button" className="bp-ask-person" onClick={onAskPerson} disabled={busy}>
-            {copy.chat.talkToPerson}
-          </button>
+          <div className="bp-ask-person">
+            <Button variant="link" size="sm" onClick={onAskPerson} disabled={busy}>
+              {copy.chat.talkToPerson}
+            </Button>
+          </div>
         )}
       </form>
       {page.crisis?.compact && (

@@ -536,7 +536,7 @@ const RemoveEntry: React.FC<{
           <p className="ds-type-body-compact text-ds-muted">{fill(t().remove.body, { title })}</p>
         )}
         {failed && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t().form.failed}
           </p>
         )}

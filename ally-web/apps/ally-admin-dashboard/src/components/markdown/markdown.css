@@ -60,7 +60,7 @@
 }
 .ally-md__code,
 .ally-md__pre {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   font-family: var(--ds-font-serif);
 }
 .ally-md__code {
@@ -105,7 +105,7 @@
   margin: 0 2px;
   padding: 1px 4px;
   border: 1px solid var(--ds-line);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
   color: var(--ds-accent);
   font-family: var(--ds-font-serif);
   line-height: 1rem;

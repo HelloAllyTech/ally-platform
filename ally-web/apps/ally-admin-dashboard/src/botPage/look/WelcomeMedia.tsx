@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import type { BotPageCopy } from "../copy";
 import type { WelcomeMedia } from "../types";
 
@@ -50,37 +52,36 @@ function WelcomeImage({ media, copy }: { media: WelcomeMedia; copy: BotPageCopy 
   const alt = media.alt || media.title;
   return (
     <figure className="bp-welcome-media" data-testid="bp-welcome-image">
-      <button
-        ref={opener}
-        type="button"
-        className="bp-welcome-media__open"
-        aria-label={`${copy.look.enlarge}: ${alt}`}
-        onClick={() => setOpen(true)}
-      >
-        <img
-          src={media.url}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          width={media.width ?? undefined}
-          height={media.height ?? undefined}
-        />
-      </button>
+      <div className="bp-welcome-media__open">
+        <RowButton
+          ref={opener}
+          aria-label={`${copy.look.enlarge}: ${alt}`}
+          onClick={() => setOpen(true)}
+        >
+          <img
+            src={media.url}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            width={media.width ?? undefined}
+            height={media.height ?? undefined}
+          />
+        </RowButton>
+      </div>
       {media.caption && <figcaption>{media.caption}</figcaption>}
       {open && (
         <div className="bp-lightbox" role="dialog" aria-modal="true" aria-label={alt}>
           <img src={media.url} alt={alt} />
-          <button
+          <Button
             ref={close}
-            type="button"
-            className="bp-pill"
+            variant="secondary"
             onClick={() => {
               setOpen(false);
               opener.current?.focus();
             }}
           >
             {copy.look.closeImage}
-          </button>
+          </Button>
         </div>
       )}
     </figure>
@@ -100,14 +101,14 @@ function WelcomeAudio({ media, copy }: { media: WelcomeMedia; copy: BotPageCopy 
   };
   return (
     <div className="bp-welcome-audio" data-testid="bp-welcome-audio">
-      <button
-        type="button"
-        className="bp-welcome-audio__play ally-press"
-        aria-label={playing ? copy.look.pauseWelcome : copy.look.playWelcome}
-        onClick={toggle}
-      >
-        {playing ? <PauseIcon /> : <PlayIcon />}
-      </button>
+      <span className="bp-welcome-audio__play">
+        <Button
+          iconOnly
+          aria-label={playing ? copy.look.pauseWelcome : copy.look.playWelcome}
+          onClick={toggle}
+          icon={playing ? <PauseIcon /> : <PlayIcon />}
+        />
+      </span>
       <div className="bp-welcome-audio__text">
         <p>{media.caption || media.title}</p>
         {media.durationSec != null && <p className="bp-small">{minutes(media.durationSec)}</p>}

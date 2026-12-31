@@ -280,7 +280,31 @@ const Choose: React.FC<{
                         )}
                       </div>
                     </div>
-                  </Card>
+                  )}
+                  <div className="ally-setup__keeps">
+                    <span className="ally-setup__mini">{t().setup.keeps}</span>
+                    <p className="ally-small">{main.fields.map(f => f.label).join(" · ")}</p>
+                  </div>
+                  {failed === item.name && (
+                    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
+                      {t().setup.failed}
+                    </p>
+                  )}
+                  <div className="ally-setup__card-foot">
+                    {own ? (
+                      <span className="ally-small">{t().setup.have}</span>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        type="button"
+                        disabled={isLoading}
+                        aria-label={`${t().setup.use}: ${item.title}`}
+                        onClick={() => void use(item)}
+                      >
+                        {isLoading && picked === item.name ? t().setup.adding : t().setup.use}
+                      </Button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -405,7 +429,7 @@ const MakeItYours: React.FC<{
         </fieldset>
       </Card>
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t().form.failed}
         </p>
       )}

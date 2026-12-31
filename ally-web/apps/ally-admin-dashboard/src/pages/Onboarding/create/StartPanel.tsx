@@ -104,7 +104,7 @@ export const StartPanel: React.FC<{
   useReportStage(view === "website" || view === "documents" ? "info" : "start");
 
   const error = (problem || fileProblem) && (
-    <p className="ally-error" role="alert">
+    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
       {problem ?? fileProblem}
     </p>
   );

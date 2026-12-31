@@ -95,7 +95,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   flex-direction: column;
   gap: 8px;
 }
-.ally-iv__problem .ally-error {
+.ally-iv__problem .ally-error-gap {
   margin: 0;
   white-space: pre-wrap;
 }

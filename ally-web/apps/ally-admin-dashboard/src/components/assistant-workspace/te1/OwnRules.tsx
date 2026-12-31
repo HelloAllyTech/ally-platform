@@ -83,7 +83,7 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?:
             )}
           </div>
           {failed === rule.key && (
-            <p className="ally-error ally-small" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {TE1_REUSED.saveFailed}
             </p>
           )}

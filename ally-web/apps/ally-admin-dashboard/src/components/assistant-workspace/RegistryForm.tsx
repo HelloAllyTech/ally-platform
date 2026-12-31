@@ -138,7 +138,7 @@ export const RegistryForm: React.FC<{
   if (!snapshot) {
     return (
       <div className="ally-ws__form" role="alert">
-        <p className="ally-error">{F.loadFailed}</p>
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{F.loadFailed}</p>
         <Button variant="ghost" onClick={() => void config.refetch()}>
           {F.retry}
         </Button>
