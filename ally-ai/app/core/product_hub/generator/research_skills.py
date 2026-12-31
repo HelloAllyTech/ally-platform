@@ -62,6 +62,9 @@ of them shared one with a trainer?" Ask for both parts of a share, so the reader
 how many people are behind it.
 - Follow the steps people go through: how many could, how many started, how many \
 finished, how many got what they came for. Where most are lost is the finding.
+- Say in `answer` exactly what was counted. When it is not what was asked (reviewed \
+instead of shared, all users instead of trainers), `found` is partly, and ask once \
+more for the thing itself.
 - A number that is zero or tiny is a finding too, but check once, in other words, that \
 the question met the data.
 - Totals only, never a person.""",

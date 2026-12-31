@@ -16,6 +16,10 @@ orchestrator says:
 - **The budget.** Research and thinking stop while there is still money to write and
   evaluate (`RESERVE_USD`). A session does not have to spend it.
 - **The facts.** What a desk brings is kept only as a tool returned it (`desks.py`).
+- **The groundwork.** The first version is written once enough desks and specialists
+  were heard (`to_do_first`); the lead is sent back at most `SENT_BACK` times.
+- **A reason to close.** Before a version was judged several times, closing needs a
+  reason that the facts carry: another model reads it (`close_supported`).
 - **The end.** A session that ends without publishing is closed with its reason and
   leaves no PRD. One that broke, or never got to an evaluation, is not judged: ally-be
   puts the idea back in line.
@@ -30,7 +34,7 @@ import asyncio
 import json
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
@@ -46,6 +50,8 @@ from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
 from app.core.product_hub.generator.one_page import WONT_DO
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.session_skills import (
+    CLOSE_SCHEMA,
+    CLOSE_SYSTEM,
     EVALUATOR_SYSTEM,
     MARKS,
     ORCHESTRATOR_SYSTEM,
@@ -53,6 +59,7 @@ from app.core.product_hub.generator.session_skills import (
     evaluation_schema,
     marks_of,
     short_of,
+    unsupported_of,
 )
 from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
@@ -64,6 +71,10 @@ RESERVE_USD = 0.45
 MAX_TURNS = 30
 MAX_VERSIONS = 4
 QUESTIONS_PER_CALL = 5
+#: How often the lead is sent back for the groundwork, and for a reason to close.
+SENT_BACK = 2
+#: After this many judged versions a session may close on the marks alone.
+TRIED = 3
 #: ally-be's cap on a draft's signals (GENERATOR_LIMITS.SIGNALS_MAX), less one for
 #: `todays_number`; and the most a session looks up.
 SIGNALS_MAX = 59
@@ -128,6 +139,10 @@ class Session:
     closed: Optional[str] = None
     log: List[Dict[str, Any]] = field(default_factory=list)
     started_usd: float = 0.0
+    #: Desks that were asked, and how often the lead was sent back, by what for.
+    asked: Set[str] = field(default_factory=set)
+    sent_back: Dict[str, int] = field(default_factory=dict)
+    judged: int = 0
     writing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     # --- the case file -----------------------------------------------------------
@@ -201,10 +216,22 @@ class Session:
         # A desk answers a few questions well: more go to a second one beside it.
         size = skill.max_questions
         parts = [asked[i : i + size] for i in range(0, len(asked), size)]
-        got = await asyncio.gather(
-            *(ask_desk(self.run, self.key, desk, skill, p, frame) for p in parts)
-        )
-        answers = [a for one in got for a in one]
+
+        async def one(part: List[str]) -> List[Dict[str, Any]]:
+            for _ in range(2):
+                out = await ask_desk(self.run, self.key, desk, skill, part, frame)
+                if out or not self.can_think():
+                    break
+            return out
+
+        got = await asyncio.gather(*(one(p) for p in parts))
+        answers = [a for x in got for a in x]
+        self.asked.add(desk)
+        if not answers:
+            # A desk that broke is not a desk that found nothing.
+            self.note(f"research:{desk}", asked=asked, failed=True)
+            error = "The desk broke down. Nothing is known: ask in other words."
+            return self.reply({"error": error})
         for a in answers:
             for f in a["facts"]:
                 self._keep(f)
@@ -236,7 +263,6 @@ class Session:
                     }
                     for a in answers
                 ]
-                or "The desk found nothing."
             }
         )
 
@@ -287,8 +313,41 @@ class Session:
         )
         return self.reply({**said, "refs": refs, "askNext": ask_next})
 
+    def to_do_first(self) -> List[str]:
+        """What is still missing before a first version is worth its money."""
+        desks = desks_of(self.run)
+        inside = [d for d in ("manual", "wiki", "code") if d in desks]
+        out = [
+            f"research: ask the {d} desk"
+            for d in ("analytics", "web")
+            if d in desks and d not in self.asked
+        ]
+        if inside and not self.asked & set(inside):
+            out.append(f"research: ask one of {', '.join(inside)}")
+        out += [
+            f"consult: {x}"
+            for x in ("problem", "options", "measure")
+            if x not in self.thinking
+        ]
+        if not {"experience", "premortem"} & set(self.thinking):
+            out.append("consult: experience (people will use it), or else premortem")
+        return out
+
+    def send_back(self, what: str) -> bool:
+        """Whether the lead may be sent back once more for this."""
+        if self.sent_back.get(what, 0) >= SENT_BACK or not self.can_think():
+            return False
+        self.sent_back[what] = self.sent_back.get(what, 0) + 1
+        return True
+
     async def write_it(self, direction: str) -> str:
         async with self.writing:
+            missing = self.to_do_first() if not self.versions else []
+            if missing and self.send_back("write"):
+                self.note("not_yet", missing=missing)
+                return self.reply(
+                    {"error": "Too early to write.", "stillToDo": missing}
+                )
             if self.versions >= MAX_VERSIONS:
                 error = f"{MAX_VERSIONS} versions are written. Close, or publish."
                 return self.reply({"error": error})
@@ -360,7 +419,7 @@ class Session:
                     evaluation_schema(),
                     "May this proposal go to the product owner?",
                     {
-                        "proposal": page_of(self.draft),
+                        "proposal": judged_page(self.draft),
                         **self.case(),
                         "signals": [
                             {"ref": r, "source": s.get("source"), "text": shown(s)}
@@ -375,8 +434,9 @@ class Session:
                 # Not judged is not refused: the version may be evaluated again.
                 self.note("evaluate", version=self.versions, failed=True)
                 return self.reply({"error": "The evaluator could not read it."})
+            self.judged += 1
             marks = marks_of(value)
-            lacks = short_of(marks)
+            lacks = [*short_of(marks), *unsupported_of(value)]
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
             self.verdict, self.good = verdict, not lacks
@@ -444,10 +504,43 @@ class Session:
                 return self.reply(
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
-            self.closed = str(reason or "").strip()[:400] or "nothing was good enough"
+            reason = str(reason or "").strip()[:800]
+            if self.judged < TRIED and self.can_think():
+                no = await self.close_supported(reason)
+                if no and self.send_back("close"):
+                    self.note("close_refused", reason=reason[:LOG_TEXT], **no)
+                    return self.reply({"error": "Not closed.", **no})
+            self.closed = reason[:400] or "nothing was good enough"
             self.done = True
             self.note("close", reason=self.closed)
             return self.reply({"closed": True})
+
+    async def close_supported(self, reason: str) -> Optional[Dict[str, str]]:
+        """None when the facts carry the reason to close; else why not, and what now."""
+        value = await think(
+            self.run,
+            f"close:{self.key}",
+            "critic",
+            CLOSE_SYSTEM,
+            "submit_close",
+            CLOSE_SCHEMA,
+            "May this session end without a proposal?",
+            {
+                "reasonGiven": reason or "none",
+                **self.case(),
+                "found": self.found,
+                "askedOf": sorted(self.asked),
+                "lastVersionLacked": self.lacks[:12],
+            },
+            None,
+        )
+        # A judge that failed keeps nobody in the room.
+        if not value or value.get("holds") != "no":
+            return None
+        return {
+            "why": str(value.get("why") or "")[:600],
+            "instead": str(value.get("instead") or "")[:600],
+        }
 
 
 def _quotes(answer: Dict[str, Any]) -> List[str]:
@@ -460,6 +553,26 @@ def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
         for k in ("title", "summary", "onePage", "miniPrd", "prd", "questions")
         if draft.get(k)
     }
+
+
+def judged_page(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """The proposal without what only our code reads: a judge took the company
+    metric's own fields for the number of the work, and called it a contradiction."""
+    page = page_of(draft)
+    one = page.get("onePage") or {}
+    bet, metric = one.get("bet") or {}, one.get("metric") or {}
+    if not bet:
+        return page
+    bet = {
+        k: v
+        for k, v in bet.items()
+        if k not in ("from", "to", "collect", "metricId") and v not in (None, "")
+    }
+    shown_one = {k: v for k, v in one.items() if k not in ("metric", "critic", "rules")}
+    helps = {k: metric[k] for k in ("name", "how") if metric.get(k)}
+    if helps:
+        shown_one["companyMetricItShouldHelp"] = helps
+    return {**page, "onePage": {**shown_one, "bet": bet}}
 
 
 async def think(
@@ -559,7 +672,8 @@ def _tools(s: Session) -> List[StructuredTool]:
         ),
         tool(
             "close_session",
-            "End with no proposal, and say why in one or two plain sentences.",
+            "End with no proposal, and say why in one or two plain sentences: the fact "
+            "that decides it, not what else is more urgent.",
             lambda reason="": s.close(reason),
             reason=text,
         ),

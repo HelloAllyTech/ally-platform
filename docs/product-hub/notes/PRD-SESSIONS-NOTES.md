@@ -30,6 +30,14 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   several the one with the best marks: a rewrite that fails never loses an earlier one that passed. The evaluator gives nine marks from 1 to 5; problem, cause, solution and worth need 4, the
   others 3, the average 3.7 (`short_of`). What the critic only doubts is passed on and shown, not a bar of its own. It runs on another company's model than the writer and sees the
   facts, not the team's reasoning.
+- **Claims.** The evaluator lists claims that no fact states, or that a fact says about other people, another
+  language or role. Each one is put right before the PRD can pass, whatever the marks.
+- **The groundwork** (`to_do_first`). A first version waits until analytics, web and one of manual, wiki or code
+  were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
+  twice at most.
+- **A reason to close** (`close_supported`). Until three versions were judged, another model reads whether the
+  facts carry the reason. "Already fixed" without the fix, or "something else is more urgent", does not hold
+  ([FP-0485]: not finding something is no proof). It too sends back twice at most.
 - **The budget.** Research and thinking stop while there is still money to write and evaluate. A session need
   not spend it all. Under `MIN_USD` no session starts: the PRD is written the short way, as before.
 - **The facts.** A desk's fact is kept only when its tool returned that ref and those words. Facts are
@@ -47,6 +55,18 @@ It holds Hub content: never copy it into the repo, the wiki or a PR.
 To improve one skill, change its text in `session_skills.py` or `research_skills.py` alone, then compare the
 marks and the logs of the sessions before and after. The desks and specialists are told in code, not in the
 Skills Store: their text and the answer's shape change together.
+
+## What the first sessions taught (12-31)
+Thirteen sessions, two PRDs. What the logs showed, and what changed:
+- About half of the closures rested on nothing that was looked up, or on other work being more urgent. Hence
+  the reason to close, and `worth` is judged on the work alone.
+- The web desk and the experience specialist were never used, and one PRD was written after two desks and no
+  specialist. Hence the groundwork.
+- A published PRD carried facts about one language over to another. Hence the claims.
+- The evaluator read the company metric's own fields as the number of the work and called it a contradiction.
+  It now gets `judged_page`, without them.
+- A desk that broke looked like one that found nothing. It is asked again, and then said to have broken.
+- Still open: several sessions can work on the same cause without knowing of each other.
 
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.

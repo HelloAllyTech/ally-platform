@@ -7,6 +7,7 @@ import json
 import pytest
 from langgraph.store.memory import InMemoryStore
 
+from app.core.product_hub.generator import session
 from app.core.product_hub.generator.fake_gateway import tool_defs
 from app.core.product_hub.generator.session_skills import (
     MARKS,
@@ -23,6 +24,14 @@ from tests.core.product_hub.test_generator_one_page import METRIC
 
 __all__ = ["planted"]
 KEY = "offline-1"
+#: What has to be heard before a first version.
+FIRST = [
+    ("research", {"desk": d, "questions": ["Is it known?"]})
+    for d in ("analytics", "code", "web")
+] + [
+    ("consult", {"specialist": x, "task": "Do it."})
+    for x in ("problem", "options", "measure", "premortem")
+]
 
 
 async def hold(**model):
@@ -48,10 +57,9 @@ async def test_a_session_thinks_writes_and_publishes_what_passed(monkeypatch):
     p, model, gw, s, _ = await hold()
     assert s["outcome"] == "published" and s["versions"] == 1
     assert whats(s)[-3:] == ["write", "evaluate", "publish"]
-    assert set(whats(s)[:3]) == {
-        "research:analytics",
-        "research:code",
-        "skill:problem",
+    assert set(whats(s)[:-3]) == {
+        *(f"research:{d}" for d in ("analytics", "code", "web")),
+        *(f"skill:{x}" for x in ("problem", "options", "measure", "experience")),
     }
     [d] = p.drafts
     # What a desk made up is not a source; what its tool returned is.
@@ -86,12 +94,13 @@ async def test_nothing_good_enough_closes_with_no_prd():
 async def test_only_a_version_that_passed_can_be_published():
     write = ("write_prd", {"direction": "Go."})
     p, _, _, s, _ = await hold(
-        turns=[[("publish_prd", {})], [write], [("publish_prd", {})]], marks=[2]
+        turns=[FIRST, [("publish_prd", {})], [write], [("publish_prd", {})]], marks=[2]
     )
     assert p.drafts == [] and "publish" not in whats(s)
     # A second version is not covered by the first one's marks: the first goes forward.
     p, _, _, s, _ = await hold(
         turns=[
+            FIRST,
             [write],
             [("evaluate_prd", {})],
             [write],
@@ -106,7 +115,7 @@ async def test_a_rewrite_that_fails_never_loses_the_version_that_passed():
     write, judge = ("write_prd", {"direction": "Go."}), ("evaluate_prd", {})
     close = ("close_session", {"reason": "Enough."})
     p, _, _, s, _ = await hold(
-        turns=[[write], [judge], [write], [judge], [close]], marks=[5, 2]
+        turns=[FIRST, [write], [judge], [write], [judge], [close]], marks=[5, 2]
     )
     assert s["versions"] == 2 and s["outcome"] == "published"
     assert len(p.drafts) == 1 and s["log"][-1]["version"] == 1
@@ -138,8 +147,63 @@ async def test_without_money_for_a_session_the_prd_is_written_the_short_way():
 async def test_unknown_names_get_an_answer_and_cost_nothing():
     ask = {"desk": "oracle", "questions": ["Why?"]}
     who = {"specialist": "poet", "task": "Sing."}
-    _, model, _, s, _ = await hold(turns=[[("research", ask), ("consult", who)]])
+    _, model, _, s, _ = await hold(turns=[[("research", ask), ("consult", who)], FIRST])
     assert s["outcome"] == "published" and "research:oracle" not in whats(s)
+
+
+@pytest.mark.asyncio
+async def test_the_first_version_waits_for_the_groundwork():
+    write = [("write_prd", {"direction": "Go."})]
+    _, _, _, s, _ = await hold(turns=[write, FIRST, write])
+    assert s["log"][0]["what"] == "not_yet" and s["versions"] >= 1
+    assert "research: ask the web desk" in s["log"][0]["missing"]
+    # A lead that will not do it is not held for ever.
+    _, _, _, s, _ = await hold(turns=[write, write, write])
+    assert whats(s)[:3] == ["not_yet", "not_yet", "write"]
+
+
+@pytest.mark.asyncio
+async def test_closing_needs_a_reason_that_the_facts_carry():
+    close = [("close_session", {"reason": "Something else is more urgent."})]
+    p, _, _, s, _ = await hold(turns=[FIRST, close], close_holds=["no"])
+    assert "close_refused" in whats(s) and s["outcome"] == "published"
+    assert len(p.drafts) == 1
+    p, _, _, s, _ = await hold(turns=[close], close_holds=["yes"])
+    assert whats(s) == ["close"] and p.drafts == []
+    # Not for ever either.
+    _, _, _, s, _ = await hold(turns=[close] * 3, close_holds=["no"] * 3)
+    assert whats(s) == ["close_refused", "close_refused", "close"]
+
+
+@pytest.mark.asyncio
+async def test_a_claim_without_a_fact_is_put_right_first():
+    claim = {"claim": "Everyone loses work", "signalSays": "One person did."}
+    p, model, _, s, _ = await hold(unsupported=[[claim]])
+    assert s["versions"] == 2 and len(p.drafts) == 1
+    assert "Everyone loses work" in model.asked["submit_draft"][1]
+
+
+@pytest.mark.asyncio
+async def test_a_desk_that_broke_is_asked_again_and_never_counts_as_nothing(
+    monkeypatch,
+):
+    asked = []
+
+    async def broken(run, key, name, skill, questions, frame):
+        asked.append(name)
+        return []
+
+    monkeypatch.setattr(session, "ask_desk", broken)
+    _, _, _, s, _ = await hold()
+    first = next(x for x in s["log"] if x["what"] == "research:web")
+    assert first["failed"] is True and asked.count("web") == 2
+
+
+def test_the_judge_never_sees_the_company_metric_as_the_works_number():
+    bet = {"from": 10.4, "to": None, "metricId": "m", "result": {"from": 26}}
+    one = {"bet": bet, "metric": {"id": "m", "name": "Active", "value": 10.4}}
+    seen = json.dumps(session.judged_page({"title": "T", "onePage": one}))
+    assert "10.4" not in seen and "26" in seen and "Active" in seen
 
 
 def test_the_mark():

@@ -228,6 +228,10 @@ class RuleModel(BaseChatModel):
     marks: List[Any] = Field(default_factory=lambda: [5])
     turns: List[Any] = Field(default_factory=list)
     lead_breaks: bool = False
+    #: What the judge of a wish to close says, one per time ("yes" when used up), and
+    #: the claims its evaluator finds no fact for, per version.
+    close_holds: List[str] = Field(default_factory=list)
+    unsupported: List[Any] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -240,6 +244,7 @@ class RuleModel(BaseChatModel):
         clone.asked, clone.say_no = self.asked, self.say_no
         clone.critic_no = self.critic_no
         clone.marks, clone.turns = self.marks, self.turns
+        clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -272,7 +277,12 @@ class RuleModel(BaseChatModel):
             }
             args.update(checked="All.", biggestWeakness="It is thin.")
             args["repairedBy"] = "facts"
+            args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
+        if "submit_close" in b:
+            holds = self.close_holds.pop(0) if self.close_holds else "yes"
+            args = {"why": "So it is.", "holds": holds, "instead": "Ask the code."}
+            return _ai(calls=[{"name": "submit_close", "args": args}])
         for name, who in SPECIALISTS.items():
             if f"submit_{name}" in b:
                 args = {k: f"{name}: {k}." for k, _ in who.parts}
@@ -498,12 +508,12 @@ class RuleModel(BaseChatModel):
             ask = {"questions": ["How many lose work offline, and is it known?"]}
             return _ai(
                 calls=[
-                    {"name": "research", "args": {"desk": "analytics", **ask}},
-                    {"name": "research", "args": {"desk": "code", **ask}},
-                    {
-                        "name": "consult",
-                        "args": {"specialist": "problem", "task": "Frame it."},
-                    },
+                    {"name": "research", "args": {"desk": d, **ask}}
+                    for d in ("analytics", "code", "web")
+                ]
+                + [
+                    {"name": "consult", "args": {"specialist": x, "task": "Do it."}}
+                    for x in ("problem", "options", "measure", "experience")
                 ]
             )
         if last == "evaluate_prd" and body.get("goodEnough"):
