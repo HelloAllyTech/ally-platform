@@ -62,7 +62,7 @@ Fetch as `https://tech.helloally.ai/#/wiki/<path>`, or raw Markdown at `https://
 - `contributing/docs-system.md` (1455w) — How Ally's documentation is routed, deduplicated, enforced in CI, and kept current inside the ally-platform…
 - `contributing/guide.md` (1193w) — Branch naming, commit conventions, code standards, and the pull-request process shared across all Ally repositories
 - `contributing/planning-with-context-library.md` (2261w) — Search Ally's Context Library whenever a product or engineering judgement comes up — while planning…
-- `contributing/release-process.md` (1498w) — The shared production-release process for every Ally service in the ally-platform monorepo — per-service tags…
+- `contributing/release-process.md` (1517w) — The shared production-release process for every Ally service in the ally-platform monorepo — per-service tags…
 
 ## Agent memory
 
@@ -85,4 +85,4 @@ Fetch as `https://tech.helloally.ai/#/wiki/<path>`, or raw Markdown at `https://
 - `index.md` — human navigation catalog — ROUTING.md supersedes it for agents
 - `log.md` — append-only history — read only when auditing what changed
 
-_52 pages, 129,213 words total. Loading all of it would cost roughly 172,284 tokens — which is the entire reason this index exists._
+_52 pages, 129,232 words total. Loading all of it would cost roughly 172,309 tokens — which is the entire reason this index exists._
