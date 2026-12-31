@@ -8,9 +8,8 @@
  * Serif; the comments below still name the legacy system's type set, which the sizes follow. The credits content is shared with the /account/credits page, which keeps its own Ally
  * look; here the same markup is re-skinned by scope, so nothing outside the drawer changes.
  *
- * Colours come from the `.ally-v2` tokens, which already hold the legacy system's white-theme values (see
- * components/good-bots/legacy/tokens.css): --ally-surface-2 = layer-01, --ally-line = border-subtle,
- * --ally-muted = text-secondary, --ally-accent = interactive. The type below follows the legacy system's
+ * Colours come from the design system's tokens (`--ds-*`): sunken for the layer, line for the border,
+ * muted for secondary text, accent for interactive. The type below follows the legacy system's
  * productive type set: label-01, helper-text-01, body-01, heading-03 and a 32px light figure.
  * Spacing is the legacy system's 8px grid (8 / 16 / 24 / 32); there are no radii and no shadows.
  */
@@ -26,7 +25,7 @@
 .corner-drawer {
   background: var(--ds-paper);
   color: var(--ds-ink);
-  font-family: var(--ally-font-ui);
+  font-family: var(--ds-font-serif);
   border-left: 1px solid var(--ds-line-strong);
 }
 .corner-drawer__bar,
@@ -35,7 +34,7 @@
 }
 .corner-drawer__who {
   margin: 0;
-  font: 400 16px/24px var(--ally-font-ui);
+  font: 400 16px/24px var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .corner-drawer__email {
@@ -48,7 +47,7 @@
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--ds-muted);
-  font: 500 14px/20px var(--ally-font-ui);
+  font: 500 14px/20px var(--ds-font-serif);
   cursor: pointer;
 }
 .corner-drawer__tab:hover {
@@ -73,31 +72,31 @@
   gap: 16px;
   padding: 16px;
   border: 0;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ds-sunken);
 }
 .corner-drawer__plan .ally-plan__card h2 {
-  font: 400 20px/28px var(--ally-font-ui);
+  font: 400 20px/28px var(--ds-font-serif);
   letter-spacing: 0;
   color: var(--ds-ink);
 }
 .corner-drawer__plan .ally-plan__card h3 {
   margin: 0;
-  font: 600 14px/18px var(--ally-font-ui);
+  font: 600 14px/18px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink);
 }
 
 /* Label (label-01) and helper text (helper-text-01): 12/16, text-secondary. */
 .corner-drawer__plan .ally-small {
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
 
 /* A figure: the label, then the number at 32/40 light, then its helper text. */
 .corner-drawer__plan .ally-display {
-  font: 400 32px/40px var(--ally-font-display);
+  font: 400 32px/40px var(--ds-font-serif);
   letter-spacing: 0;
   color: var(--ds-ink);
 }
@@ -107,7 +106,7 @@
 .corner-drawer__plan li,
 .corner-drawer__plan td,
 .corner-drawer__plan th {
-  font-family: var(--ally-font-ui);
+  font-family: var(--ds-font-serif);
 }
 .corner-drawer__plan li,
 .corner-drawer__plan td {
@@ -119,10 +118,10 @@
 .corner-drawer__plan .ally-plan__note {
   padding: 12px 16px;
   border: 0;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ds-accent-soft);
   color: var(--ds-ink);
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
 }
 .corner-drawer__plan .ally-plan__note[data-testid="credits-low"] {
@@ -147,7 +146,7 @@
   padding: 0 16px;
   background: var(--ds-line);
   color: var(--ds-ink);
-  font: 600 14px/18px var(--ally-font-ui);
+  font: 600 14px/18px var(--ds-font-serif);
   letter-spacing: 0.16px;
 }
 .corner-drawer__plan .ally-table td {
@@ -170,29 +169,29 @@
 }
 .corner-about__hero {
   padding: 24px;
-  border-radius: var(--ally-radius-lg);
+  border-radius: 0;
   background: var(--ds-sunken);
 }
 .corner-about__eyebrow {
   margin: 0 0 8px;
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
 .corner-about__title {
   margin: 0 0 12px;
-  font: 400 28px/36px var(--ally-font-display);
+  font: 400 28px/36px var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .corner-about__intro {
   margin: 0;
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
 }
 .corner-about__heading {
   margin: 0 0 16px;
-  font: 400 20px/28px var(--ally-font-ui);
+  font: 400 20px/28px var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .corner-about__steps,
@@ -213,23 +212,23 @@
   }
 }
 .corner-about__tile {
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
   background: var(--ds-sunken);
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
 .corner-about__tile strong {
-  font: 600 14px/18px var(--ally-font-ui);
+  font: 600 14px/18px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink);
 }
 .corner-about__num {
-  font: 400 32px/40px var(--ally-font-display);
+  font: 400 32px/40px var(--ds-font-serif);
   color: var(--ds-accent);
 }
 /* Carousel: one layer-01 slide per view on a scroll-snap track; count and arrows underneath. */
@@ -251,14 +250,14 @@
   min-height: 144px;
   padding: 24px;
   scroll-snap-align: start;
-  border-radius: var(--ally-radius-lg);
+  border-radius: 0;
   background: var(--ds-sunken);
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
 }
 .corner-about__slide strong {
-  font: 400 20px/28px var(--ally-font-ui);
+  font: 400 20px/28px var(--ds-font-serif);
   letter-spacing: 0;
   color: var(--ds-ink);
 }
@@ -269,7 +268,7 @@
   margin-top: 8px;
 }
 .corner-about__count {
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
@@ -284,7 +283,7 @@
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-sunken);
   color: var(--ds-ink);
   cursor: pointer;
@@ -306,7 +305,7 @@
   gap: 16px;
   padding: 12px 0;
   border-bottom: 1px solid var(--ds-line);
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
 }
@@ -327,13 +326,13 @@
 }
 .corner-changelog__intro {
   margin: 0;
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
 }
 .corner-changelog__month {
   margin: 0 0 8px;
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
@@ -346,18 +345,18 @@
   list-style: none;
 }
 .corner-changelog__item {
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
   background: var(--ds-sunken);
-  font: 400 14px/20px var(--ally-font-ui);
+  font: 400 14px/20px var(--ds-font-serif);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
 }
 .corner-changelog__item strong {
-  font: 600 16px/22px var(--ally-font-ui);
+  font: 600 16px/22px var(--ds-font-serif);
   letter-spacing: 0;
   color: var(--ds-ink);
 }
@@ -365,14 +364,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 400 12px/16px var(--ally-font-ui);
+  font: 400 12px/16px var(--ds-font-serif);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
 }
 /* Tag: pill, 12/16, on a tinted background (blue for new, green for improved, red for fixed). */
 .corner-changelog__tag {
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-accent-soft);
   color: var(--ds-accent);
   font-weight: 600;
@@ -406,7 +405,7 @@
   border-bottom: 1px solid var(--ds-line);
   background: var(--ds-surface);
   color: var(--ds-ink);
-  font-family: var(--ally-font-ui);
+  font-family: var(--ds-font-serif);
 }
 .ally-topbar__logo {
   display: inline-flex;
@@ -424,7 +423,7 @@
   border: 0;
   background: transparent;
   color: var(--ds-ink);
-  font: 500 14px/1 var(--ally-font-ui);
+  font: 500 14px/1 var(--ds-font-serif);
   text-decoration: none;
   cursor: pointer;
 }
@@ -468,7 +467,7 @@
 .ally-scrim__backdrop {
   position: absolute;
   inset: 0;
-  background: var(--ally-scrim);
+  background: color-mix(in srgb, var(--ds-ink) 60%, transparent);
 }
 .corner-drawer {
   position: relative;
