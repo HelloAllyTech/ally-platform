@@ -1261,7 +1261,7 @@
   align-items: center;
   gap: 10px;
 }
-.ally-numbers__docs .ally-body {
+.ally-numbers__docs .ally-numbers__doc-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

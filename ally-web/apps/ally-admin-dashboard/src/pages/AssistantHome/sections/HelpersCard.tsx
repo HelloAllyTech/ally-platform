@@ -59,7 +59,7 @@ export const HelpersCard: React.FC<{
           const isOn = on.includes(option.id);
           return (
             <li key={option.id} className="ally-helpers__row" data-testid={`helper-${option.id}`}>
-              <p className="ally-body">
+              <p className="ds-type-body text-ds-ink-2">
                 <strong>{H.names[option.id]}</strong>
                 {isOn && <span className="ally-small"> · {H.on}</span>}
               </p>

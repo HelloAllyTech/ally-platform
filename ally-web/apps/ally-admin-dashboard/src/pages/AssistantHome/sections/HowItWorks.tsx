@@ -210,7 +210,9 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
       </>
     ),
     tone: readOnly ? (
-      <p className="ally-body">{TONES.find(x => x.id === toneOf(tone.value))?.label}</p>
+      <p className="ds-type-body text-ds-ink-2">
+        {TONES.find(x => x.id === toneOf(tone.value))?.label}
+      </p>
     ) : (
       <Tabs
         variant="segmented"

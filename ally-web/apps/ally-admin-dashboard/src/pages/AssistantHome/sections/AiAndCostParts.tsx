@@ -111,7 +111,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
   return (
     <div className="ally-field" data-testid="knowledge-reading">
       <p className="ally-field__label">{E.title}</p>
-      <p className="ally-body" data-testid="knowledge-reading-current">
+      <p className="ds-type-body text-ds-ink-2" data-testid="knowledge-reading-current">
         {fill(E.current, { model: current })}
       </p>
       {pending && job && (

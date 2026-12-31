@@ -49,10 +49,10 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
 
   return (
     <Group title={t.title} hint={t.hint} testId="care-team-panel">
-      <p className="ally-body">
+      <p className="ds-type-body text-ds-ink-2">
         {data.clinicalLead ? fill(t.lead, { name: data.clinicalLead.name }) : t.noLead}
       </p>
-      <p className="ally-body" data-testid="care-team-approval">
+      <p className="ds-type-body text-ds-ink-2" data-testid="care-team-approval">
         {data.approval ? fill(t.approved, { name: data.approval.name, date }) : t.notApproved}
       </p>
       {data.approval && data.waiting > 0 && (
