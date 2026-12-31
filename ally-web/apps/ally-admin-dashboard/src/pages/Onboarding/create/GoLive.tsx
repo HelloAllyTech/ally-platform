@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Link } from "@ally-ui-mono/design-system";
 import {
   useAcceptSafetyTermsMutation,
   useConfirmSessionConsentMutation,
@@ -521,9 +521,9 @@ export const GoLiveSection: React.FC<{
                   >
                     {copied ? G.copied : G.copyLink}
                   </Button>
-                  <a className="ally-link" href={pageLink} target="_blank" rel="noreferrer">
+                  <Link href={pageLink} target="_blank">
                     {G.link}
-                  </a>
+                  </Link>
                 </div>
                 <p className="ally-small ally-muted">{G.qrHint}</p>
               </div>
@@ -533,9 +533,9 @@ export const GoLiveSection: React.FC<{
             <p className="ally-small ally-on__label">{G.nextTitle}</p>
             {accessList.data && accessList.data.length === 0 ? (
               <p className="ds-type-body text-ds-ink-2">
-                <a className="ally-link" href="#build-access" data-testid="golive-add-people">
+                <Link href="#build-access" data-testid="golive-add-people">
                   {G.nextAddPeople}
-                </a>
+                </Link>
               </p>
             ) : (
               <p className="ds-type-body text-ds-ink-2">{G.nextSendLink}</p>
