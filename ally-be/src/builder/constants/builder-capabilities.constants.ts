@@ -1645,4 +1645,7 @@ export const BUILDER_CAPABILITY_EXEMPT_MODULES: ReadonlySet<string> = new Set([
   'product-hub',
   // Asks through the Hub, so it is as owner-only as the Hub (docs/code-cleanup/README.md).
   'code-cleanup',
+  // Dark behind the platform-only STORYPOT toggle while it is finished (docs/storypot/CONTEXT.md).
+  // Give it a capability entry when it is released to organisations, then drop it from here.
+  'storypot',
 ]);

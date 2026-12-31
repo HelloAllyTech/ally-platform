@@ -121,7 +121,7 @@ export const LiveScreen: React.FC<{
         style={{ display: "flex", flexDirection: "column", gap: 10 }}
       >
         <h2 className="ally-heading">{COPY.share.nextTitle}</h2>
-        <p className="ally-body" style={{ margin: 0 }}>
+        <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
           {COPY.share.nextBody}
         </p>
         <div>

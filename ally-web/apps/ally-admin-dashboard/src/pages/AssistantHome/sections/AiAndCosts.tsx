@@ -36,7 +36,7 @@ const serverMessage = (error: unknown): string => {
 const noteView = (n: Note, testId: string) =>
   n && (
     <p
-      className={n.ok ? "ally-field__hint" : "ally-error"}
+      className={n.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
       role={n.ok ? "status" : "alert"}
       data-testid={testId}
     >
@@ -73,10 +73,10 @@ const AiCostsStatusCard: React.FC<{ data: AiCostsStatus }> = ({ data }) => (
         {data.monthLimit === "used_up" ? ` · ${C.pausedAtLimit}` : ""}
       </p>
     )}
-    <p className="ally-body">
+    <p className="ds-type-body text-ds-ink-2">
       {C.privacyLabel}: {C.privacy[data.privacy]}
     </p>
-    <p className="ally-body">
+    <p className="ds-type-body text-ds-ink-2">
       {C.modelsLabel}: {data.modelChoice.mode === "own" ? C.modelsOwn : C.modelsStandard}
     </p>
     <p className="ally-field__hint" data-testid="ai-costs-creator-only">
@@ -169,16 +169,16 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
   return (
     <Group title={C.title} hint={C.intro} testId="settings-ai-costs">
       {atLimit && (
-        <p className="ally-body" role="status" data-testid="ai-costs-at-limit">
+        <p className="ds-type-body text-ds-ink-2" role="status" data-testid="ai-costs-at-limit">
           <strong>{C.pausedAtLimit}</strong>
         </p>
       )}
       {keyFailing && (
-        <p className="ally-body" role="status" data-testid="ai-costs-key-failing">
+        <p className="ds-type-body text-ds-ink-2" role="status" data-testid="ai-costs-key-failing">
           <strong>{C.pausedKeyFailing}</strong>
         </p>
       )}
-      <p className="ally-body" data-testid="ai-costs-this-month">
+      <p className="ds-type-body text-ds-ink-2" data-testid="ai-costs-this-month">
         {fill(C.thisMonth, { amount: moneyMicros(data.usage.totalMicros) })}
         {perReply !== null && perReply !== undefined
           ? fill(C.perReply, { perReply: moneyMicros(perReply) })
@@ -186,7 +186,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
       </p>
       {/* FX20 G3 (T20-17): the figure the limit counts, beside the month's whole spend. */}
       {monthCap !== null && (
-        <p className="ally-body ally-small" data-testid="ai-costs-limit-counts">
+        <p className="ally-small" data-testid="ai-costs-limit-counts">
           {fill(C.limitCounts, { amount: moneyMicros(data.limits.month.usedMicros) })}
         </p>
       )}
@@ -249,13 +249,17 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
         {byParts ? (
           <fieldset data-testid="ai-costs-models-by-parts">
             <legend className="ally-field__label">{C.modelsLabel}</legend>
-            <p className="ally-body">
+            <p className="ds-type-body text-ds-ink-2">
               {data.modelChoice.mode === "own" ? C.modelsOwn : C.modelsStandard}
             </p>
             {data.groups
               .filter(({ group }) => data.modelChoice.groups[group])
               .map(({ group }) => (
-                <p key={group} className="ally-body" data-testid={`ai-costs-model-${group}`}>
+                <p
+                  key={group}
+                  className="ds-type-body text-ds-ink-2"
+                  data-testid={`ai-costs-model-${group}`}
+                >
                   {USAGE_GROUP_LABELS[group]}: {data.modelChoice.groups[group]}
                 </p>
               ))}

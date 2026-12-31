@@ -123,23 +123,23 @@ export const WebsiteGroup: React.FC<{
       />
 
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}
 
       <Collapsed summary={t.help.wordpress}>
-        <p className="ally-body">{t.help.wordpressBody}</p>
+        <p className="ds-type-body text-ds-ink-2">{t.help.wordpressBody}</p>
       </Collapsed>
       <Collapsed summary={t.help.wix}>
-        <p className="ally-body">{t.help.wixBody}</p>
+        <p className="ds-type-body text-ds-ink-2">{t.help.wixBody}</p>
       </Collapsed>
       <Collapsed summary={t.help.shopify}>
-        <p className="ally-body">{t.help.shopifyBody}</p>
+        <p className="ds-type-body text-ds-ink-2">{t.help.shopifyBody}</p>
       </Collapsed>
       <Collapsed summary={t.help.any}>
-        <p className="ally-body">{t.help.anyBody}</p>
-        <p className="ally-body">
+        <p className="ds-type-body text-ds-ink-2">{t.help.anyBody}</p>
+        <p className="ds-type-body text-ds-ink-2">
           {fill(t.help.csp, {
             scriptOrigin: new URL(pageLink).origin,
             apiOrigin: API_ORIGIN || new URL(pageLink).origin,

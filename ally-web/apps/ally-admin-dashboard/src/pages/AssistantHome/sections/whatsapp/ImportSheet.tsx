@@ -233,7 +233,7 @@ export const ImportSheet: React.FC<{ botId: string; onDone: () => void }> = ({ b
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

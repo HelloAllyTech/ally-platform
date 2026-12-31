@@ -72,7 +72,7 @@ export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMan
         {connected ? (
           <>
             {whatsappPeople > 0 && (
-              <p className="ally-body" data-testid="whatsapp-chats">
+              <p className="ds-type-body text-ds-ink-2" data-testid="whatsapp-chats">
                 <Link to={{ search: "?section=conversations&channel=whatsapp" }}>
                   {fill(STRUCTURE.channels.whatsappChats, { n: whatsappPeople })}
                 </Link>
@@ -103,7 +103,7 @@ export const ShareGroups: React.FC<SectionProps> = ({ bot, home, canEdit, canMan
             </Collapsed>
           </>
         ) : (
-          <p className="ally-body">{COPY.share.nextBody}</p>
+          <p className="ds-type-body text-ds-ink-2">{COPY.share.nextBody}</p>
         )}
         {/* The numbers (and Connect): the only part shown before WhatsApp is connected. */}
         <WhatsAppNumbers bot={bot} canManage={canManage} />

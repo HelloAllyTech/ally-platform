@@ -242,14 +242,18 @@ export const TemplateForm: React.FC<{
         <Textarea rows={3} value={buttons} onChange={e => setButtons(e.target.value)} />
       </label>
       {problems.length > 0 && (
-        <ul className="ally-error" role="alert" data-testid="wa-template-problems">
+        <ul
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="wa-template-problems"
+        >
           {problems.map(p => (
             <li key={p}>{t.problems[p] ?? p}</li>
           ))}
         </ul>
       )}
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t.saveFailed}
         </p>
       )}
