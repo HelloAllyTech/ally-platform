@@ -71,7 +71,15 @@ const SOURCE_GROUPS: { name: string; sources: HubAgentSource[] }[] = [
   },
   {
     name: c.groups.plans,
-    sources: ["strategy_questions", "shipped", "roadmap_ideas", "codebase", "web", "watch_list"],
+    sources: [
+      "strategy_questions",
+      "shipped",
+      "roadmap_ideas",
+      "codebase",
+      "context_library",
+      "web",
+      "watch_list",
+    ],
   },
 ];
 const SOURCES = SOURCE_GROUPS.flatMap(g => g.sources);
@@ -419,8 +427,10 @@ export const HubAgentSettings: React.FC<{ settings: HubSettings }> = ({ settings
           <SubHead>{c.fine.weights}</SubHead>
           <Hint>{c.fine.weightsNote}</Hint>
           <div className={GRID}>
-            {/* "Code and docs" never counts when ranking, so it has no weight to set. */}
-            {SOURCES.filter(k => k !== "codebase" && (values.sources[k] ?? true)).map(k => (
+            {/* These never count when ranking, so they have no weight to set. */}
+            {SOURCES.filter(
+              k => !["codebase", "context_library"].includes(k) && (values.sources[k] ?? true),
+            ).map(k => (
               <NumberInput
                 key={k}
                 id={`hub-agent-weight-${k}`}

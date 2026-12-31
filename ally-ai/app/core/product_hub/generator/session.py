@@ -9,13 +9,17 @@ money is spent, or the facts say there is nothing to propose:
 Tools asked for in one turn run side by side. What stays in code, whatever the
 orchestrator says:
 
-- **The mark.** `publish_prd` works only for the last version, after an evaluation that
-  passed: the reviewer's and the critic's checks, and the evaluator's marks
+- **The mark.** `publish_prd` puts forward the best version whose evaluation passed, and
+  none when none did: the reviewer's and the critic's checks, and the evaluator's marks
   (`session_skills.short_of`). The evaluator runs on another vendor's model than the
   writer and sees no reasoning of the team's.
 - **The budget.** Research and thinking stop while there is still money to write and
   evaluate (`RESERVE_USD`). A session does not have to spend it.
 - **The facts.** What a desk brings is kept only as a tool returned it (`desks.py`).
+- **The groundwork.** The first version is written once enough desks and specialists
+  were heard (`to_do_first`); the lead is sent back at most `SENT_BACK` times.
+- **A reason to close.** Before a version was judged several times, closing needs a
+  reason that the facts carry: another model reads it (`close_supported`).
 - **The end.** A session that ends without publishing is closed with its reason and
   leaves no PRD. One that broke, or never got to an evaluation, is not judged: ally-be
   puts the idea back in line.
@@ -28,9 +32,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import (
+    Any,
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Set,
+    Tuple,
+)
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
@@ -43,33 +59,56 @@ from langchain_core.tools import StructuredTool
 
 from app.core.agent_parts.guarded import BudgetSpent, GuardMiddleware
 from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
-from app.core.product_hub.generator.one_page import WONT_DO
+from app.core.product_hub.generator.one_page import WONT_DO, whole
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.session_skills import (
+    CLAIMS_SCHEMA,
+    CLAIMS_SYSTEM,
+    CLOSE_SCHEMA,
+    CLOSE_SYSTEM,
+    DIRECTION_SYSTEM,
     EVALUATOR_SYSTEM,
+    LOOSE_KINDS,
     MARKS,
     ORCHESTRATOR_SYSTEM,
     SPECIALISTS,
+    doubt_of,
     evaluation_schema,
     marks_of,
     short_of,
+    unsupported_of,
 )
 from app.core.product_hub.generator.signals import shown
+from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
 #: Below this a session does not start: the draft is written the short way.
 MIN_USD = 0.6
 #: Kept for writing and evaluating: research and thinking stop above it.
-RESERVE_USD = 0.45
+RESERVE_USD = 0.65
 MAX_TURNS = 30
 MAX_VERSIONS = 4
+LIBRARY_CODES = re.compile(r"\s*[(\[][A-Z]{2}-\d{3,}(?:[,;]\s*[A-Z]{2}-\d{3,})*[)\]]")
+#: What writing and evaluating one more version takes.
+VERSION_USD = 0.3
 QUESTIONS_PER_CALL = 5
+#: How often the lead is sent back for the groundwork, and for a reason to close.
+SENT_BACK = 2
+#: Specialists build on each other: the problem, then the options, then the rest.
+PLACES = {"problem": 1, "options": 2}
+LAST_PLACE = 3
+#: Calls of one turn start within this of each other.
+SAME_TURN_S = 0.02
+#: After this many judged versions a session may close on the marks alone.
+TRIED = 3
 #: ally-be's cap on a draft's signals (GENERATOR_LIMITS.SIGNALS_MAX), less one for
 #: `todays_number`; and the most a session looks up.
 SIGNALS_MAX = 59
 FACTS_MAX = 40
 #: The orchestrator speaks in tool calls: short answers, kept cheap to reserve.
 TURN_TOKENS = 6000
+#: Nine marks with their reasons don't fit the critic's 2,000: they were cut off.
+EVALUATION_TOKENS = 6000
 LOG_TEXT = 500
 
 CLOSED = "session closed"
@@ -83,8 +122,14 @@ A team has worked on this problem before you. `research.found` is what was looke
 wants written. Follow the direction where the facts carry it. Build on what exists, \
 and keep the rules the product has on purpose. Where the team calls something a guess \
 or unknown, say so too. The team's words are not a source: cite the signals behind \
-them, and never write "the research", "the team" or "the specialist" in the proposal. \
-Write for a busy owner: each part short, exact, and in agreement with every other part.
+them (`claims` holds only what a signal states; what nobody knows is said in the text, \
+never listed there), and never write "the research", "the team" or "the specialist" in \
+the proposal. Signals of source `context_library` are Ally's own guidance: they back \
+how it is done, cited by ref and never by code, and never that anyone has the \
+problem. Every text of the one page (`because`, `how`, `why`, the answer to the \
+objection…) has room for 400 characters, about 60 words: what is longer is cut off. \
+Write for a busy owner: each part short, exact, and in agreement with every other \
+part.
 """
 #: Told to the writer for a second or later version.
 AGAIN_WRITE = """
@@ -92,6 +137,17 @@ AGAIN_WRITE = """
 `lastVersion` was not good enough. `direction` and `whatMustChange` say what to \
 change. Change that, and everything that has to change with it, so the parts still \
 agree. Keep what was good.
+"""
+
+#: Told to the writer when a version is good enough but for some of its statements.
+REPAIR_WRITE = """
+
+`lastVersion` is good and stays as it is, but for the statements in `whatMustChange`, \
+which the facts don't carry or a reader doubts. Say exactly what the facts say \
+instead, about exactly the people they are about, or call it a guess, or leave it \
+out, everywhere it is said. When a reader doubts a part, drop that part, or answer \
+with a fact, or say openly that it is not known; a part that the number of this work \
+can't show goes to what is not included, unless the rest needs it. Change nothing else.
 """
 
 Writer = Callable[..., Awaitable[Optional[Dict[str, Any]]]]
@@ -119,6 +175,8 @@ class Session:
     verdict: Optional[Dict[str, Any]] = None
     #: Whether the last version reached the mark, and what it lacks when not.
     good: bool = False
+    #: The best version that passed: a rewrite can add to it, never lose it.
+    best: Optional[Dict[str, Any]] = None
     lacks: List[str] = field(default_factory=list)
     versions: int = 0
     looked_up: int = 0
@@ -126,6 +184,16 @@ class Session:
     closed: Optional[str] = None
     log: List[Dict[str, Any]] = field(default_factory=list)
     started_usd: float = 0.0
+    #: Desks that were asked, and how often the lead was sent back, by what for.
+    asked: Set[str] = field(default_factory=set)
+    sent_back: Dict[str, int] = field(default_factory=dict)
+    challenged: bool = False
+    #: The smaller proposal the evaluator says would pass, until it is written.
+    smaller: str = ""
+    smaller_said: bool = False
+    #: What is being worked on, as (place in the order, done).
+    working: List[Tuple[int, asyncio.Event]] = field(default_factory=list)
+    judged: int = 0
     writing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     # --- the case file -----------------------------------------------------------
@@ -185,6 +253,10 @@ class Session:
         return json.dumps(body, ensure_ascii=False)
 
     async def ask(self, desk: str, questions: List[str]) -> str:
+        async with self.in_order(0):
+            return await self._ask(desk, questions)
+
+    async def _ask(self, desk: str, questions: List[str]) -> str:
         desks = desks_of(self.run)
         if desk not in desks:
             return self.reply({"error": f"Desks: {', '.join(desks) or 'none'}."})
@@ -199,10 +271,22 @@ class Session:
         # A desk answers a few questions well: more go to a second one beside it.
         size = skill.max_questions
         parts = [asked[i : i + size] for i in range(0, len(asked), size)]
-        got = await asyncio.gather(
-            *(ask_desk(self.run, self.key, desk, skill, p, frame) for p in parts)
-        )
-        answers = [a for one in got for a in one]
+
+        async def one(part: List[str]) -> List[Dict[str, Any]]:
+            for _ in range(2):
+                out = await ask_desk(self.run, self.key, desk, skill, part, frame)
+                if out or not self.can_think():
+                    break
+            return out
+
+        got = await asyncio.gather(*(one(p) for p in parts))
+        answers = [a for x in got for a in x]
+        self.asked.add(desk)
+        if not answers:
+            # A desk that broke is not a desk that found nothing.
+            self.note(f"research:{desk}", asked=asked, failed=True)
+            error = "The desk broke down. Nothing is known: ask in other words."
+            return self.reply({"error": error})
         for a in answers:
             for f in a["facts"]:
                 self._keep(f)
@@ -234,7 +318,6 @@ class Session:
                     }
                     for a in answers
                 ]
-                or "The desk found nothing."
             }
         )
 
@@ -247,7 +330,28 @@ class Session:
         self.looked_up += 1
         self.signals[ref] = fact_signal(self.run, ref, fact["quote"])
 
+    @asynccontextmanager
+    async def in_order(self, place: int) -> AsyncIterator[None]:
+        """Lets what is asked for in the same turn go first when this builds on it.
+        Asked side by side, no specialist had read another (trials, 12-31)."""
+        done = asyncio.Event()
+        mine = (place, done)
+        self.working.append(mine)
+        try:
+            await asyncio.sleep(SAME_TURN_S)
+            for before, ready in list(self.working):
+                if before < place:
+                    await ready.wait()
+            yield
+        finally:
+            done.set()
+            self.working.remove(mine)
+
     async def consult(self, specialist: str, task: str) -> str:
+        async with self.in_order(PLACES.get(specialist, LAST_PLACE)):
+            return await self._consult(specialist, task)
+
+    async def _consult(self, specialist: str, task: str) -> str:
         who = SPECIALISTS.get(specialist)
         if not who:
             return self.reply({"error": f"Specialists: {', '.join(SPECIALISTS)}."})
@@ -285,12 +389,51 @@ class Session:
         )
         return self.reply({**said, "refs": refs, "askNext": ask_next})
 
+    def to_do_first(self) -> List[str]:
+        """What is still missing before a first version is worth its money."""
+        desks = desks_of(self.run)
+        inside = [d for d in ("manual", "wiki", "code") if d in desks]
+        out = [
+            f"research: ask the {d} desk"
+            for d in ("analytics", "web", "library")
+            if d in desks and d not in self.asked
+        ]
+        if inside and not self.asked & set(inside):
+            out.append(f"research: ask one of {', '.join(inside)}")
+        out += [
+            f"consult: {x}"
+            for x in ("problem", "options", "measure")
+            if x not in self.thinking
+        ]
+        if not {"experience", "premortem"} & set(self.thinking):
+            out.append("consult: experience (people will use it), or else premortem")
+        return out
+
+    def send_back(self, what: str) -> bool:
+        """Whether the lead may be sent back once more for this."""
+        if self.sent_back.get(what, 0) >= SENT_BACK or not self.can_think():
+            return False
+        self.sent_back[what] = self.sent_back.get(what, 0) + 1
+        return True
+
     async def write_it(self, direction: str) -> str:
         async with self.writing:
+            missing = self.to_do_first() if not self.versions else []
+            if missing and self.send_back("write"):
+                self.note("not_yet", missing=missing)
+                return self.reply(
+                    {"error": "Too early to write.", "stillToDo": missing}
+                )
             if self.versions >= MAX_VERSIONS:
                 error = f"{MAX_VERSIONS} versions are written. Close, or publish."
                 return self.reply({"error": error})
             direction = str(direction or "").strip()[:4000]
+            if not self.versions and not self.challenged and self.can_think():
+                self.challenged = True
+                no = await self.challenge(direction)
+                if no:
+                    self.note("direction_refused", direction=direction[:LOG_TEXT], **no)
+                    return self.reply({"error": "Not written yet: think again.", **no})
             last = self.draft
             draft = await self.write(
                 self.signals,
@@ -309,7 +452,8 @@ class Session:
                 self.note("write", failed=True)
                 return self.reply({"error": "The writer gave nothing. Try once more."})
             self.versions += 1
-            draft = only_counted(draft)
+            self.smaller = ""
+            draft = with_sources(only_counted(draft))
             more = {}
             figure = await ask_today(self.run, self.key, draft)
             if figure:
@@ -339,6 +483,22 @@ class Session:
                 {"version": self.versions, "written": page_of(draft), **more}
             )
 
+    async def challenge(self, direction: str) -> Optional[Dict[str, str]]:
+        """None when the way chosen stands up before anything is written; else why
+        not. Once per session: the lead may know better and write it all the same."""
+        value = await think(
+            self.run,
+            f"direction:{self.key}",
+            "critic",
+            DIRECTION_SYSTEM,
+            "submit_direction",
+            CLOSE_SCHEMA,
+            "Should this be written as directed?",
+            {"direction": direction, **self.case(), "research": self.research()},
+            None,
+        )
+        return refusal_of(value)
+
     async def evaluate(self, because: str = "") -> str:
         async with self.writing:
             if not self.draft:
@@ -347,6 +507,7 @@ class Session:
                 return self.reply(
                     {"error": "This version was evaluated.", "lacks": self.lacks}
                 )
+            case, page = self.case(), judged_page(self.draft)
             (draft, verdict), value = await asyncio.gather(
                 self.review(self.key, self.draft, self.theme),
                 think(
@@ -358,8 +519,10 @@ class Session:
                     evaluation_schema(),
                     "May this proposal go to the product owner?",
                     {
-                        "proposal": page_of(self.draft),
-                        **self.case(),
+                        "proposal": page,
+                        # Its words are not the proposal's: no rewrite can change them.
+                        "ideaItStartedFrom": case.pop("problem"),
+                        **case,
                         "signals": [
                             {"ref": r, "source": s.get("source"), "text": shown(s)}
                             for r, s in self.signals.items()
@@ -367,28 +530,67 @@ class Session:
                         "found": self.found,
                     },
                     None,
+                    EVALUATION_TOKENS,
                 ),
             )
             if not value or str(verdict.get("reason") or "").startswith("not reviewed"):
                 # Not judged is not refused: the version may be evaluated again.
                 self.note("evaluate", version=self.versions, failed=True)
                 return self.reply({"error": "The evaluator could not read it."})
+            self.judged += 1
             marks = marks_of(value)
-            lacks = short_of(marks)
-            if not verdict["passed"]:
-                lacks.insert(0, str(verdict.get("reason") or "a check failed"))
+            lacks, claims = short_of(marks), unsupported_of(value, page)
+            why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
+            doubt = doubt_of(marks)
+            failed = (
+                [] if verdict["passed"] else [str(verdict.get("reason") or "a check")]
+            )
+            loose = unsupported_of(value, page, LOOSE_KINDS)
+            smaller = str(value.get("wouldPassAs") or "").strip()[:800]
+            asked = list(verdict.get("critic_asked") or [])
+            # A failed check may be mended too (a number its source doesn't give): the
+            # repaired version is checked again. One the owner won't do stays refused.
+            wont = WONT_DO in (verdict.get("failed") or [])
+            if not lacks and not wont and (failed or claims or loose or asked or doubt):
+                mended = await self.repair(
+                    draft,
+                    claims,
+                    [
+                        *failed,
+                        *([f"{doubt}: {why[doubt]}"] if doubt else []),
+                        *([f"Stronger alone: {smaller}"] if smaller else []),
+                        *loose,
+                        *asked,
+                    ],
+                )
+                if mended:
+                    draft, verdict = mended
+                    claims = failed = []
+            lacks = [*failed, *lacks, *claims]
             self.verdict, self.good = verdict, not lacks
             if verdict["passed"]:
                 self.draft = draft
+            if not lacks and doubt:
+                draft = with_doubt(draft, doubt, why[doubt])
+            total = sum(marks.values())
+            if self.good and total >= (self.best or {}).get("total", 0):
+                self.best = {
+                    "version": self.versions,
+                    "total": total,
+                    "draft": draft,
+                    "verdict": verdict,
+                }
             fixes = [
                 f"{k}: {(value.get(k) or {}).get('fix')}"
                 for k, v in marks.items()
                 if v < 5 and (value.get(k) or {}).get("fix")
             ]
-            asked = list(verdict.get("critic_asked") or [])
+            fixes += loose + unsupported_of(value, page, ("no_source",))
             weakest = str(value.get("biggestWeakness") or "")
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
-            why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
+            if lacks and smaller:
+                self.smaller = smaller
+                self.lacks.insert(0, f"Write only this, and drop the rest: {smaller}")
             self.note(
                 "evaluate",
                 version=self.versions,
@@ -397,6 +599,7 @@ class Session:
                 passed=self.good,
                 lacks=[x[:LOG_TEXT] for x in lacks],
                 biggestWeakness=weakest[:LOG_TEXT],
+                wouldPassAs=smaller[:LOG_TEXT],
                 why={k: w[:300] for k, w in why.items()},
             )
             out: Dict[str, Any] = {
@@ -408,36 +611,137 @@ class Session:
             }
             if lacks:
                 out["stillLacks"] = lacks
+                if smaller:
+                    out["thisWouldPass"] = smaller
             if asked:
                 out["secondReader"] = asked
             if WONT_DO in (verdict.get("failed") or []):
                 out["note"] = "No rewrite of this same idea can pass. Close."
             return self.reply(out)
 
+    async def repair(
+        self, draft: Dict[str, Any], claims: List[str], doubts: List[str]
+    ) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+        """A version whose marks are good, with what the facts don't carry put right.
+        None when it did not work out: then the claims keep it back, and the doubts
+        (loose words, what the second reader asks) don't. The new version is asked about
+        these only: a judge that reads all of it again finds others,
+        for ever (three trials, 12-31)."""
+        items = [*claims, *doubts][:8]
+        new = await self.write(
+            self.signals,
+            {**self.research(thinking=False), "direction": "Put these right."},
+            SESSION_ASK + REPAIR_WRITE,
+            {"lastVersion": page_of(draft), "whatMustChange": items},
+        )
+        if not new:
+            self.note("repair", failed=True)
+            return None
+        new = with_sources(only_counted(new))
+        (new, verdict), value = await asyncio.gather(
+            self.review(self.key, new, self.theme),
+            think(
+                self.run,
+                f"claims:{self.key}",
+                "critic",
+                CLAIMS_SYSTEM,
+                "submit_claims",
+                CLAIMS_SCHEMA,
+                "Is each of these put right in the proposal?",
+                {
+                    "claims": [{"n": n, "was": c} for n, c in enumerate(items, 1)],
+                    "proposal": judged_page(new),
+                    "signals": [
+                        {"ref": r, "source": s.get("source"), "text": shown(s)}
+                        for r, s in self.signals.items()
+                    ],
+                },
+                None,
+            ),
+        )
+        left = value.get("stillThere") if value else None
+        wrong = [n for n in left or [] if n <= len(claims)]
+        ok = left is not None and not wrong and verdict["passed"]
+        self.note(
+            "repair",
+            claims=[c[:LOG_TEXT] for c in items],
+            stillThere=left,
+            passed=ok,
+            reason=None if verdict["passed"] else str(verdict.get("reason"))[:300],
+        )
+        return (new, verdict) if ok else None
+
     async def publish(self, because: str = "") -> str:
         async with self.writing:
-            if not self.good:
+            if not self.best:
                 return self.reply(
                     {
-                        "error": "Not published: the last version has not passed an "
-                        "evaluation.",
+                        "error": "Not published: no version has passed an evaluation.",
                         "stillLacks": self.lacks,
                     }
                 )
             self.done = True
-            self.note("publish", version=self.versions, because=because[:LOG_TEXT])
-            return self.reply({"published": True})
+            version = self.best["version"]
+            self.note("publish", version=version, because=because[:LOG_TEXT])
+            return self.reply({"published": True, "version": version})
 
     async def close(self, reason: str) -> str:
         async with self.writing:
-            if self.good:
+            if self.best:
                 return self.reply(
-                    {"error": "The last version is good enough: publish it."}
+                    {"error": f"Version {self.best['version']} passed: publish it."}
                 )
-            self.closed = str(reason or "").strip()[:400] or "nothing was good enough"
+            reason = str(reason or "").strip()[:800]
+            if (
+                self.smaller
+                and not self.smaller_said
+                and self.versions < MAX_VERSIONS
+                and self.run.guard.remaining_usd > VERSION_USD
+            ):
+                self.smaller_said = True
+                no = {
+                    "why": "The evaluator named a smaller proposal. Nobody wrote it.",
+                    "instead": self.smaller,
+                }
+                self.note("close_refused", reason=reason[:LOG_TEXT], **no)
+                return self.reply({"error": "Not closed.", **no})
+            if self.judged < TRIED and self.can_think():
+                no = await self.close_supported(reason)
+                if no and self.send_back("close"):
+                    self.note("close_refused", reason=reason[:LOG_TEXT], **no)
+                    return self.reply({"error": "Not closed.", **no})
+            self.closed = reason[:400] or "nothing was good enough"
             self.done = True
             self.note("close", reason=self.closed)
             return self.reply({"closed": True})
+
+    async def close_supported(self, reason: str) -> Optional[Dict[str, str]]:
+        """None when the facts carry the reason to close; else why not, and what now."""
+        value = await think(
+            self.run,
+            f"close:{self.key}",
+            "critic",
+            CLOSE_SYSTEM,
+            "submit_close",
+            CLOSE_SCHEMA,
+            "May this session end without a proposal?",
+            {
+                "reasonGiven": reason or "none",
+                **self.case(),
+                "found": self.found,
+                "askedOf": sorted(self.asked),
+                "lastVersionLacked": self.lacks[:12],
+            },
+            None,
+        )
+        return refusal_of(value)
+
+
+def refusal_of(value: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """Why, and what instead. A judge that failed keeps nobody in the room."""
+    if not value or value.get("holds") != "no":
+        return None
+    return {k: str(value.get(k) or "")[:600] for k in ("why", "instead")}
 
 
 def _quotes(answer: Dict[str, Any]) -> List[str]:
@@ -452,6 +756,54 @@ def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def with_doubt(draft: Dict[str, Any], mark: str, why: str) -> Dict[str, Any]:
+    """The page with the evaluator's one doubt first among what is still open."""
+    one = draft.get("onePage") or {}
+    critic = one.get("critic") or {}
+    said = whole(f"The evaluator is not sure of the {mark}. {why}")
+    critic = {**critic, "open": [said, *(critic.get("open") or [])]}
+    return {**draft, "onePage": {**one, "critic": critic}}
+
+
+def with_sources(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """Without listed claims that cite nothing ("No source gives a baseline"): the
+    evaluator reads every sentence for those, and one of them cost a whole version."""
+    bare = [c["text"] for c in unsourced(draft)]
+    kept = [c for c in draft.get("claims") or [] if c.get("text") not in bare]
+    draft = {**draft, "claims": kept} if kept else draft
+    return {k: v if k == "signals" else without_codes(v) for k, v in draft.items()}
+
+
+def without_codes(value: Any) -> Any:
+    """The text without the library's codes ("(FP-0142)"): they mean nothing to a
+    reader, and the item is cited by its ref."""
+    if isinstance(value, str):
+        return LIBRARY_CODES.sub("", value)
+    if isinstance(value, dict):
+        return {k: without_codes(v) for k, v in value.items()}
+    return [without_codes(v) for v in value] if isinstance(value, list) else value
+
+
+def judged_page(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """The proposal without what only our code reads: a judge took the company
+    metric's own fields for the number of the work, and called it a contradiction."""
+    page = page_of(draft)
+    one = page.get("onePage") or {}
+    bet, metric = one.get("bet") or {}, one.get("metric") or {}
+    if not bet:
+        return page
+    bet = {
+        k: v
+        for k, v in bet.items()
+        if k not in ("from", "to", "collect", "metricId") and v not in (None, "")
+    }
+    shown_one = {k: v for k, v in one.items() if k not in ("metric", "critic", "rules")}
+    helps = {k: metric[k] for k in ("name", "how") if metric.get(k)}
+    if helps:
+        shown_one["companyMetricItShouldHelp"] = helps
+    return {**page, "onePage": {**shown_one, "bet": bet}}
+
+
 async def think(
     run: HubRun,
     name: str,
@@ -462,10 +814,13 @@ async def think(
     ask: str,
     body: Dict[str, Any],
     level: Optional[str],
+    max_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     """One structured call on a role's model with another system. {} when it failed."""
     started = time.monotonic()
-    more = {"thinking_level": level} if level else {}
+    more: Dict[str, Any] = {"thinking_level": level} if level else {}
+    if max_tokens:
+        more["max_tokens"] = max_tokens
     role = run.roles[role_name].model_copy(
         update={
             "system": system,
@@ -549,7 +904,8 @@ def _tools(s: Session) -> List[StructuredTool]:
         ),
         tool(
             "close_session",
-            "End with no proposal, and say why in one or two plain sentences.",
+            "End with no proposal, and say why in one or two plain sentences: the fact "
+            "that decides it, not what else is more urgent.",
             lambda reason="": s.close(reason),
             reason=text,
         ),
@@ -636,10 +992,10 @@ async def hold_session(s: Session) -> Dict[str, Any]:
         if not s.done and s.draft and not s.verdict:
             # The lead stopped between writing and evaluating.
             await s.evaluate()
-    if s.good and not s.done:
-        s.note("publish", version=s.versions, by="code")
+    if s.best and not s.done:
+        s.note("publish", version=s.best["version"], by="code")
     spent = round(run.guard.spent_usd - s.started_usd, 4)
-    outcome = "published" if s.good else "closed" if s.closed or s.verdict else "broke"
+    outcome = "published" if s.best else "closed" if s.closed or s.verdict else "broke"
     run.sessions[key] = {
         "outcome": outcome,
         "spentUsd": spent,
@@ -648,8 +1004,11 @@ async def hold_session(s: Session) -> Dict[str, Any]:
         **({"broke": broke} if broke else {}),
         "log": s.log,
     }
-    if s.good and s.draft and s.verdict:
-        return {"drafts": {key: s.draft}, "verdicts": {key: s.verdict}}
+    if s.best:
+        return {
+            "drafts": {key: s.best["draft"]},
+            "verdicts": {key: s.best["verdict"]},
+        }
     if outcome == "closed":
         why = s.closed or f"nothing was good enough: {'; '.join(s.lacks[:2])}"
         verdict = {"passed": False, "reason": f"{CLOSED}: {why}"[:600]}

@@ -3249,6 +3249,7 @@ export const hubAgentCopy = {
       watch_list: "Watch list",
       analytics: "Analytics",
       codebase: "Code and docs",
+      context_library: "Context Library",
     } as Record<string, string>,
     openCode: (code: string) => `Open ${code}`,
     /** "2 notes, 1 web page": how many sources of each kind a draft cites. */
@@ -3274,6 +3275,7 @@ export const hubAgentCopy = {
         watch_list: ["change outside Ally", "changes outside Ally"],
         analytics: ["Analytics figure", "Analytics figures"],
         codebase: ["fact from the code or docs", "facts from the code or docs"],
+        context_library: ["Context Library item", "Context Library items"],
       }[kind] ?? ["source", "sources"];
       return `${n} ${n === 1 ? one : many}`;
     },
@@ -3528,6 +3530,7 @@ export const hubAgentCopy = {
       watch_list: "Watch list",
       analytics: "Analytics",
       codebase: "Code and docs",
+      context_library: "Context Library",
     } as Record<string, string>,
     fine: {
       title: "Models and fine-tuning",

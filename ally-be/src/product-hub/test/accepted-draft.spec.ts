@@ -1,5 +1,6 @@
 import {
   acceptedDraftFacts,
+  signalSource,
   signalText,
   type AcceptedDraft,
   type AcceptedDraftSignal,
@@ -11,6 +12,7 @@ import {
   prdDocumentMarkdown,
   type PrdDocBody,
 } from '../prd-document/prd-document.rules';
+import { isOutsideEvidence } from '../prd-document/prd-evidence.rules';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
 
 const AT = '2026-12-22T06:00:00.000Z';
@@ -278,5 +280,26 @@ describe('the full PRD after an accept (12-24)', () => {
     const w = world(null, answer);
     expect(await w.service.ensure('idea-1', { auto: true })).toBe(false);
     expect(w.writes).toHaveLength(0);
+  });
+});
+
+describe('a Context Library item in a draft (12-31)', () => {
+  it('opens by its code and is never evidence', () => {
+    const s = signalSource(
+      signal({
+        ref: 'context:FP-0001',
+        source: 'context_library',
+        sourceRef: 'context:FP-0001',
+        noteId: null,
+        noteBody: null,
+        noteAuthorUserId: null,
+      }),
+      '2026-12-31T00:00:00.000Z',
+    );
+    expect(s).toMatchObject({
+      label: 'Context Library · FP-0001',
+      href: '/context-library?chunk=FP-0001',
+    });
+    expect(isOutsideEvidence(s)).toBe(false);
   });
 });

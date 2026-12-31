@@ -62,6 +62,9 @@ of them shared one with a trainer?" Ask for both parts of a share, so the reader
 how many people are behind it.
 - Follow the steps people go through: how many could, how many started, how many \
 finished, how many got what they came for. Where most are lost is the finding.
+- Say in `answer` exactly what was counted. When it is not what was asked (reviewed \
+instead of shared, all users instead of trainers), `found` is partly, and ask once \
+more for the thing itself.
 - A number that is zero or tiny is a finding too, but check once, in other words, that \
 the question met the data.
 - Totals only, never a person.""",
@@ -125,6 +128,27 @@ something. Say when a source is weak or old.
 - What others do shows a way to solve it, never that Ally's users have the problem. \
 Never put a person, an organisation or anything else from the notes in a search.""",
         max_questions=2,
+        max_steps=5,
+    ),
+    "library": Skill(
+        asks="Ally's Context Library: its own guidance on product, UX and learning "
+        "design, and lessons from earlier work. How to do something well, never proof "
+        "that people have the problem.",
+        tools=("hub_gen_context_library",),
+        text="""\
+You read Ally's Context Library: principles, learning design and lessons from earlier \
+work, each with a code such as FP-0142.
+
+- Search for the situation, not the title of the idea: "feedback right after a \
+practice call", "asking people for something they can skip". Give several short \
+searches in one call, from different sides.
+- Report the one to three items that would change what gets built, or how; leave out \
+what anyone would agree with, and lessons about writing code. Name the code in \
+`answer`, and say what it means for this problem.
+- An item that speaks against an obvious solution is worth the most.
+- These are guidance. They never show that Ally's users have the problem, how many do, \
+or what the product does today. Finding nothing says nothing about what it holds.""",
+        max_questions=3,
         max_steps=5,
     ),
 }

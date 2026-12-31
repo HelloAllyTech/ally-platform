@@ -7,6 +7,7 @@ import json
 import pytest
 from langgraph.store.memory import InMemoryStore
 
+from app.core.product_hub.generator import session
 from app.core.product_hub.generator.fake_gateway import tool_defs
 from app.core.product_hub.generator.session_skills import (
     MARKS,
@@ -23,6 +24,14 @@ from tests.core.product_hub.test_generator_one_page import METRIC
 
 __all__ = ["planted"]
 KEY = "offline-1"
+#: What has to be heard before a first version.
+FIRST = [
+    ("research", {"desk": d, "questions": ["Is it known?"]})
+    for d in ("analytics", "code", "web", "library")
+] + [
+    ("consult", {"specialist": x, "task": "Do it."})
+    for x in ("problem", "options", "measure", "premortem")
+]
 
 
 async def hold(**model):
@@ -48,10 +57,9 @@ async def test_a_session_thinks_writes_and_publishes_what_passed(monkeypatch):
     p, model, gw, s, _ = await hold()
     assert s["outcome"] == "published" and s["versions"] == 1
     assert whats(s)[-3:] == ["write", "evaluate", "publish"]
-    assert set(whats(s)[:3]) == {
-        "research:analytics",
-        "research:code",
-        "skill:problem",
+    assert set(whats(s)[:-3]) == {
+        *(f"research:{d}" for d in ("analytics", "code", "web", "library")),
+        *(f"skill:{x}" for x in ("problem", "options", "measure", "experience")),
     }
     [d] = p.drafts
     # What a desk made up is not a source; what its tool returned is.
@@ -68,10 +76,10 @@ async def test_a_session_thinks_writes_and_publishes_what_passed(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_a_weak_version_is_written_again_with_what_it_lacks():
-    p, model, _, s, _ = await hold(marks=[{"cause": 3}, 5])
+    p, model, _, s, _ = await hold(marks=[{"cause": 2}, 5])
     assert s["versions"] == 2 and len(p.drafts) == 1
     again = model.asked["submit_draft"][1]
-    assert "cause is 3, needs 4" in again and '"lastVersion"' in again
+    assert "cause is 2, needs 4" in again and '"lastVersion"' in again
 
 
 @pytest.mark.asyncio
@@ -86,20 +94,31 @@ async def test_nothing_good_enough_closes_with_no_prd():
 async def test_only_a_version_that_passed_can_be_published():
     write = ("write_prd", {"direction": "Go."})
     p, _, _, s, _ = await hold(
-        turns=[[("publish_prd", {})], [write], [("publish_prd", {})]], marks=[2]
+        turns=[FIRST, [("publish_prd", {})], [write], [("publish_prd", {})]], marks=[2]
     )
     assert p.drafts == [] and "publish" not in whats(s)
-    # A second version is not covered by the first one's marks.
+    # A second version is not covered by the first one's marks: the first goes forward.
     p, _, _, s, _ = await hold(
         turns=[
+            FIRST,
             [write],
             [("evaluate_prd", {})],
             [write],
             [("publish_prd", {})],
-            [("close_session", {"reason": "Enough."})],
         ]
     )
-    assert p.drafts == [] and s["outcome"] == "closed"
+    assert len(p.drafts) == 1 and s["log"][-1]["version"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_rewrite_that_fails_never_loses_the_version_that_passed():
+    write, judge = ("write_prd", {"direction": "Go."}), ("evaluate_prd", {})
+    close = ("close_session", {"reason": "Enough."})
+    p, _, _, s, _ = await hold(
+        turns=[FIRST, [write], [judge], [write], [judge], [close]], marks=[5, 2]
+    )
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert len(p.drafts) == 1 and s["log"][-1]["version"] == 1
 
 
 @pytest.mark.asyncio
@@ -128,15 +147,94 @@ async def test_without_money_for_a_session_the_prd_is_written_the_short_way():
 async def test_unknown_names_get_an_answer_and_cost_nothing():
     ask = {"desk": "oracle", "questions": ["Why?"]}
     who = {"specialist": "poet", "task": "Sing."}
-    _, model, _, s, _ = await hold(turns=[[("research", ask), ("consult", who)]])
+    _, model, _, s, _ = await hold(turns=[[("research", ask), ("consult", who)], FIRST])
     assert s["outcome"] == "published" and "research:oracle" not in whats(s)
+
+
+@pytest.mark.asyncio
+async def test_the_first_version_waits_for_the_groundwork():
+    write = [("write_prd", {"direction": "Go."})]
+    _, _, _, s, _ = await hold(turns=[write, FIRST, write])
+    assert s["log"][0]["what"] == "not_yet" and s["versions"] >= 1
+    assert "research: ask the web desk" in s["log"][0]["missing"]
+    # A lead that will not do it is not held for ever.
+    _, _, _, s, _ = await hold(turns=[write, write, write])
+    assert whats(s)[:3] == ["not_yet", "not_yet", "write"]
+
+
+@pytest.mark.asyncio
+async def test_closing_needs_a_reason_that_the_facts_carry():
+    close = [("close_session", {"reason": "Something else is more urgent."})]
+    p, _, _, s, _ = await hold(turns=[FIRST, close], close_holds=["no"])
+    assert "close_refused" in whats(s) and s["outcome"] == "published"
+    assert len(p.drafts) == 1
+    p, _, _, s, _ = await hold(turns=[close], close_holds=["yes"])
+    assert whats(s) == ["close"] and p.drafts == []
+    # Not for ever either.
+    _, _, _, s, _ = await hold(turns=[close] * 3, close_holds=["no"] * 3)
+    assert whats(s) == ["close_refused", "close_refused", "close"]
+
+
+@pytest.mark.asyncio
+async def test_a_claim_without_a_fact_is_put_right_first():
+    claim = {"claim": "Everyone loses work", "signalSays": "One person did."}
+    claim["kind"] = "other_people"
+    # Only what the proposal itself says counts, not the idea it came from.
+    _, model, _, s, _ = await hold(unsupported=[[claim]])
+    assert s["versions"] == 1 and s["outcome"] == "published"
+    assert '"ideaItStartedFrom"' in model.asked["submit_evaluation"][0]
+    claim["claim"] = "Retyping is what stops them"
+    p, model, _, s, _ = await hold(unsupported=[[claim]])
+    assert len(p.drafts) == 1 and s["versions"] == 1
+    assert whats(s)[-3:] == ["repair", "evaluate", "publish"]
+    assert "not in the facts" in model.asked["submit_draft"][1]
+    # Not put right: it keeps the version back, and the next one is told.
+    _, model, _, s, _ = await hold(unsupported=[[claim]], still_there=[1])
+    assert s["versions"] == 2 and "not in the facts" in model.asked["submit_draft"][2]
+    # A loose word is put right where it can be, and never keeps a version back.
+    loose = [[{**claim, "kind": "overstated"}]]
+    _, _, _, s, _ = await hold(unsupported=loose, still_there=[1])
+    assert "repair" in whats(s) and s["versions"] == 1 and s["outcome"] == "published"
+    # With weak marks there is nothing to repair yet.
+    _, _, _, s, _ = await hold(unsupported=[[claim]], marks=[{"cause": 2}, 5])
+    assert "repair" not in whats(s) and s["versions"] == 2
+    # One that only lacks a source is said, and holds nothing back.
+    _, _, _, s, _ = await hold(unsupported=[[{**claim, "kind": "no_source"}]])
+    assert s["versions"] == 1 and s["outcome"] == "published"
+
+
+@pytest.mark.asyncio
+async def test_a_desk_that_broke_is_asked_again_and_never_counts_as_nothing(
+    monkeypatch,
+):
+    asked = []
+
+    async def broken(run, key, name, skill, questions, frame):
+        asked.append(name)
+        return []
+
+    monkeypatch.setattr(session, "ask_desk", broken)
+    _, _, _, s, _ = await hold()
+    first = next(x for x in s["log"] if x["what"] == "research:web")
+    assert first["failed"] is True and asked.count("web") == 2
+
+
+def test_the_judge_never_sees_the_company_metric_as_the_works_number():
+    bet = {"from": 10.4, "to": None, "metricId": "m", "result": {"from": 26}}
+    one = {"bet": bet, "metric": {"id": "m", "name": "Active", "value": 10.4}}
+    seen = json.dumps(session.judged_page({"title": "T", "onePage": one}))
+    assert "10.4" not in seen and "26" in seen and "Active" in seen
 
 
 def test_the_mark():
     good = {k: 4 for k in MARKS}
     assert short_of(good) == []
     assert short_of({**good, "clarity": 3, "risk": 5}) == []
-    assert short_of({**good, "solution": 3}) == ["solution is 3, needs 4"]
+    # One doubt the owner may weigh; not two, not a weak one, and never the problem.
+    assert short_of({**good, "solution": 3}) == []
+    assert "solution is 3, needs 4" in short_of({**good, "solution": 3, "worth": 3})
+    assert short_of({**good, "solution": 2, "risk": 5, "scope": 5})
+    assert short_of({**good, "problem": 3}) == ["problem is 3, needs 4"]
     fair = {**good, "clarity": 3, "risk": 3}
     assert short_of(fair) == []
     assert short_of({**fair, "scope": 3}) == ["the average is 3.67, needs 3.70"]
@@ -150,3 +248,79 @@ def test_every_specialist_concludes_last_and_cites():
         order = list(who.schema["properties"])
         assert order[-3:] == ["conclusion", "refs", "askNext"]
         assert json.dumps(who.schema)
+
+
+@pytest.mark.asyncio
+async def test_a_direction_is_challenged_once_before_it_is_written():
+    _, model, _, s, _ = await hold(way_holds=["no", "no"])
+    assert whats(s).count("direction_refused") == 1 and s["outcome"] == "published"
+    assert whats(s).index("direction_refused") < whats(s).index("write")
+    assert "Do as options says." in model.asked["submit_direction"][0]
+
+
+@pytest.mark.asyncio
+async def test_specialists_of_one_turn_build_on_each_other():
+    # Asked for backwards, and before the desks, in one turn.
+    _, model, _, s, _ = await hold(turns=[FIRST[::-1]])
+    done = [x for x in whats(s) if x.startswith("skill:")]
+    assert done[:2] == ["skill:problem", "skill:options"]
+    assert "Do as problem says." in model.asked["submit_options"][0]
+    assert "Do as options says." in model.asked["submit_measure"][0]
+    firsts = [whats(s).index(f"research:{d}") for d in ("analytics", "web")]
+    assert max(firsts) < whats(s).index("skill:problem")
+
+
+@pytest.mark.asyncio
+async def test_a_smaller_proposal_that_would_pass_is_written_before_closing():
+    write, judge = ("write_prd", {"direction": "Both."}), ("evaluate_prd", {})
+    close = ("close_session", {"reason": "Half of it is a guess."})
+    _, model, _, s, _ = await hold(
+        turns=[FIRST, [write], [judge], [close], [write], [judge], [close]],
+        marks=[{"cause": 2}],
+        smaller="Only the export.",
+    )
+    done = whats(s)
+    assert done.count("close_refused") == 1 and done.count("write") == 2
+    assert "drop the rest: Only the export." in model.asked["submit_draft"][1]
+    assert s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_the_owner_reads_the_one_doubt_first():
+    p, _, _, s, _ = await hold(marks=[{"cause": 3}])
+    assert s["outcome"] == "published" and "repair" in whats(s)
+    said = p.drafts[0].one_page.critic.open[0]
+    assert said == "The evaluator is not sure of the cause. cause was read."
+
+
+@pytest.mark.asyncio
+async def test_the_context_library_backs_the_how_and_only_a_session_reads_it():
+    from app.core.product_hub.generator.research_skills import SKILLS
+    from app.core.product_hub.generator.signals import CONTEXT_SOURCES, LIBRARY_TOOL
+
+    assert SKILLS["library"].tools == (LIBRARY_TOOL,)
+    assert "context_library" in CONTEXT_SOURCES
+    _, model, gw, s, _ = await hold()
+    assert "research:library" in whats(s)
+    assert any(c["tool"] == LIBRARY_TOOL for c in gw.calls)
+    assert not any(LIBRARY_TOOL in x and "submit_answers" not in x for x in model.log)
+    # Without the tool (an older ally-be, or switched off) nobody waits for it.
+    some = [t for t in tool_defs() if t["name"] != LIBRARY_TOOL]
+    _, _, _, s, _ = await hold(over={"tools": some})
+    assert s["outcome"] == "published" and "research:library" not in whats(s)
+
+
+def test_a_library_code_never_reaches_the_reader():
+    from app.core.product_hub.generator.session import with_sources
+
+    kept = {"text": "A fact (LD-0002)", "signalRefs": ["context:FP-0001"]}
+    out = with_sources(
+        {
+            "summary": "Say it at once (FP-0001, LD-0002).",
+            "claims": [kept],
+            "signals": [{"quote": "As it says (FP-0001)"}],
+        }
+    )
+    assert out["summary"] == "Say it at once."
+    assert out["claims"] == [{"text": "A fact", "signalRefs": ["context:FP-0001"]}]
+    assert out["signals"][0]["quote"] == "As it says (FP-0001)"

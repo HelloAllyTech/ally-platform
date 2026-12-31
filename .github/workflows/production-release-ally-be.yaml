@@ -185,8 +185,9 @@ jobs:
       - prepare-env
     runs-on: ubuntu-22.04
     # The full Jest suite plus install now takes about 10 minutes, so the old 10-minute limit
-    # cancelled be-v1.253.0 and be-v1.254.0 mid-run (tests passing, no failures). 20 leaves room.
-    timeout-minutes: 20
+    # cancelled be-v1.253.0 and be-v1.254.0 mid-run (tests passing, no failures). 20 did the same to
+    # be-v1.469.0 (12-31): the suite now takes 11 to 19 minutes, by runner. 35 leaves room.
+    timeout-minutes: 35
 
     steps:
       - name: Checkout

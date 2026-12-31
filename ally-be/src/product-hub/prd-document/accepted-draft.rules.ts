@@ -23,6 +23,7 @@ import {
   type PrdDocSectionKey,
 } from './prd-document.constants';
 import {
+  contextSource,
   dayLabel,
   readable,
   type DocSource,
@@ -138,6 +139,8 @@ export function signalSource(s: AcceptedDraftSignal, day: string): DocSource {
       href: null,
       technical: s.sourceRef,
     };
+  // Guidance, opened in the Context Library by its code: never evidence.
+  if (s.source === 'context_library') return contextSource(s.sourceRef ?? '');
   const url = /https?:\/\/\S+/.exec(s.sourceRef ?? '')?.[0] ?? null;
   if (s.source === 'web' || s.source === 'watch_list')
     return { key: `web:${s.ref}`, kind: 'web', label, href: url };

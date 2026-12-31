@@ -30,7 +30,9 @@ export type HubAgentSource =
   | "unused_code"
   | "watch_list"
   | "analytics"
-  | "codebase";
+  | "codebase"
+  /** 12-31: Ally's own guidance, read in a PRD session. */
+  | "context_library";
 
 export interface HubAgentSettings {
   enabled: boolean;

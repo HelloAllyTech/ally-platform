@@ -670,6 +670,18 @@ def check_how(result: Dict[str, Any], check: Dict[str, Any]) -> str:
     return " ".join([said, *(str(x).strip() for x in more if x)])
 
 
+def whole(text: str, most: int = TEXT_MAX) -> str:
+    """At most this long, ending where a sentence ends (or a word, when the first one
+    is longer): cut in the middle, half a thought reached the owner and the evaluator.
+    """
+    if len(text) <= most:
+        return text
+    ends = [m.end() for m in re.finditer(r"[.!?][\"')\]]*(?=\s)", text[: most + 1])]
+    if ends and ends[-1] <= most:
+        return text[: ends[-1]]
+    return text[: most - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
 def read_one_page(
     raw: Any,
     req: HasMetrics,
@@ -681,7 +693,7 @@ def read_one_page(
 
     def text(part: Dict[str, Any], key: str) -> str:
         said = part.get(key)
-        return clean(said.strip())[:TEXT_MAX] if isinstance(said, str) else ""
+        return whole(clean(said.strip())) if isinstance(said, str) else ""
 
     bet, objection = _dict(v.get("bet")), _dict(v.get("objection"))
     effort, check = _dict(v.get("effort")), _dict(v.get("check"))
@@ -736,9 +748,7 @@ def read_one_page(
             "why": text(effort, "why"),
         },
         "sees": [
-            clean(x.strip())[:TEXT_MAX]
-            for x in sees
-            if isinstance(x, str) and x.strip()
+            whole(clean(x.strip())) for x in sees if isinstance(x, str) and x.strip()
         ][:SEES_MAX],
         "check": {
             "kind": kind if kind in ("ab_test", "before_after") else "",
