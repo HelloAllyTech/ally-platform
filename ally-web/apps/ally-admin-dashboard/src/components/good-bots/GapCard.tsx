@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, Field, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Card, Field, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
 
 export interface GapCardLabels {
   prompt: string;
@@ -26,35 +26,37 @@ export const GapCard: React.FC<{
 }> = ({ said, labels, busy = false, onAdd, onNotOffered }) => {
   const [value, setValue] = useState("");
   return (
-    <article className="ally-card ally-gap" data-testid="gap-card">
-      <div className="ally-gap__top">
-        <p className="ally-gap__prompt">{labels.prompt}</p>
-        <span className="ally-gap__counter">{labels.counter}</span>
-      </div>
-      <p className="ally-label">{labels.said}</p>
-      <p className="ally-gap__said ds-type-body">{said}</p>
-      <form
-        onSubmit={async event => {
-          event.preventDefault();
-          if (value.trim() && (await onAdd(value.trim()))) setValue("");
-        }}
-      >
-        <Field label={labels.answer}>
-          <Textarea
-            placeholder={labels.placeholder}
-            value={value}
-            onChange={event => setValue(event.target.value)}
-          />
-        </Field>
-        <div className="ally-btn-row">
-          <PrimaryAction type="submit" disabled={!value.trim() || busy}>
-            {labels.add}
-          </PrimaryAction>
-          <Button variant="ghost" disabled={busy} onClick={() => void onNotOffered()}>
-            {labels.notOffered}
-          </Button>
+    <Card data-testid="gap-card">
+      <div className="ally-gap">
+        <div className="ally-gap__top">
+          <p className="ally-gap__prompt">{labels.prompt}</p>
+          <span className="ally-gap__counter">{labels.counter}</span>
         </div>
-      </form>
-    </article>
+        <p className="ally-label">{labels.said}</p>
+        <p className="ally-gap__said ds-type-body">{said}</p>
+        <form
+          onSubmit={async event => {
+            event.preventDefault();
+            if (value.trim() && (await onAdd(value.trim()))) setValue("");
+          }}
+        >
+          <Field label={labels.answer}>
+            <Textarea
+              placeholder={labels.placeholder}
+              value={value}
+              onChange={event => setValue(event.target.value)}
+            />
+          </Field>
+          <div className="ally-btn-row">
+            <PrimaryAction type="submit" disabled={!value.trim() || busy}>
+              {labels.add}
+            </PrimaryAction>
+            <Button variant="ghost" disabled={busy} onClick={() => void onNotOffered()}>
+              {labels.notOffered}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </Card>
   );
 };

@@ -73,7 +73,7 @@ export const AddFactBox: React.FC<{
   };
   return (
     <form className="ally-dt__addfact" id={`ally-dt-addfact-${id}`} onSubmit={submit}>
-      {!bare && <p className="ally-small ally-dt__addfact-head">{A.heading}</p>}
+      {!bare && <p className="ds-type-caption text-ds-muted ally-dt__addfact-head">{A.heading}</p>}
       <label className="ally-field__label ds-type-label" htmlFor={`ally-dt-addfact-text-${id}`}>
         {A.label}
       </label>
@@ -84,14 +84,14 @@ export const AddFactBox: React.FC<{
         onChange={event => setAnswer(event.target.value)}
       />
       {length > 0 && (
-        <p className="ally-small" role={over > 0 ? "alert" : undefined}>
+        <p className="ds-type-caption text-ds-muted" role={over > 0 ? "alert" : undefined}>
           {over > 0
             ? fill(A.over, { n: length, over, max: FACT_MAX_CHARS })
             : fill(A.count, { n: length, max: FACT_MAX_CHARS })}
         </p>
       )}
       {failed && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-caption text-ds-muted" role="alert">
           {A.failed}
         </p>
       )}
@@ -162,7 +162,7 @@ export const FixPanel: React.FC<{
       }}
     >
       <div className="ally-dt__fix-head">
-        <strong className="ally-small">{F.panel}</strong>
+        <strong className="ds-type-caption text-ds-muted">{F.panel}</strong>
         <Button ref={close} variant="link" onClick={onClose}>
           {F.close}
         </Button>
@@ -231,7 +231,7 @@ export const FixPanel: React.FC<{
                 onChange={event => setFactEdit(event.target.value)}
               />
               {factOver && (
-                <p className="ally-small" role="alert">
+                <p className="ds-type-caption text-ds-muted" role="alert">
                   {fill(F.tooLong, { n: factEdit.length, max: FACT_MAX_CHARS })}
                 </p>
               )}
@@ -272,7 +272,7 @@ export const FixPanel: React.FC<{
             onChange={event => setTopic(event.target.value)}
           />
           {rulesFull && (
-            <p className="ally-small" role="alert">
+            <p className="ds-type-caption text-ds-muted" role="alert">
               {fill(F.rulesFull, { n: RULE_MAX_COUNT })}
             </p>
           )}
@@ -315,7 +315,7 @@ export const FixPanel: React.FC<{
 
       {choice === "page" && (
         <div className="ally-dt__fix-body">
-          <p className="ally-small">{F.pageHint}</p>
+          <p className="ds-type-caption text-ds-muted">{F.pageHint}</p>
           <FileInput
             ref={fileRef}
             multiple
@@ -339,7 +339,7 @@ export const FixPanel: React.FC<{
       )}
 
       {failed && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-caption text-ds-muted" role="alert">
           {F.failed}
         </p>
       )}
@@ -398,12 +398,12 @@ export const SaveAsTest: React.FC<{ chatbotId: string; question: string }> = ({
         </div>
       )}
       {saved && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {fill(S.saved, { question })}
         </p>
       )}
       {failed && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-caption text-ds-muted" role="alert">
           {S.failed}
         </p>
       )}

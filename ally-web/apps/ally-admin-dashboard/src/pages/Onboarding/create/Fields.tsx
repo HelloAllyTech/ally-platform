@@ -75,14 +75,22 @@ const Status: React.FC<{ name: string; copy: WorkingCopy; applyReason?: string |
   }
   if (applyReason) {
     return (
-      <p className="ally-build__status ally-build__status--bad ally-small" role="alert">
+      <p
+        className="ally-build__status ally-build__status--bad ds-type-caption text-ds-muted"
+        role="alert"
+      >
         <strong>{F.notApplied}.</strong> {applyReason}
       </p>
     );
   }
-  if (o.status === "saving") return <p className="ally-build__status ally-small">{F.saving}</p>;
+  if (o.status === "saving")
+    return <p className="ally-build__status ds-type-caption text-ds-muted">{F.saving}</p>;
   if (o.status === "saved") {
-    return <p className="ally-build__status ally-small">{copy.live ? F.savedLive : F.saved}</p>;
+    return (
+      <p className="ally-build__status ds-type-caption text-ds-muted">
+        {copy.live ? F.savedLive : F.saved}
+      </p>
+    );
   }
   return null;
 };
@@ -121,9 +129,9 @@ const Shell: React.FC<FieldCommon & { id: string; children: React.ReactNode; gro
       </label>
     )}
     {disabled && disabledReason ? (
-      <p className="ally-small">{disabledReason}</p>
+      <p className="ds-type-caption text-ds-muted">{disabledReason}</p>
     ) : hint ? (
-      <p className="ally-small">{hint}</p>
+      <p className="ds-type-caption text-ds-muted">{hint}</p>
     ) : null}
     {children}
     <Status name={name} copy={copy} applyReason={applyReason} />

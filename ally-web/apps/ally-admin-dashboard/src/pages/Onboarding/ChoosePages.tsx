@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import {
   Button,
+  Card,
   ChoiceInput,
   PrimaryAction,
   ToggleChip,
@@ -71,70 +72,76 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
   };
 
   return (
-    <section className="ally-card ally-pages" data-testid="choose-pages">
-      <h2 className="ally-heading">{t.title}</h2>
-      <p className="ally-small">{t.note}</p>
-      <div className="ally-pages__shortcuts">
-        <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
-        <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
-      </div>
-      {found.isLoading && <p className="ally-small">{COPY.working.thinking}</p>}
-      {found.isError && (
-        <p className="ally-error-gap ds-type-caption text-ds-danger">{COPY.problems.generic}</p>
-      )}
-      <div className="ally-pages__groups">
-        {(found.data?.groups ?? []).map(group => {
-          const urls = group.pages.map(page => page.url);
-          const allIn = urls.every(url => !leftOut.has(url));
-          return (
-            <fieldset key={group.section || "home"} className="ally-pages__group">
-              <legend className="ally-label">
-                {group.section ? (
-                  <label>
-                    <ChoiceInput
-                      type="checkbox"
-                      checked={allIn}
-                      onChange={() => toggle(urls, allIn)}
-                    />{" "}
-                    {fill(t.all, { section: group.section })}
-                  </label>
-                ) : (
-                  t.home
-                )}
-              </legend>
-              <ul>
-                {group.pages.map(page => (
-                  <li key={page.url}>
+    <Card data-testid="choose-pages">
+      <div className="ally-pages">
+        <h2 className="ally-heading">{t.title}</h2>
+        <p className="ds-type-caption text-ds-muted">{t.note}</p>
+        <div className="ally-pages__shortcuts">
+          <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
+          <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
+        </div>
+        {found.isLoading && (
+          <p className="ds-type-caption text-ds-muted">{COPY.working.thinking}</p>
+        )}
+        {found.isError && (
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{COPY.problems.generic}</p>
+        )}
+        <div className="ally-pages__groups">
+          {(found.data?.groups ?? []).map(group => {
+            const urls = group.pages.map(page => page.url);
+            const allIn = urls.every(url => !leftOut.has(url));
+            return (
+              <fieldset key={group.section || "home"} className="ally-pages__group">
+                <legend className="ally-label">
+                  {group.section ? (
                     <label>
                       <ChoiceInput
                         type="checkbox"
-                        checked={!group.section || !leftOut.has(page.url)}
-                        disabled={!group.section}
-                        onChange={() => toggle([page.url], !leftOut.has(page.url))}
+                        checked={allIn}
+                        onChange={() => toggle(urls, allIn)}
                       />{" "}
-                      <span>{page.title || page.path}</span>
-                      {!page.read && <span className="ally-small"> · {t.notRead}</span>}
+                      {fill(t.all, { section: group.section })}
                     </label>
-                  </li>
-                ))}
-              </ul>
-            </fieldset>
-          );
-        })}
+                  ) : (
+                    t.home
+                  )}
+                </legend>
+                <ul>
+                  {group.pages.map(page => (
+                    <li key={page.url}>
+                      <label>
+                        <ChoiceInput
+                          type="checkbox"
+                          checked={!group.section || !leftOut.has(page.url)}
+                          disabled={!group.section}
+                          onChange={() => toggle([page.url], !leftOut.has(page.url))}
+                        />{" "}
+                        <span>{page.title || page.path}</span>
+                        {!page.read && (
+                          <span className="ds-type-caption text-ds-muted"> · {t.notRead}</span>
+                        )}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            );
+          })}
+        </div>
+        {error && (
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="ally-btn-row">
+          <PrimaryAction onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
+            {t.save}
+          </PrimaryAction>
+          <Button variant="ghost" onClick={onClose}>
+            {t.readEverything}
+          </Button>
+        </div>
       </div>
-      {error && (
-        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="ally-btn-row">
-        <PrimaryAction onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
-          {t.save}
-        </PrimaryAction>
-        <Button variant="ghost" onClick={onClose}>
-          {t.readEverything}
-        </Button>
-      </div>
-    </section>
+    </Card>
   );
 };

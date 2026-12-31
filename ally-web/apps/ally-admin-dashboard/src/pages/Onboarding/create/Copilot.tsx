@@ -441,7 +441,7 @@ export const Copilot: React.FC<{
           return (
             <li key={line.id} className="ally-build__proposal" data-testid="copilot-proposal">
               <p className="ally-field__label ds-type-label">{C.proposalHeading}</p>
-              {p.message && <p className="ally-small">{p.message}</p>}
+              {p.message && <p className="ds-type-caption text-ds-muted">{p.message}</p>}
               <dl>
                 {p.changes.map((change: ProposedChange, n) => (
                   <div key={`${change.field}-${n}`}>
@@ -449,11 +449,11 @@ export const Copilot: React.FC<{
                       {(COPY.change.fields as Record<string, string>)[change.field] ?? change.field}
                     </dt>
                     <dd>
-                      <span className="ally-small">{COPY.change.before}: </span>
+                      <span className="ds-type-caption text-ds-muted">{COPY.change.before}: </span>
                       {show(change.before, String(change.field))}
                     </dd>
                     <dd>
-                      <span className="ally-small">{COPY.change.after}: </span>
+                      <span className="ds-type-caption text-ds-muted">{COPY.change.after}: </span>
                       {show(change.after, String(change.field))}
                     </dd>
                   </div>
@@ -490,20 +490,20 @@ export const Copilot: React.FC<{
           );
         })}
         {busy && (
-          <li className="ally-small" role="status">
+          <li className="ds-type-caption text-ds-muted" role="status">
             {C.thinking}
           </li>
         )}
       </ol>
 
       {copy.creditsOut && (
-        <p className="ally-small" role="note" data-testid="copilot-credits">
+        <p className="ds-type-caption text-ds-muted" role="note" data-testid="copilot-credits">
           {BUILD_COPY.credits.body}
         </p>
       )}
 
       {(question || suggestions.length > 0) && !off && (
-        <div className="ally-chips" role="group" aria-label={C.ideas}>
+        <div className="ally-chiprow" role="group" aria-label={C.ideas}>
           {question && (
             <ToggleChip outline onClick={askNext}>
               {C.skip}

@@ -1,0 +1,8 @@
+# The build context is the repository root; send only what the image copies.
+*
+!ally-storypot-worker/package.json
+!ally-storypot-worker/package-lock.json
+!ally-storypot-worker/tsconfig.json
+!ally-storypot-worker/src
+!ally-web/libs/storypot-player/package.json
+!ally-web/libs/storypot-player/src

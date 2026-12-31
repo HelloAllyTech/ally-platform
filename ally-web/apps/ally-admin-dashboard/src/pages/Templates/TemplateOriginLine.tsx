@@ -21,7 +21,7 @@ export const TemplateOriginLine: React.FC<{
   const lists = Array.isArray(data?.examples_left?.lists) ? data!.examples_left.lists : [];
   if (!template && !lists.length) return null;
   return (
-    <div className="ally-small" data-testid="template-origin">
+    <div className="ds-type-caption text-ds-muted" data-testid="template-origin">
       {template && <p style={{ margin: 0 }}>{fillIn(C.origin, { template: template.name })}</p>}
       {showExamples &&
         lists.map(list => (

@@ -49,16 +49,32 @@ export async function buildPageHtml(): Promise<string> {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}#stage{width:${VIDEO_WIDTH}px;height:${VIDEO_HEIGHT}px}</style><style>${css}</style></head><body><div id="stage"></div><script>${script}</script></body></html>`;
 }
 
+let browserOutlivesStopSignals = false;
+
+/**
+ * For the queue: when the worker is told to stop it finishes the video in hand first, so
+ * Chrome must stay open until then. Left alone, puppeteer closes Chrome the moment a stop
+ * signal arrives, and the drawing hangs.
+ */
+export function keepBrowserThroughStopSignals(): void {
+  browserOutlivesStopSignals = true;
+}
+
 export async function launchBrowser(): Promise<Browser> {
   return puppeteer.launch({
     executablePath: chromePath(),
     headless: true,
+    handleSIGINT: !browserOutlivesStopSignals,
+    handleSIGTERM: !browserOutlivesStopSignals,
+    handleSIGHUP: !browserOutlivesStopSignals,
     args: [
       "--hide-scrollbars",
       "--force-color-profile=srgb",
       "--font-render-hinting=none",
       "--disable-background-timer-throttling",
       "--disable-renderer-backgrounding",
+      // Only where the container is the boundary (the worker's Docker image sets this).
+      ...(process.env.STORYPOT_CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : []),
     ],
   });
 }

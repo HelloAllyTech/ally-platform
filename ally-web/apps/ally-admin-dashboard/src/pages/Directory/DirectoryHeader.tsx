@@ -29,7 +29,9 @@ export const DirectoryHeader: React.FC = () => {
       {/* One group at the far end, so on a phone (no address) the switch and Log out still sit at
           the right edge instead of beside the name. */}
       <div className="ml-auto flex items-center gap-3">
-        <span className="ally-small text-typography-600 max-md:hidden">{user?.email ?? ""}</span>
+        <span className="ds-type-caption text-typography-600 max-md:hidden">
+          {user?.email ?? ""}
+        </span>
         <ColorModeToggle />
         <Button variant="ghost" onClick={() => logout()} data-testid="directory-logout">
           {DIR.logOut}
