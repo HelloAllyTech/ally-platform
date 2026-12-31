@@ -39,6 +39,11 @@ vi.mock("@hooks/useAssistantOnly", () => ({
     return { ready: true, assistantOnly: access.assistantOnly };
   },
 }));
+// The shell asks whether this is a Storypot-only account; the answer comes from the API, which this
+// test has no store for. Nobody here is Storypot-only.
+vi.mock("@hooks/useStorypotOnly", () => ({
+  useStorypotOnly: () => ({ ready: true, storypotOnly: false }),
+}));
 vi.mock("@components/assistant-only/AssistantOnlyHeader", () => ({
   AssistantOnlyHeader: () => <header data-testid="assistant-only-header">Log out</header>,
 }));
