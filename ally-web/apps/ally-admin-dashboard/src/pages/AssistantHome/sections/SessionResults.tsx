@@ -22,7 +22,7 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
   const { results } = data;
   return (
     <Group title={fill(t.title, { title: data.title })} testId="overview-session-results">
-      <p className="ally-small">{results.label}</p>
+      <p className="ds-type-body-compact text-ds-muted">{results.label}</p>
       {results.hidden ? (
         <p className="ally-empty ds-type-body-compact">
           {fill(t.tooFew, { started: results.started })}
@@ -39,7 +39,7 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="ally-home__stat">
-                <dt className="ally-small">{label}</dt>
+                <dt className="ds-type-body-compact text-ds-muted">{label}</dt>
                 <dd>{value.toLocaleString("en-IN")}</dd>
               </div>
             ))}
@@ -62,26 +62,28 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
             <>
               <dl className="ally-home__stats ally-score__stats">
                 <div className="ally-home__stat">
-                  <dt className="ally-small">{t.before}</dt>
+                  <dt className="ds-type-body-compact text-ds-muted">{t.before}</dt>
                   <dd>{shown(results.ratings.before)}</dd>
                 </div>
                 <div className="ally-home__stat">
-                  <dt className="ally-small">{t.after}</dt>
+                  <dt className="ds-type-body-compact text-ds-muted">{t.after}</dt>
                   <dd>{shown(results.ratings.after)}</dd>
                 </div>
                 <div className="ally-home__stat">
-                  <dt className="ally-small">{t.change}</dt>
+                  <dt className="ds-type-body-compact text-ds-muted">{t.change}</dt>
                   <dd>{results.ratings.change === null ? "—" : signed(results.ratings.change)}</dd>
                 </div>
               </dl>
-              <p className="ally-small">{fill(t.pairs, { n: results.ratings.pairs })}</p>
+              <p className="ds-type-body-compact text-ds-muted">
+                {fill(t.pairs, { n: results.ratings.pairs })}
+              </p>
             </>
           ) : (
             <p className="ally-empty ds-type-body-compact">{t.noRatings}</p>
           )}
         </>
       )}
-      <p className="ally-small">{t.hint}</p>
+      <p className="ds-type-body-compact text-ds-muted">{t.hint}</p>
     </Group>
   );
 };

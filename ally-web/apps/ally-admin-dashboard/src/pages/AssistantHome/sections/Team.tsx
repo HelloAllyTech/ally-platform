@@ -98,7 +98,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
   return (
     <div className="ally-home__list-block" data-testid="team-invites">
       <h4 className="ally-home__subhead">{PEOPLE.invite.title}</h4>
-      <p className="ally-small">{PEOPLE.invite.hint}</p>
+      <p className="ds-type-body-compact text-ds-muted">{PEOPLE.invite.hint}</p>
       <div className="ally-add-row">
         <label htmlFor={emailId} className="sr-only">
           {PEOPLE.invite.emailLabel}
@@ -136,7 +136,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
         }}
       />
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -175,7 +175,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
           ))}
         </ListRows>
       ) : (
-        <p className="ally-small">{PEOPLE.invite.none}</p>
+        <p className="ds-type-body-compact text-ds-muted">{PEOPLE.invite.none}</p>
       )}
     </div>
   );
@@ -206,7 +206,9 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
   return (
     <div className="ally-home__list-block" data-testid="team-transfer">
       <h4 className="ally-home__subhead">{PEOPLE.transfer}</h4>
-      <p className="ally-small">{others.length ? PEOPLE.transferHint : PEOPLE.transferNobody}</p>
+      <p className="ds-type-body-compact text-ds-muted">
+        {others.length ? PEOPLE.transferHint : PEOPLE.transferNobody}
+      </p>
       {others.length > 0 && (
         <div className="ally-add-row">
           <Dropdown
@@ -242,7 +244,7 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
         </div>
       )}
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -374,11 +376,11 @@ export const TeamList: React.FC<{
         })}
       </ListRows>
 
-      {!canManage && <p className="ally-small">{PEOPLE.readOnly}</p>}
+      {!canManage && <p className="ds-type-body-compact text-ds-muted">{PEOPLE.readOnly}</p>}
       <ListError error={error} />
 
       {me && onlyAuthor && (
-        <p className="ally-small" data-testid="team-only-author">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="team-only-author">
           {PEOPLE.onlyAuthor}
         </p>
       )}

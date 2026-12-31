@@ -105,7 +105,7 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
             ))}
           </ul>
           {data.checkups.add > 0 && (
-            <p className="ally-small">
+            <p className="ds-type-body-compact text-ds-muted">
               {fill(c.checkups, { add: data.checkups.add })}
               {data.checkups.pause > 0 && (
                 <> {fill(c.checkupsPaused, { pause: data.checkups.pause })}</>
@@ -113,13 +113,13 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
             </p>
           )}
           {data.notes.map(note => (
-            <p key={note} className="ally-small">
+            <p key={note} className="ds-type-body-compact text-ds-muted">
               {note}
             </p>
           ))}
-          <p className="ally-small">{live ? c.waits : c.undo}</p>
+          <p className="ds-type-body-compact text-ds-muted">{live ? c.waits : c.undo}</p>
           {error && (
-            <p className="ally-small" role="alert">
+            <p className="ds-type-body-compact text-ds-muted" role="alert">
               {c.error}
             </p>
           )}
@@ -143,7 +143,7 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
 };
 
 const Before: React.FC<{ change: TemplateUpgradeChange }> = ({ change }) => (
-  <dl className="ally-small ally-home__upgrade-compare">
+  <dl className="ds-type-body-compact text-ds-muted ally-home__upgrade-compare">
     <dt>{c.now}</dt>
     <dd>{upgradeValue(change, change.current)}</dd>
     <dt>{c.next}</dt>
@@ -160,12 +160,14 @@ const UpgradeDone: React.FC<{ result: TemplateUpgradeResult; live: boolean }> = 
       {live ? c.doneWaiting : c.done}
     </p>
     {result.failed.length > 0 && (
-      <p className="ally-small" role="alert">
+      <p className="ds-type-body-compact text-ds-muted" role="alert">
         {fill(c.failed, { parts: result.failed.map(f => f.label).join(", ") })}
       </p>
     )}
     {result.upgraded && (
-      <p className="ally-small">{result.checkups.runId ? c.checkupRunning : c.checkupNotRun}</p>
+      <p className="ds-type-body-compact text-ds-muted">
+        {result.checkups.runId ? c.checkupRunning : c.checkupNotRun}
+      </p>
     )}
   </Group>
 );

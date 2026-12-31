@@ -186,7 +186,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
       </p>
       {/* FX20 G3 (T20-17): the figure the limit counts, beside the month's whole spend. */}
       {monthCap !== null && (
-        <p className="ally-small" data-testid="ai-costs-limit-counts">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="ai-costs-limit-counts">
           {fill(C.limitCounts, { amount: moneyMicros(data.limits.month.usedMicros) })}
         </p>
       )}

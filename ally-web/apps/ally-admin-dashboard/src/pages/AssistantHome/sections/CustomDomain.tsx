@@ -87,7 +87,10 @@ const RecordStep: React.FC<{
           </React.Fragment>
         ))}
       </dl>
-      <p className={message.ok ? "ally-small" : "ally-field__hint"} role="status">
+      <p
+        className={message.ok ? "ds-type-body-compact text-ds-muted" : "ally-field__hint"}
+        role="status"
+      >
         {message.text}
       </p>
       {message.help && <p className="ally-field__hint ds-type-body-compact">{message.help}</p>}
@@ -158,7 +161,7 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
             {summary}
           </p>
           {domain.checkedAt && (
-            <p className="ally-small">
+            <p className="ds-type-body-compact text-ds-muted">
               {fill(t.lastChecked, { date: new Date(domain.checkedAt).toLocaleString() })}
             </p>
           )}

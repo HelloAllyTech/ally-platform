@@ -254,7 +254,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
     <div className="ally-v2 ally-gb cp1-look" data-look="good-bots" data-testid="look-tab">
       <div className="cp1-look__controls">
         <h2 className="ally-heading cp1-look__title">{C.title}</h2>
-        <p className="ally-small">{C.lede}</p>
+        <p className="ds-type-body-compact text-ds-muted">{C.lede}</p>
         {editor.error && (
           <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {editor.error}
@@ -279,7 +279,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             ))}
           </div>
           {onAccent && (
-            <p className="ally-small cp1-ok">
+            <p className="ds-type-body-compact text-ds-muted cp1-ok">
               {onAccent === WHITE ? C.colour.readsWith.white : C.colour.readsWith.ink}
             </p>
           )}
@@ -339,14 +339,18 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
 
         <Group title={C.cover.title} hint={C.cover.hint} testId="look-cover">
           {slot("coverImage", C.cover.title, C.cover)}
-          {look.coverImage && <p className="ally-small">{C.cover.cropNote}</p>}
+          {look.coverImage && (
+            <p className="ds-type-body-compact text-ds-muted">{C.cover.cropNote}</p>
+          )}
         </Group>
 
         <Group title={C.assistant.title} hint={C.assistant.hint} testId="look-assistant">
           <div className="cp1-row cp1-row--top">
             {slot("avatar", C.assistant.photo, C.assistant)}
             <div className="cp1-grow">
-              {!look.avatar && <p className="ally-small">{C.assistant.noPhoto}</p>}
+              {!look.avatar && (
+                <p className="ds-type-body-compact text-ds-muted">{C.assistant.noPhoto}</p>
+              )}
               <TextField label={C.assistant.name} field={name} disabled={disabled} maxLength={60} />
             </div>
           </div>
@@ -361,7 +365,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             maxLength={MAX_WELCOME}
           />
           <h3 className="ally-heading cp1-sub ds-type-label">{C.welcome.media}</h3>
-          <p className="ally-small">{C.welcome.mediaHint}</p>
+          <p className="ds-type-body-compact text-ds-muted">{C.welcome.mediaHint}</p>
           <div className="cp1-row" data-testid={chosenMedia ? "welcome-media-chosen" : undefined}>
             {chosenMedia && (
               <span className="cp1-grow">
@@ -387,7 +391,9 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
               </Button>
             )}
           </div>
-          {look.welcomeMediaId && !chosenMedia && <p className="ally-small">{C.mediaGone}</p>}
+          {look.welcomeMediaId && !chosenMedia && (
+            <p className="ds-type-body-compact text-ds-muted">{C.mediaGone}</p>
+          )}
         </Group>
 
         <Group title={C.questions.title} hint={C.questions.hint} testId="look-questions">
@@ -476,9 +482,11 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             >
               {C.back.button}
             </Button>
-            <p className="ally-small">{fill(C.back.hint, { preset: presetName })}</p>
+            <p className="ds-type-body-compact text-ds-muted">
+              {fill(C.back.hint, { preset: presetName })}
+            </p>
             {backFrom && (
-              <p className="ally-small cp1-ok cp1-row" role="status">
+              <p className="ds-type-body-compact text-ds-muted cp1-ok cp1-row" role="status">
                 {fill(C.back.done, { preset: presetName }).replace(/\s*Undo$/, "")}
                 <Button
                   variant="ghost"
@@ -500,7 +508,9 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       <aside className="cp1-pv" aria-label={C.preview.label}>
         {previewControls(true)}
         <div className="cp1-pv__stage">{preview}</div>
-        {editor.staged && <p className="ally-small cp1-pv__note">{C.preview.draftNote}</p>}
+        {editor.staged && (
+          <p className="ds-type-body-compact text-ds-muted cp1-pv__note">{C.preview.draftNote}</p>
+        )}
       </aside>
 
       <div className="cp1-mobile-preview">
@@ -526,7 +536,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             <h2 id={`${id}-pick`} className="ally-heading">
               {C.welcome.pickTitle}
             </h2>
-            <p className="ally-small">{C.welcome.pickHint}</p>
+            <p className="ds-type-body-compact text-ds-muted">{C.welcome.pickHint}</p>
             {media.length ? (
               <div className="cp1-pick" role="group" aria-label={C.welcome.pickTitle}>
                 {media.map(m => (

@@ -269,7 +269,11 @@ export const TemplateForm: React.FC<{
           {isNew || template?.status === "draft" ? t.submit : t.resubmit}
         </Button>
       </div>
-      {template && <p className="ally-small">{fill(t.editTitle, { name: template.name })}</p>}
+      {template && (
+        <p className="ds-type-body-compact text-ds-muted">
+          {fill(t.editTitle, { name: template.name })}
+        </p>
+      )}
     </form>
   );
 };

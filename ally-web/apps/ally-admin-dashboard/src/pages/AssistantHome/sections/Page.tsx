@@ -239,7 +239,7 @@ export const PageStatusGroups: React.FC<SectionProps> = ({ bot, home, canEdit, g
             <p className="ds-type-body text-ds-ink-2 ally-home__strong">
               {bot.status === ChatbotStatus.PAUSED ? UX3_COPY.paused.page : on ? t.on : t.off}
             </p>
-            <p className="ally-small" data-testid="page-status-note">
+            <p className="ds-type-body-compact text-ds-muted" data-testid="page-status-note">
               {bot.status === ChatbotStatus.PAUSED
                 ? fill(UX3_COPY.paused.people, { message: awayMessage(f.archivedMessage?.value) })
                 : t.followsLive}
