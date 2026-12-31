@@ -58,7 +58,7 @@ from langchain_core.tools import StructuredTool
 
 from app.core.agent_parts.guarded import BudgetSpent, GuardMiddleware
 from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
-from app.core.product_hub.generator.one_page import WONT_DO
+from app.core.product_hub.generator.one_page import WONT_DO, whole
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.session_skills import (
     CLAIMS_SCHEMA,
@@ -71,6 +71,7 @@ from app.core.product_hub.generator.session_skills import (
     MARKS,
     ORCHESTRATOR_SYSTEM,
     SPECIALISTS,
+    doubt_of,
     evaluation_schema,
     marks_of,
     short_of,
@@ -535,16 +536,24 @@ class Session:
             self.judged += 1
             marks = marks_of(value)
             lacks, claims = short_of(marks), unsupported_of(value, page)
-            if not verdict["passed"]:
-                lacks.insert(0, str(verdict.get("reason") or "a check failed"))
+            why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
+            doubt = doubt_of(marks)
+            failed = (
+                [] if verdict["passed"] else [str(verdict.get("reason") or "a check")]
+            )
             loose = unsupported_of(value, page, LOOSE_KINDS)
             smaller = str(value.get("wouldPassAs") or "").strip()[:800]
             asked = list(verdict.get("critic_asked") or [])
-            if not lacks and (claims or loose or asked):
+            # A failed check may be mended too (a number its source doesn't give): the
+            # repaired version is checked again. One the owner won't do stays refused.
+            wont = WONT_DO in (verdict.get("failed") or [])
+            if not lacks and not wont and (failed or claims or loose or asked or doubt):
                 mended = await self.repair(
                     draft,
                     claims,
                     [
+                        *failed,
+                        *([f"{doubt}: {why[doubt]}"] if doubt else []),
                         *([f"Stronger alone: {smaller}"] if smaller else []),
                         *loose,
                         *asked,
@@ -552,11 +561,13 @@ class Session:
                 )
                 if mended:
                     draft, verdict = mended
-                    claims = []
-            lacks += claims
+                    claims = failed = []
+            lacks = [*failed, *lacks, *claims]
             self.verdict, self.good = verdict, not lacks
             if verdict["passed"]:
                 self.draft = draft
+            if not lacks and doubt:
+                draft = with_doubt(draft, doubt, why[doubt])
             total = sum(marks.values())
             if self.good and total >= (self.best or {}).get("total", 0):
                 self.best = {
@@ -576,7 +587,6 @@ class Session:
             if lacks and smaller:
                 self.smaller = smaller
                 self.lacks.insert(0, f"Write only this, and drop the rest: {smaller}")
-            why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
             self.note(
                 "evaluate",
                 version=self.versions,
@@ -740,6 +750,15 @@ def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
         for k in ("title", "summary", "onePage", "miniPrd", "prd", "questions")
         if draft.get(k)
     }
+
+
+def with_doubt(draft: Dict[str, Any], mark: str, why: str) -> Dict[str, Any]:
+    """The page with the evaluator's one doubt first among what is still open."""
+    one = draft.get("onePage") or {}
+    critic = one.get("critic") or {}
+    said = whole(f"The evaluator is not sure of the {mark}. {why}")
+    critic = {**critic, "open": [said, *(critic.get("open") or [])]}
+    return {**draft, "onePage": {**one, "critic": critic}}
 
 
 def with_sources(draft: Dict[str, Any]) -> Dict[str, Any]:

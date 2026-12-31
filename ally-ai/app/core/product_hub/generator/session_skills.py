@@ -376,6 +376,11 @@ CORE = ("problem", "cause", "solution", "worth")
 CORE_MIN = 4
 OTHER_MIN = 3
 AVERAGE_MIN = 3.7
+#: One of these may be a 3 when all the rest is good: the owner then reads the doubt
+#: first. "Plausible, but other causes are not ruled out" went from 3 to 4 and back over
+#: the same proposal (trials, 12-31), and is for the owner to weigh.
+MAY_DOUBT = ("cause", "solution", "worth")
+DOUBT_AVERAGE = 3.8
 
 EVALUATOR_SYSTEM = (
     """\
@@ -633,12 +638,21 @@ def unsupported_of(
     return out[:3]
 
 
+def doubt_of(marks: Dict[str, int]) -> str:
+    """The one mark below its bar that the owner may weigh, or ""."""
+    low = [k for k in CORE if marks[k] < CORE_MIN]
+    average = sum(marks.values()) / len(marks)
+    if len(low) != 1 or low[0] not in MAY_DOUBT or average < DOUBT_AVERAGE:
+        return ""
+    return low[0] if marks[low[0]] == CORE_MIN - 1 else ""
+
+
 def short_of(marks: Dict[str, int]) -> List[str]:
     """What keeps a proposal from the product owner; empty when it is good enough."""
     low = [
         f"{k} is {v}, needs {CORE_MIN if k in CORE else OTHER_MIN}"
         for k, v in marks.items()
-        if v < (CORE_MIN if k in CORE else OTHER_MIN)
+        if v < (CORE_MIN if k in CORE else OTHER_MIN) and k != doubt_of(marks)
     ]
     average = sum(marks.values()) / len(marks)
     if average < AVERAGE_MIN:

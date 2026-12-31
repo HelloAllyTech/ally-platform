@@ -40,6 +40,9 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   twice at most.
 - **The order of thinking** (`in_order`). Asked in one turn, the specialists still build on each other: the desks,
   the problem, the options, then the rest.
+- **One doubt** (`doubt_of`). One 3 for the cause, the solution or the worth passes when the average is 3.8 or
+  more, and the owner reads that doubt first among the page's open points. The problem itself never passes on a 3.
+  The judge went from 4 to 3 and back over nearly the same text, mostly because other causes weren't ruled out.
 - **The smaller proposal** (`wouldPassAs`). The evaluator names the part that would pass alone. The next version
   starts from it, and a session can't close while it is unwritten and there is money for it. In a trial two
   sessions kept a proven repair tied to a guess, at 3.67 of the 3.7 needed, and gave up.

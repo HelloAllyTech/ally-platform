@@ -76,10 +76,10 @@ async def test_a_session_thinks_writes_and_publishes_what_passed(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_a_weak_version_is_written_again_with_what_it_lacks():
-    p, model, _, s, _ = await hold(marks=[{"cause": 3}, 5])
+    p, model, _, s, _ = await hold(marks=[{"cause": 2}, 5])
     assert s["versions"] == 2 and len(p.drafts) == 1
     again = model.asked["submit_draft"][1]
-    assert "cause is 3, needs 4" in again and '"lastVersion"' in again
+    assert "cause is 2, needs 4" in again and '"lastVersion"' in again
 
 
 @pytest.mark.asyncio
@@ -196,7 +196,7 @@ async def test_a_claim_without_a_fact_is_put_right_first():
     _, _, _, s, _ = await hold(unsupported=loose, still_there=[1])
     assert "repair" in whats(s) and s["versions"] == 1 and s["outcome"] == "published"
     # With weak marks there is nothing to repair yet.
-    _, _, _, s, _ = await hold(unsupported=[[claim]], marks=[{"cause": 3}, 5])
+    _, _, _, s, _ = await hold(unsupported=[[claim]], marks=[{"cause": 2}, 5])
     assert "repair" not in whats(s) and s["versions"] == 2
     # One that only lacks a source is said, and holds nothing back.
     _, _, _, s, _ = await hold(unsupported=[[{**claim, "kind": "no_source"}]])
@@ -230,7 +230,11 @@ def test_the_mark():
     good = {k: 4 for k in MARKS}
     assert short_of(good) == []
     assert short_of({**good, "clarity": 3, "risk": 5}) == []
-    assert short_of({**good, "solution": 3}) == ["solution is 3, needs 4"]
+    # One doubt the owner may weigh; not two, not a weak one, and never the problem.
+    assert short_of({**good, "solution": 3}) == []
+    assert "solution is 3, needs 4" in short_of({**good, "solution": 3, "worth": 3})
+    assert short_of({**good, "solution": 2, "risk": 5, "scope": 5})
+    assert short_of({**good, "problem": 3}) == ["problem is 3, needs 4"]
     fair = {**good, "clarity": 3, "risk": 3}
     assert short_of(fair) == []
     assert short_of({**fair, "scope": 3}) == ["the average is 3.67, needs 3.70"]
@@ -272,10 +276,18 @@ async def test_a_smaller_proposal_that_would_pass_is_written_before_closing():
     close = ("close_session", {"reason": "Half of it is a guess."})
     _, model, _, s, _ = await hold(
         turns=[FIRST, [write], [judge], [close], [write], [judge], [close]],
-        marks=[{"cause": 3}],
+        marks=[{"cause": 2}],
         smaller="Only the export.",
     )
     done = whats(s)
     assert done.count("close_refused") == 1 and done.count("write") == 2
     assert "drop the rest: Only the export." in model.asked["submit_draft"][1]
     assert s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_the_owner_reads_the_one_doubt_first():
+    p, _, _, s, _ = await hold(marks=[{"cause": 3}])
+    assert s["outcome"] == "published" and "repair" in whats(s)
+    said = p.drafts[0].one_page.critic.open[0]
+    assert said == "The evaluator is not sure of the cause. cause was read."
