@@ -76,7 +76,7 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           </ul>
         </>
       ) : (
-        <p className="ally-field__hint">{t.noDocuments}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.noDocuments}</p>
       )}
 
       {canManage && data.documents.length > 0 && (data.waiting > 0 || !data.approval) && (
@@ -124,10 +124,10 @@ export const CareTeamPanel: React.FC<{ botId: string; canManage: boolean }> = ({
           }
         }}
       >
-        <label className="ally-field__label" htmlFor={procedureId}>
+        <label className="ally-field__label ds-type-label" htmlFor={procedureId}>
           {t.procedureLabel}
         </label>
-        <p className="ally-field__hint">{t.procedureHint}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.procedureHint}</p>
         <Textarea
           id={procedureId}
           value={procedure}

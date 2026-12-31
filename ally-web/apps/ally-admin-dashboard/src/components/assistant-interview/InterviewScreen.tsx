@@ -876,7 +876,7 @@ const KnowledgeAdder: React.FC<{
         }}
       >
         <div className="ally-field">
-          <label className="ally-field__label" htmlFor="iv-site">
+          <label className="ally-field__label ds-type-label" htmlFor="iv-site">
             {K.siteLabel}
           </label>
           <DsInput
@@ -902,7 +902,7 @@ const KnowledgeAdder: React.FC<{
           }}
         >
           <div className="ally-field">
-            <label className="ally-field__label" htmlFor="iv-text">
+            <label className="ally-field__label ds-type-label" htmlFor="iv-text">
               {K.textLabel}
             </label>
             <Textarea

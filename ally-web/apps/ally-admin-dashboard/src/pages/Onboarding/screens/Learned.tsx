@@ -75,7 +75,7 @@ export const LearnedScreen: React.FC<
               {COPY.learned.sections[section]}
             </h2>
             {inSection.length === 0 ? (
-              <p className="ally-empty">{COPY.learned.empty}</p>
+              <p className="ally-empty ds-type-body-compact">{COPY.learned.empty}</p>
             ) : (
               <ul
                 className="ally-learned-group"

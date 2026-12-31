@@ -242,7 +242,7 @@ const ReplyDetails: React.FC<{ why: Why }> = ({ why }) => (
       {why.declined && <p>{T.why.declined}</p>}
       {why.passages.length ? (
         <>
-          <p className="ally-field__label">{T.why.passages}</p>
+          <p className="ally-field__label ds-type-label">{T.why.passages}</p>
           <ul>
             {why.passages.map((p, n) => (
               <li key={n}>{p.section ? `${p.title} · ${p.section}` : p.title}</li>
@@ -984,7 +984,7 @@ export const DraftTestPane: React.FC<{
                         data-testid="draft-test-compare"
                       >
                         <div className="ally-dt__compare-col">
-                          <p className="ally-field__label">
+                          <p className="ally-field__label ds-type-label">
                             {earlierReplyTo(items, item) ? T_BEFORE.before : T_BEFORE.customers}
                           </p>
                           {compare[item.id].state === "asking" ? (
@@ -1005,7 +1005,7 @@ export const DraftTestPane: React.FC<{
                           )}
                         </div>
                         <div className="ally-dt__compare-col">
-                          <p className="ally-field__label">{T_BEFORE.now}</p>
+                          <p className="ally-field__label ds-type-label">{T_BEFORE.now}</p>
                           <p className="ally-small ally-dt__compare-text">{item.text}</p>
                         </div>
                       </div>

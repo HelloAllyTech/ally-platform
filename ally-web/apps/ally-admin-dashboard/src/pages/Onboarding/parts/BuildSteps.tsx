@@ -6,7 +6,7 @@ export const BuildSteps: React.FC<{ steps: string[]; done: number }> = ({ steps,
     {steps.map((label, i) => {
       const state = i < done ? "done" : i === done ? "active" : "waiting";
       return (
-        <li key={label} data-state={state}>
+        <li key={label} data-state={state} className="ds-type-body">
           {state === "done" ? (
             <span className="ally-tick ally-pop" aria-hidden="true">
               ✓

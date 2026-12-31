@@ -32,7 +32,7 @@ export const GapCard: React.FC<{
         <span className="ally-gap__counter">{labels.counter}</span>
       </div>
       <p className="ally-label">{labels.said}</p>
-      <p className="ally-gap__said">{said}</p>
+      <p className="ally-gap__said ds-type-body">{said}</p>
       <form
         onSubmit={async event => {
           event.preventDefault();

@@ -116,7 +116,7 @@ export const HowItsDoing: React.FC<{
     <Group title={t.title} testId="overview-doing">
       {head}
       {silent ? (
-        <div className="ally-empty" data-testid="overview-empty">
+        <div className="ally-empty ds-type-body-compact" data-testid="overview-empty">
           <p>{onFinish ? UX3_COPY.notOnYet.empty : t.empty}</p>
           {onFinish ? (
             <Button variant="secondary" onClick={onFinish}>
@@ -146,7 +146,9 @@ export const HowItsDoing: React.FC<{
             </dl>
             <Series label={t.conversations} data={data.days} pick="conversations" />
             <Series label={t.people} data={data.days} pick="people" />
-            {lowDay && <p className="ally-small ally-field__hint">{t.lowDaysNote}</p>}
+            {lowDay && (
+              <p className="ally-small ally-field__hint ds-type-body-compact">{t.lowDaysNote}</p>
+            )}
           </section>
         </div>
       )}
