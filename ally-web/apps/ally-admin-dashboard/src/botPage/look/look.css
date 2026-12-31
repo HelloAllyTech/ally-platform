@@ -100,7 +100,6 @@
 .bp-root .bp-cover-image {
   border-radius: calc(var(--bp-radius, 24px) * 1.2);
 }
-.bp-root .bp-cta .ally-btn,
 .bp-root .bp-composer__box {
   border-radius: calc(var(--bp-radius, 16px) * 0.9);
 }

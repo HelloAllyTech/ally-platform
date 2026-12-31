@@ -34,11 +34,11 @@
   color: var(--ds-ink);
   background: var(--ds-surface);
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-lg);
+  border-radius: 0;
   cursor: pointer;
   transition:
-    box-shadow 0.2s var(--ally-ease),
-    transform 0.2s var(--ally-ease);
+    box-shadow 0.2s var(--ds-ease-standard),
+    transform 0.2s var(--ds-ease-standard);
 }
 .ally-templates__card:hover {
   @apply shadow-ds-float;
@@ -60,7 +60,7 @@
   align-items: center;
   justify-content: center;
   height: 72px;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-templates__motif {
   height: 56px;

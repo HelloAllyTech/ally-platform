@@ -9,7 +9,7 @@
 .ally-rules__item {
   padding: 12px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-surface);
 }
 .ally-rules__scope {
@@ -37,7 +37,7 @@
 .ally-prompt__part {
   margin: 0;
   padding: 10px 12px;
-  border-radius: var(--ally-radius-xs);
+  border-radius: 0;
   border: 1px solid var(--ds-line);
   white-space: pre-wrap;
 }
@@ -66,5 +66,5 @@
   padding: 8px 12px;
   background: var(--ds-warning-bg);
   color: var(--ds-ink);
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
 }
