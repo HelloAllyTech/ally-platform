@@ -965,7 +965,7 @@ li.ally-lists__card .ally-lists__by-assistant {
     align-items: flex-start;
   }
   .ally-setup__title {
-    font-size: 32px;
+    font-size: var(--ds-text-h1);
   }
   .ally-setup__cards {
     grid-template-columns: 1fr;
