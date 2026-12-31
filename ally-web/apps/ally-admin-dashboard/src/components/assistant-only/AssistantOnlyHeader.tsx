@@ -119,7 +119,11 @@ const CornerMenu: React.FC = () => {
         }
       />
       {open && (
-        <div className="ally-v2 ally-gb ally-scrim" data-testid="corner-menu-overlay">
+        <div
+          data-look="good-bots"
+          className="ally-v2 ally-gb ally-scrim"
+          data-testid="corner-menu-overlay"
+        >
           <div
             className="ally-scrim__backdrop"
             aria-hidden="true"
@@ -132,6 +136,7 @@ const CornerMenu: React.FC = () => {
             aria-modal="true"
             aria-label={t.label}
             data-testid="corner-menu"
+            data-look="good-bots"
             className="ally-v2 ally-gb corner-drawer"
           >
             <div className="corner-drawer__bar">
@@ -190,6 +195,7 @@ const CornerMenu: React.FC = () => {
                 <AboutPanel />
               ) : activeTab === "changelog" ? (
                 <div
+                  data-look="good-bots"
                   className="ds-type-body-compact ally-v2 ally-gb corner-drawer__plan"
                   data-testid="corner-menu-plan"
                 >
@@ -223,7 +229,11 @@ export const AssistantOnlyHeader: React.FC = () => {
   const { data: demosAccess } = useGetDemosAccessQuery();
   const onPlan = pathname === ROUTES.MY_CREDITS;
   return (
-    <header data-testid="assistant-only-header" className="ally-v2 ally-gb ally-topbar">
+    <header
+      data-testid="assistant-only-header"
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-topbar"
+    >
       {/* The one logo for every builder screen: the screens below draw none of their own. */}
       <Link
         to={ROUTES.WHATSAPP_BOT}
