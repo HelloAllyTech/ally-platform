@@ -89,17 +89,27 @@ async def test_only_a_version_that_passed_can_be_published():
         turns=[[("publish_prd", {})], [write], [("publish_prd", {})]], marks=[2]
     )
     assert p.drafts == [] and "publish" not in whats(s)
-    # A second version is not covered by the first one's marks.
+    # A second version is not covered by the first one's marks: the first goes forward.
     p, _, _, s, _ = await hold(
         turns=[
             [write],
             [("evaluate_prd", {})],
             [write],
             [("publish_prd", {})],
-            [("close_session", {"reason": "Enough."})],
         ]
     )
-    assert p.drafts == [] and s["outcome"] == "closed"
+    assert len(p.drafts) == 1 and s["log"][-1]["version"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_rewrite_that_fails_never_loses_the_version_that_passed():
+    write, judge = ("write_prd", {"direction": "Go."}), ("evaluate_prd", {})
+    close = ("close_session", {"reason": "Enough."})
+    p, _, _, s, _ = await hold(
+        turns=[[write], [judge], [write], [judge], [close]], marks=[5, 2]
+    )
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert len(p.drafts) == 1 and s["log"][-1]["version"] == 1
 
 
 @pytest.mark.asyncio

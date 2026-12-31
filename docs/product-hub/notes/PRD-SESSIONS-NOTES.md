@@ -26,8 +26,8 @@ too few PRDs wait -> one run per idea, up to SHELF.SESSIONS (3) side by side
                -> publish_prd, or close_session with the reason
 ```
 The orchestrator chooses the steps. Code keeps these, whatever it says:
-- **The mark.** Publishing works only for the last version, once it passed the reviewer, the critic and the
-  evaluator. The evaluator gives nine marks from 1 to 5; problem, cause, solution and worth need 4, the
+- **The mark.** Only a version that passed the reviewer, the critic and the evaluator is published, and of
+  several the one with the best marks: a rewrite that fails never loses an earlier one that passed. The evaluator gives nine marks from 1 to 5; problem, cause, solution and worth need 4, the
   others 3, the average 3.7 (`short_of`). What the critic only doubts is passed on and shown, not a bar of its own. It runs on another company's model than the writer and sees the
   facts, not the team's reasoning.
 - **The budget.** Research and thinking stop while there is still money to write and evaluate. A session need

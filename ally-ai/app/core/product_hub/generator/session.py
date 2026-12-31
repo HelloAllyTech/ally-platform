@@ -9,8 +9,8 @@ money is spent, or the facts say there is nothing to propose:
 Tools asked for in one turn run side by side. What stays in code, whatever the
 orchestrator says:
 
-- **The mark.** `publish_prd` works only for the last version, after an evaluation that
-  passed: the reviewer's and the critic's checks, and the evaluator's marks
+- **The mark.** `publish_prd` puts forward the best version whose evaluation passed, and
+  none when none did: the reviewer's and the critic's checks, and the evaluator's marks
   (`session_skills.short_of`). The evaluator runs on another vendor's model than the
   writer and sees no reasoning of the team's.
 - **The budget.** Research and thinking stop while there is still money to write and
@@ -119,6 +119,8 @@ class Session:
     verdict: Optional[Dict[str, Any]] = None
     #: Whether the last version reached the mark, and what it lacks when not.
     good: bool = False
+    #: The best version that passed: a rewrite can add to it, never lose it.
+    best: Optional[Dict[str, Any]] = None
     lacks: List[str] = field(default_factory=list)
     versions: int = 0
     looked_up: int = 0
@@ -380,6 +382,14 @@ class Session:
             self.verdict, self.good = verdict, not lacks
             if verdict["passed"]:
                 self.draft = draft
+            total = sum(marks.values())
+            if self.good and total >= (self.best or {}).get("total", 0):
+                self.best = {
+                    "version": self.versions,
+                    "total": total,
+                    "draft": draft,
+                    "verdict": verdict,
+                }
             fixes = [
                 f"{k}: {(value.get(k) or {}).get('fix')}"
                 for k, v in marks.items()
@@ -416,23 +426,23 @@ class Session:
 
     async def publish(self, because: str = "") -> str:
         async with self.writing:
-            if not self.good:
+            if not self.best:
                 return self.reply(
                     {
-                        "error": "Not published: the last version has not passed an "
-                        "evaluation.",
+                        "error": "Not published: no version has passed an evaluation.",
                         "stillLacks": self.lacks,
                     }
                 )
             self.done = True
-            self.note("publish", version=self.versions, because=because[:LOG_TEXT])
-            return self.reply({"published": True})
+            version = self.best["version"]
+            self.note("publish", version=version, because=because[:LOG_TEXT])
+            return self.reply({"published": True, "version": version})
 
     async def close(self, reason: str) -> str:
         async with self.writing:
-            if self.good:
+            if self.best:
                 return self.reply(
-                    {"error": "The last version is good enough: publish it."}
+                    {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             self.closed = str(reason or "").strip()[:400] or "nothing was good enough"
             self.done = True
@@ -636,10 +646,10 @@ async def hold_session(s: Session) -> Dict[str, Any]:
         if not s.done and s.draft and not s.verdict:
             # The lead stopped between writing and evaluating.
             await s.evaluate()
-    if s.good and not s.done:
-        s.note("publish", version=s.versions, by="code")
+    if s.best and not s.done:
+        s.note("publish", version=s.best["version"], by="code")
     spent = round(run.guard.spent_usd - s.started_usd, 4)
-    outcome = "published" if s.good else "closed" if s.closed or s.verdict else "broke"
+    outcome = "published" if s.best else "closed" if s.closed or s.verdict else "broke"
     run.sessions[key] = {
         "outcome": outcome,
         "spentUsd": spent,
@@ -648,8 +658,11 @@ async def hold_session(s: Session) -> Dict[str, Any]:
         **({"broke": broke} if broke else {}),
         "log": s.log,
     }
-    if s.good and s.draft and s.verdict:
-        return {"drafts": {key: s.draft}, "verdicts": {key: s.verdict}}
+    if s.best:
+        return {
+            "drafts": {key: s.best["draft"]},
+            "verdicts": {key: s.best["verdict"]},
+        }
     if outcome == "closed":
         why = s.closed or f"nothing was good enough: {'; '.join(s.lacks[:2])}"
         verdict = {"passed": False, "reason": f"{CLOSED}: {why}"[:600]}

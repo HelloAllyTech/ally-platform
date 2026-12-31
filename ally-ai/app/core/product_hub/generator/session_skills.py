@@ -28,8 +28,8 @@ about one part.
 writer reads the notes, what was found and what the specialists said.
 - `evaluate_prd` has an independent evaluator read the last version. It owes you \
 nothing, sees none of your reasoning, and compares with the best product work.
-- `publish_prd` puts the last version before the product owner. It works only when the \
-evaluator found it good enough.
+- `publish_prd` puts the best version that the evaluator found good enough before the \
+product owner. It works only when there is one; a later rewrite never loses it.
 - `close_session` ends with no proposal. That is a good result when the facts say this \
 is not worth doing: a weak proposal costs the owner's time and trust.
 
