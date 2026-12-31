@@ -29,13 +29,13 @@ export const ConflictView: React.FC<{
           <p className="ds-type-body-compact text-ds-muted">{BOOK.conflict.body}</p>
           <div className="ally-kb__versions">
             <section aria-labelledby="kb-conflict-yours">
-              <h5 id="kb-conflict-yours" className="ally-label">
+              <h5 id="kb-conflict-yours" className="ds-type-label text-ds-muted">
                 {BOOK.conflict.yours}
               </h5>
               <p className="ally-kb__version-text">{conflict.yours}</p>
             </section>
             <section aria-labelledby="kb-conflict-theirs">
-              <h5 id="kb-conflict-theirs" className="ally-label">
+              <h5 id="kb-conflict-theirs" className="ds-type-label text-ds-muted">
                 {BOOK.conflict.theirs}
               </h5>
               <p className="ally-kb__version-text">{theirs.text}</p>

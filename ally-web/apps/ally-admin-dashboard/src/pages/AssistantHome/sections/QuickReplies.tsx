@@ -218,10 +218,12 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           >
             <p className="ds-type-body ally-home__reply-text">{reply.responseText}</p>
             {reply.required && (
-              <p className="ally-small">{isLocked(reply) ? L.locked : t.safety}</p>
+              <p className="ds-type-body-compact text-ds-muted">
+                {isLocked(reply) ? L.locked : t.safety}
+              </p>
             )}
             {reply.extraNumbers && reply.extraNumbers.length > 0 && (
-              <p className="ally-small" data-testid="reply-extra-numbers">
+              <p className="ds-type-body-compact text-ds-muted" data-testid="reply-extra-numbers">
                 {reply.extraNumbers.join(", ")}
               </p>
             )}
@@ -261,7 +263,7 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
         ))}
       </ListRows>
       {!list.items.some(reply => reply.state === "own") && (
-        <p className="ally-small">{t.ownEmpty}</p>
+        <p className="ds-type-body-compact text-ds-muted">{t.ownEmpty}</p>
       )}
       {canEdit &&
         (editing === "new" ? (

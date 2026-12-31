@@ -64,8 +64,8 @@ export const AlwaysReadPicker: React.FC<{
   return (
     <div className="ally-ws__field" data-field={field.name} data-testid={`ws-field-${field.name}`}>
       <fieldset className="ally-ws__session-row">
-        <legend className="ally-label">{field.label}</legend>
-        <p className="ds-type-body-compact ally-ws__hint">{S.hint}</p>
+        <legend className="ds-type-label text-ds-muted">{field.label}</legend>
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{S.hint}</p>
         {!shown.length && <p className="ds-type-body-compact text-ds-muted">{S.none}</p>}
         {shown.map(document => {
           const on = chosen.includes(document.id);
@@ -79,10 +79,14 @@ export const AlwaysReadPicker: React.FC<{
             />
           );
         })}
-        {full && !disabledReason && <p className="ds-type-body-compact ally-ws__hint">{S.max}</p>}
+        {full && !disabledReason && (
+          <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{S.max}</p>
+        )}
       </fieldset>
-      {disabledReason && <p className="ds-type-body-compact ally-ws__hint">{disabledReason}</p>}
-      <p className="ds-type-body-compact ally-ws__status" aria-live="polite">
+      {disabledReason && (
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{disabledReason}</p>
+      )}
+      <p className="ds-type-body-compact text-ds-muted ally-ws__status" aria-live="polite">
         {status === "saved" ? S.saved : ""}
       </p>
       {typeof status === "object" && (

@@ -562,10 +562,6 @@
 .ally-score__headline {
   font-size: var(--ds-text-body);
 }
-.ally-score__headline .ally-link {
-  font: inherit;
-  padding: 0;
-}
 .ally-score__stats {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -786,16 +782,8 @@
   border-radius: 0;
   padding: 20px;
 }
-.ally-home__look .ally-look__head .ally-heading {
-  /* Its own inline size is for the classic Settings tab. */
-  font: 600 18px/1.3 var(--ds-font-serif) !important;
-}
 .ally-home__look h3.ally-heading {
   font: 600 15px/1.3 var(--ds-font-serif);
-}
-/* The header already says "Changes save as you go" and "Saved" (#4). */
-.ally-home__look .ally-look__head > .ally-small {
-  display: none;
 }
 
 /* #42, #44: the native checkboxes and radios left in Share, on the v2 look. */

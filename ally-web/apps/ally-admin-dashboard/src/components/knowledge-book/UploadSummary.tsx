@@ -48,7 +48,7 @@ export const UploadSummary: React.FC<{
         </div>
         {showing && (
           <div data-testid="summary-changes">
-            <h4 className="ally-label">{BOOK.summary.changesHeading}</h4>
+            <h4 className="ds-type-label text-ds-muted">{BOOK.summary.changesHeading}</h4>
             {changes.isLoading ? (
               <p className="ds-type-body-compact text-ds-muted">{BOOK.loading}</p>
             ) : changes.isError ? (

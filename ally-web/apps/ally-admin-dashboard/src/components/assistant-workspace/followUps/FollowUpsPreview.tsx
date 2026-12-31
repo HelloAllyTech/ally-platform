@@ -55,8 +55,8 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
       aria-label={C.label}
       data-testid="follow-ups-preview"
     >
-      <p className="ally-label">{C.label}</p>
-      <p className="ds-type-body-compact ally-ws__hint">{C.hint}</p>
+      <p className="ds-type-label text-ds-muted">{C.label}</p>
+      <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{C.hint}</p>
 
       {!view.on ? (
         <p className="ds-type-body-compact text-ds-muted">{C.off}</p>
@@ -98,7 +98,7 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
                     <p className="ds-type-body-compact text-ds-muted">{shown.text || C.noText}</p>
                   </div>
                   {shown.language && shown.language !== language && (
-                    <p className="ds-type-body-compact ally-ws__hint">
+                    <p className="ds-type-body-compact text-ds-muted ally-ws__hint">
                       {fill(C.fallback, {
                         wanted: C.languageNames[language],
                         used: C.languageNames[shown.language],
@@ -112,7 +112,7 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
                     {sentOn(when.day, when.at)} {when.moved ? C.moved : ""}
                   </p>
                   <p
-                    className="ds-type-body-compact ally-ws__hint"
+                    className="ds-type-body-compact text-ds-muted ally-ws__hint"
                     data-testid={`follow-up-${index}-how`}
                   >
                     {fill(C.how[how], { name: checkIn.templateName ?? "" })}
@@ -122,8 +122,8 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
             })}
           </ol>
 
-          <p className="ally-label">{C.rules}</p>
-          <ul className="ally-small ally-ws__follow-up-rules">
+          <p className="ds-type-label text-ds-muted">{C.rules}</p>
+          <ul className="ds-type-body-compact text-ds-muted ally-ws__follow-up-rules">
             <li className="ally-ws__follow-up-rule">{C.rule.after}</li>
             <li className="ally-ws__follow-up-rule">{C.rule.skip}</li>
             <li className="ally-ws__follow-up-rule">

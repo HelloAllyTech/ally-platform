@@ -81,7 +81,7 @@ const SettingsTerms: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, c
       block="safety-terms"
     >
       {agreed ? (
-        <p className="ally-small">{T.agreed}</p>
+        <p className="ds-type-body-compact text-ds-muted">{T.agreed}</p>
       ) : canEdit ? (
         <SafetyTermsAgree chatbotId={botId} agreed={agreed} />
       ) : null}
@@ -110,7 +110,7 @@ const SettingsSessionConsent: React.FC<{ botId: string; canEdit: boolean }> = ({
       block="session-consent"
     >
       {item.done ? (
-        <p className="ally-small">{C.confirmed}</p>
+        <p className="ds-type-body-compact text-ds-muted">{C.confirmed}</p>
       ) : canEdit ? (
         <SessionConsentConfirm chatbotId={botId} confirmed={item.done} />
       ) : null}

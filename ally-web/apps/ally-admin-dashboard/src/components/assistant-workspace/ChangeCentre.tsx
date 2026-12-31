@@ -61,7 +61,7 @@ export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId })
             {entry.kind === "analysis" && !entry.ok && (
               <span className="ally-ws__tag ally-ws__tag--quiet">{A.didNotRun}</span>
             )}
-            <span className="ds-type-body-compact ally-ws__row-meta">
+            <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
               {entry.bot} · {entry.by} · {when(entry.at)}
             </span>
             {entry.kind === "change" && entry.can_undo && !entry.undone && (
@@ -223,7 +223,7 @@ export const HistoryTimeline: React.FC<{
                 {!inWords(row) && row.state === "discarded" && !row.undone && (
                   <span className="ally-ws__tag ally-ws__tag--quiet">{H.discarded}</span>
                 )}
-                <span className="ds-type-body-compact ally-ws__row-meta">
+                <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
                   {row.by ?? whoOf(row)} · {when(row.at)}
                 </span>
                 {row.valuesInTitle && row.costNote && (
@@ -355,7 +355,9 @@ export const WaitingPanel: React.FC<{
                     </>
                   )}
                   {row.who && (
-                    <span className="ds-type-body-compact ally-ws__row-meta">{row.who}</span>
+                    <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
+                      {row.who}
+                    </span>
                   )}
                   {row.changedSince && (
                     <div className="ally-ws__conflict" role="note" data-testid="waiting-conflict">

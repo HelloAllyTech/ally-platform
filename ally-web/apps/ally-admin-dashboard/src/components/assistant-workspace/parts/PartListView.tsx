@@ -92,7 +92,7 @@ export const PartList: React.FC<PartListProps> = ({
   return (
     <div className="ally-parts" data-testid="part-list">
       <div className="ally-parts__head">
-        <h2 className="ally-heading ally-parts__title">{C.list.title}</h2>
+        <h2 className="ds-type-h4 ally-parts__title">{C.list.title}</h2>
         {foldable ? (
           <Button
             variant="ghost"
@@ -134,7 +134,7 @@ export const PartList: React.FC<PartListProps> = ({
               </Button>
               {shelf.waiting > 0 && (
                 <p
-                  className="ds-type-body-compact ally-parts__waiting"
+                  className="ds-type-body-compact text-ds-muted ally-parts__waiting"
                   data-testid="part-shelf-waiting"
                 >
                   {fill(MESH5_COPY.slot.waiting, { n: shelf.waiting })}

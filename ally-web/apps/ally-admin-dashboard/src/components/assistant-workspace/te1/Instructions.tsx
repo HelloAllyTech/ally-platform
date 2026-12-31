@@ -137,11 +137,11 @@ export const InstructionsExtras: React.FC<{ chatbotId: string; notes: Instructio
 
   return (
     <div className="ally-instructions" data-testid="instructions-extras">
-      <p className="ds-type-body-compact ally-ws__hint">{A.help}</p>
+      <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{A.help}</p>
       {notes.length > 0 && (
         <div className="ally-instructions__notes" role="status">
           {notes.map(n => (
-            <p key={n.message} className="ds-type-body-compact ally-rules__note">
+            <p key={n.message} className="ds-type-body-compact text-ds-muted ally-rules__note">
               {n.message}
             </p>
           ))}

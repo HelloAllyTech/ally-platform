@@ -44,7 +44,7 @@ export const regroupWorkingLabel = (regroup: BookRegroup | null | undefined): st
 
 const Answer: React.FC<{ label: string; answer: BookRegroupAnswer }> = ({ label, answer }) => (
   <div className="ally-kb__regroup-answer">
-    <p className="ally-label">{label}</p>
+    <p className="ds-type-label text-ds-muted">{label}</p>
     {answer.declined ? (
       <p className="ds-type-body-compact text-ds-muted">
         <span aria-hidden="true">⊘ </span>
@@ -155,7 +155,7 @@ export const Reorganise: React.FC<{
           </p>
           {r.examples.length > 0 && (
             <>
-              <h4 className="ally-label">{REORGANISE.review.examplesHeading}</h4>
+              <h4 className="ds-type-label text-ds-muted">{REORGANISE.review.examplesHeading}</h4>
               <ul className="ally-kb__regroup-examples">
                 {r.examples.map((ex, i) => (
                   <li key={i} className="ally-kb__regroup-example">

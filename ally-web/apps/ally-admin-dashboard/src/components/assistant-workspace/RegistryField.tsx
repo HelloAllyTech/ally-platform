@@ -244,10 +244,10 @@ export const RegistryField: React.FC<{
             the switch sits in this row; its "?" was alone on a line above it. */}
         {kind === "toggle" && control}
         {kind === "choice" ? (
-          <span className="ally-label">{field.label}</span>
+          <span className="ds-type-label text-ds-muted">{field.label}</span>
         ) : (
           kind !== "toggle" && (
-            <label className="ally-label" htmlFor={id}>
+            <label className="ds-type-label text-ds-muted" htmlFor={id}>
               {field.label}
             </label>
           )
@@ -264,13 +264,21 @@ export const RegistryField: React.FC<{
       </div>
       {kind !== "toggle" && control}
       {kind === "choice" && choiceHelp(field.name, text) && (
-        <p className="ds-type-body-compact ally-ws__hint">{choiceHelp(field.name, text)}</p>
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">
+          {choiceHelp(field.name, text)}
+        </p>
       )}
       {kind === "lines" && !disabled && (
-        <p className="ds-type-body-compact ally-ws__hint">{F.lines}</p>
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{F.lines}</p>
       )}
-      {disabledReason && <p className="ds-type-body-compact ally-ws__hint">{disabledReason}</p>}
-      <p id={`${id}-status`} className="ds-type-body-compact ally-ws__status" aria-live="polite">
+      {disabledReason && (
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{disabledReason}</p>
+      )}
+      <p
+        id={`${id}-status`}
+        className="ds-type-body-compact text-ds-muted ally-ws__status"
+        aria-live="polite"
+      >
         {statusText}
       </p>
 
@@ -288,7 +296,9 @@ export const RegistryField: React.FC<{
           </div>
         </div>
       )}
-      {kept && !held && <p className="ds-type-body-compact ally-ws__hint">{H.kept}</p>}
+      {kept && !held && (
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{H.kept}</p>
+      )}
 
       {status === "confirm" && (
         <div className="ally-ws__confirm" role="alertdialog" aria-label={F.confirm(field.label)}>

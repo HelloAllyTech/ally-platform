@@ -118,9 +118,14 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
                     {row.contactName ?? WA_B.contacts.noName}
                   </span>{" "}
                   <StatusTag label={s.status[row.status] ?? row.status} tone={TONE[row.status]} />{" "}
-                  <span className="ally-small">{shortDate(row.sentAt ?? row.createdAt)}</span>
+                  <span className="ds-type-body-compact text-ds-muted">
+                    {shortDate(row.sentAt ?? row.createdAt)}
+                  </span>
                   {why && row.status !== "sent" && (
-                    <span className="ally-small"> · {s.reasons[why] ?? why}</span>
+                    <span className="ds-type-body-compact text-ds-muted">
+                      {" "}
+                      · {s.reasons[why] ?? why}
+                    </span>
                   )}
                 </li>
               );

@@ -40,9 +40,6 @@
 .ally-iv__locked {
   margin: 0;
 }
-.ally-iv__head > .ally-small {
-  margin: 0;
-}
 
 .ally-iv__steps-list {
   display: flex;

@@ -43,7 +43,7 @@ export const WidgetSites: React.FC<{
           {sites.map(site => (
             <li key={site.host}>
               <span className="ally-home__strong">{site.host}</span>
-              <span className="ally-small">
+              <span className="ds-type-body-compact text-ds-muted">
                 {fill(t.lastSeen, { date: day(site.lastSeen) })} · {plural(site.loadCount, t.loads)}
               </span>
             </li>

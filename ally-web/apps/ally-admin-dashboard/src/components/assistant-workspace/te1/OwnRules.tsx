@@ -54,16 +54,16 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?:
 
   return (
     <div className="ally-rules" data-testid="own-rules" data-block="own-rules">
-      <h4 className="ally-label">{R.title}</h4>
+      <h4 className="ds-type-label text-ds-muted">{R.title}</h4>
       <p className="ds-type-body-compact text-ds-muted">{R.intro}</p>
       {plan?.not_on && (
-        <p className="ds-type-body-compact ally-rules__note" role="note">
+        <p className="ds-type-body-compact text-ds-muted ally-rules__note" role="note">
           {rich(R.notOn)}
         </p>
       )}
       {session && (
         <p
-          className="ds-type-body-compact ally-rules__note"
+          className="ds-type-body-compact text-ds-muted ally-rules__note"
           role="note"
           data-testid="own-rules-session"
         >
