@@ -290,6 +290,11 @@ Results are consumed by `send_event_feedback`, which sends behavior scores to th
 
 Each classification records its tokens to `llm_usage` as `behaviour_detection`.
 
+With `BATCH_BEHAVIOR_DETECTION` on (default off), step 3 checks every instruction in one call when there are at least
+two and they share a model (`_detect_behaviors_in_one_call`). If that call fails or takes over 6 seconds, each
+instruction is checked on its own as above; an instruction the answer leaves out is checked on its own too. It can
+change live scores, so compare the two before turning it on.
+
 ## Node 4: publish_done_thinking
 
 **File:** `app/core/graph/nodes.py:publish_done_thinking`
