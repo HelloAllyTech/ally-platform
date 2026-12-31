@@ -2,8 +2,9 @@
 
 **One design system, `@ally-ui-mono/design-system` (`libs/design-system`), styles every Ally web
 screen. A change to it changes every screen, so a screen never holds a design decision of its
-own.** This is enforced: `adminGuard.test.ts` fails CI on a bypass. (Good Bots screens show their
-own catalogue in the admin **Design System** tab, `pages/AssistantsAdmin/designSystem/`.)
+own.** This is enforced: `adminGuard.test.ts` fails CI on a bypass. Good Bots is not a second system: it is a
+**look** of this one (`data-look="good-bots"` on a screen's root, see below). The admin **Design System**
+tab (`/design-system`, profile menu) shows every library component live.
 
 ## Where the system lives (the only places that may hold a raw value)
 
@@ -37,6 +38,16 @@ lacks something, ask for it to be added to the library.
    `<textarea>` in a screen, and no screen-local copy of a button, field, tag, modal or tooltip.
    Library components take no `className` or `style`.
 6. **No exceptions and no escape comments** (there is no `ds-ok`/`tokens-ok` marker).
+
+## The Good Bots look
+
+A builder- or visitor-facing Good Bots screen is a screen like any other: library components, tokens only.
+Put `data-look="good-bots"` on its root (one per screen; the root of a visitor page in its owner's
+brand also gets `data-brand`). The look re-points colour, type and a few shapes, so no component takes
+a prop for it. Values and rules: [`docs/good-bots-design/`](../../../../../docs/good-bots-design/design-system.md).
+The old app-local `components/v2` component set is gone; its `.ally-v2`/`.ally-gb` scopes and `--ally-*` variables survive only as a shrinking bridge (`components/good-bots/legacy/`) for older screens. New code never uses them.
+Until the last older Good Bots screens are clean, they are counted by a shrinking ratchet instead of
+this guard (see the Good Bots doc). What replaces each old control is in [`libs/design-system/README.md`](../../../../libs/design-system/README.md).
 
 ## When the system doesn't have what you need
 

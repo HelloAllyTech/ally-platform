@@ -6,8 +6,14 @@ pages, helpline, staff and learner screens. Mobile is out of scope.
 
 ## Status (2026-12-30)
 
-`libs/ui-shared` and the Carbon packages are deleted. Still to do: `components/v2` and the helpline's
-remaining baseline.
+`libs/ui-shared` and the Carbon packages are deleted. Phase 6 (V6) removes `components/v2`: Good Bots is
+now a **look** of the one library (`data-look="good-bots"`, with `.ally-gb` kept as an alias until
+the last user moves; the old `--ally-*` variables and `.ally-*` classes live on in
+`components/good-bots/legacy/`, a bridge that is deleted with the ratchet), the old set's controls all have library equivalents (table in
+`libs/design-system/README.md`), and once nothing imports `components/v2` it is deleted. The Good Bots ratchet
+(`designSystem/scope.ts`, its guard test and baselines) stays, shrinking, until the screens it lists are
+token/library clean; each cleanup PR lowers it and the last one deletes it. Still to do after that:
+the helpline's remaining baseline.
 
 ## Status (2026-12-29)
 
@@ -36,7 +42,7 @@ library. A change to the design system changes every screen. No engineer can byp
 
 ## What exists today (the problem)
 
-- 3 component sets: `libs/ui-shared`, the Good Bots `components/v2` set, and the helpline app's own `components`.
+- 3 component sets (at the start of the migration): `libs/ui-shared`, the Good Bots `components/v2` set, and the helpline app's own `components`. Only the library remains once V6 lands.
 - 3 visual languages: Carbon, square, Plex Serif (admin); the rounded Ally look (Good Bots, visitor pages); the helpline's own.
 - 4 places where a design system is visible: the public `/designsystem` gallery, `/dev/v2-components`, and the Good Bots design-system panel. (`/component-library` was first listed here by mistake: it is the track content-template library, a real feature, and stays.)
 - 3 guards that each cover a slice: the Hub token test, the Good Bots ratchet, and the staged admin guard.
@@ -105,7 +111,7 @@ Each wave: swap screens to library components, delete the replaced old component
 ### Phase 5: Docs and tests (in every wave, finished at the end)
 
 - Rewrite the agent docs (`ally-web/CLAUDE.md` and `AGENTS.md`, the root `CLAUDE.md`), the wiki pages, the concepts card, and replace `docs/good-bots-design/`.
-- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them.
+- Merge the Hub token test, the Good Bots ratchet and the staged guard into the one guard, then delete them (the Good Bots ratchet stays, shrinking, until its listed screens are clean).
 - Update `.docs-map.yml` so CI enforces the docs.
 - Done when: one set of docs, one guard, no reference to the old systems.
 

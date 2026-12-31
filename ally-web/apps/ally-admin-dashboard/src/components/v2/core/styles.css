@@ -1,4 +1,0 @@
-/* Everything `v2/core` needs, in order: fonts, tokens and motion, components. */
-@import "./fonts.css";
-@import "./tokens.css";
-@import "./core.css";

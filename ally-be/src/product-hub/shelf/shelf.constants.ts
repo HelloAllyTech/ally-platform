@@ -16,10 +16,10 @@ export const SHELF = {
   /** Researched problems kept unwritten: with fewer, the agent looks for more, once a day. */
   BACKLOG_MIN: 20,
   /**
-   * PRDs tried in a day at most, whatever becomes of them. Only a stop for a day when everything
-   * goes wrong (each costs a few cents): it must stay well above what a day needs.
+   * PRDs tried in a day at most, whatever becomes of them. A session costs about $1, also one that
+   * closes with nothing, so this keeps one bad day from eating the month.
    */
-  WRITES_PER_DAY: 60,
+  WRITES_PER_DAY: 15,
   /** After a decision, so the order it teaches is worked out first. */
   NEXT_SOON_MS: 20_000,
   COMMENT_MIN: 3,

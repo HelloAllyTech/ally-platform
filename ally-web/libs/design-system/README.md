@@ -33,7 +33,9 @@ import only the components it needs by name, never the whole library barrel, and
 
 ## What replaces the old `@components/v2` components
 
-The Good Bots screens used an app-local component set (`apps/ally-admin-dashboard/src/components/v2`).
+The Good Bots screens used an app-local component set (`apps/ally-admin-dashboard/src/components/v2`,
+with its own `.ally-v2`/`.ally-gb` scopes, `--ally-*` variables and `.ally-*` classes). The components are deleted; the variables and classes survive as a shrinking bridge in
+`components/good-bots/legacy/` until the last older Good Bots screens move to `--ds-*`.
 Everything in it has a library equivalent below; move a screen onto the library and wrap its root in
 `data-look="good-bots"` (see above). Import from `@ally-ui-mono/design-system`.
 
@@ -83,3 +85,9 @@ with the same piece, ask in the migration thread and it moves into the library.
 `--ally-*` or arbitrary sizes in the screen (use `bg-ds-*`, `text-ds-*`, `ds-type-*`); one `data-look` per
 screen root; keep Newsreader at weights 400, 500 and 400 italic only. A gap you hit that this table does
 not cover: message the library owner (worker A) rather than forking a component into the screen.
+
+**Type sizes in CSS:** an element takes a `ds-type-*` class for its size, line height and weight. CSS that
+cannot take a class (a `::before`, a markdown tag, a class shared by many screens) reads the same sizes from
+`--ds-text-<step>` (`display`, `h1`..`h4`, `body`, `body-compact`, `label`, `caption`, `code`), e.g.
+`font-size: var(--ds-text-body-compact);`. They are generated from the same tokens as the classes: there is no
+other size, so a size that is not on the scale goes to the nearest step, not to a new variable.

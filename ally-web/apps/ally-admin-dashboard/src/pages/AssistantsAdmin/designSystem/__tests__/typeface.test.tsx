@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const TOKENS_CSS = readFileSync(
-  join(__dirname, "../../../../components/v2/core/tokens.css"),
+  join(__dirname, "../../../../components/good-bots/legacy/tokens.css"),
   "utf8",
 );
 

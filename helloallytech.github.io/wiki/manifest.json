@@ -129,7 +129,7 @@
       "summary": "",
       "tags": [],
       "last_reconciled": "",
-      "words": 969,
+      "words": 976,
       "url": "https://tech.helloally.ai/#/wiki/index.md",
       "skip_reason": "human navigation catalog — ROUTING.md supersedes it for agents"
     },
@@ -346,7 +346,7 @@
         "reference"
       ],
       "last_reconciled": "2026-12-29",
-      "words": 25837,
+      "words": 25959,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -730,8 +730,8 @@
         "react",
         "vite"
       ],
-      "last_reconciled": "2026-12-29",
-      "words": 2425,
+      "last_reconciled": "2026-12-30",
+      "words": 2532,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-web.md",
       "skip_reason": ""
     },

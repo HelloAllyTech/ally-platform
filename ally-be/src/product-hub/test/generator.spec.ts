@@ -19,6 +19,7 @@ import type {
   PackedSignal,
   SignalConnector,
 } from '../generator/signal-connectors';
+import { SHELF } from '../shelf/shelf.constants';
 import type {
   DraftQuestion,
   GeneratedDraftRow,
@@ -2810,7 +2811,11 @@ describe('The shelf', () => {
     expect(await asked(0)).toBe(3);
     expect(await asked(8)).toBe(2);
     expect(await asked(10, { places: jest.fn(async () => 15) })).toBe(3);
-    expect(await asked(0, { writesSince: jest.fn(async () => 59) })).toBe(1);
+    expect(
+      await asked(0, {
+        writesSince: jest.fn(async () => SHELF.WRITES_PER_DAY - 1),
+      }),
+    ).toBe(1);
     // Two sessions are going: one more, and only where a place is left for it.
     expect(await asked(0, {}, ['candidate', 'candidate'])).toBe(1);
     expect(await asked(8, {}, ['candidate', 'candidate'])).toBe(0);
