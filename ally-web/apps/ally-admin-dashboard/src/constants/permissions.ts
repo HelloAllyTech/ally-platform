@@ -143,6 +143,8 @@ export const SIDEBAR_ITEMS = {
   /** Staff only (system:access): what every chatbot inherits. */
   ASSISTANT_DEFAULTS: "assistant-defaults",
   ASSISTANTS_ADMIN: "assistants-admin",
+  /** Ally Storypot's staff page. Staff only, behind the Storypot toggle. */
+  STORYPOT_ADMIN: "storypot-admin",
   BUG_HUNTER: "bug-hunter",
   PM_AGENT: "pm-agent",
   BUG_HUNTER_V2: "bug-hunter-v2",

@@ -1032,6 +1032,136 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     promptOverride: 'ally_ai_helpline_risk_classify',
   },
   {
+    id: 'storypot-plan-scenes',
+    task: LlmTask.STORYPOT_PLAN_SCENES,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "Someone on an organisation's Storypot team starts a video from their own script",
+    detail:
+      'Ally Storypot. One call per new video (StorypotWriterService → ally-ai ' +
+      '/storypot/plan-scenes): proposes how each scene looks and at most three ' +
+      'optional rewordings. The script is never rewritten: ally-be rebuilds the ' +
+      'storyboard itself, keeps the words exactly, refuses on-screen text that is ' +
+      'not in the script and validates the result. Claude only, never another ' +
+      'provider: one retry, then the person is told and their script is kept. The ' +
+      'model name is Storypot\'s "Writing and checking" setting, sent on each ' +
+      'request. Not called at all in sample mode (STORYPOT_AI_MODE unset).',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-5-5',
+    neverFallback: true,
+    configuredBy:
+      'Storypot settings → models.writer (admin → Storypot → Switches); on/off: STORYPOT_AI_MODE',
+    promptOverride: 'ally_ai_storypot_plan_scenes',
+  },
+  {
+    id: 'storypot-check',
+    task: LlmTask.STORYPOT_CHECK,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "Someone on an organisation's Storypot team checks a video, or an Owner or Approver " +
+      'approves a version that has not been checked yet',
+    detail:
+      'Ally Storypot. One call per version of a video (StorypotWriterService → ally-ai ' +
+      '/storypot/check), kept in storypot_check_runs so a version is never checked twice. ' +
+      'Reports the claims a person must confirm (with the ingredient that supports each, ' +
+      'if any) and anything unsafe. It only reports: ally-be decides what blocks approval, ' +
+      'a person confirms each claim, and the plain code checks (private details, blocked ' +
+      'phrases, caption timing) run every time regardless. If it fails after one retry ' +
+      'the safety check counts as not passed. Claude only. Not called in sample mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-5-5',
+    neverFallback: true,
+    configuredBy:
+      'Storypot settings → models.writer (admin → Storypot → Switches); on/off: STORYPOT_AI_MODE',
+    promptOverride: 'ally_ai_storypot_check',
+  },
+  {
+    id: 'storypot-share-captions',
+    task: LlmTask.STORYPOT_SHARE_CAPTIONS,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      'An Owner or Approver opens the sharing step of an approved Storypot video and ' +
+      'ticks the accounts to share to',
+    detail:
+      'Ally Storypot. One small call (ally-ai /storypot/share-captions) suggesting a ' +
+      'caption per platform, saying only what the video says. The person edits and ' +
+      'confirms every caption; nothing is posted by this call. It is never sent an ' +
+      'account name or a token. Claude only. Not called in sample mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-haiku-5-5',
+    neverFallback: true,
+    configuredBy:
+      'Storypot settings → models.helper (admin → Storypot → Switches); on/off: STORYPOT_AI_MODE',
+    promptOverride: 'ally_ai_storypot_share_captions',
+  },
+  {
+    id: 'storypot-write-script',
+    task: LlmTask.STORYPOT_WRITE_SCRIPT,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "Someone on an organisation's Storypot team starts a video from a one-sentence " +
+      'idea or a template, or answers the questions it asked',
+    detail:
+      'Ally Storypot. One call per start or per round of answers (ally-ai ' +
+      '/storypot/write-script): asks up to three questions when something only the ' +
+      'organisation knows is missing, otherwise writes a 15 to 40 second script and its ' +
+      "scenes from the organisation's own ingredients. Each sentence names the facts it " +
+      'relies on; ally-be turns anything it cannot match to an ingredient into a claim a ' +
+      'person must confirm, rebuilds the storyboard itself and validates it. Claude ' +
+      'only. Not called in sample mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-5-5',
+    neverFallback: true,
+    configuredBy:
+      'Storypot settings → models.writer (admin → Storypot → Switches); on/off: STORYPOT_AI_MODE',
+    promptOverride: 'ally_ai_storypot_write_script',
+  },
+  {
+    id: 'storypot-chat-change',
+    task: LlmTask.STORYPOT_CHAT_CHANGE,
+    runtime: LlmRuntime.ALLY_AI,
+    trigger:
+      "Someone who may edit an organisation's Storypot video sends a message in the " +
+      "video's chat",
+    detail:
+      'Ally Storypot. One call per message (ally-ai /storypot/chat-change) returning a ' +
+      'short reply and a list of scene changes. A proposal only: ally-be applies it to a ' +
+      'copy, validates it and shows the person what would change; it is saved, through ' +
+      'the same path as the form, only when they say so, and can be undone. The agent ' +
+      'cannot approve, spend credits or share. Claude only. Not called in sample mode.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'anthropic',
+    defaultModel: 'claude-sonnet-5-5',
+    neverFallback: true,
+    configuredBy:
+      'Storypot settings → models.writer (admin → Storypot → Switches); on/off: STORYPOT_AI_MODE',
+    promptOverride: 'ally_ai_storypot_chat_change',
+  },
+  {
+    id: 'storypot-voice',
+    task: LlmTask.STORYPOT_VOICE,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      "Someone on an organisation's Storypot team adds the voice to a video, or asks for " +
+      'the final video while a scene has no voice yet',
+    detail:
+      'Ally Storypot. One text-to-speech call per scene whose words have no stored clip ' +
+      '(StorypotVoiceService → src/storypot/voice, behind one StorypotVoice interface). ' +
+      'A clip is stored per organisation by a hash of the words, language and voice, so ' +
+      'unchanged words are never spoken twice. Stock catalogue voices only. One retry, ' +
+      'then the person is told and nothing is charged; never a silent stand-in. Not ' +
+      'called at all in sample mode (STORYPOT_VOICE_MODE unset), where the track is silent.',
+    kind: AiTaskKind.SPEECH,
+    provider: 'sarvam',
+    defaultModel: 'bulbul:v3',
+    configuredBy:
+      'STORYPOT_VOICES and STORYPOT_VOICE_MODEL in src/storypot/voice/storypot-voice.ts; on/off: STORYPOT_VOICE_MODE',
+  },
+  {
     id: 'helpline-copilot-turn',
     task: LlmTask.HELPLINE_COPILOT_TURN,
     runtime: LlmRuntime.ALLY_AI,

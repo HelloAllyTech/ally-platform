@@ -213,7 +213,7 @@ export const RepeatWeekly: React.FC<{
     <div className="ally-repeat" data-testid="repeat-weekly">
       <fieldset className="ally-field">
         <legend className="ally-field__label">{t().repeat.days}</legend>
-        <div className="ally-chips">
+        <div className="ally-lists__chips">
           {t().repeat.weekdays.map((day, index) => {
             const n = index + 1;
             return (
@@ -334,7 +334,7 @@ const EachInput: React.FC<{
       </legend>
       <span className="ally-field__hint">{t().repeat.eachHint}</span>
       {choices ? (
-        <div className="ally-chips">
+        <div className="ally-lists__chips">
           {choices.map(choice => (
             <ToggleChip
               key={choice}

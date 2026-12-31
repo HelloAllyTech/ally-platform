@@ -41,3 +41,37 @@ export const googleMark = {
   green: "#4CAF50",
   blue: "#1976D2",
 } as const;
+
+/**
+ * Ally Storypot's own colours for the organisation area (`/storypot`): warm paper and clay,
+ * as in Storypot's designs. Each entry is a design-system colour token and the value it takes
+ * while a Storypot screen is open; tokens not named here keep Ally's values. Applied by the
+ * Storypot shell and taken off when it closes, so no other screen changes.
+ * Text on `accent` is dark ink: white on clay is too faint to read.
+ */
+export const storypotTheme = {
+  light: {
+    paper: "#FAF8F3",
+    surface: "#FFFFFF",
+    sunken: "#F1EEE6",
+    line: "#E3DCCF",
+    accent: "#D97757",
+    "accent-hover": "#C8643F",
+    "accent-text": "#9A4A2A",
+    "accent-text-hover": "#7C3A20",
+    "accent-soft": "#F8E6DC",
+    "on-accent": "#1F1B16",
+  },
+  dark: {
+    paper: "#171512",
+    surface: "#211E1A",
+    sunken: "#12100E",
+    line: "#3A342C",
+    accent: "#E08A6C",
+    "accent-hover": "#EBA188",
+    "accent-text": "#EBA188",
+    "accent-text-hover": "#F3BBA7",
+    "accent-soft": "#3B2A22",
+    "on-accent": "#1F1B16",
+  },
+} as const;
