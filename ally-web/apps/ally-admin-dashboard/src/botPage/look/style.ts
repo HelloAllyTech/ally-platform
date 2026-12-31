@@ -60,7 +60,7 @@ export const GOOD_BOTS_PRESET: PresetId = "warm";
 export const GOOD_BOTS_FONT: FontId = "classic";
 
 /**
- * The Good Bots design system as a visitor sees it (tokens.css `.ally-gb`): ivory ground, slate ink,
+ * The Good Bots design system as a visitor sees it (the Good Bots look): ivory ground, slate ink,
  * one clay accent, Newsreader throughout, square corners. Builders change the accent, logo and cover.
  */
 export const GOOD_BOTS_ACCENT = "#A5522F";

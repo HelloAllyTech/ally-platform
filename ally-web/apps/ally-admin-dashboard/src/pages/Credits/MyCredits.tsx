@@ -471,11 +471,7 @@ export const MyCreditsPanel: React.FC = () => {
 
 /** `/account/credits`: the same content as the corner menu's Credits tab, as a page. */
 export const MyCredits: React.FC = () => (
-  <div
-    data-look="good-bots"
-    className="ally-v2 ally-gb ally-list-page"
-    data-testid="my-credits-page"
-  >
+  <div data-look="good-bots" className="ally-v2 ally-list-page" data-testid="my-credits-page">
     <header className="ally-list-page__head">
       <div className="ally-list-page__title">
         <h1 className="ds-type-h1 ally-flush">{C.title}</h1>

@@ -251,7 +251,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
   };
 
   return (
-    <div className="ally-v2 ally-gb cp1-look" data-look="good-bots" data-testid="look-tab">
+    <div className="ally-v2 cp1-look" data-look="good-bots" data-testid="look-tab">
       <div className="cp1-look__controls">
         <h2 className="ally-heading cp1-look__title">{C.title}</h2>
         <p className="ds-type-body-compact text-ds-muted">{C.lede}</p>

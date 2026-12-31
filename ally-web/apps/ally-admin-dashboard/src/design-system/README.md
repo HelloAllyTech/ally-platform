@@ -45,9 +45,9 @@ A builder- or visitor-facing Good Bots screen is a screen like any other: librar
 Put `data-look="good-bots"` on its root (one per screen; the root of a visitor page in its owner's
 brand also gets `data-brand`). The look re-points colour, type and a few shapes, so no component takes
 a prop for it. Values and rules: [`docs/good-bots-design/`](../../../../../docs/good-bots-design/design-system.md).
-The old app-local `components/v2` component set is gone; its `.ally-v2`/`.ally-gb` scopes and `--ally-*` variables survive only as a shrinking bridge (`components/good-bots/legacy/`) for older screens. New code never uses them.
-Until the last older Good Bots screens are clean, they are counted by a shrinking ratchet instead of
-this guard (see the Good Bots doc). What replaces each old control is in [`libs/design-system/README.md`](../../../../libs/design-system/README.md).
+The old app-local `components/v2` component set is gone, and so are its `.ally-v2`/`.ally-gb` scopes, the `--ally-*` variables bridge and the `.ally-gb` alias: use `data-look="good-bots"` and `--ds-*` only. The only `--ally-*` values left are the public bot page's brand layer (`src/botPage`, which dresses a visitor page in its owner's colours, pure CSS), and three small exceptions: the caret skin, the keyboard-key (`kbd`) skin and the `GoodBotsWordmark` component.
+There is no second guard and no ratchet: Good Bots screens are admin screens and `adminGuard.test.ts`
+covers them like any other. What replaces each old control is in [`libs/design-system/README.md`](../../../../libs/design-system/README.md).
 
 ## When the system doesn't have what you need
 

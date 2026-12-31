@@ -27,7 +27,7 @@ export const LearnedCard: React.FC<{
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(text);
   return (
-    <li className="ally-learned ally-rise" style={{ ["--ally-i" as string]: Math.min(index, 8) }}>
+    <li className="ally-learned ally-rise" style={{ ["--rise-i" as string]: Math.min(index, 8) }}>
       {editing ? (
         <form
           onSubmit={async event => {

@@ -1,6 +1,0 @@
-/* The legacy bridge (moved verbatim from the deleted components/v2/core): fonts, --ally-* tokens and
-   motion, the shared .ally-* classes. It shrinks as the Good Bots screens move onto the design system
-   (--ds-* tokens, library components); when the ratchet screens are clean it is deleted. */
-@import "./fonts.css";
-@import "./tokens.css";
-@import "./core.css";

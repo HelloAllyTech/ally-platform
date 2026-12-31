@@ -580,7 +580,7 @@
 }
 .ally-create__hero:hover:not(:disabled) {
   background: var(--ds-sunken);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-create__hero:focus-visible,
 .ally-create__way:focus-visible {
@@ -664,7 +664,7 @@
 }
 .ally-create__way:hover:not(:disabled) {
   border-color: var(--ds-ink-2);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-create__way-icon {
   margin-bottom: 4px;

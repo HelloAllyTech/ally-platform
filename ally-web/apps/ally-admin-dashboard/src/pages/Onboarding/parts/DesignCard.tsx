@@ -50,7 +50,7 @@ export const DesignCard: React.FC<{
     data-recommended={Boolean(recommended)}
     data-soon={Boolean(comingSoon)}
     data-chosen={Boolean(chosen)}
-    style={{ ["--ally-i" as string]: Math.min(index, 8) }}
+    style={{ ["--rise-i" as string]: Math.min(index, 8) }}
   >
     <div className="ally-design__head">
       <h2 className="ally-design__title ds-type-h1">{title}</h2>

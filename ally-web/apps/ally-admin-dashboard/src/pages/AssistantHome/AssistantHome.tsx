@@ -341,11 +341,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   if (isLoading || home.isLoading) {
     // The header and section at their final size, so nothing moves when they arrive.
     return (
-      <div
-        className="ally-v2 ally-gb ally-home ally-home--loading"
-        data-look="good-bots"
-        aria-busy="true"
-      >
+      <div className="ally-v2 ally-home ally-home--loading" data-look="good-bots" aria-busy="true">
         <div className="ally-bot-header ally-bot-header--skeleton">
           <span className="ally-skeleton ally-skeleton--title" />
         </div>
@@ -702,7 +698,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
               <div
                 // TE1 UI audit (W1): in the shell the page is the window's height under the header;
                 // the menu, the section and the side panel each scroll on their own.
-                className={`ally-v2 ally-gb ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
+                className={`ally-v2 ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
                 data-look="good-bots"
                 data-testid="assistant-home"
                 data-section={section}

@@ -1,5 +1,5 @@
 /*
- * The corner drawer wears the Good Bots theme (`.ally-v2.ally-gb`: ivory ground, one clay accent,
+ * The corner drawer wears the Good Bots theme (`.ally-v2` with `data-look="good-bots"`: ivory ground, one clay accent,
  * Newsreader, soft corners), the same as the builder home it opens over. Every surface inside it
  * (the shell, About, Plan and credits, Change log) carries both classes so none falls back to the
  * Legacy blue defaults of a bare `.ally-v2`.
@@ -17,7 +17,7 @@
 /* The top bar wears the same theme, so its logo, breadcrumb and menu take the design system's
    typeface like every screen below it. It stays white, as it always was (the doubled class
    outranks the theme's own ivory ground). */
-.ally-v2.ally-gb.assistant-header {
+.ally-v2.assistant-header {
   background: var(--ds-surface);
 }
 

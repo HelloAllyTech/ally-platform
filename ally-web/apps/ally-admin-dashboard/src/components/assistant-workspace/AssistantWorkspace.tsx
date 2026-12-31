@@ -972,7 +972,7 @@ export const AssistantWorkspace: React.FC<{
       return (
         <div
           ref={root}
-          className="ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell ally-ws--split"
+          className="ally-v2 ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell ally-ws--split"
           data-look="good-bots"
           data-testid="assistant-workspace"
           data-layout="shell"
@@ -1148,7 +1148,7 @@ export const AssistantWorkspace: React.FC<{
     return (
       <div
         ref={root}
-        className={`ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell${
+        className={`ally-v2 ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell${
           shell.phone ? " ally-ws--shell-phone" : ""
         }`}
         data-look="good-bots"
@@ -1213,7 +1213,7 @@ export const AssistantWorkspace: React.FC<{
   return (
     <div
       ref={root}
-      className="ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder"
+      className="ally-v2 ally-ws ds-type-body-compact ally-ws--builder"
       data-look="good-bots"
       data-testid="assistant-workspace"
       data-layout={layout}

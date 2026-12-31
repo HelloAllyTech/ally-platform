@@ -40,7 +40,7 @@ export const CheckRow: React.FC<{
   return (
     <li
       className={`ally-check ds-type-body ally-check--${status}${detail ? " ally-check--more" : ""} ally-rise`}
-      style={{ ["--ally-i" as string]: Math.min(index, 8) }}
+      style={{ ["--rise-i" as string]: Math.min(index, 8) }}
       data-testid="check-row"
     >
       {detail ? (
