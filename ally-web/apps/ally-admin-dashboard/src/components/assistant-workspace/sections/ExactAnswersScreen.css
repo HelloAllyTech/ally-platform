@@ -21,7 +21,6 @@
 .ally-ea__hint {
   margin: 0;
   color: var(--ally-muted);
-  font-size: 14px;
   line-height: 1.45;
 }
 .ally-ea__notice {
@@ -30,7 +29,6 @@
   border: 1px solid var(--ally-line);
   border-radius: var(--ally-radius-sm);
   background: var(--ally-surface);
-  font-size: 14px;
 }
 .ally-ea__notice--error {
   border-color: var(--ds-danger);
@@ -59,11 +57,9 @@
 }
 .ally-ea__q {
   font-weight: 600;
-  font-size: 15px;
 }
 .ally-ea__also {
   color: var(--ally-muted);
-  font-size: 13px;
 }
 .ally-ea__answers {
   display: flex;
@@ -78,7 +74,6 @@
 }
 .ally-ea__answer dd {
   margin: 0;
-  font-size: 14px;
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -88,7 +83,6 @@
   border: 1px solid var(--ally-line-strong);
   border-radius: var(--ally-radius-sm);
   color: var(--ally-ink-2);
-  font-size: 12px;
 }
 .ally-ea__row {
   display: flex;

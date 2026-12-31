@@ -61,16 +61,16 @@ export const ExampleChats: React.FC<{
                   {chat.name.charAt(0)}
                 </span>
                 <span>
-                  <strong>{chat.name}</strong>
-                  <span className="ally-landing__chat-status">{chat.status}</span>
+                  <strong className="ds-type-label">{chat.name}</strong>
+                  <span className="ds-type-caption ally-landing__chat-status">{chat.status}</span>
                 </span>
-                <span className="ally-landing__chat-lang">{chat.language}</span>
+                <span className="ds-type-caption ally-landing__chat-lang">{chat.language}</span>
               </div>
               <div className="ally-landing__chat-body">
                 {chat.messages.map((message, n) => (
                   <p
                     key={message.text}
-                    className={`ally-landing__bubble ally-landing__bubble--${message.from}`}
+                    className={`ds-type-body-compact ally-landing__bubble ally-landing__bubble--${message.from}`}
                     style={{ "--landing-n": n } as React.CSSProperties}
                   >
                     {message.text}
@@ -83,11 +83,14 @@ export const ExampleChats: React.FC<{
       </div>
 
       <div className="ally-landing__chat-controls">
-        <span className="ally-landing__chat-tag" data-testid="landing-example-tag">
+        <span className="ds-type-caption ally-landing__chat-tag" data-testid="landing-example-tag">
           {E.chats[index].tag}
         </span>
         {gloss && (
-          <span className="ally-landing__gloss" data-testid="landing-example-gloss">
+          <span
+            className="ds-type-body-compact ally-landing__gloss"
+            data-testid="landing-example-gloss"
+          >
             {gloss}
           </span>
         )}

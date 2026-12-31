@@ -60,7 +60,7 @@ export const AssistantCopilotHeadsUpCard: React.FC<AssistantCopilotHeadsUpCardPr
 
   return (
     <section
-      className="ally-copilot__card ally-copilot__card--heads-up"
+      className="ds-type-body-compact ally-copilot__card ally-copilot__card--heads-up"
       aria-label={`${S.label}: ${headsUp.what}`}
       data-testid="copilot-heads-up"
     >

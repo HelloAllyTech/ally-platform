@@ -294,14 +294,18 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                       <ChannelIcon chat={item} />
                       <strong>{item.visitor}</strong>
                     </span>
-                    <span className="ally-inbox__small">{ago(item.lastMessageAt)}</span>
+                    <span className="ds-type-body-compact ally-inbox__small">
+                      {ago(item.lastMessageAt)}
+                    </span>
                   </span>
-                  <span className="ally-inbox__small ally-inbox__preview">{item.preview}</span>
+                  <span className="ds-type-body-compact ally-inbox__small ally-inbox__preview">
+                    {item.preview}
+                  </span>
                   <span className="ally-inbox__tags">
                     {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
                       who is replying. How many chats goes in the grey line. */}
                     <ItemTag item={item} />
-                    <span className="ally-inbox__small">
+                    <span className="ds-type-body-compact ally-inbox__small">
                       {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
                       {(item.chats ?? 1) > 1 && (
                         <span data-testid="inbox-chats">
@@ -311,7 +315,10 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                       )}
                     </span>
                     {item.unread > 0 && (
-                      <span className="ally-inbox__unread" aria-label={`${item.unread} unread`}>
+                      <span
+                        className="ds-type-caption ally-inbox__unread"
+                        aria-label={`${item.unread} unread`}
+                      >
                         {item.unread}
                       </span>
                     )}

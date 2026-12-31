@@ -166,7 +166,7 @@ export const HomeMenu: React.FC<{
               </span>
             )}
             {goLiveState === "done" && (
-              <span className="ally-ws-nav__done">
+              <span className="ds-type-caption ally-ws-nav__done">
                 <span aria-hidden="true">✓</span>
                 <span className="ally-sr-only">{WS.nav.state.done}</span>
               </span>

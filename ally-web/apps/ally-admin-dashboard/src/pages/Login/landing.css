@@ -9,7 +9,6 @@
 }
 .ally-landing__eyebrow {
   margin: 0;
-  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ds-muted);
@@ -52,13 +51,11 @@
   color: var(--ds-ink);
 }
 .ally-landing__lede {
-  font-size: 18px;
   line-height: 1.55;
   color: var(--ds-muted);
   margin: 0;
 }
 .ally-landing__lede--small {
-  font-size: 16px;
 }
 /* What a good bot gives you: a ruled, numbered list. Square, no boxes, no icons. */
 .ally-landing__show {
@@ -85,14 +82,12 @@
 .ally-landing__feature::before {
   content: counter(feature, decimal-leading-zero);
   display: block;
-  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ds-accent);
 }
 .ally-landing__feature-title {
   display: block;
   margin-top: 2px;
-  font-size: 19px;
   font-weight: 400;
   line-height: 1.25;
   color: var(--ds-ink);
@@ -100,7 +95,6 @@
 .ally-landing__feature-line {
   display: block;
   margin-top: 4px;
-  font-size: 15px;
   line-height: 1.45;
   color: var(--ds-muted);
 }
@@ -156,7 +150,6 @@
   background: transparent;
   color: var(--ds-accent);
   font-family: var(--ds-font-serif);
-  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -172,14 +165,12 @@
 /* What a non-English chat says, in English, under its tag. */
 .ally-landing__gloss {
   flex: 1 1 100%;
-  font-size: 14px;
   line-height: 1.45;
   color: var(--ds-muted);
 }
 .ally-landing__chat-tag {
   flex: 1 1 100%;
   min-width: 0;
-  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ds-muted);
@@ -225,20 +216,17 @@
 }
 .ally-landing__chat-head strong {
   display: block;
-  font-size: 15px;
 }
 /* The chat's language, at the head's right edge. */
 .ally-landing__chat-lang {
   margin-left: auto;
   padding: 2px 8px;
   border: 1px solid var(--ds-line-strong);
-  font-size: 12px;
   color: var(--ds-muted);
   white-space: nowrap;
 }
 .ally-landing__chat-status {
   display: block;
-  font-size: 12px;
   color: var(--ds-muted);
 }
 .ally-landing__chat-dot {
@@ -262,14 +250,13 @@
   max-width: 85%;
   margin: 0;
   padding: 10px 14px;
-  font-size: 15px;
   line-height: 1.45;
   border-radius: 0;
 }
 /* WhatsApp's own colours for the visitor's side, so the example reads as WhatsApp at a glance. */
 .ally-landing__chat {
-  --landing-wa-sent: #d9fdd3; /* ds-ok: WhatsApp's own colour */
-  --landing-wa-wall: #efeae2; /* ds-ok: WhatsApp's own colour */
+  --landing-wa-sent: var(--ds-success-bg);
+  --landing-wa-wall: var(--ds-sunken);
 }
 .ally-landing__chat .ally-landing__chat-body {
   background: var(--landing-wa-wall);
@@ -298,7 +285,6 @@
 }
 .ally-landing__h2 {
   font-family: var(--ds-font-serif);
-  font-size: 32px;
   line-height: 1.15;
   font-weight: 400;
   margin: 0;
@@ -324,7 +310,6 @@
   flex: 1;
   min-width: 0;
   height: 48px;
-  font-size: 16px;
 }
 .ally-landing__bar {
   border-bottom: 1px solid var(--ds-line);
@@ -347,7 +332,6 @@
   margin-bottom: -1px;
   background: none;
   font: inherit;
-  font-size: 15px;
   color: var(--ds-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -365,7 +349,6 @@
   outline-offset: -2px;
 }
 .ally-landing__count {
-  font-size: 12px;
   font-weight: 400;
   min-width: 22px;
   padding: 1px 7px;
@@ -408,7 +391,6 @@
 }
 .ally-landing__card-body .ally-landing__card-line {
   flex: 1;
-  font-size: 14px;
   color: var(--ds-muted);
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -424,7 +406,6 @@
   padding: 6px 12px;
   border: 1px solid var(--ds-line-strong);
   color: var(--ds-accent);
-  font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -450,7 +431,6 @@
   }
 }
 .ally-landing__card-body .ally-landing__card-title {
-  font-size: 17px;
   line-height: 1.3;
 }
 /* Start from scratch: the other way in. Same card, its title in the accent. */
@@ -471,7 +451,6 @@
 }
 .ally-landing__shown {
   margin: 0;
-  font-size: 14px;
   color: var(--ds-muted);
 }
 .ally-landing__more-buttons {
@@ -490,7 +469,6 @@
   background: transparent;
   color: var(--ds-accent);
   font-family: var(--ds-font-serif);
-  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition:

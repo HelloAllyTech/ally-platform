@@ -753,7 +753,9 @@ export const AssistantWorkspace: React.FC<{
         <p className="ally-ws__note" role="status" data-testid="preview-note">
           {/* RX1 E5: a sentence in sentence case, with a small accent mark; a badge set it in capitals. */}
           <span className="ally-ws__note-mark" aria-hidden="true" />
-          <span className="ally-ws__note-text">{WS.preview.changed(previewNote.summary)}</span>
+          <span className="ds-type-body-compact ally-ws__note-text">
+            {WS.preview.changed(previewNote.summary)}
+          </span>
           <Button
             variant="ghost"
             size="xs"
@@ -799,7 +801,9 @@ export const AssistantWorkspace: React.FC<{
           </div>
         )}
         {phoneTab === "copilot" && (
-          <section className="ally-ws__col ally-ws__col--copilot">{copilot}</section>
+          <section className="ds-type-body-compact ally-ws__col ally-ws__col--copilot">
+            {copilot}
+          </section>
         )}
         {phoneTab === "test" && testColumn}
       </div>
@@ -829,7 +833,11 @@ export const AssistantWorkspace: React.FC<{
         {
           id: "copilot",
           label: WS.panes.copilot,
-          content: <section className="ally-ws__col ally-ws__col--copilot">{copilot}</section>,
+          content: (
+            <section className="ds-type-body-compact ally-ws__col ally-ws__col--copilot">
+              {copilot}
+            </section>
+          ),
         },
         {
           id: "form",
@@ -863,7 +871,10 @@ export const AssistantWorkspace: React.FC<{
         <div className="ally-ws__main-head">{modeSwitch}</div>
         <div className="ally-ws__main-body">
           {/* The copilot stays mounted while editing by hand, so its conversation is kept. */}
-          <div className="ally-ws__col ally-ws__col--copilot" hidden={mode !== "copilot"}>
+          <div
+            className="ds-type-body-compact ally-ws__col ally-ws__col--copilot"
+            hidden={mode !== "copilot"}
+          >
             {copilot}
           </div>
           {mode === "hand" && handView}
@@ -901,7 +912,7 @@ export const AssistantWorkspace: React.FC<{
         data-testid="workspace-drawer"
       >
         <div className="ally-ws__drawer-head">
-          <h2 className="ally-heading ally-ws__drawer-title">
+          <h2 className="ally-heading ds-type-h4 ally-ws__drawer-title">
             {open === "waiting" ? WS.waiting.title : WS.history.title}
           </h2>
           <Button variant="ghost" onClick={() => setOpen(null)}>
@@ -969,7 +980,7 @@ export const AssistantWorkspace: React.FC<{
       return (
         <div
           ref={root}
-          className="ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell ally-ws--split"
+          className="ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell ally-ws--split"
           data-look="good-bots"
           data-testid="assistant-workspace"
           data-layout="shell"
@@ -1145,7 +1156,7 @@ export const AssistantWorkspace: React.FC<{
     return (
       <div
         ref={root}
-        className={`ally-v2 ally-gb ally-ws ally-ws--builder ally-ws--shell${
+        className={`ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder ally-ws--shell${
           shell.phone ? " ally-ws--shell-phone" : ""
         }`}
         data-look="good-bots"
@@ -1210,7 +1221,7 @@ export const AssistantWorkspace: React.FC<{
   return (
     <div
       ref={root}
-      className="ally-v2 ally-gb ally-ws ally-ws--builder"
+      className="ally-v2 ally-gb ally-ws ds-type-body-compact ally-ws--builder"
       data-look="good-bots"
       data-testid="assistant-workspace"
       data-layout={layout}

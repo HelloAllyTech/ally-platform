@@ -98,7 +98,7 @@
   box-shadow: var(--ds-shadow-float);
   transform: translateY(-2px);
 }
-.ally-list-page__card:focus-visible {
+.ally-list-page__card:focus-within {
   outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
   border-color: var(--ds-accent);
@@ -229,9 +229,6 @@
   }
 }
 @media (max-width: 959px) {
-  .ally-list-page__title h1 {
-    font-size: 28px;
-  }
   .ally-list-page__grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -300,7 +297,6 @@
 .ally-gb .ally-gb-hero__sub {
   margin: 16px 0 0;
   max-width: 44ch;
-  font-size: 20px;
   line-height: 1.5;
   color: var(--ds-ink-2);
 }
@@ -316,7 +312,6 @@
 .ally-gb .ally-list-page__bot {
   font-family: var(--ds-font-serif);
   font-weight: 500;
-  font-size: 28px;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }

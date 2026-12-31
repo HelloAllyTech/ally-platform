@@ -236,10 +236,10 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
           </Button>
         </div>
       )}
-      {!editable && <p className="ally-ea__note">{STATES.viewOnly}</p>}
+      {!editable && <p className="ds-type-body-compact ally-ea__note">{STATES.viewOnly}</p>}
       {notice && (
         <p
-          className={`ally-ea__notice ally-ea__notice--${notice.tone}`}
+          className={`ds-type-body-compact ally-ea__notice ally-ea__notice--${notice.tone}`}
           role={notice.tone === "error" ? "alert" : "status"}
         >
           {notice.text}
@@ -256,7 +256,9 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
         />
       )}
 
-      {items.length === 0 && !draft && <p className="ally-ea__empty">{EA.empty}</p>}
+      {items.length === 0 && !draft && (
+        <p className="ds-type-body-compact ally-ea__empty">{EA.empty}</p>
+      )}
 
       <ul className="ally-ea__list">
         {items.map(item =>
@@ -274,14 +276,14 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
             </li>
           ) : (
             <li key={item.id} className={`ally-ea__item${item.on ? "" : " ally-ea__item--off"}`}>
-              <div className="ally-ea__q">{item.question}</div>
+              <div className="ds-type-body-compact ally-ea__q">{item.question}</div>
               {item.wordings.length > 0 && (
-                <div className="ally-ea__also">{EA.also(item.wordings)}</div>
+                <div className="ds-type-body-compact ally-ea__also">{EA.also(item.wordings)}</div>
               )}
               <dl className="ally-ea__answers">
                 {LANGUAGES.filter(l => item.answers[l]).map(l => (
-                  <div key={l} className="ally-ea__answer">
-                    <dt className="ally-ea__tag">{EA.tags[l]}</dt>
+                  <div key={l} className="ds-type-body-compact ally-ea__answer">
+                    <dt className="ds-type-caption ally-ea__tag">{EA.tags[l]}</dt>
                     <dd lang={l === "hi" ? "hi" : l === "hi-latn" ? "hi-Latn" : "en"}>
                       {item.answers[l]}
                     </dd>
@@ -385,7 +387,7 @@ const DraftForm: React.FC<{
         </Button>
       )}
       {draft.drafted && (
-        <p className="ally-ea__hint" role="status">
+        <p className="ds-type-body-compact ally-ea__hint" role="status">
           {EA.drafted}
         </p>
       )}

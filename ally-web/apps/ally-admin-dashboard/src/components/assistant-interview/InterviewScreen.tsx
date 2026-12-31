@@ -731,7 +731,7 @@ const AnswerBox: React.FC<{
 
   return (
     <div className="ally-iv__answer-box">
-      <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ally-iv__question">
+      <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ds-type-h3 ally-iv__question">
         {question.prompt}
       </h2>
       {question.rationale && <p className="ally-small">{question.rationale}</p>}
@@ -773,7 +773,7 @@ const AnswerBox: React.FC<{
               }
             }}
           />
-          <p id={hintId} className="ally-iv__hint">
+          <p id={hintId} className="ds-type-caption ally-iv__hint">
             {Q.enterHint}
           </p>
           {refused && (
