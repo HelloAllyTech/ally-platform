@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { Input, Link } from "@ally-ui-mono/design-system";
 
 import {
   ErrorText,
@@ -208,15 +208,11 @@ export function AccessEmail({
         </PrimaryButton>
         <ErrorText>{error}</ErrorText>
         {whatsapp?.chatLink && (
-          <a
-            className="ally-btn ally-btn--ghost"
-            href={whatsapp.chatLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="bp-wa-chat"
-          >
-            {copy.access.chatOnWhatsApp}
-          </a>
+          <p className="bp-wa-chat">
+            <Link href={whatsapp.chatLink} target="_blank" data-testid="bp-wa-chat">
+              {copy.access.chatOnWhatsApp}
+            </Link>
+          </p>
         )}
       </form>
     </div>
@@ -273,15 +269,11 @@ export function AccessWhatsApp({
           </>
         ) : (
           <>
-            <a
-              className="ally-btn ally-btn--primary ally-press"
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="bp-wa-open"
-            >
-              {copy.access.whatsappOpen}
-            </a>
+            <div className="bp-wa-open ally-press">
+              <Link href={link} target="_blank" data-testid="bp-wa-open">
+                {copy.access.whatsappOpen}
+              </Link>
+            </div>
             <p className="bp-small bp-muted" role="status" style={{ margin: 0 }}>
               {copy.access.whatsappWaiting}
             </p>

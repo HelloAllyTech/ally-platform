@@ -1,7 +1,9 @@
 /* TE1 phase 1: "Here's what I'll do", Put back, Your own rules and See the prompt. Tokens only. */
 
 .ally-plan {
-  border-color: var(--ds-accent);
+  /* The Card's accent border: an outline over its 1px line border, 20px of padding out. */
+  outline: 1px solid var(--ds-accent);
+  outline-offset: 20px;
 }
 .ally-plan__eyebrow {
   margin: 0;

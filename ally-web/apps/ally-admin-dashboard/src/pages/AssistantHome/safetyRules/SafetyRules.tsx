@@ -1,6 +1,6 @@
 import React, { useId, useMemo, useState } from "react";
 
-import { Button, Input, RadioGroup, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Card, Input, RadioGroup, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import {
   type OwnRuleKind,
@@ -77,7 +77,7 @@ const Row: React.FC<{
           <span className={`ally-rules__chip ally-rules__chip--${status.tone}`}>
             {status.label}
           </span>
-          <span className="ally-small">
+          <span className="ds-type-body-compact text-ds-muted">
             {rule.level === "adjustable" ? GR1.canSwitchOff : GR1.cantSwitchOff}
           </span>
           {rule.pending && (
@@ -128,73 +128,81 @@ export const SafetyRules: React.FC<{
     <section className="ally-rules" data-testid="safety-rules" data-block="safety-rules">
       <h3 className="ally-home__group-title">{GR1.title}</h3>
       {data.pack && (
-        <p className="ally-field__hint">{fill(GR1.sub, { "Pack name": data.pack.name })}</p>
+        <p className="ally-field__hint ds-type-body-compact">
+          {fill(GR1.sub, { "Pack name": data.pack.name })}
+        </p>
       )}
-      <p className="ally-small">{GR1.legend}</p>
+      <p className="ds-type-body-compact text-ds-muted">{GR1.legend}</p>
 
-      <div className="ally-card ally-rules__group" data-testid="safety-rules-floor">
-        <div className="ally-rules__head">
-          <h4 className="ally-rules__group-name ds-type-body">
-            <span aria-hidden="true">🔒 </span>
-            {GR1.groups.crisis.name}
-          </h4>
-          <p className="ally-small">{GR1.groups.crisis.hint}</p>
-          <Button variant="link" type="button" onClick={() => setShowFloor(v => !v)}>
-            {showFloor ? GR1.hideLocked : fill(GR1.showLocked, { n: groups.floor.length })}
-          </Button>
+      <Card data-testid="safety-rules-floor">
+        <div className="ally-rules__group">
+          <div className="ally-rules__head">
+            <h4 className="ally-rules__group-name ds-type-body">
+              <span aria-hidden="true">🔒 </span>
+              {GR1.groups.crisis.name}
+            </h4>
+            <p className="ds-type-body-compact text-ds-muted">{GR1.groups.crisis.hint}</p>
+            <Button variant="link" type="button" onClick={() => setShowFloor(v => !v)}>
+              {showFloor ? GR1.hideLocked : fill(GR1.showLocked, { n: groups.floor.length })}
+            </Button>
+          </div>
+          {showFloor && (
+            <ul className="ally-rules__list">
+              {groups.floor.map(rule => (
+                <Row key={rule.id} rule={rule} onOpen={() => setOpen(rule.id)} />
+              ))}
+            </ul>
+          )}
         </div>
-        {showFloor && (
-          <ul className="ally-rules__list">
-            {groups.floor.map(rule => (
-              <Row key={rule.id} rule={rule} onOpen={() => setOpen(rule.id)} />
-            ))}
-          </ul>
-        )}
-      </div>
+      </Card>
 
       {groups.byKind.map(group => (
-        <div key={group.kind} className="ally-card ally-rules__group">
-          <div className="ally-rules__head">
-            <h4 className="ally-rules__group-name ds-type-body">{groupName(group.kind)}</h4>
+        <Card key={group.kind}>
+          <div className="ally-rules__group">
+            <div className="ally-rules__head">
+              <h4 className="ally-rules__group-name ds-type-body">{groupName(group.kind)}</h4>
+            </div>
+            <ul className="ally-rules__list">
+              {group.rules.map(rule => (
+                <Row key={rule.id} rule={rule} onOpen={() => setOpen(rule.id)} />
+              ))}
+            </ul>
           </div>
-          <ul className="ally-rules__list">
-            {group.rules.map(rule => (
-              <Row key={rule.id} rule={rule} onOpen={() => setOpen(rule.id)} />
-            ))}
-          </ul>
-        </div>
+        </Card>
       ))}
 
-      <div className="ally-card ally-rules__group" data-testid="safety-rules-own">
-        <div className="ally-rules__head">
-          <h4 className="ally-rules__group-name ds-type-body">{GR1.groups.own.name}</h4>
-          <p className="ally-small">{GR1.groups.own.hint}</p>
+      <Card data-testid="safety-rules-own">
+        <div className="ally-rules__group">
+          <div className="ally-rules__head">
+            <h4 className="ally-rules__group-name ds-type-body">{GR1.groups.own.name}</h4>
+            <p className="ds-type-body-compact text-ds-muted">{GR1.groups.own.hint}</p>
+          </div>
+          {data.own.length ? (
+            <ul className="ally-rules__list">
+              {data.own.map(rule => (
+                <li key={rule.id}>
+                  <RowButton type="button" onClick={() => setOpen(rule.id)}>
+                    <span className="ally-rules__main">
+                      <span className="ally-rules__name">{ownRuleText(rule)}</span>
+                    </span>
+                    <span className="ally-rules__state">
+                      <span className="ally-rules__chip ally-rules__chip--on">{GR1.status.on}</span>
+                      <span className="ds-type-body-compact text-ds-muted">{GR1.canSwitchOff}</span>
+                      {rule.pending && (
+                        <span className="ally-rules__chip ally-rules__chip--pending">
+                          {GR1.status.pending}
+                        </span>
+                      )}
+                    </span>
+                  </RowButton>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ally-rules__empty ds-type-body-compact text-ds-muted">{GR1.noOwn}</p>
+          )}
         </div>
-        {data.own.length ? (
-          <ul className="ally-rules__list">
-            {data.own.map(rule => (
-              <li key={rule.id}>
-                <RowButton type="button" onClick={() => setOpen(rule.id)}>
-                  <span className="ally-rules__main">
-                    <span className="ally-rules__name">{ownRuleText(rule)}</span>
-                  </span>
-                  <span className="ally-rules__state">
-                    <span className="ally-rules__chip ally-rules__chip--on">{GR1.status.on}</span>
-                    <span className="ally-small">{GR1.canSwitchOff}</span>
-                    {rule.pending && (
-                      <span className="ally-rules__chip ally-rules__chip--pending">
-                        {GR1.status.pending}
-                      </span>
-                    )}
-                  </span>
-                </RowButton>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="ally-small ally-rules__empty">{GR1.noOwn}</p>
-        )}
-      </div>
+      </Card>
       {canEdit && (
         <div>
           <Button variant="primary" type="button" onClick={() => setAdding(true)}>
@@ -325,7 +333,7 @@ const RuleSheet: React.FC<{
               }}
             >
               <h3>{t.tightenTitle}</h3>
-              <p className="ally-small">{t.tightenPick}</p>
+              <p className="ds-type-body-compact text-ds-muted">{t.tightenPick}</p>
               <RadioGroup
                 label={t.tightenTitle}
                 value={pick ?? undefined}
@@ -337,7 +345,7 @@ const RuleSheet: React.FC<{
               />
               {pick === "own" && (
                 <div className="ally-field">
-                  <label className="ally-field__label" htmlFor={`${ids.tighten}-own`}>
+                  <label className="ally-field__label ds-type-label" htmlFor={`${ids.tighten}-own`}>
                     {t.tightenOwnLabel}
                   </label>
                   <Textarea
@@ -346,7 +354,7 @@ const RuleSheet: React.FC<{
                     value={own}
                     onChange={e => setOwn(e.target.value)}
                   />
-                  <p className="ally-field__hint">{t.tightenOwnHint}</p>
+                  <p className="ally-field__hint ds-type-body-compact">{t.tightenOwnHint}</p>
                 </div>
               )}
               <Button
@@ -367,11 +375,11 @@ const RuleSheet: React.FC<{
               }}
             >
               <h3>{t.rewriteTitle}</h3>
-              <p className="ally-small">
+              <p className="ds-type-body-compact text-ds-muted">
                 {rule.level === "protected" ? t.rewriteUrgentHint : t.rewriteHint}
               </p>
               <div className="ally-field">
-                <label className="ally-field__label" htmlFor={ids.reword}>
+                <label className="ally-field__label ds-type-label" htmlFor={ids.reword}>
                   {t.rewriteLabel}
                 </label>
                 <Textarea
@@ -412,7 +420,7 @@ const RuleSheet: React.FC<{
                   {fill(t.offWarn, { consequence: rule.consequence ?? "" })}
                 </p>
                 <div className="ally-field">
-                  <label className="ally-field__label" htmlFor={ids.reason}>
+                  <label className="ally-field__label ds-type-label" htmlFor={ids.reason}>
                     {t.offReason}
                   </label>
                   <Textarea
@@ -420,7 +428,7 @@ const RuleSheet: React.FC<{
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                   />
-                  <p className="ally-field__hint">{t.offReasonHint}</p>
+                  <p className="ally-field__hint ds-type-body-compact">{t.offReasonHint}</p>
                 </div>
                 <Button variant="danger" type="submit" disabled={busy || reason.trim().length < 10}>
                   {t.offSave}
@@ -431,7 +439,7 @@ const RuleSheet: React.FC<{
       )}
 
       {rule.examples > 0 && (
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {rule.examples === 1 ? t.examplesOne : fill(t.examples, { n: rule.examples })}
         </p>
       )}
@@ -474,7 +482,7 @@ const OwnRuleSheet: React.FC<{
         </Button>
       )}
       {rule.examples > 0 && (
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {rule.examples === 1
             ? GR1.sheet.examplesOne
             : fill(GR1.sheet.examples, { n: rule.examples })}
@@ -517,7 +525,7 @@ const AddRuleSheet: React.FC<{
   return (
     <Sheet label={a.title} onClose={onClose} testId="add-rule-sheet">
       <h2 className="ally-rules__sheet-title">{a.title}</h2>
-      <p className="ally-field__hint">{a.sub}</p>
+      <p className="ally-field__hint ds-type-body-compact">{a.sub}</p>
       {!kind ? (
         <div className="ally-rules__starters">
           {(["never", "always", "handover"] as const).map(k => (
@@ -528,7 +536,7 @@ const AddRuleSheet: React.FC<{
               data-testid={`add-rule-${k}`}
             >
               <span className="ally-rules__name">{a.starters[k].label}</span>
-              <span className="ally-small">{a.starters[k].hint}</span>
+              <span className="ds-type-body-compact text-ds-muted">{a.starters[k].hint}</span>
             </RowButton>
           ))}
         </div>
@@ -555,7 +563,7 @@ const AddRuleSheet: React.FC<{
           }}
         >
           <div className="ally-field">
-            <label className="ally-field__label" htmlFor={ids.a}>
+            <label className="ally-field__label ds-type-label" htmlFor={ids.a}>
               {kind === "never" ? a.neverLabel : kind === "always" ? a.whenLabel : a.handoverLabel}
             </label>
             <Input
@@ -573,7 +581,7 @@ const AddRuleSheet: React.FC<{
           </div>
           {kind === "always" && (
             <div className="ally-field">
-              <label className="ally-field__label" htmlFor={ids.b}>
+              <label className="ally-field__label ds-type-label" htmlFor={ids.b}>
                 {a.sayLabel}
               </label>
               <Input
@@ -593,7 +601,7 @@ const AddRuleSheet: React.FC<{
           )}
 
           <h3>{a.tryTitle}</h3>
-          <p className="ally-small">{a.tryHint}</p>
+          <p className="ds-type-body-compact text-ds-muted">{a.tryHint}</p>
           <div className="ally-field">
             <Input
               id={ids.try}
@@ -659,7 +667,9 @@ const AddRuleSheet: React.FC<{
             <Button variant="primary" type="submit" disabled={!result?.followed || busy}>
               {a.save}
             </Button>
-            {!result?.followed && <span className="ally-small">{a.needTry}</span>}
+            {!result?.followed && (
+              <span className="ds-type-body-compact text-ds-muted">{a.needTry}</span>
+            )}
           </div>
         </form>
       )}

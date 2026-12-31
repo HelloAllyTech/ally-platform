@@ -341,7 +341,7 @@ const DetailEditor: React.FC<{
 
       {draft.type === "select" && (
         <fieldset className="ally-field">
-          <legend className="ally-field__label">{d.choices}</legend>
+          <legend className="ally-field__label ds-type-label">{d.choices}</legend>
           <div className="ally-lists__chips">
             {draft.values.map(value => (
               <span key={value} className="ally-choice ds-type-body-compact">
@@ -417,7 +417,7 @@ const DetailEditor: React.FC<{
       )}
 
       <fieldset className="ally-field ally-details__privacy-set">
-        <legend className="ally-field__label">{d.privacy}</legend>
+        <legend className="ally-field__label ds-type-label">{d.privacy}</legend>
         <SwitchRow
           label={d.see}
           checked={draft.agent_read && !draft.never_store}
@@ -456,7 +456,7 @@ const DetailEditor: React.FC<{
           </Button>
         )}
       </div>
-      {field && <p className="ally-field__hint">{d.removeHint}</p>}
+      {field && <p className="ally-field__hint ds-type-body-compact">{d.removeHint}</p>}
     </form>
   );
 };

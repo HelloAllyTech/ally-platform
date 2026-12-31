@@ -206,7 +206,7 @@ export const EntryForm: React.FC<{
             <Button variant="secondary" type="button" onClick={onClose}>
               {t().form.cancel}
             </Button>
-            <span className="ally-small" aria-live="polite">
+            <span className="ds-type-body-compact text-ds-muted" aria-live="polite">
               {saved ? t().form.saved : ""}
             </span>
             {onDelete && (
@@ -284,7 +284,8 @@ export const FieldInput: React.FC<{
   const hintId = `${id}-hint`;
   const label = field.required ? (
     <>
-      {field.label} <span className="ally-small">{UX3_COPY.plural.required}</span>
+      {field.label}{" "}
+      <span className="ds-type-body-compact text-ds-muted">{UX3_COPY.plural.required}</span>
     </>
   ) : (
     field.label
@@ -384,7 +385,7 @@ export const FieldInput: React.FC<{
       const put = (d: string, h: string) => onChange(d && h ? isoOf(d, h, list.time_zone) : null);
       return (
         <fieldset className="ally-field ally-lists__datetime">
-          <legend className="ally-field__label">{label}</legend>
+          <legend className="ally-field__label ds-type-label">{label}</legend>
           <div className="ally-lists__datetime-row">
             <DateField
               aria-label={t().picker.date}
@@ -456,7 +457,7 @@ export const FieldInput: React.FC<{
   return (
     <div className="ally-field">
       {labelled ? (
-        <span className="ally-field__label" aria-hidden="true">
+        <span className="ally-field__label ds-type-label" aria-hidden="true">
           {label}
         </span>
       ) : (
@@ -464,7 +465,7 @@ export const FieldInput: React.FC<{
       )}
       {control}
       {hint && (
-        <span id={hintId} className="ally-field__hint">
+        <span id={hintId} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}
@@ -487,7 +488,7 @@ const FieldError: React.FC<{
       <p className="ally-error-gap ds-type-caption text-ds-danger">{refusal.message}</p>
       {!!refusal.conflict?.alternatives?.length && onPick && (
         <div className="ally-lists__nearby">
-          <span className="ally-small">{t().form.freeNearby}</span>
+          <span className="ds-type-body-compact text-ds-muted">{t().form.freeNearby}</span>
           <div className="ally-lists__chips">
             {refusal.conflict.alternatives.map(a => (
               <ToggleChip key={a.id} outline onClick={() => onPick(a)}>

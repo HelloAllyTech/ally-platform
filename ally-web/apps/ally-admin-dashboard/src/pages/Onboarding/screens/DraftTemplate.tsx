@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { TemplateAnswers, TemplateInstallResult } from "@types";
 
@@ -35,7 +35,7 @@ export const DraftTemplate: React.FC<{
     );
   }
   return (
-    <div className="ally-card" data-testid="draft-template-setup">
+    <Card data-testid="draft-template-setup">
       <TemplateSetup
         catalogue={templates.data}
         loading={templates.isLoading}
@@ -53,6 +53,6 @@ export const DraftTemplate: React.FC<{
           }
         }}
       />
-    </div>
+    </Card>
   );
 };

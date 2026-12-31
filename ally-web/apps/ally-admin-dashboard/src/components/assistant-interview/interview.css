@@ -34,7 +34,7 @@
 }
 .ally-iv__stage {
   margin: 0;
-  font: 600 15px/1.4 var(--ally-font-ui);
+  font: 600 15px/1.4 var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-iv__locked {
@@ -59,10 +59,10 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: transparent;
   color: var(--ds-muted);
-  font: 400 13px/1.2 var(--ally-font-ui);
+  font: 400 13px/1.2 var(--ds-font-serif);
   white-space: normal;
 }
 .ally-iv__step--done {
@@ -86,7 +86,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__reply {
   margin: 0;
-  font: 400 16px/1.55 var(--ally-font-ui);
+  font: 400 16px/1.55 var(--ds-font-serif);
   color: var(--ds-ink-2);
   white-space: pre-wrap;
 }
@@ -105,12 +105,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 28px;
-}
-@media (max-width: 671px) {
-  .ally-iv__card {
-    padding: 20px 16px;
-  }
 }
 .ally-iv__answer-box {
   display: flex;
@@ -123,7 +117,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 /* Large type for the question itself (story B1). */
 .ally-iv__question {
   margin: 0 0 4px;
-  font: 500 26px/1.3 var(--ally-font-display);
+  font: 500 26px/1.3 var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-iv__question:focus {
@@ -137,13 +131,10 @@ button.ally-iv__step--done:hover:not(:disabled) {
   .ally-iv__question {
   }
 }
-.ally-iv__chips .ally-chip {
-  min-height: 40px;
-  height: auto;
-  padding: 8px 16px;
-  line-height: 1.3;
-  white-space: normal;
-  text-align: left;
+.ally-iv__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
 }
 .ally-iv__box {
   min-height: 88px;
@@ -173,7 +164,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   max-width: none;
 }
 .ally-iv__shared .ally-chat__prompt {
-  font: 500 26px/1.3 var(--ally-font-display);
+  font: 500 26px/1.3 var(--ds-font-serif);
 }
 
 .ally-iv__row {
@@ -224,7 +215,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 .ally-iv__ready-title,
 .ally-iv__knowledge-title,
 .ally-iv__firstwin-title {
-  font: 600 16px/1.4 var(--ally-font-ui);
+  font: 600 16px/1.4 var(--ds-font-serif);
 }
 .ally-iv__ready-phone {
   display: none;
@@ -286,7 +277,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 .ally-iv__dots span {
   width: 6px;
   height: 6px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-ink-2);
   animation: ally-iv-dot 1.2s infinite ease-in-out;
 }
@@ -345,7 +336,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__choice-title {
   display: block;
-  font: 600 18px/1.3 var(--ally-font-ui);
+  font: 600 18px/1.3 var(--ds-font-serif);
 }
 
 /* The first draft card (and any other open change card), above the question. */
@@ -382,7 +373,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   margin: 0;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--ds-line);
-  font: 400 16px/1.4 var(--ally-font-ui);
+  font: 400 16px/1.4 var(--ds-font-serif);
 }
 .ally-iv-open__head strong {
   font-weight: 600;
@@ -404,7 +395,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv-open__ask {
   margin: 0;
-  font: 600 20px/1.3 var(--ally-font-ui);
+  font: 600 20px/1.3 var(--ds-font-serif);
 }
 .ally-iv-open__chips {
   display: flex;

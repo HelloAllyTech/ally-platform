@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 
-import { Button, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Card, Input, RowButton, Textarea } from "@ally-ui-mono/design-system";
 
 import { HOME, fill } from "./copy";
 import { HelpToggle } from "./ui/Help";
@@ -25,12 +25,12 @@ export const SectionHead: React.FC<{
       </h2>
       {help && (
         <HelpToggle label={fill(HOME.help.label, { section: title })}>
-          <p className="ally-small">{help}</p>
+          <p className="ds-type-body-compact text-ds-muted">{help}</p>
         </HelpToggle>
       )}
       {action && <div className="ally-home__section-action">{action}</div>}
     </div>
-    <p className="ally-small">{subtitle}</p>
+    <p className="ds-type-body-compact text-ds-muted">{subtitle}</p>
   </header>
 );
 
@@ -43,11 +43,15 @@ export const Group: React.FC<{
   /** UX3 (U8): the block a checklist item or NEXT button scrolls to and highlights. */
   block?: string;
 }> = ({ title, hint, children, testId, block }) => (
-  <section className="ally-card ally-home__group" data-testid={testId} data-block={block}>
-    {title && <h3 className="ally-home__group-title">{title}</h3>}
-    {hint && <p className="ally-field__hint ally-home__group-hint">{hint}</p>}
-    {children}
-  </section>
+  <Card data-testid={testId} data-block={block}>
+    <section className="ally-home__group">
+      {title && <h3 className="ally-home__group-title">{title}</h3>}
+      {hint && (
+        <p className="ally-field__hint ally-home__group-hint ds-type-body-compact">{hint}</p>
+      )}
+      {children}
+    </section>
+  </Card>
 );
 
 const FieldError: React.FC<{ id: string; error: string | null }> = ({ id, error }) =>
@@ -84,7 +88,7 @@ export const TextField: React.FC<{
     <div className="ally-field">
       <label htmlFor={id}>{label}</label>
       {hint && (
-        <span id={`${id}-hint`} className="ally-field__hint">
+        <span id={`${id}-hint`} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}
@@ -140,9 +144,9 @@ export const LinesField: React.FC<{
       className="ally-field ally-home__lines"
       aria-describedby={hint ? `${id}-hint` : undefined}
     >
-      <legend className="ally-field__label">{label}</legend>
+      <legend className="ally-field__label ds-type-label">{label}</legend>
       {hint && (
-        <span id={`${id}-hint`} className="ally-field__hint">
+        <span id={`${id}-hint`} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}
@@ -227,39 +231,41 @@ export const CollapsibleGroup: React.FC<{
   const id = useId();
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="ally-card ally-home__group ally-collapsible" data-testid={testId}>
-      <h3 className="ally-home__group-title">
-        <RowButton
-          type="button"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => setOpen(o => !o)}
-        >
-          <span className="ally-collapsible__title">{title}</span>
-          {summary && !open && (
-            <span className="ally-collapsible__summary ds-type-body-compact">{summary}</span>
-          )}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            width="18"
-            height="18"
-            className="ally-collapsible__chevron"
+    <Card data-testid={testId}>
+      <section className="ally-home__group ally-collapsible">
+        <h3 className="ally-home__group-title">
+          <RowButton
+            type="button"
+            aria-expanded={open}
+            aria-controls={`${id}-body`}
+            onClick={() => setOpen(o => !o)}
           >
-            <path
-              d="M5 8l5 5 5-5"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              fill="none"
-              strokeLinecap="round"
-            />
-          </svg>
-        </RowButton>
-      </h3>
-      <div id={`${id}-body`} hidden={!open} className="ally-collapsible__body">
-        {hint && <p className="ally-field__hint">{hint}</p>}
-        {open && children}
-      </div>
-    </section>
+            <span className="ally-collapsible__title">{title}</span>
+            {summary && !open && (
+              <span className="ally-collapsible__summary ds-type-body-compact">{summary}</span>
+            )}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              width="18"
+              height="18"
+              className="ally-collapsible__chevron"
+            >
+              <path
+                d="M5 8l5 5 5-5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                fill="none"
+                strokeLinecap="round"
+              />
+            </svg>
+          </RowButton>
+        </h3>
+        <div id={`${id}-body`} hidden={!open} className="ally-collapsible__body">
+          {hint && <p className="ally-field__hint ds-type-body-compact">{hint}</p>}
+          {open && children}
+        </div>
+      </section>
+    </Card>
   );
 };

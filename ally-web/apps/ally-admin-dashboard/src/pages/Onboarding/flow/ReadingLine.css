@@ -1,7 +1,7 @@
 /* The one motif: the reading line (shared with the home's What it reads from). */
 .ally-reading {
   border: 1px solid var(--ds-line);
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   padding: 12px 14px;
   margin-bottom: 8px;
 }

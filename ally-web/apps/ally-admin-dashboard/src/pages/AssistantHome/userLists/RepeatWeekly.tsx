@@ -156,22 +156,22 @@ export const RepeatWeekly: React.FC<{
     summary = <p className="ally-error-gap ds-type-caption text-ds-danger">{refusal.message}</p>;
   } else if (missing.length) {
     summary = (
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         {fill(t().repeat.fillFirst, {
           detail: lower(details.find(f => f.key === missing[0])?.label ?? ""),
         })}
       </p>
     );
   } else if (!ready) {
-    summary = <p className="ally-small">{t().repeat.nothing}</p>;
+    summary = <p className="ds-type-body-compact text-ds-muted">{t().repeat.nothing}</p>;
   } else if (!preview) {
-    summary = <p className="ally-small">{t().repeat.checking}</p>;
+    summary = <p className="ds-type-body-compact text-ds-muted">{t().repeat.checking}</p>;
   } else if (preview.count === 0) {
     summary = (
       <>
-        <p className="ally-small">{t().repeat.nothing}</p>
+        <p className="ds-type-body-compact text-ds-muted">{t().repeat.nothing}</p>
         {preview.skipped > 0 && (
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {preview.skipped === 1
               ? t().repeat.skippedOne
               : fill(t().repeat.skipped, { n: preview.skipped })}
@@ -197,7 +197,7 @@ export const RepeatWeekly: React.FC<{
         </p>
         {preview.first.length > 0 && (
           <div className="ally-repeat__first ds-type-body-compact">
-            <span className="ally-small">{t().repeat.first}</span>
+            <span className="ds-type-body-compact text-ds-muted">{t().repeat.first}</span>
             <ul>
               {preview.first.map(line => (
                 <li key={line}>{noYear(line)}</li>
@@ -212,7 +212,7 @@ export const RepeatWeekly: React.FC<{
   return (
     <div className="ally-repeat" data-testid="repeat-weekly">
       <fieldset className="ally-field">
-        <legend className="ally-field__label">{t().repeat.days}</legend>
+        <legend className="ally-field__label ds-type-label">{t().repeat.days}</legend>
         <div className="ally-lists__chips">
           {t().repeat.weekdays.map((day, index) => {
             const n = index + 1;
@@ -253,7 +253,7 @@ export const RepeatWeekly: React.FC<{
       {details.length > 0 && (
         <fieldset className="ally-repeat__each" data-testid="repeat-each">
           <legend className="ally-repeat__each-title ds-type-h4">{t().repeat.forEach}</legend>
-          <p className="ally-field__hint">{t().repeat.forEachHint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t().repeat.forEachHint}</p>
           {multi && (
             <EachInput
               field={multi}
@@ -328,11 +328,11 @@ const EachInput: React.FC<{
   const choices = field.type === "select" ? (field.options.values ?? []) : null;
   return (
     <fieldset className="ally-field ally-repeat__multi" data-testid="repeat-each-values">
-      <legend className="ally-field__label">
+      <legend className="ally-field__label ds-type-label">
         {field.label}
         {field.required && <span className="ally-lists__needed"> {t().form.needed}</span>}
       </legend>
-      <span className="ally-field__hint">{t().repeat.eachHint}</span>
+      <span className="ally-field__hint ds-type-body-compact">{t().repeat.eachHint}</span>
       {choices ? (
         <div className="ally-lists__chips">
           {choices.map(choice => (

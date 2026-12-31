@@ -119,7 +119,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
           </Button>
         </div>
       ) : stats && stats.inbound === 0 ? (
-        <p className="ally-empty">{t.empty}</p>
+        <p className="ally-empty ds-type-body-compact">{t.empty}</p>
       ) : (
         <>
           <dl className="ally-home__stats" aria-busy={!stats || undefined}>
