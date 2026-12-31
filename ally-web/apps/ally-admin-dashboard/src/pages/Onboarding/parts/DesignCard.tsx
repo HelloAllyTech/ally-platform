@@ -60,7 +60,7 @@ export const DesignCard: React.FC<{
       )}
     </div>
     {comingSoon ? (
-      <p className="ally-body ally-flush">{body}</p>
+      <p className="ds-type-body text-ds-ink-2 ally-flush">{body}</p>
     ) : (
       <>
         {bestFor && (

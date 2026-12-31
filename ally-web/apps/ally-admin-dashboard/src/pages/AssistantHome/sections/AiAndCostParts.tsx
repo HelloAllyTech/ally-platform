@@ -47,7 +47,11 @@ export const AiAndCostParts: React.FC<SectionProps> = ({ bot }) => {
   if (isError)
     return (
       <Group title={C.title} testId="ai-and-cost-parts">
-        <p className="ally-error" role="alert" data-testid="ai-and-cost-parts-error">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="ai-and-cost-parts-error"
+        >
           {C.loadFailed}
         </p>
       </Group>
@@ -109,7 +113,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
   return (
     <div className="ally-field" data-testid="knowledge-reading">
       <p className="ally-field__label ds-type-label">{E.title}</p>
-      <p className="ally-body" data-testid="knowledge-reading-current">
+      <p className="ds-type-body text-ds-ink-2" data-testid="knowledge-reading-current">
         {fill(E.current, { model: current })}
       </p>
       {pending && job && (
@@ -135,7 +139,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
       )}
       {failed && job && (
         <div data-testid="knowledge-reading-failed">
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {fill(E.failed, { model: current })}
           </p>
           {job.failureReason && E.reasons[job.failureReason] && (
@@ -208,7 +212,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
       )}
       {note && (
         <p
-          className={note.ok ? "ally-field__hint" : "ally-error"}
+          className={note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
           role={note.ok ? "status" : "alert"}
         >
           {note.text}

@@ -1,6 +1,7 @@
 import {
   excerpt,
   lookUpCodebase,
+  lookUpManual,
   type CodebaseReader,
 } from '../generator/codebase-lookup';
 
@@ -102,4 +103,65 @@ describe('codebase lookup', () => {
     );
     expect(excerpt('anything', 'a of')).toBe('');
   });
+});
+
+describe('the Product Manual (12-31)', () => {
+  it('gives the parts of the best pages that name the words, under their own refs', async () => {
+    const read = jest.fn(
+      async (tool: string, input: Record<string, string>) => {
+        if (tool === 'manual_search')
+          return {
+            ok: true,
+            items: [
+              { sourceRef: 'manual:sharing', title: 'Sharing', text: 'Short.' },
+              { sourceRef: 'manual:down', title: 'Down', text: 'A summary.' },
+            ],
+          };
+        if (input.slug === 'down') throw new Error('gone');
+        return {
+          ok: true,
+          items: [
+            { text: '# Sharing\nLearners share a session from its last page.' },
+          ],
+        };
+      },
+    );
+    const out = await lookUpManual(read, 'share session', 'now');
+    if (!out.ok) throw new Error('not ok');
+    expect(out.items.map((i) => i.sourceRef)).toEqual([
+      'codebase:manual/sharing',
+      'codebase:manual/down',
+    ]);
+    expect(out.items[0].text).toContain('share a session from its last page');
+    // A page that can't be read still gives what the search said.
+    expect(out.items[1].text).toBe('A summary.');
+  });
+
+  it('a search that failed is a failure, never an empty manual', async () => {
+    const out = await lookUpManual(async () => ({ ok: false }), 'x');
+    expect(out.ok).toBe(false);
+  });
+});
+
+it('shows the lines of code that matched, and says when it has only a name', async () => {
+  const code = await lookUpCodebase(
+    reader({
+      searchCode: jest.fn(async () => ({
+        ok: true,
+        results: [
+          {
+            repo: 'ally-be',
+            path: 'src/share.ts',
+            lines: [{ line: 7, text: '  const MAX = 3;' }],
+          },
+          { repo: 'ally-be', path: 'src/other.ts' },
+        ],
+      })),
+    }),
+    'code',
+    'share',
+  );
+  if (!code.ok) throw new Error('not ok');
+  expect(code.items[0].text).toContain('7: const MAX = 3;');
+  expect(code.items[1].text).toContain('was not read');
 });

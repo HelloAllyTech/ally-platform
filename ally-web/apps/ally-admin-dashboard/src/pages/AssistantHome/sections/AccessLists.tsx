@@ -194,7 +194,7 @@ export const WhatsAppAudience: React.FC<{
         <span className="ally-field__hint ds-type-body-compact">{t.whatsapp.listHint}</span>
       </div>
       {mode.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {mode.error}
         </p>
       )}

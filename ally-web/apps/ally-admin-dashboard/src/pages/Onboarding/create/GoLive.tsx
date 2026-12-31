@@ -478,7 +478,7 @@ export const GoLiveSection: React.FC<{
         // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
         // changes reach people from now on.
         <div className="ally-build__live ally-on" role="status" data-testid="golive-on">
-          <p className="ally-body ally-on__lead ds-type-body">
+          <p className="ds-type-body text-ds-ink-2 ally-on__lead ds-type-body">
             <span className="ally-on__tick" aria-hidden="true">
               ✓
             </span>
@@ -524,13 +524,13 @@ export const GoLiveSection: React.FC<{
           <div className="ally-on__next" data-testid="golive-next">
             <p className="ally-small ally-on__label">{G.nextTitle}</p>
             {accessList.data && accessList.data.length === 0 ? (
-              <p className="ally-body">
+              <p className="ds-type-body text-ds-ink-2">
                 <a className="ally-link" href="#build-access" data-testid="golive-add-people">
                   {G.nextAddPeople}
                 </a>
               </p>
             ) : (
-              <p className="ally-body">{G.nextSendLink}</p>
+              <p className="ds-type-body text-ds-ink-2">{G.nextSendLink}</p>
             )}
           </div>
           {budget && (

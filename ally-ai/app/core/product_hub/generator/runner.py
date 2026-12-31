@@ -35,7 +35,11 @@ from app.core.product_hub.generator.drafter import build_drafter_graph
 from app.core.product_hub.generator.lesson_care import care
 from app.core.product_hub.generator.lessons import learn, lessons_of
 from app.core.product_hub.generator.researcher import build_researcher_graph, read_tools
-from app.core.product_hub.generator.reviewer import build_reviewer_graph, settled_first
+from app.core.product_hub.generator.reviewer import (
+    build_reviewer_graph,
+    look_at,
+    settled_first,
+)
 from app.core.product_hub.generator.runtime import Embedder, HubRun, build_run
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from app.core.product_hub.generator.signals import (
@@ -257,7 +261,11 @@ async def draft_candidates(
     by_key = {c.theme_key: c for c in run.request.candidates}
     if not themes:
         return {"themes": themes}
-    graph = build_drafter_graph(run, partial(settled_first, run, memory_themes))
+    graph = build_drafter_graph(
+        run,
+        partial(settled_first, run, memory_themes),
+        partial(look_at, run, memory_themes),
+    )
     out = await graph.ainvoke(
         {
             "messages": [HumanMessage(content="Draft " + ", ".join(themes))],

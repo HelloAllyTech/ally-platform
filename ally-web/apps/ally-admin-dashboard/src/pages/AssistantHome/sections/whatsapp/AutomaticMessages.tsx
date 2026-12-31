@@ -98,7 +98,7 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
           </Field>
         </div>
         {error && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t.saveFailed}
           </p>
         )}

@@ -27,8 +27,8 @@ from app.core.product_hub.generator.signals import LOOKUP_TOOL, quote_in
 from app.core.product_hub.hub_agent import AnswerJob, answer_graph, tool_specs
 
 SOURCE = "codebase"
-MAX_STEPS = 5
-MAX_FACTS = 5
+MAX_STEPS = 8
+MAX_FACTS = 8
 QUOTE_CHARS = 400
 #: Below this the money goes to the draft itself.
 MIN_USD = 0.15
@@ -91,8 +91,11 @@ async def look_up(
             {
                 "steps": [],
                 "questions": [
-                    "What does Ally already have that bears on this problem: "
+                    "What can people already do in Ally about this problem, on "
+                    "which screen, and what can they still not do: "
                     f"{theme['title']}: {theme['problem']}",
+                    "Does the product limit this on purpose (a rule, a setting, a "
+                    "role, a stated reason)?",
                     "Which parts of the product would a change here touch?",
                 ],
                 "frame": "What the team's signals say:\n"

@@ -256,7 +256,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
             <div>
               <h3 className="ally-heading">{summaryHeading(view, clients)}</h3>
               {view.totals.gaps > 0 && (
-                <p className="ally-body">
+                <p className="ds-type-body text-ds-ink-2">
                   {fill(t.summaryBody, {
                     passed: view.totals.accuracy.passed,
                     total: view.totals.accuracy.total,

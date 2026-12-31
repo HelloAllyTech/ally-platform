@@ -45,7 +45,7 @@
   text-align: left;
 }
 .ally-ws .ally-home-menu__setup > button:hover {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-home-menu__pages {
   display: flex;
@@ -69,7 +69,7 @@
   text-align: left;
 }
 .ally-home-menu .ally-home-menu__pages button:hover {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   color: var(--ds-ink);
 }
 .ally-home-menu .ally-home-menu__pages button[aria-current="page"] {

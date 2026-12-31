@@ -174,7 +174,7 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
             <Textarea rows={2} value={statement} onChange={e => setStatement(e.target.value)} />
           </label>
           {consentError && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {consentError}
             </p>
           )}

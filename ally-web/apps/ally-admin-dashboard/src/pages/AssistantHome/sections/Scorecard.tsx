@@ -118,7 +118,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
           {data.unanswered.map(q => (
             <li key={q.id}>
               <div className="ally-home__row">
-                <p className="ally-body">“{q.question}”</p>
+                <p className="ds-type-body text-ds-ink-2">“{q.question}”</p>
                 {canEdit && open !== q.id && (
                   <span className="ally-score__actions">
                     <Button variant="secondary" type="button" onClick={() => setOpen(q.id)}>
@@ -171,7 +171,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -289,7 +289,7 @@ export const Scorecard: React.FC<{
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -300,7 +300,7 @@ export const Scorecard: React.FC<{
           <ul className="ally-score__list">
             {data.bookingProblems.map(q => (
               <li key={q.id}>
-                <p className="ally-body">“{q.question}”</p>
+                <p className="ds-type-body text-ds-ink-2">“{q.question}”</p>
               </li>
             ))}
           </ul>
@@ -315,11 +315,11 @@ export const Scorecard: React.FC<{
             {data.thumbsDown.map(f => (
               <li key={f.id} className="ally-score__unhappy">
                 {f.question && (
-                  <p className="ally-body">
+                  <p className="ds-type-body text-ds-ink-2">
                     <span className="ally-label">{t.theyAsked}</span> “{f.question}”
                   </p>
                 )}
-                <p className="ally-body">
+                <p className="ds-type-body text-ds-ink-2">
                   <span className="ally-label">{t.itSaid}</span> {f.reply}
                 </p>
                 {(f.reason || f.note) && (
@@ -367,7 +367,7 @@ export const Scorecard: React.FC<{
       {data.checkup && (
         <Group testId="overview-checkup">
           <div className="ally-home__row">
-            <p className="ally-body">
+            <p className="ds-type-body text-ds-ink-2">
               {fill(t.checkupCard, { passed: data.checkup.passed, total: data.checkup.total })}
               {data.checkup.ready === false && Boolean(data.checkup.needFix) && (
                 <>
@@ -404,7 +404,7 @@ const Headline: React.FC<{ view: ScorecardView; onUnknown: () => void }> = ({
   });
   const [before, after] = text.split("\u0000");
   return (
-    <p className="ally-body ally-score__headline" data-testid="scorecard-headline">
+    <p className="ds-type-body text-ds-ink-2 ally-score__headline" data-testid="scorecard-headline">
       {before}
       <Button type="button" variant="link" size="sm" onClick={onUnknown}>
         {w.declined.toLocaleString("en-IN")}

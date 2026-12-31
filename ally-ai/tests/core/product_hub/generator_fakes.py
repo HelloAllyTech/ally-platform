@@ -20,6 +20,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import Field
 
+from app.core.product_hub.generator.session_skills import MARKS, SPECIALISTS
+
 TOPICS: Dict[str, List[str]] = {
     "offline": [
         "offline",
@@ -220,6 +222,12 @@ class RuleModel(BaseChatModel):
     still_needed: str = "no"
     counts: str = "own"
     internal: bool = False
+    #: 12-31, a session (session.py): the evaluator's marks per version (one number for
+    #: all, or per mark; the last one repeats), and what the lead does instead of the
+    #: usual: turns of (tool, args), then the usual.
+    marks: List[Any] = Field(default_factory=lambda: [5])
+    turns: List[Any] = Field(default_factory=list)
+    lead_breaks: bool = False
 
     @property
     def _llm_type(self) -> str:
@@ -231,6 +239,7 @@ class RuleModel(BaseChatModel):
         clone.log = self.log
         clone.asked, clone.say_no = self.asked, self.say_no
         clone.critic_no = self.critic_no
+        clone.marks, clone.turns = self.marks, self.turns
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -247,6 +256,29 @@ class RuleModel(BaseChatModel):
         b = set(self.bound)
         for tool in b:
             self.asked.setdefault(tool, []).append(str(messages[-1].content))
+        if "publish_prd" in b:
+            return self._lead(messages)
+        if "submit_answers" in b:
+            return self._desk(messages)
+        if "submit_evaluation" in b:
+            m = self.marks.pop(0) if len(self.marks) > 1 else self.marks[0]
+            args = {
+                k: {
+                    "why": f"{k} was read.",
+                    "score": m.get(k, 5) if isinstance(m, dict) else m,
+                    "fix": f"Mend the {k}.",
+                }
+                for k in MARKS
+            }
+            args.update(checked="All.", biggestWeakness="It is thin.")
+            args["repairedBy"] = "facts"
+            return _ai(calls=[{"name": "submit_evaluation", "args": args}])
+        for name, who in SPECIALISTS.items():
+            if f"submit_{name}" in b:
+                args = {k: f"{name}: {k}." for k, _ in who.parts}
+                args.update(conclusion=f"Do as {name} says.", refs=["made-up"])
+                args["askNext"] = ["How many?"]
+                return _ai(calls=[{"name": f"submit_{name}", "args": args}])
         if "submit_question" in b:
             args = {**_question(_payload(messages)), **self.question}
             return _ai(calls=[{"name": "submit_question", "args": args}])
@@ -447,6 +479,60 @@ class RuleModel(BaseChatModel):
                 raise RuntimeError("main agent model is down")
             return self._main(messages)
         return _ai("ok")
+
+    def _lead(self, messages) -> AIMessage:
+        """Research and frame, write, evaluate; then publish, or write once more."""
+        if self.lead_breaks:
+            raise RuntimeError("the lead's model is down")
+        if self.turns:
+            turn = self.turns.pop(0)
+            return _ai(calls=[{"name": n, "args": a} for n, a in turn])
+        said = [
+            (m.name, json.loads(str(m.content)))
+            for m in messages
+            if isinstance(m, ToolMessage)
+        ]
+        names = [n for n, _ in said]
+        last, body = said[-1] if said else (None, {})
+        if "write_prd" not in names and "research" not in names:
+            ask = {"questions": ["How many lose work offline, and is it known?"]}
+            return _ai(
+                calls=[
+                    {"name": "research", "args": {"desk": "analytics", **ask}},
+                    {"name": "research", "args": {"desk": "code", **ask}},
+                    {
+                        "name": "consult",
+                        "args": {"specialist": "problem", "task": "Frame it."},
+                    },
+                ]
+            )
+        if last == "evaluate_prd" and body.get("goodEnough"):
+            return _ai(calls=[{"name": "publish_prd"}])
+        if names.count("write_prd") >= 2 and last != "write_prd":
+            args = {"reason": "It stayed thin."}
+            return _ai(calls=[{"name": "close_session", "args": args}])
+        if last == "write_prd":
+            return _ai(calls=[{"name": "evaluate_prd"}])
+        args = {"direction": "Keep the work safe on the phone."}
+        return _ai(calls=[{"name": "write_prd", "args": args}])
+
+    def _desk(self, messages) -> AIMessage:
+        """Asks its tool once, then answers with what came back, word for word."""
+        results = [m for m in messages if isinstance(m, ToolMessage)]
+        if not results:
+            tool = next(t for t in self.bound if t != "submit_answers")
+            field = "question" if "ask" in tool else "query"
+            return _ai(calls=[{"name": tool, "args": {field: "offline network"}}])
+        items = json.loads(str(results[-1].content)).get("items") or []
+        facts = [{"ref": i["sourceRef"], "quote": i["text"]} for i in items]
+        facts.append({"ref": "made-up", "quote": "Everyone does."})
+        answer = {
+            "question": 1,
+            "found": "yes",
+            "answer": "Some people do.",
+            "facts": facts,
+        }
+        return _ai(calls=[{"name": "submit_answers", "args": {"answers": [answer]}}])
 
     def _names(self, p: Dict[str, Any]) -> AIMessage:
         themes = []

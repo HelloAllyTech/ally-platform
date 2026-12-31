@@ -49,8 +49,8 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
           <ol className="ally-score__list">
             {data.steps.map(step => (
               <li key={step.id} className="ally-home__row">
-                <span className="ally-body">{step.label}</span>
-                <span className="ally-body">
+                <span className="ds-type-body text-ds-ink-2">{step.label}</span>
+                <span className="ds-type-body text-ds-ink-2">
                   {(results.reached?.[step.id] ?? 0).toLocaleString("en-IN")}
                 </span>
               </li>

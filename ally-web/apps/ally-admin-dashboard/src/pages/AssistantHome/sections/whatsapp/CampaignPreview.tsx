@@ -100,7 +100,7 @@ export const CampaignPreview: React.FC<{
 
   if (failed) {
     return (
-      <p className="ally-error" role="alert">
+      <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
         {WA_C.results.loadFailed}
       </p>
     );
@@ -123,7 +123,7 @@ export const CampaignPreview: React.FC<{
     <div className="ally-home__stack" data-testid="wa-campaign-preview">
       <h3 className="ally-home__strong">{t.title}</h3>
       {result.templateProblem ? (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t.templateProblem[result.templateProblem]}
         </p>
       ) : (
@@ -158,7 +158,11 @@ export const CampaignPreview: React.FC<{
         <div>
           <p data-testid="wa-campaign-cost">{costLine(result)}</p>
           <p className="ally-field__hint ds-type-body-compact">{t.costNote}</p>
-          <p className={creditsCover(result) ? "ally-small" : "ally-error"}>
+          <p
+            className={
+              creditsCover(result) ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"
+            }
+          >
             {creditsCover(result) ? t.creditsOk : t.creditsShort}
           </p>
         </div>
@@ -224,7 +228,7 @@ export const CampaignPreview: React.FC<{
       </fieldset>
 
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

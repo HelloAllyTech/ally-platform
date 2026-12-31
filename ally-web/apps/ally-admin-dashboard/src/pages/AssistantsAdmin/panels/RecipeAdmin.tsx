@@ -154,7 +154,7 @@ const SafetyJob: React.FC<{
           <p className="ally-field__label ds-type-label">
             {fill(G.warningTitle, { bot: botName })}
           </p>
-          <p className="ally-body">
+          <p className="ds-type-body text-ds-ink-2">
             {fill(G.warningBody, {
               model,
               job: label.toLowerCase(),

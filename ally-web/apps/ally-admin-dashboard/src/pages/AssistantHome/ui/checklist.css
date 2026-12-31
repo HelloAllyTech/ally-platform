@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px 14px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
 }
 .ally-check__head {
@@ -81,7 +81,7 @@
   place-items: center;
   font-weight: 700;
   margin-top: 1px;
-  border: 1.5px solid var(--ally-line-strong);
+  border: 1.5px solid var(--ds-line-strong);
   color: var(--ds-on-accent);
 }
 .ally-check__items button[data-state="done"] .ally-check__icon {
@@ -104,7 +104,7 @@
   border-color: var(--ds-danger);
 }
 .ally-check__items button[data-state="busy"] .ally-check__icon {
-  border-color: var(--ally-accent-soft);
+  border-color: var(--ds-accent-soft);
   border-top-color: var(--ds-accent);
   animation: ally-check-spin 1s linear infinite;
 }

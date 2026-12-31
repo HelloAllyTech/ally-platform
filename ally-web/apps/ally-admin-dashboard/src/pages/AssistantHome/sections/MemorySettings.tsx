@@ -31,7 +31,7 @@ export const MemorySettings: React.FC<{
   // MD1: a care-team assistant never remembers people: one line, no switch.
   isCareTeam(props.home) ? (
     <section className="ally-card ally-how__memory" id="how-memory" data-testid="how-memory">
-      <p className="ally-body">{MD1.memory}</p>
+      <p className="ds-type-body text-ds-ink-2">{MD1.memory}</p>
     </section>
   ) : // An ally-be from before 8a doesn't send the field: then there's nothing to switch.
   props.home.fields.memory ? (

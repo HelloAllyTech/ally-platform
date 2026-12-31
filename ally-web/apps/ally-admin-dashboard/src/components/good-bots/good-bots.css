@@ -764,3 +764,8 @@ a.ally-source:hover {
 .ally-design__choose {
   margin-top: auto;
 }
+
+/* The gap above an inline error line; its size and colour are ds-type-caption text-ds-danger. */
+.ally-error-gap {
+  margin: 6px 0 0;
+}

@@ -61,7 +61,7 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
       testId="template-upgrade"
       block="template-upgrade"
     >
-      <p className="ally-body">{c.body}</p>
+      <p className="ds-type-body text-ds-ink-2">{c.body}</p>
       {!open ? (
         <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {c.see}
@@ -71,7 +71,7 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
           <ul className="ally-home__upgrade" aria-label={c.willChange}>
             {data.changes.map(change => (
               <li key={change.part} data-testid={`upgrade-${change.part}`}>
-                <p className="ally-body ally-home__strong">{change.label}</p>
+                <p className="ds-type-body text-ds-ink-2 ally-home__strong">{change.label}</p>
                 {change.edited ? (
                   <>
                     <span className="ds-type-label">{c.edited}</span>
@@ -156,7 +156,7 @@ const UpgradeDone: React.FC<{ result: TemplateUpgradeResult; live: boolean }> = 
   live,
 }) => (
   <Group testId="template-upgrade-done">
-    <p className="ally-body" role="status">
+    <p className="ds-type-body text-ds-ink-2" role="status">
       {live ? c.doneWaiting : c.done}
     </p>
     {result.failed.length > 0 && (

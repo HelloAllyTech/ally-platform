@@ -99,7 +99,7 @@
   cursor: pointer;
 }
 .ally-bot-header__tabs button:hover {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   color: var(--ds-ink);
 }
 .ally-bot-header__tabs button[aria-current="page"] {

@@ -88,7 +88,7 @@ export const TemplatesPart: React.FC<{
           </p>
         )}
         {isError ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t.loadFailed}
           </p>
         ) : isLoading ? null : templates.length === 0 ? (

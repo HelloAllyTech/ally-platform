@@ -163,7 +163,9 @@ const AddSource: React.FC<{
       </div>
       {(busy || said) && (
         <p
-          className={said && !said.ok ? "ally-error" : "ally-small"}
+          className={
+            said && !said.ok ? "ally-error-gap ds-type-caption text-ds-danger" : "ally-small"
+          }
           role={said && !said.ok ? "alert" : "status"}
           data-testid="reads-from-add-said"
         >

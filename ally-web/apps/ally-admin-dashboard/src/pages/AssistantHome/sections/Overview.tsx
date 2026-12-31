@@ -120,7 +120,7 @@ export const OverviewSection: React.FC<
 
       <Group testId="overview-status" block="status">
         <div className="ally-home__row" hidden={guidedByNext}>
-          <p className="ally-body ally-home__strong">
+          <p className="ds-type-body text-ds-ink-2 ally-home__strong">
             {live
               ? nobody
                 ? la.nobody
@@ -246,7 +246,7 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
   return (
     <Group title={o.staleTitle} testId="overview-stale">
       <div className="ally-home__row">
-        <p className="ally-body">{fill(o.staleBody, { n: days })}</p>
+        <p className="ds-type-body text-ds-ink-2">{fill(o.staleBody, { n: days })}</p>
         <Button
           variant="secondary"
           type="button"
@@ -271,7 +271,7 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
         </p>
       )}
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {o.readFailed}
         </p>
       )}
@@ -307,7 +307,7 @@ const NeedsYouNow: React.FC<{
           {rows.map(row => (
             <p
               key={row.key}
-              className="ally-body ally-home__strong"
+              className="ds-type-body text-ds-ink-2 ally-home__strong"
               data-testid={`overview-needs-${row.key}`}
             >
               {row.n} · {row.label}

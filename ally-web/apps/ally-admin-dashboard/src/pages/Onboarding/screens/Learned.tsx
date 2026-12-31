@@ -173,7 +173,7 @@ const NothingFound: React.FC<
         <Question title={title} />
         <div style={{ display: "flex", alignItems: "center", gap: 16 }} aria-live="polite">
           <Orb size={44} working />
-          <span className="ally-body">{N.reading}</span>
+          <span className="ds-type-body text-ds-ink-2">{N.reading}</span>
         </div>
       </>
     );

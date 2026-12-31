@@ -203,9 +203,9 @@ def report(state: HubAgentState) -> Dict[str, Any]:
     return {"status": "failed", "error": state.get("error") or "no answer"}
 
 
-def build_hub_agent_graph() -> CompiledStateGraph:
+def build_hub_agent_graph(timeout_s: float = ANSWER_TIMEOUT_S) -> CompiledStateGraph:
     g = StateGraph(HubAgentState, context_schema=AnswerJob)
-    g.add_node("answer", answer_node, timeout=ANSWER_TIMEOUT_S)
+    g.add_node("answer", answer_node, timeout=timeout_s)
     g.add_node("report", report)
     g.add_edge(START, "answer")
     g.add_edge("answer", "report")

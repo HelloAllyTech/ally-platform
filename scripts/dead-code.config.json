@@ -139,6 +139,10 @@
       "path": "ally-ai/app/core/llm/strict_schema.py",
       "name": "strict_problems",
       "why": "RO1 A: the checker the strict-schema guard runs (tests/core/llm/test_strict_schema.py walks every generate_structured schema through it). It lives beside strict_json_schema so the rule and its check stay in one file."
+    },
+    {
+      "path": "ally-be/src/storypot/storyboard/types.ts",
+      "why": "A verbatim copy of ally-web/libs/storypot-player/src/types.ts, written by ally-storypot-worker/scripts/sync-storyboard-rules.mjs so the backend and the player validate a storyboard by the same rules. It is never edited by hand, so exports the backend does not use yet stay in it."
     }
   ]
 }

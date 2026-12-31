@@ -74,7 +74,7 @@ export const SuccessMeasureCard: React.FC<{ view: SuccessMeasureView }> = ({ vie
             <p className="ally-score__measure-number" data-testid="success-measure-number">
               {measureNumber(view)}
             </p>
-            <p className="ally-body">{measureDetail(view)}</p>
+            <p className="ds-type-body text-ds-ink-2">{measureDetail(view)}</p>
             {change && (
               <p className="ally-small" data-testid="success-measure-change">
                 {change}

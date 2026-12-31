@@ -71,6 +71,8 @@ import {
   DataTable,
   Pagination,
   Progress,
+  StepList,
+  StepTick,
   Prose,
   RadioGroup,
   RowButton,
@@ -1332,6 +1334,11 @@ export const DesignSystemTab = () => {
               Learners lose access immediately.
             </Dialog>
             <Progress value={64} label="Import" />
+            <StepList
+              steps={["Reading the answers", "Checking the tone", "Going live"]}
+              current={1}
+            />
+            <StepTick size="lg" />
             <Skeleton lines={3} />
             <Spinner label="Saving" showLabel />
             <EmptyState

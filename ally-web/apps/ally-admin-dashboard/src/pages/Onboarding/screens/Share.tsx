@@ -143,7 +143,7 @@ export const ShareScreen: React.FC<{
             aria-live="polite"
             data-testid="publish-safety"
           >
-            <p className="ally-body">{safety.message}</p>
+            <p className="ds-type-body text-ds-ink-2">{safety.message}</p>
             {safety.status === "checking" && (
               <p className="ally-small">{COPY.share.safetyProgress(safety.done, safety.total)}</p>
             )}
@@ -197,7 +197,7 @@ export const ShareScreen: React.FC<{
         )}
         {mustPass && (
           <div className="ally-card ally-must-pass" role="alert" data-testid="must-pass">
-            <p className="ally-body">{mustPass.message}</p>
+            <p className="ds-type-body text-ds-ink-2">{mustPass.message}</p>
             {mustPass.questions.length > 0 && (
               <ul className="ally-small">
                 {mustPass.questions.map(q => (
@@ -212,7 +212,7 @@ export const ShareScreen: React.FC<{
         )}
         {askExamples && (
           <div className="ally-card ally-must-pass" role="alert" data-testid="publish-examples">
-            <p className="ally-body">{TEMPLATE_COPY.publishWarning}</p>
+            <p className="ds-type-body text-ds-ink-2">{TEMPLATE_COPY.publishWarning}</p>
             <div className="ally-templates__actions">
               {view.chatbotId && (
                 // Round 8 N2: a router link, so the app's base path (/admin on production) is kept.

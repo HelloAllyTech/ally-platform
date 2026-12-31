@@ -445,14 +445,6 @@
   background: transparent;
 }
 
-/* ── Progress ── */
-.ally-progress {
-  width: 100%;
-  height: 3px;
-  background: var(--ally-sunken);
-  overflow: hidden;
-}
-
 .ally-caret {
   display: inline-block;
   width: 2px;

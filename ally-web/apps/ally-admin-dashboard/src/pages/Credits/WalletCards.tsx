@@ -165,7 +165,7 @@ export const UsageBody: React.FC<{ data: UsageReport }> = ({ data }) => {
       ) : (
         <>
           {data.biggest && (
-            <p className="ally-body" data-testid="credits-usage-biggest">
+            <p className="ds-type-body text-ds-ink-2" data-testid="credits-usage-biggest">
               {fill(U.biggest, {
                 bot: data.biggest.name ?? CREDITS_COPY.spend.deleted,
                 group: USAGE_GROUP_LABELS[data.biggest.group],
@@ -267,7 +267,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
         </p>
       )}
       {status.key && (
-        <p className="ally-body" data-testid="own-key-saved">
+        <p className="ds-type-body text-ds-ink-2" data-testid="own-key-saved">
           {fill(K.saved, { last4: status.key.last4, date: shortDay(status.key.setAt) })}
         </p>
       )}
@@ -339,7 +339,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
         </label>
         {confirming && status.fundingMode !== "own_key" && (
           <div role="alertdialog" data-testid="own-key-confirm">
-            <p className="ally-body">{K.confirm}</p>
+            <p className="ds-type-body text-ds-ink-2">{K.confirm}</p>
             <Button variant="primary" type="button" onClick={() => pay("own_key")}>
               {K.payOwn}
             </Button>{" "}

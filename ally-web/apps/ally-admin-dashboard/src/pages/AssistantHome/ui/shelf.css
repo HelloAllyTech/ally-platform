@@ -40,7 +40,7 @@
   overflow-wrap: anywhere;
 }
 .ally-shelf .ally-shelf__part-item > button:hover {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-shelf .ally-shelf__part-item > button:focus-visible {
   outline: 2px solid var(--ds-accent);
