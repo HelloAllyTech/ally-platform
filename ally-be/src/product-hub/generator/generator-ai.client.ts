@@ -9,6 +9,7 @@ import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
 import type { LessonOutcome } from './agent-lessons.rules';
+import type { OwnerSaid } from '../prd-questions/prd-questions.rules';
 import type { AskKind, LessonFrom } from './ask.constants';
 
 /**
@@ -118,6 +119,8 @@ export interface GenerationRunRequest {
   waitingPrds?: { title: string; summary: string }[];
   /** 12-30: with `metrics`, what became of earlier released PRDs, newest first. */
   pastBets?: PastBet[];
+  /** 12-30: what the product owner answered about no one PRD, newest first. */
+  ownerSaid?: OwnerSaid[];
   maxCandidates?: number;
   bucketShares?: { lane: number; emerging: number; wildcard: number };
   sourceWeights?: Record<string, number>;

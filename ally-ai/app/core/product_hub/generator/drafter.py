@@ -47,12 +47,14 @@ from app.core.product_hub.generator.one_page import (
     ONE_PAGE_ASK,
     PAST_ASK,
     RECHECK_ASK,
+    SAID_ASK,
     is_direct,
     metric_of,
     metrics_shown,
     page_schema,
     past_shown,
     read_one_page,
+    said_shown,
     today_utc,
 )
 from app.core.product_hub.generator.prompts import GO_ON_ASK, READ_ASK
@@ -495,6 +497,7 @@ def build_drafter_graph(
             body["today"] = today_utc().isoformat()
             body["metrics"] = metrics_shown(req)
             body.update(past_shown(req.past_bets))
+            body.update(said_shown(req.owner_said))
         if again:
             body["earlierVersion"] = before.draft.model_dump(by_alias=True)
             if before.owner_comment:
@@ -515,6 +518,7 @@ def build_drafter_graph(
             + (READ_ASK if learned else "")
             + (page_ask if req.metrics else "")
             + (PAST_ASK if req.metrics and req.past_bets else "")
+            + (SAID_ASK if req.metrics and req.owner_said else "")
             + again_ask(before if again else None, bool(req.metrics))
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),

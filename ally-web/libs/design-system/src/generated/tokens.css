@@ -579,6 +579,16 @@
   --ds-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ds-font-serif: "Source Serif 4", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
   --ds-font-mono: "Source Code Pro", ui-monospace, Menlo, monospace;
+  --ds-text-display: 40px;
+  --ds-text-h1: 32px;
+  --ds-text-h2: 24px;
+  --ds-text-h3: 20px;
+  --ds-text-h4: 16px;
+  --ds-text-body: 16px;
+  --ds-text-body-compact: 14px;
+  --ds-text-label: 14px;
+  --ds-text-caption: 12px;
+  --ds-text-code: 13px;
   --ds-control-height: var(--ds-control-comfortable);
 }
 

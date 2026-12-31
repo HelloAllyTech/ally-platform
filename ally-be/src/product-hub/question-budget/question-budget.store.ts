@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { questionKey, type OpenQuestion } from './question-budget.rules';
+import {
+  nextToday,
+  questionKey,
+  type OpenQuestion,
+} from './question-budget.rules';
 
 export interface BudgetSettings {
   /** Who decides opportunities: the people the limit is for. */
@@ -13,7 +17,7 @@ export const QUESTION_BUDGET_STORE = Symbol('QUESTION_BUDGET_STORE');
 export interface QuestionBudgetStorePort {
   settings(): Promise<BudgetSettings>;
   /**
-   * Fills the person's day from `best` (best first) up to `limit`, and returns every question put
+   * Fills the person's day from `best` (best first) up to `limit` (`nextToday`), and returns every question put
    * in front of them that day. Two reads at once can never pass the limit between them.
    */
   fill(
@@ -70,9 +74,7 @@ export class QuestionBudgetStore implements QuestionBudgetStorePort {
       const asked = new Set(
         rows.map((r) => questionKey({ kind: r.kind, id: r.questionId })),
       );
-      const next = best
-        .filter((q) => !asked.has(questionKey(q)))
-        .slice(0, Math.max(0, limit - asked.size));
+      const next = nextToday(best, asked, limit);
       if (next.length)
         await m.query(
           `INSERT INTO "product_hub_asked_questions" ("userId", "day", "kind", "questionId")

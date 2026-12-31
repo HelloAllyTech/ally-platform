@@ -74,6 +74,8 @@ const BUG_SOURCE = "hub_bug_question";
 const OUTCOME_SOURCE = "hub_outcome";
 /** 12-30: "Is it live?", once a PRD's code has merged. */
 const RELEASE_SOURCE = "hub_release";
+/** 12-30: its answer makes a PRD better. */
+const PRD_SOURCE = "hub_prd_question";
 
 /** The card that waits on me, as the shared card, with where it stands in the queue. */
 const StreamCard: React.FC<{
@@ -90,6 +92,8 @@ const StreamCard: React.FC<{
   const several = card.format === "pick_several";
   const release = card.source === RELEASE_SOURCE;
   const outcome = card.source === OUTCOME_SOURCE || release;
+
+  const forPrd = card.source === PRD_SOURCE;
 
   // A new card starts clean, on its recommended option when it has one.
   const lastId = useRef(card.id);
@@ -185,7 +189,9 @@ const StreamCard: React.FC<{
             ? outcomesCopy.card.merged
             : outcome
               ? outcomesCopy.card.kind
-              : c.kind(sourceName(card.source))
+              : forPrd
+                ? c.prdKind
+                : c.kind(sourceName(card.source))
         }
         compact
         id={`decision-card-${card.id}`}
@@ -193,7 +199,7 @@ const StreamCard: React.FC<{
         context={card.priority === "blocking" ? c.blocking : undefined}
         question={card.title}
         hint={
-          outcome ? (
+          outcome || forPrd ? (
             <span className="whitespace-pre-line">
               {[card.resumeError, card.context].filter(Boolean).join("\n")}
             </span>
@@ -204,7 +210,7 @@ const StreamCard: React.FC<{
         }
         before={
           <div className="flex flex-col gap-2.5">
-            {sources(outcome ? outcomesCopy.card.about : c.sources)}
+            {sources(outcome ? outcomesCopy.card.about : forPrd ? c.prdAbout : c.sources)}
             {help && <p className="m-0 text-xs text-typography-700">{help}</p>}
             {own && <FormatInput card={card} state={format} onChange={setFormat} />}
           </div>
@@ -217,7 +223,7 @@ const StreamCard: React.FC<{
         boxMultiline={own}
         busy={s.isLoading}
         primary={{
-          label: c.confirm,
+          label: forPrd ? c.prdAnswer : c.confirm,
           onConfirm: d => onDecide(card, formatAnswer(card, format, d)),
           ready: d => (outcome ? d.picked.length > 0 : formatReady(card, format, d)),
         }}

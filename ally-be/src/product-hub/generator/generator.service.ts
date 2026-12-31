@@ -42,6 +42,8 @@ import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import type { PastBet } from '../outcomes/bet-result.rules';
 import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
+import { HubPrdQuestionsService } from '../prd-questions/prd-questions.service';
+import type { OwnerSaid } from '../prd-questions/prd-questions.rules';
 import { HubReleaseAskService } from '../outcomes/release-ask.service';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
@@ -390,6 +392,8 @@ export class HubGeneratorService
     @Optional() private readonly watch?: HubWatchListService,
     /** 12-30: metrics Ally reads by itself (absent in older specs). */
     @Optional() private readonly readings?: HubMetricReadingsService,
+    /** 12-30: questions whose answers make the next PRDs better (absent in older specs). */
+    @Optional() private readonly prdQuestions?: HubPrdQuestionsService,
   ) {}
 
   private monthSpent(s: HubAgentSettings, now: Date, shown = false) {
@@ -421,6 +425,7 @@ export class HubGeneratorService
         id: draftQuestionId(q),
         rank: QUESTION_RANK.normal,
         since: q.since,
+        prd: 'asked' as const,
       })),
     );
     scheduledTaskRegistry.register(
@@ -520,6 +525,13 @@ export class HubGeneratorService
       .catch((e) =>
         this.logger.warn(
           `[PRODUCT_HUB_GENERATOR] "Is it live?" not moved on: ${(e as Error)?.message}`,
+        ),
+      );
+    await this.prdQuestions
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] questions for PRDs not kept up: ${(e as Error)?.message}`,
         ),
       );
     await this.watch
@@ -951,6 +963,7 @@ export class HubGeneratorService
                       madeOf: m.madeOf ?? '',
                     })),
                     pastBets: await this.pastBets(),
+                    ownerSaid: await this.ownerSaid(),
                   }
                 : {}),
             }
@@ -1128,6 +1141,18 @@ export class HubGeneratorService
       out.push(earlier.length ? { ...c, questions: earlier } : c);
     }
     return out;
+  }
+
+  /** 12-30: what the product owner told the agent about no one PRD; none when it can't be read. */
+  async ownerSaid(): Promise<OwnerSaid[]> {
+    return (
+      (await this.prdQuestions?.said().catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] earlier answers not read: ${(e as Error)?.message}`,
+        );
+        return [];
+      })) ?? []
+    );
   }
 
   /** 12-25: the lessons a run reads and must not learn again, and what good proposals look like. */

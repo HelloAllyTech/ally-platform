@@ -215,6 +215,14 @@ class PastBetIn(_Camel):
     report: str = ""
 
 
+class OwnerSaidIn(_Camel):
+    """12-30: what the product owner answered, about no one PRD."""
+
+    asked: str
+    answer: str
+    on: str = ""
+
+
 class BucketShares(_Camel):
     """Piece 8: each week's split (a setting people change on purpose; feedback never
     moves it)."""
@@ -416,6 +424,8 @@ class GeneratorRunRequest(_Camel):
     metrics: List[MetricIn] = Field(default_factory=list)
     #: 12-30 (additive): newest first; only with `metrics`.
     past_bets: List[PastBetIn] = Field(default_factory=list)
+    #: 12-30 (additive): newest first, read by every write-up.
+    owner_said: List[OwnerSaidIn] = Field(default_factory=list)
     #: Additive, only with `metrics`: a bet promises the number its own work moves, and
     #: only names the company metric. Off (an older ally-be): it promises the metric's.
     direct_result: bool = False

@@ -32,6 +32,22 @@ describe("design system tokens", () => {
     }
   });
 
+  it("exposes each type step's font size as --ds-text-<step>, and no other size", () => {
+    const css: string = generate()["tokens.css"];
+    const steps = tokens.type.groups.flatMap(
+      (g: { styles: { name: string; fontSize: string }[] }) => g.styles,
+    );
+    const vars = [...css.matchAll(/--ds-text-([a-z0-9-]+):\s*([^;]+);/g)];
+    expect(vars.map(v => v[1])).toEqual(steps.map((s: { name: string }) => s.name));
+    for (const step of steps) {
+      expect(css).toContain(`--ds-text-${step.name}: ${step.fontSize};`);
+      // The class and the variable are the same size, from the same token.
+      expect(css).toMatch(
+        new RegExp(`\\.ds-type-${step.name} \\{[^}]*font-size: ${step.fontSize};`),
+      );
+    }
+  });
+
   it("has unique token names across every family", () => {
     const names = ["color", "shadow", "spacing", "radius", "size", "duration", "easing"].flatMap(
       k => tokens[k].tokens.map((x: { name: string }) => x.name),

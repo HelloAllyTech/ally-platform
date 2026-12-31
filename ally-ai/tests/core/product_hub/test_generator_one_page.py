@@ -213,6 +213,19 @@ async def test_the_writer_and_the_critic_read_what_became_of_earlier_bets():
     assert "pastBets" not in model.asked["submit_draft"][0]
 
 
+@pytest.mark.asyncio
+async def test_what_the_product_owner_answered_is_read_by_writer_and_critic():
+    said = {"asked": "Who comes first?", "answer": "Night staff.", "on": "2026-12-30"}
+    _, model = await run(None, idea(), ownerSaid=[said])
+    for step in ("submit_draft", "submit_critique"):
+        assert "Night staff." in model.asked[step][0]
+    assert "never today's number" in model.asked["submit_draft"][0]
+    assert "ask for no other source" in model.asked["submit_critique"][0]
+    _, model = await run(None, idea())
+    for step in ("submit_draft", "submit_critique"):
+        assert "ownerSaid" not in model.asked[step][0]
+
+
 def test_a_metric_that_should_fall_must_fall():
     req = GeneratorRunRequest.model_validate(
         {
