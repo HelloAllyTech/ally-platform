@@ -83,7 +83,7 @@ export const AddRow: React.FC<{
   };
   return (
     <div className="ally-add-row">
-      <label htmlFor={id} className="ally-sr-only">
+      <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <Input

@@ -162,13 +162,13 @@ export const HomeMenu: React.FC<{
           <span className="ally-ws-nav__marks">
             {goLiveState === "needsYou" && (
               <span className="ally-ws-nav__dot">
-                <span className="ally-sr-only">{WS.nav.state.needsYou}</span>
+                <span className="sr-only">{WS.nav.state.needsYou}</span>
               </span>
             )}
             {goLiveState === "done" && (
               <span className="ds-type-caption ally-ws-nav__done">
                 <span aria-hidden="true">✓</span>
-                <span className="ally-sr-only">{WS.nav.state.done}</span>
+                <span className="sr-only">{WS.nav.state.done}</span>
               </span>
             )}
           </span>

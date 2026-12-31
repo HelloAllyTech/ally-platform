@@ -26,7 +26,7 @@ export const WorkingIndicator: React.FC<{ chatbotId: string }> = ({ chatbotId })
       {running.length > 0 && (
         <>
           <span className="ally-ws__working-dot" aria-hidden="true" />
-          <span className="ally-sr-only">{WS.working.label}: </span>
+          <span className="sr-only">{WS.working.label}: </span>
           {WS.working.reading(running[0].title)}
           {running.length > 1 ? WS.working.more(running.length - 1) : ""}
           <Help text={WS.working.leave} />

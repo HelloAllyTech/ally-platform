@@ -64,7 +64,7 @@ export const CreateProgress: React.FC<{
             </span>
             <span className="ally-create-steps__label">{P.steps[step]}</span>
             {(state === "done" || state === "skipped") && (
-              <span className="ally-sr-only"> · {P.states[state]}</span>
+              <span className="sr-only"> · {P.states[state]}</span>
             )}
           </li>
         );

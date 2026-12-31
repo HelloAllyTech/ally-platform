@@ -336,7 +336,7 @@ export const ChecklistRail: React.FC<{
                         <span className="ally-check__label ds-type-body-compact">
                           {C.items[item.id]}
                         </span>
-                        <span className="ally-sr-only"> · {C.states[item.state]}</span>
+                        <span className="sr-only"> · {C.states[item.state]}</span>
                         {line && <span className="ally-check__line ds-type-caption">{line}</span>}
                       </span>
                     </RowButton>
@@ -402,7 +402,7 @@ export const ChecklistPill: React.FC<{
           </span>
           <span className="ally-check__text">
             <span className="ally-check__label ds-type-body-compact">{C.items[item.id]}</span>
-            <span className="ally-sr-only"> · {C.states[item.state]}</span>
+            <span className="sr-only"> · {C.states[item.state]}</span>
             {line && <span className="ally-check__line ds-type-caption">{line}</span>}
           </span>
         </RowButton>
