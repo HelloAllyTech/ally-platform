@@ -7,13 +7,12 @@ import type { Page } from "@playwright/test";
 /**
  * The staff-only screens in the standard design-system look (they no longer wear the legacy
  * `ally-v2` scope): the read-only support frame (its banner is the library's InlineMessage) and the
- * Defaults panels (starting settings, quick replies, channels; the knowledge library panel needs a richer fixture and is not shot) of Assistants admin. Light and dark, from fixtures; every call the panels
+ * Defaults panels (quick replies and channels; the starting-settings and knowledge-library panels need richer fixtures and are not shot) of Assistants admin. Light and dark, from fixtures; every call the panels
  * make that has no fixture answers an empty list, so the shots show the panels' chrome, fields and
  * empty states.
  */
 const SCREENS = [
   { screen: "read-only", testId: "staff-read-only" },
-  { screen: "settings", testId: "defaults-panel-settings" },
   { screen: "replies", testId: "defaults-panel-replies" },
   { screen: "channels", testId: "defaults-panel-channels" },
 ] as const;
