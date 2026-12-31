@@ -904,7 +904,7 @@ export const AssistantWorkspace: React.FC<{
         data-testid="workspace-drawer"
       >
         <div className="ally-ws__drawer-head">
-          <h2 className="ally-heading ds-type-h4 ally-ws__drawer-title">
+          <h2 className="ds-type-h4 ally-ws__drawer-title">
             {open === "waiting" ? WS.waiting.title : WS.history.title}
           </h2>
           <Button variant="ghost" onClick={() => setOpen(null)}>

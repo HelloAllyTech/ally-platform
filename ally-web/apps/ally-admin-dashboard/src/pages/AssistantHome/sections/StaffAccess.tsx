@@ -67,7 +67,11 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
 
   return (
     <Group title={c.title} hint={c.hint} testId="settings-staff-access">
-      <p className="ally-small" role="status" data-testid="staff-access-state">
+      <p
+        className="ds-type-body-compact text-ds-muted"
+        role="status"
+        data-testid="staff-access-state"
+      >
         {live ? fill(c.liveUntil, { when: when(live.expiresAt) }) : c.noneLive}
       </p>
       {live ? (
@@ -108,7 +112,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
         </div>
       )}
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -119,7 +123,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
       )}
       <h4 className="ally-home__subhead">{c.viewsTitle}</h4>
       {views.isError ? (
-        <p className="ally-small">{c.viewsFailed}</p>
+        <p className="ds-type-body-compact text-ds-muted">{c.viewsFailed}</p>
       ) : views.data?.views.length ? (
         <ListRows label={c.viewsTitle} testId="staff-views">
           {views.data.views.map(view => (
@@ -131,7 +135,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
               })}
               badge={
                 view.conversations ? (
-                  <span className="ally-small"> · {c.conversationTag}</span>
+                  <span className="ds-type-body-compact text-ds-muted"> · {c.conversationTag}</span>
                 ) : undefined
               }
               meta={when(view.at)}
@@ -139,7 +143,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
           ))}
         </ListRows>
       ) : views.isLoading ? null : (
-        <p className="ally-small">{c.viewsEmpty}</p>
+        <p className="ds-type-body-compact text-ds-muted">{c.viewsEmpty}</p>
       )}
     </Group>
   );

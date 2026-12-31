@@ -70,8 +70,10 @@ const Layer: React.FC<{
           {owner ? t.yours : t.byAlly}
         </span>
       </header>
-      <p className="ally-small">{summary}</p>
-      {!owner && layer !== "search" && <p className="ally-small ally-how__locked">{t.locked}</p>}
+      <p className="ds-type-body-compact text-ds-muted">{summary}</p>
+      {!owner && layer !== "search" && (
+        <p className="ds-type-body-compact text-ds-muted ally-how__locked">{t.locked}</p>
+      )}
       {control}
       <div className="ally-btn-row">
         {exact && (
@@ -232,7 +234,7 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
           rows={6}
           maxLength={MAX_INSTRUCTIONS}
         />
-        <p className="ally-small ally-how__counter" aria-live="polite">
+        <p className="ds-type-body-compact text-ds-muted ally-how__counter" aria-live="polite">
           {fill(t.counter, { n: instructions.value.length, max: MAX_INSTRUCTIONS })}
         </p>
         {instructions.notice && (
@@ -252,7 +254,10 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
     controls.purpose = (
       <>
         {origin}
-        <p className="ally-small ally-how__limit" data-testid="purpose-limit">
+        <p
+          className="ds-type-body-compact text-ds-muted ally-how__limit"
+          data-testid="purpose-limit"
+        >
           <strong>{HOME.userLists.purpose.limitLabel}:</strong> {limit}
         </p>
       </>
@@ -263,7 +268,7 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
   const playbooks = view.playbooks ?? [];
   if (tools.length || playbooks.length) {
     controls.search = (
-      <ul className="ally-small ally-how__tools" data-testid="how-tools">
+      <ul className="ds-type-body-compact text-ds-muted ally-how__tools" data-testid="how-tools">
         {tools.map(tool => (
           <li key={tool.list}>
             {fill(t.tools.line, {

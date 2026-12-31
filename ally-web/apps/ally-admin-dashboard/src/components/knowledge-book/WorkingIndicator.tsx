@@ -75,7 +75,7 @@ export const WorkingIndicator: React.FC<{
             <p className="ally-kb__working-line">
               <strong>{BOOK.working.label}:</strong> {regroupLabel}
             </p>
-            <p className="ally-small">{BOOK.working.leave}</p>
+            <p className="ds-type-body-compact text-ds-muted">{BOOK.working.leave}</p>
           </div>
         </div>
       )}
@@ -95,7 +95,7 @@ export const WorkingIndicator: React.FC<{
                 </>
               )}
             </p>
-            <p className="ally-small">{BOOK.working.leave}</p>
+            <p className="ds-type-body-compact text-ds-muted">{BOOK.working.leave}</p>
           </div>
         </div>
       )}

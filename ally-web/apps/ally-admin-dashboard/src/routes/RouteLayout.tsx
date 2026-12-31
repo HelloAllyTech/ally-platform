@@ -252,6 +252,7 @@ const PublicDirectory = lazy(() =>
 const DevAssistantHome = import.meta.env.DEV
   ? lazy(() => import("../pages/DevAssistantHome"))
   : null;
+const DevStaffScreens = import.meta.env.DEV ? lazy(() => import("../pages/DevStaffScreens")) : null;
 
 /** `/bug-hunter?…` → `/bug-hunter-v2?…`, keeping the query (`?bug=`, `?bucket=`). */
 const BugHunterAddressRedirect: React.FC = () => {
@@ -326,6 +327,16 @@ export const RouteLayout: React.FC = () => {
             element={
               <Suspense fallback={null}>
                 <DevAssistantHome />
+              </Suspense>
+            }
+          />
+        )}
+        {DevStaffScreens && (
+          <Route
+            path="/dev/staff-screens/:botId?"
+            element={
+              <Suspense fallback={null}>
+                <DevStaffScreens />
               </Suspense>
             }
           />

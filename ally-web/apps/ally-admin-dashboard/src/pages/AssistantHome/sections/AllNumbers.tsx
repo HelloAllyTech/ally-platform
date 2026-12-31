@@ -124,25 +124,25 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
         <>
           <dl className="ally-home__stats" aria-busy={!stats || undefined}>
             <div className="ally-home__stat">
-              <dt className="ally-small">{t.messagesIn}</dt>
+              <dt className="ds-type-body-compact text-ds-muted">{t.messagesIn}</dt>
               <dd>{count(stats?.inbound)}</dd>
             </div>
             <div className="ally-home__stat">
-              <dt className="ally-small">{t.people}</dt>
+              <dt className="ds-type-body-compact text-ds-muted">{t.people}</dt>
               <dd>{count(stats?.uniqueContacts)}</dd>
             </div>
             <div className="ally-home__stat">
-              <dt className="ally-small">{t.didntKnow}</dt>
+              <dt className="ds-type-body-compact text-ds-muted">{t.didntKnow}</dt>
               <dd>{stats ? (percent(stats.declineRate) ?? "–") : "–"}</dd>
-              <dd className="ally-small ally-numbers__note">
+              <dd className="ds-type-body-compact text-ds-muted ally-numbers__note">
                 {stats && stats.declineRate === null ? t.tooFew : t.didntKnowNote}
               </dd>
             </div>
             <div className="ally-home__stat">
-              <dt className="ally-small">{t.replyTime}</dt>
+              <dt className="ds-type-body-compact text-ds-muted">{t.replyTime}</dt>
               <dd>{seconds(stats?.latencyP50Ms)}</dd>
               {stats?.latencyP95Ms != null && (
-                <dd className="ally-small ally-numbers__note">
+                <dd className="ds-type-body-compact text-ds-muted ally-numbers__note">
                   {fill(t.replyTimeNote, { s: (stats.latencyP95Ms / 1000).toFixed(1) })}
                 </dd>
               )}
@@ -165,7 +165,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
                 ] as const
               ).map(([label, value]) => (
                 <div key={label}>
-                  <dt className="ally-small">{label}</dt>
+                  <dt className="ds-type-body-compact text-ds-muted">{label}</dt>
                   <dd>{count(value)}</dd>
                 </div>
               ))}
@@ -190,7 +190,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
               <ul className="ally-numbers__days">
                 {days.map(d => (
                   <li key={d.day} className="ally-numbers__day">
-                    <span className="ally-small">{day(d.day)}</span>
+                    <span className="ds-type-body-compact text-ds-muted">{day(d.day)}</span>
                     <span
                       className="ally-numbers__bar"
                       role="img"
@@ -208,7 +208,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
                           ),
                       )}
                     </span>
-                    <span className="ally-small">{count(d.total)}</span>
+                    <span className="ds-type-body-compact text-ds-muted">{count(d.total)}</span>
                   </li>
                 ))}
               </ul>
@@ -257,12 +257,14 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
                       aria-hidden="true"
                       style={{ width: `${(row.citations / mostUsed) * 100}%` }}
                     />
-                    <span className="ally-small">{fill(t.documentUses, { n: row.citations })}</span>
+                    <span className="ds-type-body-compact text-ds-muted">
+                      {fill(t.documentUses, { n: row.citations })}
+                    </span>
                   </li>
                 ))}
               </ul>
               {notUsed > 0 && (
-                <p className="ally-small">
+                <p className="ds-type-body-compact text-ds-muted">
                   {notUsed === 1 ? t.notUsedOne : fill(t.notUsedMany, { n: notUsed })}
                 </p>
               )}

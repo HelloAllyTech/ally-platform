@@ -153,14 +153,17 @@ export const OverviewSection: React.FC<
           )}
         </div>
         {problem && !problemIsNext && (
-          <p className="ally-small ally-home__problem" data-testid="overview-problem">
+          <p
+            className="ds-type-body-compact text-ds-muted ally-home__problem"
+            data-testid="overview-problem"
+          >
             {fill(UX3_COPY.problem, {
               problem: `${CHECKLIST_COPY.items[problem.id]}: ${itemLine(problem) ?? ""}`,
             })}
           </p>
         )}
         {statusError && (
-          <p className="ally-small" role="alert">
+          <p className="ds-type-body-compact text-ds-muted" role="alert">
             {statusError}
           </p>
         )}
@@ -266,7 +269,7 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
         </Button>
       </div>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}

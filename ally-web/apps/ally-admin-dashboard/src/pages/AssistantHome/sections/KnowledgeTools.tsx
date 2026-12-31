@@ -67,7 +67,7 @@ export const Review: React.FC<{
   };
   return (
     <Group title={K.reviewTitle} hint={K.reviewHint} testId="knowledge-review">
-      {docs.length === 0 && <p className="ally-small">{K.reviewEmpty}</p>}
+      {docs.length === 0 && <p className="ds-type-body-compact text-ds-muted">{K.reviewEmpty}</p>}
       <ul className="ally-build__list">
         {docs.map(doc => (
           <li key={doc.id} data-testid="review-item">
@@ -96,13 +96,16 @@ export const Review: React.FC<{
                       </span>
                     )}
                     {f.count > 1 && (
-                      <span className="ally-small"> {fill(K.foundMore, { n: f.count - 1 })}</span>
+                      <span className="ds-type-body-compact text-ds-muted">
+                        {" "}
+                        {fill(K.foundMore, { n: f.count - 1 })}
+                      </span>
                     )}
                   </li>
                 );
               })}
             </ul>
-            <p className="ally-small">{K.foundAsk}</p>
+            <p className="ds-type-body-compact text-ds-muted">{K.foundAsk}</p>
             <div className="ally-btn-row">
               <Button
                 variant="secondary"
@@ -141,7 +144,7 @@ const Freshness: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEd
   const days = fresh.data?.knowledgeStaleDays ?? null;
   return (
     <Group title={K.freshTitle} testId="knowledge-freshness">
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         {days === null
           ? K.freshNone
           : days === 0
@@ -173,7 +176,7 @@ const Freshness: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEd
         ))}
       </ul>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -226,7 +229,7 @@ const CopyFrom: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdi
         </Button>
       </div>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -244,7 +247,7 @@ const Pool: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit })
   const docs = data?.documents ?? [];
   return (
     <Group title={K.poolTitle} hint={K.poolHint} testId="knowledge-pool">
-      {docs.length === 0 && <p className="ally-small">{K.poolEmpty}</p>}
+      {docs.length === 0 && <p className="ds-type-body-compact text-ds-muted">{K.poolEmpty}</p>}
       <ul className="ally-build__list">
         {docs.map(doc => (
           <li key={doc.id}>
@@ -270,7 +273,7 @@ const Pool: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit })
         ))}
       </ul>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}

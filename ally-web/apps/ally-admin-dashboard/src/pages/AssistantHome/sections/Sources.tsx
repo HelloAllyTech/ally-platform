@@ -40,7 +40,7 @@ export const SourcesList: React.FC<{ botId: string; canEdit: boolean }> = ({ bot
             <a href={page.url} target="_blank" rel="noreferrer" className="ally-link">
               {page.title || page.url}
             </a>
-            <span className="ally-small">
+            <span className="ds-type-body-compact text-ds-muted">
               {page.removed ? t.removed : fill(t.details, { n: page.details })}
             </span>
             {canEdit && !page.removed && (

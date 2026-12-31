@@ -147,7 +147,7 @@ export const RetrievalTester: React.FC<{
               </p>
               {result.hits.length > 0 && (
                 <>
-                  <p className="ally-small">
+                  <p className="ds-type-body-compact text-ds-muted">
                     {plural(result.hits.length, T.results)} · {T.estimate}
                   </p>
                   <ol className="ally-kb__chunk-list" aria-label={T.region}>
@@ -161,10 +161,13 @@ export const RetrievalTester: React.FC<{
                         onReload={() => void run()}
                         meta={
                           <>
-                            <span className="ally-small" data-testid="tester-rank">
+                            <span
+                              className="ds-type-body-compact text-ds-muted"
+                              data-testid="tester-rank"
+                            >
                               {fill(T.rank, { n: hit.rank })}
                             </span>
-                            <span className="ally-small">
+                            <span className="ds-type-body-compact text-ds-muted">
                               {fill(T.score, { score: scoreText(hit.similarity) })}
                             </span>
                             {hit.cited && (
@@ -175,13 +178,17 @@ export const RetrievalTester: React.FC<{
                                 {T.cited}
                               </span>
                             )}
-                            {!hit.strongEnough && <span className="ally-small">{T.tooWeak}</span>}
-                            <span className="ally-small">
+                            {!hit.strongEnough && (
+                              <span className="ds-type-body-compact text-ds-muted">
+                                {T.tooWeak}
+                              </span>
+                            )}
+                            <span className="ds-type-body-compact text-ds-muted">
                               {hit.chapterTitle
                                 ? fill(BOOK.search.inChapter, { title: hit.chapterTitle })
                                 : BOOK.search.unfiledChapter}
                             </span>
-                            <span className="ally-small">
+                            <span className="ds-type-body-compact text-ds-muted">
                               {fill(BOOK.search.fromSource, { name: hit.documentTitle })}
                             </span>
                           </>

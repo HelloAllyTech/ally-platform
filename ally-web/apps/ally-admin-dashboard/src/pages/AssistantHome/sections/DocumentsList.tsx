@@ -71,7 +71,8 @@ const LibraryPicker: React.FC<{
   const { data, isLoading } = useGetKbDocumentsQuery({ corpus: KbCorpus.WHATSAPP_QA, limit: 50 });
   const available = (data?.documents ?? []).filter(doc => !taken.includes(doc.id));
   if (isLoading) return <ListSkeleton rows={2} />;
-  if (!available.length) return <p className="ally-small">{t.libraryEmpty}</p>;
+  if (!available.length)
+    return <p className="ds-type-body-compact text-ds-muted">{t.libraryEmpty}</p>;
   return (
     <ListRows label={t.libraryLabel}>
       {available.map(doc => (
@@ -186,7 +187,7 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
           ))}
         </ListRows>
       ) : (
-        <p className="ally-small">{t.empty}</p>
+        <p className="ds-type-body-compact text-ds-muted">{t.empty}</p>
       )}
       {canEdit && (
         <>
@@ -200,7 +201,7 @@ export const DocumentsList: React.FC<{ botId: string; canEdit: boolean }> = ({
                 if (file) void upload(file);
               }}
             />
-            <span className="ally-small" aria-live="polite">
+            <span className="ds-type-body-compact text-ds-muted" aria-live="polite">
               {uploading ? fill(t.uploading, { name: uploading }) : t.uploadHint}
             </span>
           </div>

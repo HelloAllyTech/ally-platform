@@ -21,7 +21,7 @@ import "./list-page.css";
 
 /** Starting settings: what each new chatbot copies when it is created. */
 export const StartingSettingsPanel: React.FC = () => (
-  <div className="ally-v2 flex flex-col gap-4" data-testid="defaults-panel-settings">
+  <div className="flex flex-col gap-4" data-testid="defaults-panel-settings">
     <p className="text-sm text-typography-600 max-w-3xl">{DEFAULTS_COPY.intro}</p>
     <BotSettingsTab />
   </div>
@@ -29,7 +29,7 @@ export const StartingSettingsPanel: React.FC = () => (
 
 /** Quick replies: the fixed replies every chatbot shares, including the locked safety ones. */
 export const QuickRepliesPanel: React.FC = () => (
-  <div className="ally-v2 flex flex-col gap-4" data-testid="defaults-panel-replies">
+  <div className="flex flex-col gap-4" data-testid="defaults-panel-replies">
     <p className="text-sm text-typography-600 max-w-3xl">{DEFAULTS_COPY.repliesIntro}</p>
     <TemplatesTab />
   </div>
@@ -37,7 +37,7 @@ export const QuickRepliesPanel: React.FC = () => (
 
 /** The shared knowledge library every chatbot can draw on. */
 export const KnowledgeLibraryPanel: React.FC = () => (
-  <div className="ally-v2" data-testid="defaults-panel-library">
+  <div data-testid="defaults-panel-library">
     <CorpusTab />
   </div>
 );
@@ -47,7 +47,7 @@ export const ChannelsPanel: React.FC = () => {
   const { data } = useGetChatbotsQuery();
   const navigate = useNavigate();
   return (
-    <div className="ally-v2" data-testid="defaults-panel-channels">
+    <div data-testid="defaults-panel-channels">
       <AllConnectorsTab
         bots={data?.chatbots ?? []}
         onCreateAgent={() => navigate(ROUTES.CHATBOT_NEW)}

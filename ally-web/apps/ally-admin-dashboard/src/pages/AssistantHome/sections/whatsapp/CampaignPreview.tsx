@@ -107,7 +107,7 @@ export const CampaignPreview: React.FC<{
   }
   if (!result || previewing.isLoading) {
     return (
-      <p className="ally-small" role="status">
+      <p className="ds-type-body-compact text-ds-muted" role="status">
         {t.checking}
       </p>
     );
@@ -132,12 +132,12 @@ export const CampaignPreview: React.FC<{
         </p>
       )}
       {result.waitForQuietHours > 0 && result.quietUntil && (
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {fill(t.waiting, { n: result.waitForQuietHours, time: shortDate(result.quietUntil) })}
         </p>
       )}
       {result.overDailyLimit > 0 && (
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {fill(t.overLimit, { n: result.overDailyLimit, limit: n - result.overDailyLimit })}
         </p>
       )}
@@ -153,14 +153,16 @@ export const CampaignPreview: React.FC<{
           </ul>
         </div>
       )}
-      {result.category && <p className="ally-small">{t.category}</p>}
+      {result.category && <p className="ds-type-body-compact text-ds-muted">{t.category}</p>}
       {n > 0 && (
         <div>
           <p data-testid="wa-campaign-cost">{costLine(result)}</p>
           <p className="ally-field__hint ds-type-body-compact">{t.costNote}</p>
           <p
             className={
-              creditsCover(result) ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"
+              creditsCover(result)
+                ? "ds-type-body-compact text-ds-muted"
+                : "ally-error-gap ds-type-caption text-ds-danger"
             }
           >
             {creditsCover(result) ? t.creditsOk : t.creditsShort}
@@ -184,7 +186,7 @@ export const CampaignPreview: React.FC<{
           <p className="ally-field__hint ds-type-body-compact">{t.noPhone}</p>
         )}
         {testNote && (
-          <p className="ally-small" role="status">
+          <p className="ds-type-body-compact text-ds-muted" role="status">
             {testNote}
           </p>
         )}

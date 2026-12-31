@@ -186,10 +186,10 @@ export const SessionEditor: React.FC<{
   if (!draft) {
     return (
       <SessionShell field={field} disabledReason={disabledReason}>
-        <p className="ally-small">{S.none}</p>
+        <p className="ds-type-body-compact text-ds-muted">{S.none}</p>
         {!disabled && (
           <>
-            <p className="ally-small ally-ws__hint">{S.startHint}</p>
+            <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{S.startHint}</p>
             <Button variant="secondary" onClick={() => setDraft(blankScript())}>
               {S.start}
             </Button>
@@ -224,7 +224,7 @@ export const SessionEditor: React.FC<{
               />
             </Field>
           </div>
-          <h4 className="ally-label">{S.steps}</h4>
+          <h4 className="ds-type-label text-ds-muted">{S.steps}</h4>
           <ol className="ally-ws__steps">
             {draft.steps.map((step, index) => (
               <StepEditor
@@ -255,12 +255,16 @@ export const SessionEditor: React.FC<{
           )}
 
           <div aria-live="polite">
-            {dirty && problems === null && <p className="ally-small">{S.checking}</p>}
-            {dirty && problems?.length === 0 && <p className="ally-small">{S.ready}</p>}
+            {dirty && problems === null && (
+              <p className="ds-type-body-compact text-ds-muted">{S.checking}</p>
+            )}
+            {dirty && problems?.length === 0 && (
+              <p className="ds-type-body-compact text-ds-muted">{S.ready}</p>
+            )}
             {problems && problems.length > 0 && (
               <div className="ally-ws__conflict" data-testid="session-problems">
-                <p className="ally-small">{S.problems}</p>
-                <ul className="ally-small">
+                <p className="ds-type-body-compact text-ds-muted">{S.problems}</p>
+                <ul className="ds-type-body-compact text-ds-muted">
                   {problems.map(p => {
                     const at = problemPlace(p.path);
                     return (
@@ -292,7 +296,7 @@ export const SessionEditor: React.FC<{
               )}
             </div>
           )}
-          <p className="ally-small ally-ws__status" aria-live="polite">
+          <p className="ds-type-body-compact text-ds-muted ally-ws__status" aria-live="polite">
             {restored && dirty && status === "idle" ? S.restored : ""}
             {status === "saved" && !dirty ? (field.staged ? S.savedWaiting : S.saved) : ""}
             {status === "stale" ? S.stale : ""}
@@ -305,7 +309,7 @@ export const SessionEditor: React.FC<{
 
           {saved && (
             <div className="ally-ws__note" data-testid="session-review">
-              <p className="ally-small">
+              <p className="ds-type-body-compact text-ds-muted">
                 {saved.signedOff
                   ? fill(S.signedOff, {
                       by: saved.signedOff.by,
@@ -316,7 +320,9 @@ export const SessionEditor: React.FC<{
               {isOwner && !saved.signedOff && !disabled && (
                 <>
                   {dirty ? (
-                    <p className="ally-small ally-ws__hint">{S.signOffSaveFirst}</p>
+                    <p className="ds-type-body-compact text-ds-muted ally-ws__hint">
+                      {S.signOffSaveFirst}
+                    </p>
                   ) : (
                     <div className="ally-btn-row">
                       <Button
@@ -338,12 +344,14 @@ export const SessionEditor: React.FC<{
               )}
               {translationReview(saved) && (
                 <div data-testid="session-translations">
-                  <p className="ally-small">
+                  <p className="ds-type-body-compact text-ds-muted">
                     {translationReview(saved) === "reviewed"
                       ? S.translations.reviewed
                       : S.translations.needsReader}
                   </p>
-                  <p className="ally-small ally-ws__hint">{S.translations.stale}</p>
+                  <p className="ds-type-body-compact text-ds-muted ally-ws__hint">
+                    {S.translations.stale}
+                  </p>
                 </div>
               )}
             </div>
@@ -363,11 +371,13 @@ const SessionShell: React.FC<{
 }> = ({ field, disabledReason, children }) => (
   <div className="ally-ws__field" data-field={field.name} data-testid={`ws-field-${field.name}`}>
     <div className="ally-ws__field-head">
-      <span className="ally-label">{field.label}</span>
+      <span className="ds-type-label text-ds-muted">{field.label}</span>
       {field.pending && <span className="ally-badge ally-ws__tag">{WS.form.waiting}</span>}
     </div>
     {children}
-    {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
+    {disabledReason && (
+      <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{disabledReason}</p>
+    )}
   </div>
 );
 
@@ -408,7 +418,7 @@ const StepEditor: React.FC<{
       aria-label={fill(S.step, { n })}
     >
       <div className="ally-ws__field-head">
-        <span className="ally-label">{fill(S.step, { n })}</span>
+        <span className="ds-type-label text-ds-muted">{fill(S.step, { n })}</span>
         <Dropdown
           aria-label={fill(S.kindOf, { n })}
           value={step.kind}
@@ -434,7 +444,7 @@ const StepEditor: React.FC<{
         />
       </Field>
       {step.text.includes("{name}") && (
-        <p className="ally-small ally-ws__hint">
+        <p className="ds-type-body-compact text-ds-muted ally-ws__hint">
           {fill(S.nameBecomes, { token: "{name}", org: namedForPreview("{name}", orgName) })}
         </p>
       )}
@@ -482,7 +492,7 @@ const StepEditor: React.FC<{
       )}
       {step.kind === "plan" && (
         <fieldset className="ally-ws__session-row">
-          <legend className="ally-small">{S.fields}</legend>
+          <legend className="ds-type-body-compact text-ds-muted">{S.fields}</legend>
           {PLAN_FIELDS.map(name => (
             <Checkbox
               key={name}
@@ -559,12 +569,16 @@ export const SessionPreview: React.FC<{ script: SessionScript; orgName?: string 
   const named = (text: string) => namedForPreview(text, orgName);
   return (
     <aside className="ally-ws__session-preview" aria-label={S.preview}>
-      <p className="ally-label">{S.preview}</p>
-      <p className="ally-small ally-ws__hint">{S.previewHint}</p>
-      {script.title && <p className="ally-small ally-home__strong">{named(script.title)}</p>}
+      <p className="ds-type-label text-ds-muted">{S.preview}</p>
+      <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{S.previewHint}</p>
+      {script.title && (
+        <p className="ds-type-body-compact text-ds-muted ally-home__strong">
+          {named(script.title)}
+        </p>
+      )}
       {script.steps.map((step, index) => (
         <div key={`${index}-${step.id}`} className="ally-ws__bubble">
-          <p className="ally-small">{step.text ? named(step.text) : "…"}</p>
+          <p className="ds-type-body-compact text-ds-muted">{step.text ? named(step.text) : "…"}</p>
           {step.kind === "ask" && (step.choices ?? []).filter(Boolean).length > 0 && (
             <div className="ally-ws__bubble-buttons">
               {(step.choices ?? []).filter(Boolean).map(choice => (
@@ -601,15 +615,15 @@ const PracticePreview: React.FC<{ step: SessionStep }> = ({ step }) => {
   return (
     <div className="ally-ws__practice-preview" data-testid="practice-preview">
       <span className="ally-badge">{P.label}</span>
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         {fill(P.summary, {
           turns: step.turns ?? PRACTICE_TURNS,
           name,
           difficulty: S.practice.difficulties[step.difficulty ?? "realistic"],
         })}
       </p>
-      <p className="ally-small ally-ws__hint">{fill(P.line, { name })}</p>
-      <p className="ally-small">{P.feedback}</p>
+      <p className="ds-type-body-compact text-ds-muted ally-ws__hint">{fill(P.line, { name })}</p>
+      <p className="ds-type-body-compact text-ds-muted">{P.feedback}</p>
       <div className="ally-ws__bubble-buttons">
         <span className="ally-badge">{P.tryAgain}</span>
         <span className="ally-badge">{P.continue}</span>
