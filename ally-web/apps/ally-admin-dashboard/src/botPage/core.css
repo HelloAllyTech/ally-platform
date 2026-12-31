@@ -437,27 +437,6 @@
   gap: 8px;
 }
 
-.ally-chip {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--ally-radius-pill);
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  font: 400 15px/1 var(--ally-font-ui);
-  cursor: pointer;
-}
-
-.ally-chip[aria-pressed="true"] {
-  background: var(--ally-ink);
-  border-color: var(--ally-ink);
-  color: var(--ally-surface);
-}
-
-.ally-chip--outline {
-  background: transparent;
-}
-
 /* ── Progress ── */
 .ally-progress {
   width: 100%;

@@ -1,5 +1,7 @@
 import React from "react";
 
+import { RowButton } from "@ally-ui-mono/design-system";
+
 import { fill, type BotPageCopy } from "../copy";
 
 import type { OwnCardIcon, StartCard } from "../types";
@@ -150,34 +152,38 @@ export const StartCards: React.FC<{
       </h2>
       <div className="bp-start__grid">
         {worded.map(card => (
-          <button
+          <div
             key={card.key}
-            type="button"
-            className={`bp-start__card ally-press${card.image ? " bp-start__card--photo" : ""}`}
-            disabled={busy}
-            onClick={() => (card.send ? onSend(card.send) : onAskPerson?.())}
+            className={`bp-start__card${card.image ? " bp-start__card--photo" : ""}`}
           >
-            {card.image ? (
-              <img className="bp-start__photo" src={card.image} alt="" loading="lazy" />
-            ) : (
-              <svg
-                className="bp-start__icon"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={PATHS[card.icon]} />
-              </svg>
-            )}
-            <span className="bp-start__text">
-              <span className="bp-start__title">{card.title}</span>
-              <span className="bp-start__sub">{card.sub}</span>
-            </span>
-          </button>
+            <RowButton
+              disabled={busy}
+              onClick={() => (card.send ? onSend(card.send) : onAskPerson?.())}
+            >
+              <span className="bp-start__body">
+                {card.image ? (
+                  <img className="bp-start__photo" src={card.image} alt="" loading="lazy" />
+                ) : (
+                  <svg
+                    className="bp-start__icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={PATHS[card.icon]} />
+                  </svg>
+                )}
+                <span className="bp-start__text">
+                  <span className="bp-start__title">{card.title}</span>
+                  <span className="bp-start__sub">{card.sub}</span>
+                </span>
+              </span>
+            </RowButton>
+          </div>
         ))}
       </div>
     </section>
