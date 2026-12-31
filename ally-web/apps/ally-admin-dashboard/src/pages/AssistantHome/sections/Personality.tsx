@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tabs } from "@ally-ui-mono/design-system";
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import type { BotPageLanguage } from "@types";
 
 import { TONES, toneOf } from "../../Onboarding/MakeItYours";
@@ -121,9 +121,9 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
         />
         {/* "Your instructions" live in How it works now, with everything else it follows (20d-2). */}
         <div>
-          <button type="button" className="ally-link" onClick={() => go("settings")}>
+          <Button variant="link" onClick={() => go("settings")}>
             {HOME.seeAll}
-          </button>
+          </Button>
         </div>
       </Group>
     </>

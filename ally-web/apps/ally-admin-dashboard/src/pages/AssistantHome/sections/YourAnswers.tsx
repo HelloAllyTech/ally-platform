@@ -148,12 +148,12 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
     <div className="ally-answers__rows ally-answers__preview" data-testid="answer-rows-preview">
       {n ? (
         <>
-          <p className="ally-answers__rows-head">
+          <p className="ds-type-body ally-answers__rows-head">
             {n === 1
               ? fill(R.foundOne, { list: shown.listName })
               : fill(R.found, { n, list: shown.listName })}
           </p>
-          <ul className="ally-answers__rows-list">
+          <ul className="ds-type-body ally-answers__rows-list">
             {shown.rows.map((row, i) => (
               <li key={i}>
                 {rowLine(row.values)}
@@ -163,7 +163,9 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
           </ul>
         </>
       ) : (
-        <p className="ally-answers__rows-head">{fill(R.none, { list: shown.listName })}</p>
+        <p className="ds-type-body ally-answers__rows-head">
+          {fill(R.none, { list: shown.listName })}
+        </p>
       )}
       {shown.refused > 0 && <p className="ally-small">{fill(R.refused, { n: shown.refused })}</p>}
       {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
@@ -274,21 +276,24 @@ export const YourAnswers: React.FC<{
           const notTurned = a.became.find(b => b.kind === "not_turned");
           return (
             <li key={a.key} className="ally-answers__item" data-testid="your-answer">
-              <p className="ally-answers__ask">{a.ask}</p>
+              <p className="ds-type-body ally-answers__ask">{a.ask}</p>
               {text ? (
-                <q className="ally-answers__text">{text}</q>
+                <q className="ds-type-body ally-answers__text">{text}</q>
               ) : (
                 <p className="ally-small">{C.skipped}</p>
               )}
               {a.became
                 .filter(b => b.kind !== "not_turned")
                 .map(b => (
-                  <p key={b.kind + ("list" in b ? b.list : "")} className="ally-answers__became">
+                  <p
+                    key={b.kind + ("list" in b ? b.list : "")}
+                    className="ds-type-body-compact ally-answers__became"
+                  >
                     {becameLine(b)}
                   </p>
                 ))}
               {notTurned && (
-                <p className="ally-answers__became ally-answers__became--warn">
+                <p className="ds-type-body-compact ally-answers__became ally-answers__became--warn">
                   {becameLine(notTurned)}{" "}
                   {canEdit && (
                     <Button variant="link" type="button" onClick={() => go("knowledge", "lists")}>

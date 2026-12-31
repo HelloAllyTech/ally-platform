@@ -123,14 +123,13 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
       <div className="ally-learned__meta">
         <SourceChip label={source.label} href={source.href} />
         {!editing && fact.correction && (
-          <button type="button" className="ally-link" onClick={() => setShowOriginal(s => !s)}>
+          <Button variant="link" onClick={() => setShowOriginal(s => !s)}>
             {showOriginal ? t.hideOriginal : t.showOriginal}
-          </button>
+          </Button>
         )}
         {!editing && canEdit && (
-          <button
-            type="button"
-            className="ally-link"
+          <Button
+            variant="link"
             onClick={() => {
               setValue(fact.text);
               setNote(null);
@@ -138,7 +137,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
             }}
           >
             {t.correct}
-          </button>
+          </Button>
         )}
       </div>
       {note && (
