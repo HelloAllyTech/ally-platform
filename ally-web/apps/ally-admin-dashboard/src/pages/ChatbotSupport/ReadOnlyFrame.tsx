@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 
+import { InlineMessage } from "@ally-ui-mono/design-system";
+
 import { STAFF_SUPPORT_COPY } from "./copy";
 
 const c = STAFF_SUPPORT_COPY.banner;
@@ -55,17 +57,11 @@ export const ReadOnlyFrame: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => observer.disconnect();
   }, []);
   return (
-    <div className="ally-v2" data-testid="staff-read-only">
-      <div
-        role="status"
-        className="ally-card"
-        data-testid="staff-read-only-banner"
-        style={{ margin: "12px 16px", padding: "12px 16px" }}
-      >
-        <strong>{c.title}</strong>
-        <p className="ally-small" style={{ margin: "4px 0 0" }}>
+    <div data-testid="staff-read-only">
+      <div className="p-ds-4" data-testid="staff-read-only-banner">
+        <InlineMessage tone="info" title={c.title}>
           {c.body}
-        </p>
+        </InlineMessage>
       </div>
       <div ref={ref}>{children}</div>
     </div>
