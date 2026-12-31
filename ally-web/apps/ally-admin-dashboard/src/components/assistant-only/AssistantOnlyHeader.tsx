@@ -199,9 +199,7 @@ const CornerMenu: React.FC = () => {
                   className="ds-type-body-compact ally-v2 ally-gb corner-drawer__plan"
                   data-testid="corner-menu-plan"
                 >
-                  <Suspense
-                    fallback={<p className="ally-small corner-drawer__loading">{t.loading}</p>}
-                  >
+                  <Suspense fallback={<p className="corner-drawer__loading">{t.loading}</p>}>
                     <ChangeLog />
                   </Suspense>
                 </div>

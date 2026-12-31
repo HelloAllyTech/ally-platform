@@ -54,7 +54,11 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
 
   if (isLoading) {
     return (
-      <p className="ally-small" aria-busy="true" data-testid="staff-conversations-checking">
+      <p
+        className="ds-type-body-compact text-ds-muted"
+        aria-busy="true"
+        data-testid="staff-conversations-checking"
+      >
         {c.checking}
       </p>
     );
@@ -89,7 +93,7 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
           <div role="status" data-testid="staff-conversations-banner">
             <strong>{c.banner}</strong>
             {data.expiresAt && (
-              <p className="ally-small" style={{ margin: "4px 0 0" }}>
+              <p className="ds-type-body-compact text-ds-muted" style={{ margin: "4px 0 0" }}>
                 {fill(c.until, { when: when(data.expiresAt) })}
               </p>
             )}
