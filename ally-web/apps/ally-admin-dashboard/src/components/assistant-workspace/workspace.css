@@ -350,9 +350,6 @@
 .ally-ws__row-meta {
   color: var(--ds-muted);
 }
-.ally-ws__toast {
-  z-index: 10;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .ally-ws__divider::after {
