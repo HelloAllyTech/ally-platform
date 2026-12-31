@@ -151,9 +151,9 @@ export const RepeatWeekly: React.FC<{
       </p>
     );
   } else if (tooMany) {
-    summary = <p className="ally-error">{t().repeat.tooMany}</p>;
+    summary = <p className="ally-error-gap ds-type-caption text-ds-danger">{t().repeat.tooMany}</p>;
   } else if (refusal && !detailRefusal) {
-    summary = <p className="ally-error">{refusal.message}</p>;
+    summary = <p className="ally-error-gap ds-type-caption text-ds-danger">{refusal.message}</p>;
   } else if (missing.length) {
     summary = (
       <p className="ally-small">
@@ -286,7 +286,7 @@ export const RepeatWeekly: React.FC<{
         {summary}
       </div>
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t().form.failed}
         </p>
       )}

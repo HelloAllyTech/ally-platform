@@ -238,7 +238,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         onRemove={() => set({ [key]: null } as Partial<PageLook>)}
       />
       {slotError[key] && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {slotError[key]}
         </p>
       )}
@@ -256,7 +256,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         <h2 className="ally-heading cp1-look__title">{C.title}</h2>
         <p className="ally-small">{C.lede}</p>
         {editor.error && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {editor.error}
           </p>
         )}

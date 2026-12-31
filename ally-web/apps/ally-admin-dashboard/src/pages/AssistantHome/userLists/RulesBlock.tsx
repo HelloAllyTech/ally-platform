@@ -84,7 +84,7 @@ export const RulesBlock: React.FC<{
         <p className="ally-small">{t().rules.none}</p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -408,7 +408,7 @@ const RuleEditor: React.FC<{
         </div>
       )}
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t().form.failed}
         </p>
       )}

@@ -100,7 +100,7 @@ export const PutBackDialog: React.FC<{
 
         {live && <p className="ds-type-body-compact ally-plan__muted">{T.live}</p>}
         {failed && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {HOME.saving.failed}
           </p>
         )}
