@@ -26,6 +26,8 @@ FACTS_PER_ANSWER = 4
 QUOTE_CHARS = 600
 #: A desk asks several slow questions (up to 45 s each to the Analytics Agent).
 DESK_TIMEOUT_S = 420.0
+#: Lessons about writing code: right for a builder, noise in a proposal.
+CODE_LESSON = "context:BN-"
 SOURCE_OF = {
     LOOKUP_TOOL: "codebase",
     LIBRARY_TOOL: "context_library",
@@ -153,6 +155,8 @@ async def ask_desk(
         for f in (a.get("facts") or [])[:FACTS_PER_ANSWER]:
             f = f if isinstance(f, dict) else {}
             ref = str(f.get("ref") or "")
+            if ref.startswith(CODE_LESSON):
+                continue
             quote = str(f.get("quote") or "").strip()[:QUOTE_CHARS]
             if run.returned_refs.get(ref) in skill.tools and quote_in(
                 quote, run.tool_texts

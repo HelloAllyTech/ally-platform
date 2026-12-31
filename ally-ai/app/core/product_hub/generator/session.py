@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -87,6 +88,7 @@ MIN_USD = 0.6
 RESERVE_USD = 0.65
 MAX_TURNS = 30
 MAX_VERSIONS = 4
+LIBRARY_CODES = re.compile(r"\s*[(\[][A-Z]{2}-\d{3,}(?:[,;]\s*[A-Z]{2}-\d{3,})*[)\]]")
 #: What writing and evaluating one more version takes.
 VERSION_USD = 0.3
 QUESTIONS_PER_CALL = 5
@@ -123,7 +125,7 @@ or unknown, say so too. The team's words are not a source: cite the signals behi
 them (`claims` holds only what a signal states; what nobody knows is said in the text, \
 never listed there), and never write "the research", "the team" or "the specialist" in \
 the proposal. Signals of source `context_library` are Ally's own guidance: they back \
-how it is done, with their code in the text (FP-0142), and never that anyone has the \
+how it is done, cited by ref and never by code, and never that anyone has the \
 problem. Every text of the one page (`because`, `how`, `why`, the answer to the \
 objection…) has room for 400 characters, about 60 words: what is longer is cut off. \
 Write for a busy owner: each part short, exact, and in agreement with every other \
@@ -768,7 +770,18 @@ def with_sources(draft: Dict[str, Any]) -> Dict[str, Any]:
     evaluator reads every sentence for those, and one of them cost a whole version."""
     bare = [c["text"] for c in unsourced(draft)]
     kept = [c for c in draft.get("claims") or [] if c.get("text") not in bare]
-    return {**draft, "claims": kept} if kept else draft
+    draft = {**draft, "claims": kept} if kept else draft
+    return {k: v if k == "signals" else without_codes(v) for k, v in draft.items()}
+
+
+def without_codes(value: Any) -> Any:
+    """The text without the library's codes ("(FP-0142)"): they mean nothing to a
+    reader, and the item is cited by its ref."""
+    if isinstance(value, str):
+        return LIBRARY_CODES.sub("", value)
+    if isinstance(value, dict):
+        return {k: without_codes(v) for k, v in value.items()}
+    return [without_codes(v) for v in value] if isinstance(value, list) else value
 
 
 def judged_page(draft: Dict[str, Any]) -> Dict[str, Any]:

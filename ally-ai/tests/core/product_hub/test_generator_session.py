@@ -308,3 +308,19 @@ async def test_the_context_library_backs_the_how_and_only_a_session_reads_it():
     some = [t for t in tool_defs() if t["name"] != LIBRARY_TOOL]
     _, _, _, s, _ = await hold(over={"tools": some})
     assert s["outcome"] == "published" and "research:library" not in whats(s)
+
+
+def test_a_library_code_never_reaches_the_reader():
+    from app.core.product_hub.generator.session import with_sources
+
+    kept = {"text": "A fact (LD-0002)", "signalRefs": ["context:FP-0001"]}
+    out = with_sources(
+        {
+            "summary": "Say it at once (FP-0001, LD-0002).",
+            "claims": [kept],
+            "signals": [{"quote": "As it says (FP-0001)"}],
+        }
+    )
+    assert out["summary"] == "Say it at once."
+    assert out["claims"] == [{"text": "A fact", "signalRefs": ["context:FP-0001"]}]
+    assert out["signals"][0]["quote"] == "As it says (FP-0001)"
