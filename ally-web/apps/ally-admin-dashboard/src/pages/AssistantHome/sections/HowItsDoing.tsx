@@ -36,9 +36,9 @@ const Stat: React.FC<{ label: string; value: string; note?: string; testId?: str
   testId,
 }) => (
   <div className="ally-home__stat ally-overview__stat" data-testid={testId}>
-    <dt className="ally-small">{label}</dt>
+    <dt className="ds-type-body-compact text-ds-muted">{label}</dt>
     <dd>{value}</dd>
-    {note && <dd className="ally-small ally-numbers__note">{note}</dd>}
+    {note && <dd className="ds-type-body-compact text-ds-muted ally-numbers__note">{note}</dd>}
   </div>
 );
 
@@ -48,7 +48,7 @@ const Series: React.FC<{
   pick: "conversations" | "people";
 }> = ({ label, data, pick }) => (
   <div className="ally-overview__series">
-    <span className="ally-small">{label}</span>
+    <span className="ds-type-body-compact text-ds-muted">{label}</span>
     <div className="ally-overview__spark">
       <Sparkline
         values={data.map(d => plotted(d[pick]))}

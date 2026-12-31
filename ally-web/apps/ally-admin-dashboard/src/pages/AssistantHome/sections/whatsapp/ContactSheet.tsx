@@ -130,7 +130,7 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
             {t.save}
           </Button>
           {note && (
-            <span className="ally-small" role="status">
+            <span className="ds-type-body-compact text-ds-muted" role="status">
               {note}
             </span>
           )}
@@ -142,7 +142,9 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
         {OUTBOUND_PURPOSES.map(p => (
           <li key={p}>
             <span className="ally-home__strong">{WA_B.purposes[p]}</span>{" "}
-            <span className="ally-small">{WA_B.consentState[contact.consent[p]]}</span>
+            <span className="ds-type-body-compact text-ds-muted">
+              {WA_B.consentState[contact.consent[p]]}
+            </span>
           </li>
         ))}
       </ul>
@@ -213,10 +215,12 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
                     {fill(row.kind === "opt_in" ? t.optedIn : t.optedOut, { purposes: what })}
                   </span>
                 )}{" "}
-                <span className="ally-small">
+                <span className="ds-type-body-compact text-ds-muted">
                   {t.historyHow[row.how] ?? row.how} · {shortDate(row.createdAt)}
                 </span>
-                {row.statement && <div className="ally-small">“{row.statement}”</div>}
+                {row.statement && (
+                  <div className="ds-type-body-compact text-ds-muted">“{row.statement}”</div>
+                )}
               </li>
             );
           })}

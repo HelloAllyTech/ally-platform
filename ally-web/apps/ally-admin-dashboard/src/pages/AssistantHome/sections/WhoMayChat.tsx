@@ -304,7 +304,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
           </tbody>
         </table>
       )}
-      <p className="ally-small" data-testid="access-team-pointer">
+      <p className="ds-type-body-compact text-ds-muted" data-testid="access-team-pointer">
         {C.teamPointer}
       </p>
     </Group>

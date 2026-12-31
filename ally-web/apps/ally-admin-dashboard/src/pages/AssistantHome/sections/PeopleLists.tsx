@@ -176,13 +176,13 @@ export const WhatsAppNumbers: React.FC<{ bot: Chatbot; canManage: boolean }> = (
           })}
         </ListRows>
       ) : (
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {t.numbers.empty} {!canManage && t.numbers.ownerOnly}
         </p>
       )}
       {canManage && openSetup && (
         <div className="ally-home__list-block" data-testid="wa-setup-resume">
-          <p className="ally-small">{WA_G_ADDED.screens.resumeTitle}</p>
+          <p className="ds-type-body-compact text-ds-muted">{WA_G_ADDED.screens.resumeTitle}</p>
           <div>
             {/* FX20 T20-21: its name is the words on it (label-in-name); it had "Connect a WhatsApp
                 number" as an aria-label. */}

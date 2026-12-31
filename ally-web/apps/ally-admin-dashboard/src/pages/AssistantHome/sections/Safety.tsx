@@ -134,7 +134,7 @@ export const PackChoices: React.FC<{
       {needsReason && (
         <div>
           <label htmlFor={reasonId}>{t.reasonLabel}</label>
-          <p className="ally-small">{t.reasonHint}</p>
+          <p className="ds-type-body-compact text-ds-muted">{t.reasonHint}</p>
           <Textarea
             id={reasonId}
             value={reason}
@@ -142,7 +142,9 @@ export const PackChoices: React.FC<{
             rows={3}
             onChange={event => setReason(event.target.value)}
           />
-          {reason.length > 0 && tooShort && <p className="ally-small">{t.reasonShort}</p>}
+          {reason.length > 0 && tooShort && (
+            <p className="ds-type-body-compact text-ds-muted">{t.reasonShort}</p>
+          )}
         </div>
       )}
       {error && (
@@ -206,7 +208,7 @@ export const SafetySection: React.FC<SectionProps> = ({ bot, home, canEdit, canM
         />
       )}
       {packChangeLine(home.safety.packChange) && (
-        <p className="ally-small" data-testid="pack-changed">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="pack-changed">
           {packChangeLine(home.safety.packChange)}
         </p>
       )}
@@ -281,7 +283,11 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
   const t1 = TF1_COPY.helpline;
   if (!waiting) {
     return note ? (
-      <p className="ally-small" role="status" data-testid="helpline-confirmed">
+      <p
+        className="ds-type-body-compact text-ds-muted"
+        role="status"
+        data-testid="helpline-confirmed"
+      >
         {note}
       </p>
     ) : null;
@@ -291,7 +297,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
   const shown = (draft ?? numbers).trim();
   return (
     <div data-testid="helpline-unconfirmed" className="ally-home__row" data-block="helpline">
-      <p className="ally-small">{fill(t1.waiting, { numbers })}</p>
+      <p className="ds-type-body-compact text-ds-muted">{fill(t1.waiting, { numbers })}</p>
       {canEdit && (
         <>
           <label className="ally-field__label ds-type-label" htmlFor={fieldId}>
@@ -307,7 +313,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
             data-testid="helpline-field"
           />
           {shown && (
-            <p className="ally-small" data-testid="helpline-preview">
+            <p className="ds-type-body-compact text-ds-muted" data-testid="helpline-preview">
               {fill(t1.preview, { numbers: shown })}
             </p>
           )}
@@ -326,7 +332,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
         </>
       )}
       {note && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-body-compact text-ds-muted" role="alert">
           {note}
         </p>
       )}

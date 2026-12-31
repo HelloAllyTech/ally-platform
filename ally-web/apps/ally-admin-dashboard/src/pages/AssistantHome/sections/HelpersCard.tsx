@@ -61,10 +61,13 @@ export const HelpersCard: React.FC<{
             <li key={option.id} className="ally-helpers__row" data-testid={`helper-${option.id}`}>
               <p className="ds-type-body text-ds-ink-2">
                 <strong>{H.names[option.id]}</strong>
-                {isOn && <span className="ally-small"> · {H.on}</span>}
+                {isOn && <span className="ds-type-body-compact text-ds-muted"> · {H.on}</span>}
               </p>
-              <p className="ally-small">{H.about[option.id]}</p>
-              <p className="ally-small" data-testid={`helper-${option.id}-costs`}>
+              <p className="ds-type-body-compact text-ds-muted">{H.about[option.id]}</p>
+              <p
+                className="ds-type-body-compact text-ds-muted"
+                data-testid={`helper-${option.id}-costs`}
+              >
                 {option.addsS > 0 ? fill(H.adds, { s: String(option.addsS) }) : H.after}
                 {option.costPerReplyMicros !== null &&
                   ` · ${fill(H.cost, { cost: moneyMicros(option.costPerReplyMicros) })}`}
@@ -86,7 +89,11 @@ export const HelpersCard: React.FC<{
       {readOnly && <p className="ally-field__hint ds-type-body-compact">{H.readOnly}</p>}
       {note && (
         <p
-          className={note.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}
+          className={
+            note.ok
+              ? "ds-type-body-compact text-ds-muted"
+              : "ally-error-gap ds-type-caption text-ds-danger"
+          }
           role={note.ok ? "status" : "alert"}
         >
           {note.text}
