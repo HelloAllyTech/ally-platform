@@ -86,6 +86,7 @@ export { Pagination, type PaginationProps } from "./components/Pagination";
 export { Sidebar, type NavItem, type NavSection, type SidebarProps } from "./components/Navigation";
 export { Menu, type MenuItem } from "./components/Menu";
 export { Progress } from "./components/Progress";
+export { StepList, StepTick, type StepState } from "./components/StepList";
 export { Combobox, type ComboboxOption, type ComboboxProps } from "./components/Combobox";
 export {
   MultiCombobox,
