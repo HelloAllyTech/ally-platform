@@ -20,8 +20,7 @@ shows the library live.
 
 ## The look
 
-Put `data-look="good-bots"` on a screen's root element (the old `.ally-gb` class is kept as an alias
-in the generated CSS and is only for code that has not moved yet). Every library component under it
+Put `data-look="good-bots"` on a screen's root element (the old `.ally-gb` class alias is removed). Every library component under it
 draws in the Good Bots look, in light and in dark (`html.dark` or `data-theme="dark"`):
 
 - **Colour:** ivory ground, slate ink, one clay accent. In dark the look uses the system dark

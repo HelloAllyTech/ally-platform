@@ -59,6 +59,11 @@ or its tokens to get a screen working. CI (`adminGuard.test.ts`,
 fails CI. Light and dark are both part of the system (`useColorMode`): look at a new screen in both. The
 read-only Design System tab (`/design-system`, profile menu) shows every library component live.
 
+State of the migration: there is one central library and no second component set. The old app-local
+`components/v2`, `libs/ui-shared` and the Carbon packages are deleted, and the `.ally-gb` alias and
+the legacy `--ally-*` bridge are gone: Good Bots is a look (`data-look="good-bots"`) of the one
+library. The only `--ally-*` values left are the public bot page's brand layer (`src/botPage`, which dresses a visitor page in its owner's colours, pure CSS), and three small exceptions: the caret skin, the keyboard-key (`kbd`) skin and the `GoodBotsWordmark` component.
+
 ## What am I doing?
 
 | Task                                       | Read first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
