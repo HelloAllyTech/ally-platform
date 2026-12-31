@@ -262,7 +262,7 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
         autoFocus
       />
       {isError && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {C.request.failed}
         </p>
       )}
@@ -454,7 +454,7 @@ export const MyCreditsPanel: React.FC = () => {
         </p>
       )}
       {isError && !notPayer && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {C.loadFailed}
         </p>
       )}

@@ -61,7 +61,7 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
   if (isError) {
     return (
       <div className="ally-card" role="alert" style={{ padding: "12px 16px" }}>
-        <p className="ally-error">{c.checkFailed}</p>
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{c.checkFailed}</p>
         <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void refetch()}>
           {c.retry}
         </Button>

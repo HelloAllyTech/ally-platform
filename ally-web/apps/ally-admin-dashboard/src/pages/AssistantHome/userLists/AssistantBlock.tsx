@@ -187,7 +187,11 @@ export const AssistantBlock: React.FC<{
           />
           <p
             id={`${instructionId}-count`}
-            className={instruction.trim().length > 300 ? "ally-error" : "ally-field__hint"}
+            className={
+              instruction.trim().length > 300
+                ? "ally-error-gap ds-type-caption text-ds-danger"
+                : "ally-field__hint"
+            }
             role={instruction.trim().length > 300 ? "alert" : undefined}
             data-testid="list-instruction-count"
           >
@@ -213,7 +217,7 @@ export const AssistantBlock: React.FC<{
         )
       )}
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t().form.failed}
         </p>
       )}

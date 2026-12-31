@@ -106,7 +106,7 @@ export const KnowledgeBook: React.FC<{
     return (
       <Group testId="knowledge-book" title={BOOK.title}>
         <div className="ally-kb__state" role="alert">
-          <p className="ally-error">{BOOK.loadFailed}</p>
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{BOOK.loadFailed}</p>
           <Button variant="secondary" type="button" onClick={chapters.refetch}>
             {BOOK.retry}
           </Button>
@@ -268,7 +268,9 @@ export const KnowledgeBook: React.FC<{
                       <ListSkeleton rows={3} />
                     ) : sources.isError ? (
                       <div className="ally-kb__state" role="alert">
-                        <p className="ally-error">{BOOK.loadFailed}</p>
+                        <p className="ally-error-gap ds-type-caption text-ds-danger">
+                          {BOOK.loadFailed}
+                        </p>
                         <Button variant="secondary" type="button" onClick={sources.refetch}>
                           {BOOK.retry}
                         </Button>

@@ -480,7 +480,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         )}
         {reply?.error && !creditsOut && !aiDown && (
           <div className="ally-iv__problem" role="alert">
-            <p className="ally-error">{reply.error}</p>
+            <p className="ally-error-gap ds-type-caption text-ds-danger">{reply.error}</p>
             <div>
               <DsButton variant="secondary" onClick={() => void stream.retry()}>
                 {IV.tryAgain}
@@ -516,7 +516,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           </div>
         ))}
         {cardProblem && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {cardProblem}
           </p>
         )}
@@ -777,7 +777,7 @@ const AnswerBox: React.FC<{
             {Q.enterHint}
           </p>
           {refused && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {Q.notSent}
             </p>
           )}
@@ -911,7 +911,7 @@ const KnowledgeAdder: React.FC<{
         </p>
       )}
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}

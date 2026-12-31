@@ -187,7 +187,11 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
         </p>
       )}
       {state === "failed" && (
-        <p className="ally-error" role="alert" data-testid="source-failed">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="source-failed"
+        >
           {source.statusMessage?.trim() || fill(BOOK.sources.failedGeneric, { name })}
         </p>
       )}
@@ -226,7 +230,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
         </span>
       )}
       {error && (
-        <span className="ally-error" role="alert">
+        <span className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </span>
       )}

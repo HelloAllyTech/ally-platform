@@ -114,7 +114,7 @@ export const SafetyRules: React.FC<{
   // An answer without its lists (an old server, a stub) shows the load error, never a crash.
   if (isError || !data || !Array.isArray(data.rules) || !Array.isArray(data.own)) {
     return (
-      <p className="ally-error" role="alert">
+      <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
         {GR1.added.loadFailed}
       </p>
     );
@@ -291,7 +291,7 @@ const RuleSheet: React.FC<{
       )}
 
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -453,7 +453,7 @@ const OwnRuleSheet: React.FC<{
       <p className="ally-eyebrow">{GR1.groups.own.name}</p>
       <h2 className="ally-rules__sheet-title">{text}</h2>
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -630,7 +630,7 @@ const AddRuleSheet: React.FC<{
             {tried.isLoading ? a.trying : a.tryBtn}
           </Button>
           {tryError && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {tryError}
             </p>
           )}
@@ -651,7 +651,7 @@ const AddRuleSheet: React.FC<{
             </div>
           )}
           {error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
             </p>
           )}

@@ -389,7 +389,7 @@ export const ReadThenAsk: React.FC<{
       )}
 
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}
