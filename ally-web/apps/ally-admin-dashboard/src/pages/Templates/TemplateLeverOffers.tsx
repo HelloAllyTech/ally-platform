@@ -75,10 +75,7 @@ export const TemplateLeverOffers: React.FC<{
                 </Button>
               )}
               {now?.kind === "error" && (
-                <span
-                  className="ds-type-caption text-ds-muted ally-templates__offer-error"
-                  role="alert"
-                >
+                <span className="ds-type-caption ally-templates__offer-error" role="alert">
                   {now.message}
                 </span>
               )}

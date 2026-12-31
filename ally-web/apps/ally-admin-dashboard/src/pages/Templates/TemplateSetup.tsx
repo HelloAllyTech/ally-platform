@@ -312,7 +312,7 @@ export const SetupQuestion: React.FC<{
         />
       )}
       {skipped && !hideSkipNote && (
-        <span className="ds-type-caption text-ds-muted ally-templates__skip">{C.skipNote}</span>
+        <span className="ds-type-caption ally-templates__skip">{C.skipNote}</span>
       )}
     </fieldset>
   );
