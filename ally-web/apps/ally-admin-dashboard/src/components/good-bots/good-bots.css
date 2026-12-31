@@ -1,5 +1,6 @@
-/* Good Bots screens: the shared ally-* classes (cards, fields, checkup rows, safety, phone...), on the tokens in v2/core/tokens.css. */
-@import "../v2/core/styles.css";
+/* Good Bots screens: the shared ally-* classes (cards, fields, checkup rows, safety, phone...), on the
+   legacy --ally-* tokens in ./legacy/tokens.css. */
+@import "./legacy/styles.css";
 
 /* ── StepFrame ── */
 .ally-frame {

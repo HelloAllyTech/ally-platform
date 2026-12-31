@@ -25,7 +25,7 @@ const OWNER_FONT_VARS = ["--ally-font-ui", "--ally-font-display", "--brand-headi
 /**
  * `surfaceProps` for a visitor surface previewed inside a builder screen: the owner's colours and
  * corners, but the design system's typeface, never the owner's font. Their font stays on the page
- * their visitors open. Pair it with the `brand-surface--in-builder` class (components/v2/core).
+ * their visitors open. Pair it with the `brand-surface--in-builder` class (botPage/core.css).
  */
 export function builderSurfaceProps(
   branding: BotPageBranding,

@@ -26,8 +26,8 @@ launch jobs.
 
 ## Design rules
 
-- **Two levels, no more.** Section tabs (Carbon-style underline tabs, `Tabs` from the design system) and, where
-  a section has several screens, a Carbon `ContentSwitcher`. A one-line hint under the switcher says
+- **Two levels, no more.** Section tabs (underline `Tabs` from the design system) and, where
+  a section has several screens, a segmented `Tabs`. A one-line hint under the switcher says
   what the selected view is for.
 - **Every section opens with a purpose line and the jobs you can do there**, so nobody has to guess.
 - **Only what you can use.** Each section needs one grant (costs toggle, safety-pack curator grant,
@@ -38,8 +38,8 @@ launch jobs.
 - **Honest about gaps.** Kill switches, the cutover and the data jobs have no screen yet, so Launch &
   data says plainly that they run outside this screen and what to run. It changes nothing.
 - **Reuse, don't rewrite.** Each existing staff screen is embedded unchanged except for an `embedded`
-  prop that drops its own page title (the section header stands in). IBM Plex Serif and Carbon tokens
-  come from the app theme.
+  prop that drops its own page title (the section header stands in). Type and colour come from the
+  design system's default look (staff screens are not in the Good Bots look).
 
 ## Adding to it
 
@@ -53,7 +53,7 @@ wording to `copy.ts`. A new section needs a grant in `accessFrom` and an entry i
 
 ## Design system
 
-There is no Design system tab here any more: the one **Design System** tab (`/design-system`, profile
-menu) shows every library component live. `designSystem/` keeps only the Good Bots guard: its scope
-(`scope.ts`), the ratchet test and its baselines. The rules and what enforces them are in
-`docs/good-bots-design/design-system.md`.
+There is no Design system tab here: the one **Design System** tab (`/design-system`, profile menu)
+shows every library component live. These screens follow the admin rules in
+`src/design-system/README.md`, enforced by `adminGuard.test.ts` (no baseline). The Good Bots look and
+its rules are in `docs/good-bots-design/design-system.md`.
