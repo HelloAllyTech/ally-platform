@@ -79,7 +79,7 @@ export const AiCostCardView: React.FC<AiCostCardViewProps> = ({
     : null;
   return (
     <section
-      className="ally-copilot__card ally-copilot__card--ai-cost"
+      className="ds-type-body-compact ally-copilot__card ally-copilot__card--ai-cost"
       data-testid={`copilot-ai-cost-${card.kind}`}
       aria-label={titleOf(card, partName)}
     >

@@ -10,19 +10,15 @@
   color: var(--ally-ink);
 }
 .ally-md__h1 {
-  font-size: 1.125rem;
 }
 .ally-md__h2 {
-  font-size: 1rem;
 }
 .ally-md__h3 {
   margin-top: 12px;
   margin-bottom: 4px;
-  font-size: 0.875rem;
 }
 .ally-md__p,
 .ally-md__li {
-  font-size: 0.875rem;
   line-height: 1.625;
   color: var(--ally-ink);
 }
@@ -66,7 +62,6 @@
 .ally-md__pre {
   background: var(--ally-surface-2);
   font-family: var(--ally-font-label);
-  font-size: 0.75rem;
 }
 .ally-md__code {
   padding: 2px 4px;
@@ -89,7 +84,6 @@
 .ally-md__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
 }
 .ally-md__th,
 .ally-md__td {
@@ -114,7 +108,6 @@
   background: var(--ally-accent-soft);
   color: var(--ally-accent);
   font-family: var(--ally-font-label);
-  font-size: 0.6875rem;
   line-height: 1rem;
   text-decoration: none;
   vertical-align: baseline;
@@ -129,7 +122,6 @@
 
 .ally-md__note {
   margin-bottom: 8px;
-  font-size: 0.75rem;
   color: var(--ally-muted);
 }
 .ally-md__chart {

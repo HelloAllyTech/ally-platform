@@ -39,7 +39,7 @@ export const LandingStart: React.FC<{
       <main>
         <section className="ally-landing__hero" data-testid="landing-hero">
           <div className="ally-landing__pitch">
-            <p className="ally-landing__eyebrow">{H.eyebrow}</p>
+            <p className="ds-type-caption ally-landing__eyebrow">{H.eyebrow}</p>
             <h1 className="ally-landing__title" data-testid="landing-headline">
               {LANDING.examples.chats.map((chat, i) => (
                 <span
@@ -63,8 +63,12 @@ export const LandingStart: React.FC<{
                   className="ally-landing__feature"
                   data-testid="landing-feature"
                 >
-                  <strong className="ally-landing__feature-title">{feature.title}</strong>
-                  <span className="ally-landing__feature-line">{feature.line}</span>
+                  <strong className="ds-type-h3 ally-landing__feature-title">
+                    {feature.title}
+                  </strong>
+                  <span className="ds-type-body-compact ally-landing__feature-line">
+                    {feature.line}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -77,10 +81,12 @@ export const LandingStart: React.FC<{
           aria-labelledby={`${GALLERY_ID}-title`}
           data-testid="landing-start"
         >
-          <h2 id={`${GALLERY_ID}-title`} className="ally-landing__h2" tabIndex={-1}>
+          <h2 id={`${GALLERY_ID}-title`} className="ds-type-h1 ally-landing__h2" tabIndex={-1}>
             {G.title}
           </h2>
-          <p className="ally-landing__lede ally-landing__lede--small">{G.lede}</p>
+          <p className="ds-type-body ally-landing__lede ds-type-body ally-landing__lede--small">
+            {G.lede}
+          </p>
           <TemplateGallery tiles={STATIC_TILES} onChoose={onChoose} />
         </section>
       </main>

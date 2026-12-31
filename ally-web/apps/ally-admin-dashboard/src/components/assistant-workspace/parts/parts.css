@@ -33,7 +33,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
   color: var(--ally-muted);
 }
 .ally-parts__mark[data-mark="done"] {

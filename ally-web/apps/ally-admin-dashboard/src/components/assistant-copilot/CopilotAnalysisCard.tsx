@@ -37,7 +37,10 @@ export const CopilotAnalysisCard: React.FC<{ analysis: AssistantCopilotAnalysis 
   const opens = (analysis.opens ?? []).filter(o => OPEN_PATH.test(o.open));
   const total = analysis.total_rows ?? analysis.rows.length;
   return (
-    <figure className="ally-copilot__card ally-copilot__analysis" data-testid="copilot-analysis">
+    <figure
+      className="ds-type-body-compact ally-copilot__card ally-copilot__analysis"
+      data-testid="copilot-analysis"
+    >
       <figcaption className="ally-copilot__analysis-title">{title}</figcaption>
       {analysis.kind === "chart" && analysis.svg ? (
         <img
@@ -48,7 +51,7 @@ export const CopilotAnalysisCard: React.FC<{ analysis: AssistantCopilotAnalysis 
       ) : null}
       {analysis.kind === "table" && analysis.rows.length > 0 ? (
         <div className="ally-copilot__analysis-scroll">
-          <table className="ally-copilot__analysis-table">
+          <table className="ds-type-body-compact ally-copilot__analysis-table">
             <thead>
               <tr>
                 {analysis.columns.map(c => (
@@ -71,14 +74,14 @@ export const CopilotAnalysisCard: React.FC<{ analysis: AssistantCopilotAnalysis 
         </div>
       ) : null}
       {analysis.kind === "table" && total > analysis.rows.length ? (
-        <p className="ally-copilot__analysis-note">
+        <p className="ds-type-caption ally-copilot__analysis-note">
           {S.firstRows
             .replace("{shown}", String(analysis.rows.length))
             .replace("{total}", String(total))}
         </p>
       ) : null}
       {opens.length > 0 ? (
-        <ul className="ally-copilot__analysis-opens">
+        <ul className="ds-type-caption ally-copilot__analysis-opens">
           {opens.map(o => (
             <li key={o.open}>
               <span>{o.bot}</span>{" "}
