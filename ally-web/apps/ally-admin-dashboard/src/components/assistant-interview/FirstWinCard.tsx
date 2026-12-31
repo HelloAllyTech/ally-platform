@@ -153,7 +153,7 @@ export const FirstWinCard: React.FC<{
               }}
             >
               <div className="ally-field">
-                <label className="ally-field__label" htmlFor="first-win-own">
+                <label className="ally-field__label ds-type-label" htmlFor="first-win-own">
                   {F.ownLabel}
                 </label>
                 <Input

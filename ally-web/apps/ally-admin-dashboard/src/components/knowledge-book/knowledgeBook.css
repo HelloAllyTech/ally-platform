@@ -177,7 +177,7 @@
   align-items: center;
   gap: var(--ds-space-2);
   width: 100%;
-  font: 500 15px/1.4 var(--ally-font-ui, serif);
+  font: 500 15px/1.4 var(--ds-font-serif);
 }
 .ally-kb__chapter-title {
   overflow-wrap: anywhere;

@@ -74,7 +74,7 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
           onChange={callbackFollowUps => change({ callbackFollowUps })}
         />
         <h4 className="ally-home__group-title">{t.quietTitle}</h4>
-        <p className="ally-field__hint">{t.quietHint}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.quietHint}</p>
         <div className="ally-home__row" data-testid="wa-quiet-hours">
           <Field label={t.quietFrom}>
             <DateField
@@ -106,7 +106,7 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
 
       <Group title={s.title} testId="wa-sends">
         {!sends?.length ? (
-          <p className="ally-field__hint">{s.empty}</p>
+          <p className="ally-field__hint ds-type-body-compact">{s.empty}</p>
         ) : (
           <ul className="ally-home__domains">
             {sends.slice(0, 20).map(row => {

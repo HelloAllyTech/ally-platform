@@ -87,7 +87,7 @@ const RenameDialog: React.FC<{ botId: string; list: UserList; onClose: () => voi
       >
         <h2 className="ally-heading">{title}</h2>
         <label className="ally-field">
-          <span className="ally-field__label">{t().name}</span>
+          <span className="ally-field__label ds-type-label">{t().name}</span>
           <Input
             value={name}
             maxLength={60}
@@ -96,7 +96,7 @@ const RenameDialog: React.FC<{ botId: string; list: UserList; onClose: () => voi
           />
         </label>
         {error && (
-          <p className="ally-small ally-remove__error" role="alert">
+          <p className="ds-type-body-compact ally-remove__error" role="alert">
             {error}
           </p>
         )}
@@ -197,9 +197,9 @@ const DeleteDialog: React.FC<{
     <Sheet side="center" label={title} onClose={onClose} testId="delete-list">
       <div className="ally-remove">
         <h2 className="ally-heading">{title}</h2>
-        <p className="ally-small">{body}</p>
+        <p className="ds-type-body-compact text-ds-muted">{body}</p>
         {error && (
-          <p className="ally-small ally-remove__error" role="alert">
+          <p className="ds-type-body-compact ally-remove__error" role="alert">
             {error}
           </p>
         )}

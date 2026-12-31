@@ -31,9 +31,13 @@
 .ally-check__count {
   display: block;
 }
-.ally-check__next-line {
+.ally-check__next-line.ally-check__next-line {
   display: block;
   line-height: 1.35;
+}
+.ally-turn-on__error {
+  margin: 6px 0 0;
+  color: var(--ds-danger);
 }
 .ally-check__stage-title.ally-check__stage-title {
   display: flex;

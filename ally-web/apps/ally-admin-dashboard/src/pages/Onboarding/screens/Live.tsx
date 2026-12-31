@@ -7,6 +7,7 @@ import {
   Button as DsButton,
   PrimaryAction,
   Question,
+  StepTick,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
 
@@ -62,13 +63,7 @@ export const LiveScreen: React.FC<{
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <span
-          className="ally-tick ally-pop"
-          aria-hidden="true"
-          style={{ width: 40, height: 40, fontSize: 20 }}
-        >
-          ✓
-        </span>
+        <StepTick size="lg" />
         <Question title={COPY.share.liveTitle} subtitle={COPY.share.liveSubtitle} />
       </div>
       <div

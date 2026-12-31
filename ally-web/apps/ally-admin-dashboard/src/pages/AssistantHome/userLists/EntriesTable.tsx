@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from "react";
 
 import {
   Button,
+  Card,
   Field,
   Input,
   Select,
@@ -203,7 +204,9 @@ export const EntriesTable: React.FC<{
     body = (
       <div className="ally-lists__nothing" data-testid="entries-empty">
         <p className="ally-lists__nothing-title ds-type-h4">{t().table.emptyTitle}</p>
-        <p className="ally-small">{dated ? t().table.emptyDated : t().table.emptyBody}</p>
+        <p className="ds-type-body-compact text-ds-muted">
+          {dated ? t().table.emptyDated : t().table.emptyBody}
+        </p>
         {canEdit && (
           <div className="ally-btn-row">
             <Button variant="primary" type="button" onClick={() => setEditing({ kind: "add" })}>
@@ -319,110 +322,108 @@ export const EntriesTable: React.FC<{
   }
 
   return (
-    <section
-      className="ally-card ally-lists__entries"
-      aria-label={list.name}
-      data-testid="list-entries"
-    >
-      {toolbar}
-      {body}
-      {entries.length > 0 && (
-        <div className="ally-lists__paging">
-          <span className="ally-small">
-            {fill(t().table.showing, { shown: entries.length, total })}
-          </span>
-          {cursor && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => void showMore()}
-              disabled={moreState.isFetching}
-            >
-              {t().table.more}
-            </Button>
-          )}
-        </div>
-      )}
-
-      {editing && (
-        <EntryForm
-          bot={bot}
-          list={list}
-          lists={lists}
-          entry={editing.kind === "edit" ? editing.entry : null}
-          canEdit={canEdit}
-          side={phone ? "bottom" : "right"}
-          onDelete={
-            canEdit && editing.kind === "edit"
-              ? () => {
-                  setRemoving(editing.entry);
-                  setEditing(null);
-                }
-              : undefined
-          }
-          onClose={() => setEditing(null)}
-        />
-      )}
-
-      {removing && (
-        <RemoveEntry
-          bot={bot}
-          list={list}
-          entry={removing}
-          onClose={() => setRemoving(null)}
-          onRemoved={restore => saves.changed(restore, t().remove.done)}
-        />
-      )}
-
-      {repeating && dated && (
-        <Sheet
-          label={t().repeat.title}
-          side={phone ? "bottom" : "right"}
-          onClose={() => setRepeating(false)}
-        >
-          <div className="ally-lists__sheet">
-            <div className="ally-home__panel-head">
-              <h2 className="ally-heading ally-home__panel-title">{t().repeat.title}</h2>
-              <Button variant="secondary" type="button" onClick={() => setRepeating(false)}>
-                {t().form.close}
+    <Card>
+      <section className="ally-lists__entries" aria-label={list.name} data-testid="list-entries">
+        {toolbar}
+        {body}
+        {entries.length > 0 && (
+          <div className="ally-lists__paging">
+            <span className="ds-type-body-compact text-ds-muted">
+              {fill(t().table.showing, { shown: entries.length, total })}
+            </span>
+            {cursor && (
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => void showMore()}
+                disabled={moreState.isFetching}
+              >
+                {t().table.more}
               </Button>
-            </div>
-            <RepeatWeekly
-              bot={bot}
-              lists={lists}
-              list={list}
-              field={dated}
-              onDone={() => setRepeating(false)}
-            />
+            )}
           </div>
-        </Sheet>
-      )}
+        )}
 
-      {filtersOpen && (
-        <Sheet label={t().table.filters} side="bottom" onClose={() => setFiltersOpen(false)}>
-          <div className="ally-lists__sheet">
-            <div className="ally-home__panel-head">
-              <h2 className="ally-heading ally-home__panel-title">{t().table.filters}</h2>
-              <Button variant="secondary" type="button" onClick={() => setFiltersOpen(false)}>
-                {t().form.close}
-              </Button>
-            </div>
-            {choices.map(field => (
-              <FilterSelect
-                key={field.key}
-                field={field}
-                showLabel
-                value={filters[field.key] ?? ""}
-                onChange={value => setFilters(f => ({ ...f, [field.key]: value }))}
+        {editing && (
+          <EntryForm
+            bot={bot}
+            list={list}
+            lists={lists}
+            entry={editing.kind === "edit" ? editing.entry : null}
+            canEdit={canEdit}
+            side={phone ? "bottom" : "right"}
+            onDelete={
+              canEdit && editing.kind === "edit"
+                ? () => {
+                    setRemoving(editing.entry);
+                    setEditing(null);
+                  }
+                : undefined
+            }
+            onClose={() => setEditing(null)}
+          />
+        )}
+
+        {removing && (
+          <RemoveEntry
+            bot={bot}
+            list={list}
+            entry={removing}
+            onClose={() => setRemoving(null)}
+            onRemoved={restore => saves.changed(restore, t().remove.done)}
+          />
+        )}
+
+        {repeating && dated && (
+          <Sheet
+            label={t().repeat.title}
+            side={phone ? "bottom" : "right"}
+            onClose={() => setRepeating(false)}
+          >
+            <div className="ally-lists__sheet">
+              <div className="ally-home__panel-head">
+                <h2 className="ally-heading ally-home__panel-title">{t().repeat.title}</h2>
+                <Button variant="secondary" type="button" onClick={() => setRepeating(false)}>
+                  {t().form.close}
+                </Button>
+              </div>
+              <RepeatWeekly
+                bot={bot}
+                lists={lists}
+                list={list}
+                field={dated}
+                onDone={() => setRepeating(false)}
               />
-            ))}
-            <Button variant="secondary" type="button" onClick={() => setFilters({})}>
-              {t().table.clearFilters}
-            </Button>
-          </div>
-        </Sheet>
-      )}
-    </section>
+            </div>
+          </Sheet>
+        )}
+
+        {filtersOpen && (
+          <Sheet label={t().table.filters} side="bottom" onClose={() => setFiltersOpen(false)}>
+            <div className="ally-lists__sheet">
+              <div className="ally-home__panel-head">
+                <h2 className="ally-heading ally-home__panel-title">{t().table.filters}</h2>
+                <Button variant="secondary" type="button" onClick={() => setFiltersOpen(false)}>
+                  {t().form.close}
+                </Button>
+              </div>
+              {choices.map(field => (
+                <FilterSelect
+                  key={field.key}
+                  field={field}
+                  showLabel
+                  value={filters[field.key] ?? ""}
+                  onChange={value => setFilters(f => ({ ...f, [field.key]: value }))}
+                />
+              ))}
+              <Button variant="secondary" type="button" onClick={() => setFilters({})}>
+                {t().table.clearFilters}
+              </Button>
+            </div>
+          </Sheet>
+        )}
+      </section>
+    </Card>
   );
 };
 
@@ -532,7 +533,7 @@ const RemoveEntry: React.FC<{
             )}
           </div>
         ) : (
-          <p className="ally-small">{fill(t().remove.body, { title })}</p>
+          <p className="ds-type-body-compact text-ds-muted">{fill(t().remove.body, { title })}</p>
         )}
         {failed && (
           <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">

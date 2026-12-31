@@ -257,7 +257,7 @@ export const ChecklistRail: React.FC<{
             <strong className="ally-check__count ds-type-h4" data-testid="checklist-progress">
               {fill(C.progress, { done: checklist.done, total: checklist.total })}
             </strong>
-            <span className="ally-small ally-check__next-line">
+            <span className="ds-type-body-compact text-ds-muted ally-check__next-line">
               {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
             </span>
           </div>
@@ -282,7 +282,7 @@ export const ChecklistRail: React.FC<{
           <strong className="ally-check__count ds-type-h4" data-testid="checklist-progress">
             {fill(C.progress, { done: checklist.done, total: checklist.total })}
           </strong>
-          <span className="ally-small ally-check__next-line">
+          <span className="ds-type-body-compact text-ds-muted ally-check__next-line">
             {nextLabel ? fill(C.next, { item: nextLabel.toLowerCase() }) : C.allDone}
           </span>
         </div>

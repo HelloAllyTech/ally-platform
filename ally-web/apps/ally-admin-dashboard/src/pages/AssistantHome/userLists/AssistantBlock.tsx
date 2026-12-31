@@ -150,7 +150,7 @@ export const AssistantBlock: React.FC<{
         </div>
       ))}
       {!writes && (
-        <p className="ally-field__hint" data-testid="list-booked-through">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="list-booked-through">
           {booker
             ? fill(booker.abilities.create === "do_it" ? a.bookedThrough : a.bookThroughOff, {
                 list: booker.name,
@@ -176,7 +176,7 @@ export const AssistantBlock: React.FC<{
           <label htmlFor={instructionId} className="ally-abilities__label">
             {a.instructionLabel}
           </label>
-          <p className="ally-field__hint">{a.instructionHint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{a.instructionHint}</p>
           <Textarea
             id={instructionId}
             rows={2}
@@ -211,7 +211,7 @@ export const AssistantBlock: React.FC<{
         </form>
       ) : (
         list.settings.instruction && (
-          <p className="ally-field__hint" data-testid="list-instruction">
+          <p className="ally-field__hint ds-type-body-compact" data-testid="list-instruction">
             {a.instructionLabel} {list.settings.instruction}
           </p>
         )

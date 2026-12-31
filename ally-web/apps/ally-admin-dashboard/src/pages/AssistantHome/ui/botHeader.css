@@ -5,7 +5,7 @@
  */
 .ally-bot-header {
   position: sticky;
-  top: var(--ally-sticky-top, 0);
+  top: 0;
   z-index: 5;
   background: var(--ds-paper);
   border-bottom: 1px solid var(--ds-line);
