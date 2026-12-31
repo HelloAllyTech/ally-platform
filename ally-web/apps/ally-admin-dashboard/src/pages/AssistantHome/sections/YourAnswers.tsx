@@ -217,7 +217,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   };
   return (
     <form className="ally-answers__later" onSubmit={e => void submit(e)}>
-      <label className="ally-sr-only" htmlFor={id}>
+      <label className="sr-only" htmlFor={id}>
         {answer.ask}
       </label>
       <Textarea

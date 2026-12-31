@@ -197,7 +197,11 @@ export const BuilderHome: React.FC = () => {
           <div role="tabpanel" id={TAB_PANEL_ID} aria-labelledby={`${TAB_ID}-${tab}`}>
             {tabUndecided ? <ListSkeleton /> : tab === "create" && <CreateTab />}
             {tab === "credits" && (
-              <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
+              <div
+                data-look="good-bots"
+                className="ally-gb corner-drawer__plan"
+                data-testid="builder-credits"
+              >
                 <Suspense
                   fallback={<p className="ds-type-body-compact bh-small">{c.creditsLoading}</p>}
                 >

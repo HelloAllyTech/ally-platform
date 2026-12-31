@@ -639,11 +639,11 @@ export const DraftTestPane: React.FC<{
   return (
     <section className="ally-dt" data-testid="draft-test-pane" aria-label={T.title}>
       {/* First in the pane: the edit announcement stays the pane's first polite region. */}
-      <span key={announce.n} className="ally-sr-only" aria-live="polite">
+      <span key={announce.n} className="sr-only" aria-live="polite">
         {announce.text}
       </span>
       <div className="ally-dt__head">
-        <h2 className={inShell ? "ally-sr-only" : "ally-dt__title"}>{T.title}</h2>
+        <h2 className={inShell ? "sr-only" : "ally-dt__title"}>{T.title}</h2>
         <div className="ally-dt__actions">
           {unanswered.length > 0 && (
             <Button
@@ -753,7 +753,7 @@ export const DraftTestPane: React.FC<{
         </p>
       )}
       {fix && (
-        <span className="ally-sr-only" aria-live="polite">
+        <span className="sr-only" aria-live="polite">
           {shownCount > 0 ? fill(T_UNANSWERED.announce, { n: shownCount }) : ""}
         </span>
       )}

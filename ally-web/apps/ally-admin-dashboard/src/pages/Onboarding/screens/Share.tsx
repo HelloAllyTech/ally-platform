@@ -102,7 +102,7 @@ export const ShareScreen: React.FC<{
       {line && <AssistantLine>{line}</AssistantLine>}
       <Question title={COPY.share.title}>
         <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="ally-options">
-          <legend className="ally-sr-only">{COPY.share.title}</legend>
+          <legend className="sr-only">{COPY.share.title}</legend>
           {options.map(option => (
             <label
               key={option.id}

@@ -100,7 +100,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
       <h4 className="ally-home__subhead">{PEOPLE.invite.title}</h4>
       <p className="ally-small">{PEOPLE.invite.hint}</p>
       <div className="ally-add-row">
-        <label htmlFor={emailId} className="ally-sr-only">
+        <label htmlFor={emailId} className="sr-only">
           {PEOPLE.invite.emailLabel}
         </label>
         <Input

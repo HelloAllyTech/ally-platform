@@ -190,7 +190,7 @@ export const SourcesSection: React.FC<{
           if (await run(() => addAddress(address))) setAddress("");
         }}
       >
-        <label className="ally-sr-only" htmlFor={`${draftId}-address`}>
+        <label className="sr-only" htmlFor={`${draftId}-address`}>
           {T.addressLabel}
         </label>
         <DsInput

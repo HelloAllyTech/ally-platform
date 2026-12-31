@@ -352,7 +352,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         {skipLabel}
       </DsButton>
       {!isEssential && (
-        <span id="iv-skip-hint" className="ally-sr-only">
+        <span id="iv-skip-hint" className="sr-only">
           {IV.skipHint}
         </span>
       )}
@@ -496,7 +496,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               <span />
               <span />
             </span>
-            <span className="ally-sr-only">{IV.thinkingSr}</span>
+            <span className="sr-only">{IV.thinkingSr}</span>
             {slow && <span className="ally-small">{IV.thinkingSlow}</span>}
           </p>
         )}
@@ -649,7 +649,7 @@ const InterviewSteps: React.FC<{
                 <span className={cls} aria-current={current ? "step" : undefined}>
                   {e.done && <span aria-hidden="true">✓</span>}
                   {e.label}
-                  {e.done && <span className="ally-sr-only"> ✓</span>}
+                  {e.done && <span className="sr-only"> ✓</span>}
                 </span>
               )}
             </li>
