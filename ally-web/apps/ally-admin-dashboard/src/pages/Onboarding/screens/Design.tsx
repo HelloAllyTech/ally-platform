@@ -25,7 +25,7 @@ export const DesignScreen: React.FC<{
 }> = ({ designs, chosen, canChoose, line, onChoose, onDescribe }) => (
   <>
     {line && <AssistantLine>{line}</AssistantLine>}
-    <h1 className="ally-heading">{COPY.purposes.title}</h1>
+    <h1 className="ds-type-h4 ally-flush">{COPY.purposes.title}</h1>
     {chosen === "custom" && canChoose && onDescribe && <DescribePurpose onDescribe={onDescribe} />}
     <div className="ally-designs">
       {designs.map((design, i) =>

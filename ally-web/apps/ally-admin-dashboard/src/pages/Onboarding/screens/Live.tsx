@@ -117,7 +117,7 @@ export const LiveScreen: React.FC<{
       </Card>
       <Card>
         <div className="ally-rise" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <h2 className="ally-heading">{COPY.share.nextTitle}</h2>
+          <h2 className="ds-type-h4 ally-flush">{COPY.share.nextTitle}</h2>
           <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
             {COPY.share.nextBody}
           </p>

@@ -96,7 +96,7 @@ export const TemplateAboutBody: React.FC<{ about?: About | null; documents?: Doc
             <li key={d.title}>{d.title}</li>
           ))}
         </ul>
-        <p className="ally-small">{C.documentsNote}</p>
+        <p className="ds-type-caption text-ds-muted">{C.documentsNote}</p>
       </Section>
     )}
   </div>
@@ -134,7 +134,7 @@ export const AboutTemplateButton: React.FC<{
         title={C.title}
         size="sm"
       >
-        <p className="ally-small">{name}</p>
+        <p className="ds-type-caption text-ds-muted">{name}</p>
         <TemplateAboutBody about={about} documents={documents} />
       </SidePanel>
     </>

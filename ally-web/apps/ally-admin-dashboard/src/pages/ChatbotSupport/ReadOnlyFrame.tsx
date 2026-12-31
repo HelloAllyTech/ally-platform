@@ -62,7 +62,7 @@ export const ReadOnlyFrame: React.FC<{ children: React.ReactNode }> = ({ childre
         <Card>
           <div role="status" data-testid="staff-read-only-banner">
             <strong>{c.title}</strong>
-            <p className="ally-small" style={{ margin: "4px 0 0" }}>
+            <p className="ds-type-caption text-ds-muted" style={{ margin: "4px 0 0" }}>
               {c.body}
             </p>
           </div>
