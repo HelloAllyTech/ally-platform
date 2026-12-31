@@ -55,10 +55,10 @@ export const PutBackDialog: React.FC<{
     <Sheet label={T.title} onClose={onClose} side="center" testId="put-back">
       <div className="ally-plan__sheet">
         <h2 className="ally-heading">{T.title}</h2>
-        <p className="ally-small">{T.intro}</p>
+        <p className="ds-type-body-compact text-ds-muted">{T.intro}</p>
 
         {options.isLoading && <Skeleton />}
-        {options.data?.gone && <p className="ally-small">{T.gone}</p>}
+        {options.data?.gone && <p className="ds-type-body-compact text-ds-muted">{T.gone}</p>}
 
         <ul className="ally-plan__choices">
           {items.map(item => {
@@ -77,11 +77,11 @@ export const PutBackDialog: React.FC<{
                 <div className="ally-plan__diff">
                   <div className="ally-plan__was">
                     <p className="ally-plan__eyebrow">{T.now}</p>
-                    <p className="ally-small">{item.now}</p>
+                    <p className="ds-type-body-compact text-ds-muted">{item.now}</p>
                   </div>
                   <div className="ally-plan__now">
                     <p className="ally-plan__eyebrow">{T.template}</p>
-                    <p className="ally-small">{item.template}</p>
+                    <p className="ds-type-body-compact text-ds-muted">{item.template}</p>
                   </div>
                 </div>
               </li>
@@ -98,7 +98,7 @@ export const PutBackDialog: React.FC<{
           </li>
         </ul>
 
-        {live && <p className="ally-small ally-plan__muted">{T.live}</p>}
+        {live && <p className="ds-type-body-compact ally-plan__muted">{T.live}</p>}
         {failed && (
           <p className="ally-error" role="alert">
             {HOME.saving.failed}

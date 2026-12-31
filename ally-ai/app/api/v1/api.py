@@ -27,6 +27,7 @@ from app.api.v1.endpoints import (
     reference_document,
     roadmap_opportunity,
     round_trip,
+    storypot,
     strategy_agent,
     summary,
     voice_notes,
@@ -69,6 +70,7 @@ api_router.include_router(builder.router, prefix="/builder", tags=["builder"])
 api_router.include_router(checkup.router, prefix="/checkup", tags=["checkup"])
 api_router.include_router(helpline.router, prefix="/helpline", tags=["helpline"])
 api_router.include_router(drift.router, prefix="/drift", tags=["drift"])
+api_router.include_router(storypot.router, prefix="/storypot", tags=["storypot"])
 api_router.include_router(
     feedback_groundedness.router,
     prefix="/feedback-groundedness",

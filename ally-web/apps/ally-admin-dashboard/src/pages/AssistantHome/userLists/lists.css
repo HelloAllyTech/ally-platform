@@ -163,6 +163,11 @@
 .ally-lists__nothing p {
   margin: 0;
 }
+.ally-lists__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .ally-lists__nothing-title {
   font-weight: 600;
 }

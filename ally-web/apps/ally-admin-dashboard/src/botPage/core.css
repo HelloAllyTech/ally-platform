@@ -326,19 +326,6 @@
 }
 
 /* ── Orb ── */
-.ally-orb {
-  display: inline-block;
-  flex: none;
-  border-radius: var(--ally-radius-pill);
-  background: radial-gradient(
-    circle at 35% 30%,
-    #ffffff 0%,
-    color-mix(in srgb, var(--ally-accent) 35%, #ffffff) 28%,
-    var(--ally-accent) 62%,
-    color-mix(in srgb, var(--ally-accent) 70%, #000000) 100%
-  );
-}
-
 /* ── Buttons ── */
 .ally-btn {
   display: inline-flex;

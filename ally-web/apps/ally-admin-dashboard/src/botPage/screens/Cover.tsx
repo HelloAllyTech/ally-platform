@@ -1,3 +1,5 @@
+import { Orb } from "@ally-ui-mono/design-system";
+
 import { CrisisInfo } from "./Access";
 import { ErrorText, Footer, LogoMark, PrimaryButton, ScreenHeading } from "../components/parts";
 import { WelcomeMediaView } from "../look/LazyWelcomeMedia";
@@ -62,11 +64,7 @@ export function Cover({
             data-testid="bp-cover-photo"
           />
         ) : (
-          <span
-            className="ally-orb ally-breathe"
-            aria-hidden="true"
-            style={{ width: 56, height: 56 }}
-          />
+          <Orb size={56} />
         )}
         <span className="bp-logo-tile">
           <LogoMark branding={branding} />

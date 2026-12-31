@@ -61,6 +61,14 @@ export enum UserRole {
    * one; never a platform admin. Platform-managed: only an accepted invite grants it.
    */
   ASSISTANT_MEMBER = 'ASSISTANT_MEMBER',
+  /**
+   * Ally Storypot: someone on an organisation's Storypot team (Owner, Editor, Approver or Viewer;
+   * the team role itself is in `storypot_members`, not here). Carries no permissions at all: it
+   * only lets the account sign in on Storypot's own page. What it can do is decided by
+   * `storypot_members` on every Storypot request, and it opens nothing else in Ally.
+   * Platform-managed: only a Storypot invitation grants it.
+   */
+  STORYPOT_MEMBER = 'STORYPOT_MEMBER',
 }
 
 /** Everything an Assistant owner (CR1) may do outside an assistant's own member routes. */
@@ -162,6 +170,7 @@ export const PLATFORM_MANAGED_ROLES: UserRole[] = [
   UserRole.DEBRIEF_OWNER,
   UserRole.ASSISTANT_OWNER,
   UserRole.ASSISTANT_MEMBER,
+  UserRole.STORYPOT_MEMBER,
 ];
 
 export enum AppType {

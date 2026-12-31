@@ -221,6 +221,10 @@ export enum FeatureToggleKey {
 
   // Sidebar Hover Expand: default to collapsed, expand on hover
   SIDEBAR_HOVER_EXPAND = 'sidebar_hover_expand',
+
+  // Ally Storypot: the staff page (/storypot-admin) where Ally staff switch Storypot on for an
+  // organisation and manage credits, templates, safety rules and failed jobs.
+  STORYPOT = 'storypot',
 }
 
 export interface FeatureToggleLegacyGrants {
@@ -830,6 +834,20 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
       'Default the admin sidebar to collapsed and expand it on hover.',
     legacyGrants: SUPER_ADMIN_TIER,
     defaultEnabled: true,
+  },
+  {
+    key: FeatureToggleKey.STORYPOT,
+    label: 'Storypot',
+    description:
+      'The Storypot staff page: switch Storypot on for an organisation, invite its first Owner, and manage credits, templates, safety rules and failed jobs.',
+    legacyGrants: {
+      superAdmin: false,
+      superDuperAdmin: false,
+      multiTenantAdmin: false,
+    },
+    // Reaches every organisation, so an admin limited to some organisations does not get it.
+    platformOnly: true,
+    // Not defaultEnabled: off for everyone until it is switched on for a person.
   },
 ];
 

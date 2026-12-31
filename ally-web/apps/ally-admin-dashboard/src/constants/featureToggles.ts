@@ -32,6 +32,8 @@ export const FeatureToggleKey = {
   TRANSLATIONS: "translations",
   BLOG: "blog",
   LANDING_PAGES: "landing_pages",
+  // Ally Storypot's staff page (/storypot-admin). Off for everyone until switched on for a person.
+  STORYPOT: "storypot",
   PRODUCT_UPDATES: "product_updates",
   PRODUCT_ROADMAP: "product_roadmap",
   USERS: "users",
@@ -160,6 +162,7 @@ export const buildSidebarItemFeatureKeyMap = (
     [sidebarItems.EMAIL_LOGS, FeatureToggleKey.EMAIL_LOGS],
     [sidebarItems.MOBILE_RELEASES, FeatureToggleKey.MOBILE_RELEASES],
     [sidebarItems.WHATSAPP_BOT, FeatureToggleKey.WHATSAPP_BOT],
+    [sidebarItems.STORYPOT_ADMIN, FeatureToggleKey.STORYPOT],
     [sidebarItems.BUG_HUNTER_V2, FeatureToggleKey.BUG_HUNTER_V2_VERDICTS],
     [sidebarItems.BUILDER, FeatureToggleKey.BUILDER],
     [sidebarItems.PM_AGENT, FeatureToggleKey.PM_AGENT],
@@ -258,6 +261,7 @@ export const FEATURE_TOGGLE_KEY_TO_SECTION: Record<string, FeatureToggleSection>
   [FeatureToggleKey.SIDEBAR_HOVER_EXPAND]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.BLOG]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.LANDING_PAGES]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
+  [FeatureToggleKey.STORYPOT]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
   [FeatureToggleKey.PRODUCT_UPDATES]: FEATURE_TOGGLE_SECTIONS.PLATFORM_CONFIG,
 
   [FeatureToggleKey.USERS]: FEATURE_TOGGLE_SECTIONS.USER_AND_ORG_MANAGEMENT,

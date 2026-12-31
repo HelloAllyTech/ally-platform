@@ -34,7 +34,7 @@ const day = (iso: string) =>
 const Labels: React.FC<{ card: ShelfCard }> = ({ card }) => {
   const l = card.labels;
   return (
-    <p className="ally-small ally-shelf__labels">
+    <p className="ds-type-body-compact ally-shelf__labels">
       {l.official && <span>{C.panel.official}</span>}
       {l.clinicianReviewed && (
         <span>
@@ -99,7 +99,7 @@ const ChangeCard: React.FC<{
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [problems, setProblems] = useState<string[]>([]);
 
-  if (isLoading || !preview) return <p className="ally-small">…</p>;
+  if (isLoading || !preview) return <p className="ds-type-body-compact text-ds-muted">…</p>;
   const clashes = preview.clashes;
   const toFill =
     preview.needsAnswers && preview.body.body.kind === "exact_answers"
@@ -129,15 +129,19 @@ const ChangeCard: React.FC<{
   return (
     <div className="ally-shelf__card" data-testid="shelf-card">
       <h3 className="ally-heading">{preview.part.title}</h3>
-      <p className="ally-small">{preview.body.description}</p>
+      <p className="ds-type-body-compact text-ds-muted">{preview.body.description}</p>
       <h4 className="ally-label">{C.card.adds}</h4>
       <Adds preview={preview} />
       {(preview.abilities ?? []).map(a => (
-        <p className="ally-small" key={a.list} data-testid={`shelf-purpose-${a.list}`}>
+        <p
+          className="ds-type-body-compact text-ds-muted"
+          key={a.list}
+          data-testid={`shelf-purpose-${a.list}`}
+        >
           {fill(C.card.purpose[a.purpose], { name: a.name })}
         </p>
       ))}
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         {preview.waitsForPublish ? C.card.waitsForPublish : C.card.addsNow}
       </p>
       {clashes.length > 0 && (
@@ -145,9 +149,9 @@ const ChangeCard: React.FC<{
           <legend className="ally-label">{C.card.clashes}</legend>
           {clashes.map(c => (
             <div key={`${c.kind}:${"key" in c ? c.key : "question" in c ? c.question : ""}`}>
-              <p className="ally-small">{clashText(c)}</p>
+              <p className="ds-type-body-compact text-ds-muted">{clashText(c)}</p>
               {(c.kind === "list" || c.kind === "rule") && (
-                <label className="ally-small">
+                <label className="ds-type-body-compact text-ds-muted">
                   {C.card.renameAs}{" "}
                   <Input
                     value={names[c.key] ?? c.suggested}
@@ -162,7 +166,9 @@ const ChangeCard: React.FC<{
                   onCheckedChange={checked => setPicked(p => ({ ...p, session: checked }))}
                 />
               )}
-              {c.kind === "exact_answer" && <p className="ally-small">{C.card.skipAnswer}</p>}
+              {c.kind === "exact_answer" && (
+                <p className="ds-type-body-compact text-ds-muted">{C.card.skipAnswer}</p>
+              )}
             </div>
           ))}
         </fieldset>
@@ -170,7 +176,7 @@ const ChangeCard: React.FC<{
       {toFill.map(q => (
         <label key={q} className="ally-shelf__answer">
           <span className="ally-label">{q}</span>
-          <span className="ally-small">{C.card.writeAnswerHint}</span>
+          <span className="ds-type-body-compact text-ds-muted">{C.card.writeAnswerHint}</span>
           <Input
             aria-label={`${C.card.writeAnswer}: ${q}`}
             value={answers[q] ?? ""}
@@ -237,7 +243,7 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
           />
         ) : (
           <>
-            <p className="ally-small">{C.panel.intro}</p>
+            <p className="ds-type-body-compact text-ds-muted">{C.panel.intro}</p>
             {message && <InlineMessage onClose={() => setMessage(null)}>{message}</InlineMessage>}
             {(data?.waiting ?? []).length > 0 && (
               <section>
@@ -266,13 +272,17 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
                       <Button variant="link" onClick={() => setOpen(u.partId)}>
                         {u.title} · {fill(C.updates.from, { from: u.from, to: u.to })}
                       </Button>
-                      {u.changes && <span className="ally-small">{u.changes}</span>}
+                      {u.changes && (
+                        <span className="ds-type-body-compact text-ds-muted">{u.changes}</span>
+                      )}
                     </li>
                   ))}
                 </ul>
               </section>
             )}
-            {groups.length === 0 && data && <p className="ally-small">{C.panel.empty}</p>}
+            {groups.length === 0 && data && (
+              <p className="ds-type-body-compact text-ds-muted">{C.panel.empty}</p>
+            )}
             {groups.map(g => (
               <section key={g.kind}>
                 <h3 className="ally-label">{C.panel.kinds[g.kind]}</h3>
@@ -281,7 +291,7 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
                     <li key={p.id} className="ally-shelf__part-item">
                       <RowButton onClick={() => setOpen(p.id)} data-testid={`shelf-part-${p.id}`}>
                         <span className="ally-shelf__title">{p.title}</span>
-                        <span className="ally-small">{p.description}</span>
+                        <span className="ds-type-body-compact text-ds-muted">{p.description}</span>
                         <Labels card={p} />
                       </RowButton>
                     </li>
