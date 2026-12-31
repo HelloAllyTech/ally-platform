@@ -62,7 +62,7 @@
 }
 .mm-storage__track {
   height: 6px;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   margin-top: 6px;
 }
 .mm-storage__fill {
@@ -86,7 +86,7 @@
 .mm-thumb {
   width: 72px;
   height: 72px;
-  background: var(--ally-surface-2, var(--ally-sunken));
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
   display: grid;
   place-items: center;
@@ -190,7 +190,7 @@
   margin-top: 16px;
 }
 .mm-empty {
-  border: 1px dashed var(--ally-line-strong);
+  border: 1px dashed var(--ds-line-strong);
   padding: 32px;
   max-width: 680px;
 }
@@ -236,10 +236,10 @@
   border-top: 1px solid var(--ds-line);
 }
 .mm-drop {
-  border: 2px dashed var(--ally-line-strong);
+  border: 2px dashed var(--ds-line-strong);
   padding: 32px 20px;
   text-align: center;
-  background: var(--ally-surface-2, var(--ally-sunken));
+  background: var(--ds-sunken);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -247,7 +247,7 @@
 }
 .mm-drop--over {
   border-color: var(--ds-accent);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
 }
 .mm-drop strong {
 }
@@ -286,7 +286,7 @@
 }
 .mm-progress__track {
   height: 4px;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   margin: 8px 0 6px;
   overflow: hidden;
 }
@@ -399,7 +399,7 @@
   border: 1px solid var(--ds-line);
   padding: 16px;
   margin: 8px 0 22px;
-  background: var(--ally-surface-2, var(--ally-sunken));
+  background: var(--ds-sunken);
 }
 .mm-try h3 {
   margin: 0 0 4px;
