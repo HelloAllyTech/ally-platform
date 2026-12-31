@@ -86,6 +86,8 @@ MIN_USD = 0.6
 RESERVE_USD = 0.65
 MAX_TURNS = 30
 MAX_VERSIONS = 4
+#: What writing and evaluating one more version takes.
+VERSION_USD = 0.3
 QUESTIONS_PER_CALL = 5
 #: How often the lead is sent back for the groundwork, and for a reason to close.
 SENT_BACK = 2
@@ -181,6 +183,9 @@ class Session:
     asked: Set[str] = field(default_factory=set)
     sent_back: Dict[str, int] = field(default_factory=dict)
     challenged: bool = False
+    #: The smaller proposal the evaluator says would pass, until it is written.
+    smaller: str = ""
+    smaller_said: bool = False
     #: What is being worked on, as (place in the order, done).
     working: List[Tuple[int, asyncio.Event]] = field(default_factory=list)
     judged: int = 0
@@ -442,6 +447,7 @@ class Session:
                 self.note("write", failed=True)
                 return self.reply({"error": "The writer gave nothing. Try once more."})
             self.versions += 1
+            self.smaller = ""
             draft = with_sources(only_counted(draft))
             more = {}
             figure = await ask_today(self.run, self.key, draft)
@@ -532,9 +538,18 @@ class Session:
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
             loose = unsupported_of(value, page, LOOSE_KINDS)
+            smaller = str(value.get("wouldPassAs") or "").strip()[:800]
             asked = list(verdict.get("critic_asked") or [])
             if not lacks and (claims or loose or asked):
-                mended = await self.repair(draft, claims, [*loose, *asked])
+                mended = await self.repair(
+                    draft,
+                    claims,
+                    [
+                        *([f"Stronger alone: {smaller}"] if smaller else []),
+                        *loose,
+                        *asked,
+                    ],
+                )
                 if mended:
                     draft, verdict = mended
                     claims = []
@@ -558,6 +573,9 @@ class Session:
             fixes += loose + unsupported_of(value, page, ("no_source",))
             weakest = str(value.get("biggestWeakness") or "")
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
+            if lacks and smaller:
+                self.smaller = smaller
+                self.lacks.insert(0, f"Write only this, and drop the rest: {smaller}")
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
             self.note(
                 "evaluate",
@@ -567,6 +585,7 @@ class Session:
                 passed=self.good,
                 lacks=[x[:LOG_TEXT] for x in lacks],
                 biggestWeakness=weakest[:LOG_TEXT],
+                wouldPassAs=smaller[:LOG_TEXT],
                 why={k: w[:300] for k, w in why.items()},
             )
             out: Dict[str, Any] = {
@@ -578,6 +597,8 @@ class Session:
             }
             if lacks:
                 out["stillLacks"] = lacks
+                if smaller:
+                    out["thisWouldPass"] = smaller
             if asked:
                 out["secondReader"] = asked
             if WONT_DO in (verdict.get("failed") or []):
@@ -657,6 +678,19 @@ class Session:
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
+            if (
+                self.smaller
+                and not self.smaller_said
+                and self.versions < MAX_VERSIONS
+                and self.run.guard.remaining_usd > VERSION_USD
+            ):
+                self.smaller_said = True
+                no = {
+                    "why": "The evaluator named a smaller proposal. Nobody wrote it.",
+                    "instead": self.smaller,
+                }
+                self.note("close_refused", reason=reason[:LOG_TEXT], **no)
+                return self.reply({"error": "Not closed.", **no})
             if self.judged < TRIED and self.can_think():
                 no = await self.close_supported(reason)
                 if no and self.send_back("close"):

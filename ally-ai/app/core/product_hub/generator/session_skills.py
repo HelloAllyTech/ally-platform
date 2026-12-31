@@ -57,8 +57,10 @@ direction, once, and may say what would be better: weigh it, it is often right.
 5. Have it evaluated. When it falls short, repair the thinking first, with a desk or a \
 specialist, and then have it written again with exact directions. Rewriting alone \
 rarely mends a weak idea. When only part of it is proven, keep that part and drop the \
-rest: a sure thing tied to a guess is refused with it. When its worth can't be shown, \
-ask how many people it reaches, or cut the work until it is plainly worth doing.
+rest: a sure thing tied to a guess is refused with it. When the evaluator says what \
+would pass (`thisWouldPass`), have that written next, unless a fact speaks against it. \
+When its worth can't be shown, ask how many people it reaches, or cut the work until \
+it is plainly worth doing.
 
 Rules:
 - Ask for several things in one turn whenever they don't depend on each other.
@@ -414,6 +416,10 @@ about others, another language, role or screen), overstated (the signal says it 
 weakly: "can fail" is not "fails", one report is not "frequently") or no_source. \
 Empty is a normal answer. Plans, choices of design, hoped-for effects and anything the \
 proposal itself calls a guess, unknown or an assumption never belong here.
+- `wouldPassAs`: look for the part that would earn 4s alone. A proposal often ties a \
+proven repair to one whose cause, reach or number nobody has shown; then the proven \
+one goes alone, and the rest waits. Name real parts of this proposal, never a wish for \
+more facts.
 - `bet.result` is the number of this work. `companyMetricItShouldHelp` is only the \
 goal it serves: never ask for its value or a target for it.
 - `worth` is a 4 when real people are shown to meet the problem (a live count, or \
@@ -559,13 +565,26 @@ def evaluation_schema() -> Dict[str, Any]:
                 },
             },
             **{k: mark for k in MARKS},
+            "wouldPassAs": {
+                "type": "string",
+                "description": "The smaller, sharper proposal these facts already "
+                "carry: the one part to keep and what to drop, in two sentences. Empty "
+                "when this is already that proposal, or when no part would pass.",
+            },
             "biggestWeakness": text,
             "repairedBy": {
                 "type": "string",
                 "enum": ["writing", "facts", "another_idea", "nothing_needed"],
             },
         },
-        "required": ["checked", "unsupported", *MARKS, "biggestWeakness", "repairedBy"],
+        "required": [
+            "checked",
+            "unsupported",
+            *MARKS,
+            "wouldPassAs",
+            "biggestWeakness",
+            "repairedBy",
+        ],
     }
 
 

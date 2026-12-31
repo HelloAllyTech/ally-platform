@@ -233,6 +233,7 @@ class RuleModel(BaseChatModel):
     close_holds: List[str] = Field(default_factory=list)
     unsupported: List[Any] = Field(default_factory=list)
     still_there: List[int] = Field(default_factory=list)
+    smaller: str = ""
     #: What the sceptic says of the direction before the first version.
     way_holds: List[str] = Field(default_factory=list)
 
@@ -281,6 +282,7 @@ class RuleModel(BaseChatModel):
             }
             args.update(checked="All.", biggestWeakness="It is thin.")
             args["repairedBy"] = "facts"
+            args["wouldPassAs"] = self.smaller
             args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
         if "submit_claims" in b:

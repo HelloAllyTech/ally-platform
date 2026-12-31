@@ -264,3 +264,18 @@ async def test_specialists_of_one_turn_build_on_each_other():
     assert "Do as options says." in model.asked["submit_measure"][0]
     firsts = [whats(s).index(f"research:{d}") for d in ("analytics", "web")]
     assert max(firsts) < whats(s).index("skill:problem")
+
+
+@pytest.mark.asyncio
+async def test_a_smaller_proposal_that_would_pass_is_written_before_closing():
+    write, judge = ("write_prd", {"direction": "Both."}), ("evaluate_prd", {})
+    close = ("close_session", {"reason": "Half of it is a guess."})
+    _, model, _, s, _ = await hold(
+        turns=[FIRST, [write], [judge], [close], [write], [judge], [close]],
+        marks=[{"cause": 3}],
+        smaller="Only the export.",
+    )
+    done = whats(s)
+    assert done.count("close_refused") == 1 and done.count("write") == 2
+    assert "drop the rest: Only the export." in model.asked["submit_draft"][1]
+    assert s["outcome"] == "closed"

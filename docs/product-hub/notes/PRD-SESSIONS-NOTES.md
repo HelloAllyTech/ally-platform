@@ -40,6 +40,9 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   twice at most.
 - **The order of thinking** (`in_order`). Asked in one turn, the specialists still build on each other: the desks,
   the problem, the options, then the rest.
+- **The smaller proposal** (`wouldPassAs`). The evaluator names the part that would pass alone. The next version
+  starts from it, and a session can't close while it is unwritten and there is money for it. In a trial two
+  sessions kept a proven repair tied to a guess, at 3.67 of the 3.7 needed, and gave up.
 - **The challenge.** Before the first version a sceptic reads the direction once: is it the cause, is there a
   simpler way, is something proven tied to a guess? The lead may still go on as it was.
 - **A reason to close** (`close_supported`). Until three versions were judged, another model reads whether the
