@@ -59,6 +59,7 @@ import {
 import { WhatsAppIdentityService } from './whatsapp-identity.service';
 import { WaMediaService } from './wa-media.service';
 import { TEAM_BUTTON_PREFIX } from '../media/wa-attachment';
+import { markdownToWhatsApp } from '../util/markdown-to-whatsapp';
 import { lastFourOf, waAddressOf } from '../util/wa-address';
 import { WhatsAppRateLimitService } from './whatsapp-rate-limit.service';
 import { ChatbotSettingsService } from 'src/chatbot/service/chatbot-settings.service';
@@ -1676,11 +1677,15 @@ export class WhatsAppInboundService {
     creds: WaNumberCredentials,
   ): Promise<{ providerMessageId: string }> {
     if (!numbered) {
-      return this.provider.sendText(waAddressOf(contact), body, creds);
+      return this.provider.sendText(
+        waAddressOf(contact),
+        markdownToWhatsApp(body),
+        creds,
+      );
     }
     const sent = await this.provider.sendText(
       waAddressOf(contact),
-      numbered.text,
+      markdownToWhatsApp(numbered.text),
       creds,
     );
     await this.actions?.rememberNumbered(conversation.id, numbered.tokens);
@@ -1704,7 +1709,7 @@ export class WhatsAppInboundService {
       }
       last = await this.provider.sendText(
         waAddressOf(contact),
-        messages[delivered.count],
+        markdownToWhatsApp(messages[delivered.count]),
         creds,
       );
       delivered.count += 1;
@@ -1793,7 +1798,7 @@ export class WhatsAppInboundService {
           try {
             ({ providerMessageId } = await this.provider.sendInteractive!(
               waAddressOf(contact),
-              interactive,
+              { ...interactive, body: markdownToWhatsApp(interactive.body) },
               creds,
             ));
           } catch (error) {

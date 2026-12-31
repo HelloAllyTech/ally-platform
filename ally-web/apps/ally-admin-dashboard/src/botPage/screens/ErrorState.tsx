@@ -1,3 +1,5 @@
+import { Orb } from "@ally-ui-mono/design-system";
+
 import { CrisisInfo } from "./Access";
 import { PrimaryButton, ScreenHeading } from "../components/parts";
 
@@ -31,7 +33,7 @@ export function ErrorState({
           : { justifyContent: "center", gap: 24 }
       }
     >
-      <span className="ally-orb" aria-hidden="true" style={{ width: 48, height: 48 }} />
+      <Orb size={48} still />
       {/* TF1 F11: an off message's first line is the heading; the crisis lines follow it. */}
       <ScreenHeading className="bp-error-heading">{message.split("\n")[0]}</ScreenHeading>
       {message.includes("\n") && (

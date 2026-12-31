@@ -47,24 +47,14 @@
   text-transform: uppercase;
   color: var(--ally-faint);
 }
-.ally-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 /* ── Focus ── */
 .ally-v2 :focus-visible,
 .brand-surface :focus-visible {
   outline: 2px solid var(--ally-accent);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+  --focus-ring: 0 0 0 4px var(--ally-accent-soft);
+  box-shadow: var(--focus-ring);
 }
 .ally-v2 [tabindex="-1"]:focus,
 .brand-surface [tabindex="-1"]:focus {
@@ -79,10 +69,10 @@
   border-radius: var(--ally-radius-pill);
   background: radial-gradient(
     circle at 35% 30%,
-    #ffffff 0%,
-    color-mix(in srgb, var(--ally-accent) 35%, #ffffff) 28%,
+    white 0%,
+    color-mix(in srgb, var(--ally-accent) 35%, white) 28%,
     var(--ally-accent) 62%,
-    color-mix(in srgb, var(--ally-accent) 70%, #000000) 100%
+    color-mix(in srgb, var(--ally-accent) 70%, black) 100%
   );
 }
 
@@ -352,7 +342,8 @@
 .ally-input:focus {
   border-color: var(--ally-accent);
   outline: none;
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+  --focus-ring: 0 0 0 4px var(--ally-accent-soft);
+  box-shadow: var(--focus-ring);
 }
 /* A field inside a frame that already shows focus (a pill, a composer) draws no ring of its own. */
 
@@ -441,7 +432,7 @@ textarea.ally-input {
   height: 22px;
   border-radius: var(--ally-radius-pill);
   background: var(--ally-good);
-  color: #ffffff;
+  color: white;
   font-size: 13px;
   flex: none;
 }

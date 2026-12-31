@@ -1,4 +1,6 @@
-# Ally Good Bots — Design System (LOCKED v1)
+# Ally Good Bots — the look (LOCKED v1)
+
+This is the Good Bots **look** of Ally's one design system: the values below are written once, in `ally-web/libs/design-system/tokens/tokens.json`, and applied by `data-look="good-bots"` on a screen's root. Where the rules and the code live: [design-system.md](./design-system.md).
 
 Direction: editorial, serif-only, warm ivory with a single clay accent. Quiet, book-like, for non-technical business users.
 
@@ -27,7 +29,7 @@ Rule: colour appears only as clay accents. One italic clay word per headline.
 
 ## Shape and spacing
 - Radius: 0. Square corners on buttons, cards, inputs and bubbles (changed 9 Dec 2026; the
-  `--ally-radius-*` tokens are all 0 under `.ally-gb`). Chips, toggles, avatars, the orb and the phone
+  radius tokens are all 0 under `data-look="good-bots"`). Chips, toggles, avatars, the orb and the phone
   mock stay round, and the mockups in `screens/` still show the older rounded corners
 - Borders: 1px oat/line; dashed 1.5px for "add" cards
 - Spacing scale: 8 · 12 · 16 · 24 · 32 · 48 · 56
@@ -75,4 +77,4 @@ the roadmap's idea agent, the analytics glossary) keep it.
 - `screens/good-bots-2.png` — Step 2: define the bot's job, with live preview
 - `screens/good-bots-3.png` — Step 3: teach it (documents, websites, Q&A)
 
-Status: design only. No application code changed.
+Status: the direction is built. Its values live in the design-system library's `good-bots` look; the mockups above are the original design.

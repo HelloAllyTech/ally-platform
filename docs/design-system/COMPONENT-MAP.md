@@ -63,4 +63,4 @@ The ~260 existing chart call sites keep their Carbon-shaped `data` and `options`
 ## Not in the system on purpose
 - `box-breathing`, `timer`, `shiny-text`, `phone preview`: product-specific illustrations or exercises built from system tokens and motion, not new components.
 - Good Bots wordmark and brand marks: brand assets, not components.
-- `v2/*` (Good Bots set), `components/button`, `components/input`: removed once their screens migrate.
+- `v2/*` (the old app-local Good Bots set), `components/button`, `components/input`: removed. Good Bots is now a look of the library (`data-look="good-bots"`); each old v2 control maps to a library component (table in `libs/design-system/README.md`), and the few screen-specific pieces (setup steps, split build, cards) are feature components built from library parts next to their screen.

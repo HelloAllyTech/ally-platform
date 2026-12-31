@@ -21,28 +21,28 @@
   gap: 12px;
   margin: 12px 0 0;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-sunken);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-home__archived p {
   flex: 1 1 320px;
   margin: 0;
 }
 .ally-home__status--live {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-home__status--paused {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-home__status--draft {
   background: var(--ally-sunken);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-home__saving {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 
 .ally-home__body {
@@ -98,10 +98,10 @@
 .ally-home__count {
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
-  font: 600 12px/1.6 var(--ally-font-ui);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+  font: 600 12px/1.6 var(--ds-font-serif);
   text-align: center;
 }
 
@@ -113,7 +113,7 @@
   min-width: 0;
 }
 .ally-home__section-head h2 {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   margin: 0;
 }
 .ally-home__section-head h2:focus {
@@ -129,7 +129,7 @@
 }
 .ally-home__group-title {
   margin: 0;
-  font: 600 16px/1.3 var(--ally-font-ui);
+  font: 600 16px/1.3 var(--ds-font-serif);
 }
 .ally-home__group-hint {
   margin-top: -10px;
@@ -146,7 +146,7 @@
   margin: 0;
 }
 .ally-home__danger {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 
 /* Overview */
@@ -158,7 +158,7 @@
 }
 .ally-home__qr img {
   display: block;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
 }
 .ally-home__link-body {
   display: flex;
@@ -177,20 +177,20 @@
 }
 .ally-home__stat {
   padding: 12px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-home__stat dd {
   margin: 4px 0 0;
-  font: 400 28px/1.1 var(--ally-font-display);
+  font: 400 28px/1.1 var(--ds-font-serif);
 }
 
 /* Collapsed groups */
 .ally-home__details > summary {
   cursor: pointer;
   font-weight: 500;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-home__details-body {
   padding-top: 14px;
@@ -215,8 +215,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
 }
 .ally-home__pack-chooser fieldset {
   display: flex;
@@ -250,9 +250,9 @@
 .ally-home__rule {
   justify-content: space-between;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-home__rule-actions {
   display: flex;
@@ -263,7 +263,7 @@
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--ally-line-strong);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-home__question {
   display: flex;
@@ -298,18 +298,18 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-home__docs li:last-child {
   border-bottom: 0;
 }
 .ally-home__doc-status--indexed {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-home__doc-status--failed {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-home__qr img {
   width: 128px;
@@ -330,8 +330,8 @@
   gap: 12px;
   align-items: flex-start;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   cursor: pointer;
 }
 .ally-home__choice > span {
@@ -340,12 +340,12 @@
   gap: 2px;
 }
 .ally-home__choice.is-on {
-  border-color: var(--ally-accent);
+  border-color: var(--ds-accent);
   background: var(--ally-accent-soft);
 }
 .ally-home__choice input {
   margin-top: 4px;
-  accent-color: var(--ally-accent);
+  accent-color: var(--ds-accent);
 }
 
 /* SS1 S10: the template upgrade, each part beside its new text. */
@@ -400,7 +400,7 @@
   margin-bottom: 16px;
 }
 .ally-home__panel-title {
-  font-size: 22px;
+  font-size: var(--ds-text-h3);
   margin: 0;
 }
 .ally-home__try .ally-phone {
@@ -433,9 +433,9 @@
     z-index: 20;
     max-height: 88vh;
     padding: 16px;
-    background: var(--ally-bg);
-    border-top: 1px solid var(--ally-line);
-    border-radius: var(--ally-radius-lg) var(--ally-radius-lg) 0 0;
+    background: var(--ds-paper);
+    border-top: 1px solid var(--ds-line);
+    border-radius: 0;
   }
   .ally-home__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -458,25 +458,25 @@
 .ally-checkup__ring {
   width: 112px;
   height: 112px;
-  border-radius: var(--ally-radius-pill);
-  border: 10px solid var(--ally-accent);
+  border-radius: var(--ds-radius-full);
+  border: 10px solid var(--ds-accent);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-checkup__ring strong {
-  font: 600 26px/1 var(--ally-font-ui);
+  font: 600 26px/1 var(--ds-font-serif);
 }
 .ally-checkup__ring span {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-checkup__trend {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 @media (max-width: 760px) {
   .ally-checkup__summary {
@@ -500,7 +500,7 @@
   max-width: 85%;
   margin: 0;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-xs, 16px 16px 4px 16px);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-change__proposal {
@@ -517,7 +517,7 @@
 .ally-change__after {
   padding: 10px;
   border-radius: 0;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-change__before p,
 .ally-change__after p {
@@ -525,7 +525,7 @@
   overflow-wrap: anywhere;
 }
 .ally-change__before p {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   text-decoration: line-through;
 }
 .ally-change__history ul {
@@ -539,7 +539,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-change__chips {
   display: flex;
@@ -560,7 +560,7 @@
 
 /* The live scorecard on the Overview (chunk Q2a). */
 .ally-score__headline {
-  font-size: 18px;
+  font-size: var(--ds-text-body);
 }
 .ally-score__headline .ally-link {
   font: inherit;
@@ -570,7 +570,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ally-score__last {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-score__trend {
   display: flex;
@@ -588,7 +588,7 @@
 }
 .ally-score__list > li {
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-score__list > li:last-child {
   border-bottom: 0;
@@ -605,7 +605,7 @@
   margin: 0 0 4px;
 }
 .ally-score__measure-number {
-  font: 400 40px/1.1 var(--ally-font-display);
+  font: 400 40px/1.1 var(--ds-font-serif);
 }
 .ally-score__measure-tag {
   margin-left: 8px;
@@ -659,7 +659,7 @@
   padding: 10px 12px;
   border-radius: 0;
   background: var(--ally-sunken);
-  font: 13px/1.5 var(--ally-font-mono);
+  font: 13px/1.5 var(--ds-font-mono);
   overflow-wrap: anywhere;
 }
 .ally-home__domains {
@@ -701,9 +701,9 @@
   flex-basis: 100%;
   max-width: 620px;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-help__body p {
   margin: 0;
@@ -720,14 +720,14 @@
 .ally-skeleton--nav {
   display: block;
   height: 320px;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ally-sunken);
 }
 .ally-skeleton--card {
   width: 100%;
   max-width: 760px;
   height: 420px;
-  border-radius: var(--ally-radius-lg);
+  border-radius: 0;
 }
 
 /* Sources: the count sits by its action, not floating mid-row. */
@@ -770,28 +770,28 @@
     width: 100%;
     height: min(72vh, 640px);
     padding: 0;
-    border-radius: var(--ally-radius-md);
+    border-radius: 0;
     background: none;
-    border: 1px solid var(--ally-line);
+    border: 1px solid var(--ds-line);
   }
   .ally-sheet--bottom .ally-home__try .ally-phone__screen {
-    border-radius: var(--ally-radius-md);
+    border-radius: 0;
   }
 }
 
 /* #11: Look and feel sits in a card like every other group, on the same heading scale. */
 .ally-home__look {
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-lg);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   padding: 20px;
 }
 .ally-home__look .ally-look__head .ally-heading {
   /* Its own inline size is for the classic Settings tab. */
-  font: 600 18px/1.3 var(--ally-font-ui) !important;
+  font: 600 18px/1.3 var(--ds-font-serif) !important;
 }
 .ally-home__look h3.ally-heading {
-  font: 600 15px/1.3 var(--ally-font-ui);
+  font: 600 15px/1.3 var(--ds-font-serif);
 }
 /* The header already says "Changes save as you go" and "Saved" (#4). */
 .ally-home__look .ally-look__head > .ally-small {
@@ -802,7 +802,7 @@
 .ally-home :is(input[type="checkbox"], input[type="radio"]) {
   width: 18px;
   height: 18px;
-  accent-color: var(--ally-accent);
+  accent-color: var(--ds-accent);
   vertical-align: -3px;
 }
 .ally-home label:has(> input[type="checkbox"]),
@@ -860,7 +860,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-checkup__step-mark {
   display: inline-grid;
@@ -868,25 +868,25 @@
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   border: 1px solid var(--ally-line-strong);
-  font: 600 13px/1 var(--ally-font-ui);
+  font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-checkup__step--done {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-checkup__step--done .ally-checkup__step-mark {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
   border-color: transparent;
 }
 .ally-checkup__step--now {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   font-weight: 600;
 }
 .ally-checkup__step--now .ally-checkup__step-mark {
-  border-color: var(--ally-accent);
-  color: var(--ally-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
   outline: 4px solid var(--ally-accent-soft);
 }
 .ally-checkup__how {
@@ -901,8 +901,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 .ally-checkup__cases {
   display: flex;
@@ -944,25 +944,25 @@
 }
 .ally-checkup__reason {
   margin: 6px 0 0;
-  color: var(--ally-warn);
+  color: var(--ds-warning);
 }
 .ally-checkup__result--passed {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-checkup__result--partly,
 .ally-checkup__result--needs_input {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-checkup__result--failed,
 .ally-checkup__result--error {
-  background: color-mix(in srgb, var(--ally-danger) 12%, var(--ally-surface));
-  color: var(--ally-danger);
+  background: color-mix(in srgb, var(--ds-danger) 12%, var(--ds-surface));
+  color: var(--ds-danger);
 }
 .ally-checkup__result--none {
   background: var(--ally-sunken);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-checkup__case-body {
   display: flex;
@@ -970,7 +970,7 @@
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-checkup__facts {
   display: grid;
@@ -979,8 +979,8 @@
   margin: 0;
 }
 .ally-checkup__facts dt {
-  font: 500 13px/1.4 var(--ally-font-ui);
-  color: var(--ally-faint);
+  font: 500 13px/1.4 var(--ds-font-serif);
+  color: var(--ds-muted);
 }
 .ally-checkup__facts dd {
   margin: 0;
@@ -998,19 +998,19 @@
 .ally-checkup__dot {
   width: 10px;
   height: 10px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-line-strong);
 }
 .ally-checkup__dot--passed {
-  background: var(--ally-good);
+  background: var(--ds-success);
 }
 .ally-checkup__dot--partly,
 .ally-checkup__dot--needs_input {
-  background: var(--ally-warn);
+  background: var(--ds-warning);
 }
 .ally-checkup__dot--failed,
 .ally-checkup__dot--error {
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 .ally-checkup__editor {
   display: flex;
@@ -1039,7 +1039,7 @@
   gap: 6px;
 }
 .ally-checkup__chips button[data-variant] {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   line-height: 1;
   min-width: var(--ds-space-6);
   padding: 0 var(--ds-space-1);
@@ -1093,27 +1093,27 @@
   width: 26px;
   height: 26px;
   flex: none;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-sunken);
-  font: 600 13px/1 var(--ally-font-ui);
+  font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-how__locked {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-how__counter {
   margin: -6px 0 0;
   text-align: right;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-how__text {
   margin: 0;
   max-height: 360px;
   overflow: auto;
   padding: 12px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
-  font: 400 13px/1.55 var(--ally-font-label);
+  border: 1px solid var(--ds-line);
+  font: 400 13px/1.55 var(--ds-font-serif);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1122,7 +1122,7 @@
 }
 .ally-how__mine {
   background:
-    linear-gradient(var(--ally-accent), var(--ally-accent)) left / 2px 100% no-repeat,
+    linear-gradient(var(--ds-accent), var(--ds-accent)) left / 2px 100% no-repeat,
     var(--ally-accent-soft);
   color: inherit;
   border-radius: 0;
@@ -1130,11 +1130,11 @@
 .ally-how__edit {
   margin-left: 6px;
   border: 0;
-  background: var(--ally-accent);
+  background: var(--ds-accent);
   color: var(--ds-on-accent);
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   padding: 1px 8px;
-  font: 600 11px/1.6 var(--ally-font-ui);
+  font: 600 11px/1.6 var(--ds-font-serif);
   cursor: pointer;
 }
 .ally-change__subtitle {
@@ -1155,7 +1155,7 @@
 }
 .ally-history__before {
   text-decoration: line-through;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-why {
   list-style: none;
@@ -1191,7 +1191,7 @@
 }
 .ally-numbers__counts dd {
   margin: 2px 0 0;
-  font: 500 18px/1.2 var(--ally-font-ui);
+  font: 500 18px/1.2 var(--ds-font-serif);
 }
 .ally-numbers__legend {
   display: flex;
@@ -1200,7 +1200,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-numbers__legend li {
   display: inline-flex;
@@ -1210,7 +1210,7 @@
 .ally-numbers__legend .ally-numbers__swatch {
   width: 10px;
   height: 10px;
-  border-radius: var(--ally-radius-xs, 2px);
+  border-radius: 0;
 }
 .ally-numbers__days,
 .ally-numbers__docs {
@@ -1237,20 +1237,20 @@
   overflow: hidden;
 }
 .ally-numbers__bar--single {
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-numbers__swatch--answered {
-  background: var(--ally-good);
+  background: var(--ds-success);
 }
 /* Lighter than Safety replies, so the two never read as one colour. */
 .ally-numbers__swatch--declined {
-  background: color-mix(in srgb, var(--ally-warn) 45%, white);
+  background: color-mix(in srgb, var(--ds-warning) 45%, white);
 }
 .ally-numbers__swatch--clarified {
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-numbers__swatch--crisis {
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 .ally-numbers__swatch--other {
   background: var(--ally-line-strong);
@@ -1273,12 +1273,12 @@
 .ally-numbers__table th,
 .ally-numbers__table td {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   text-align: left;
 }
 .ally-numbers__table th {
   font-weight: 500;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 @media (max-width: 640px) {
   .ally-numbers__counts {
@@ -1335,19 +1335,19 @@ button.ally-home__part,
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--ally-muted);
-  font: 500 14px/1 var(--ally-font-ui);
+  color: var(--ds-muted);
+  font: 500 14px/1 var(--ds-font-serif);
   white-space: nowrap;
   cursor: pointer;
 }
 button.ally-home__part[aria-selected="true"],
 .ally-home__parts > button[aria-selected="true"] {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
 }
 button.ally-home__part:focus-visible,
 .ally-home__parts > button:focus-visible {
-  outline: 3px solid var(--ally-accent);
+  outline: 3px solid var(--ds-accent);
 }
 .ally-home__stack {
   display: flex;
@@ -1367,9 +1367,9 @@ button.ally-home__part:focus-visible,
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   overflow-wrap: anywhere;
 }
 .ally-overview__card dl,
@@ -1382,7 +1382,7 @@ button.ally-home__part:focus-visible,
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ally-overview__stat {
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-overview__spark svg {
   display: block;
@@ -1432,7 +1432,7 @@ button.ally-home__part:focus-visible,
   padding: 6px 10px;
   border-left: 3px solid var(--ds-warning);
   background: var(--ds-warning-bg);
-  border-radius: var(--ally-radius-xs, 6px);
+  border-radius: 0;
   color: var(--ds-ink-2);
 }
 
@@ -1443,7 +1443,7 @@ button.ally-home__part:focus-visible,
   gap: 10px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: var(--ally-radius-xs, 12px);
+  border-radius: 0;
   border: 1px solid color-mix(in srgb, var(--ds-success) 30%, transparent);
   background: color-mix(in srgb, var(--ds-success) 7%, var(--ds-surface));
 }
@@ -1484,11 +1484,11 @@ button.ally-home__part:focus-visible,
   margin-left: 8px;
 }
 .ally-home__publish-what {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 /* UX3 (U14): the checklist's problem, on the Home card too. */
 .ally-home__problem {
-  color: var(--ally-warn);
+  color: var(--ds-warning);
   margin: 6px 0 0;
 }
 
@@ -1601,7 +1601,7 @@ button.ally-home__part:focus-visible,
   margin: 0;
 }
 .ally-rules__sheet-title {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   font-weight: 400;
   margin: 0 0 8px;
 }
