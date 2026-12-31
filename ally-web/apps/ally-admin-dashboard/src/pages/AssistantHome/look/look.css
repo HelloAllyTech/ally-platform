@@ -7,7 +7,7 @@
   align-items: start;
 }
 .cp1-look__title {
-  font-size: 22px;
+  font-size: var(--ds-text-h3);
   margin: 0;
 }
 .cp1-look__controls {

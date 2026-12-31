@@ -166,7 +166,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
         </ul>
       )}
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -250,10 +250,10 @@ export const Scorecard: React.FC<{
         <dl className="ally-home__stats ally-score__stats">
           {MEASURES.map(m => (
             <div key={m.label} className="ally-home__stat">
-              <dt className="ally-small">{m.label}</dt>
+              <dt className="ds-type-body-compact text-ds-muted">{m.label}</dt>
               <dd>
                 {m.value(data.thisWeek)}
-                <span className="ally-small ally-score__last">
+                <span className="ds-type-body-compact text-ds-muted ally-score__last">
                   {fill(t.vsLastWeek, { value: m.value(data.lastWeek) })}
                 </span>
               </dd>
@@ -263,17 +263,17 @@ export const Scorecard: React.FC<{
         {data.thisWeek.conversations > 0 && data.thisWeek.conversations < 5 && (
           // UX3 (U19), FX1: the small-number note goes under the counts it is about, never above
           // them ("Too few to say more" sat over "Conversations 4 · Didn't know 4").
-          <p className="ally-small" data-testid="scorecard-few">
+          <p className="ds-type-body-compact text-ds-muted" data-testid="scorecard-few">
             {UX3_COPY.thisWeek.few}
           </p>
         )}
         {data.thisWeek.wrongDeclineSuspected > 0 && (
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {t.labels.unknown}: {fill(t.suspected, { n: data.thisWeek.wrongDeclineSuspected })}
           </p>
         )}
         <div className="ally-score__trend">
-          <span className="ally-small">{t.trend}</span>
+          <span className="ds-type-body-compact text-ds-muted">{t.trend}</span>
           <Sparkline
             values={data.trend.map(d => d.answeredPct)}
             width={160}
@@ -284,7 +284,7 @@ export const Scorecard: React.FC<{
       </Group>
 
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -323,7 +323,7 @@ export const Scorecard: React.FC<{
                   <span className="ally-label">{t.itSaid}</span> {f.reply}
                 </p>
                 {(f.reason || f.note) && (
-                  <p className="ally-small">
+                  <p className="ds-type-body-compact text-ds-muted">
                     <span className="ally-label">{t.why}</span>{" "}
                     {[f.reason && t.reasons[f.reason], f.note].filter(Boolean).join(" · ")}
                   </p>

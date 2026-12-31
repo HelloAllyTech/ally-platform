@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, FilePicker, Field, Input } from "@ally-ui-mono/design-system";
+import { Button, FilePicker, Field, Input, Link } from "@ally-ui-mono/design-system";
 import {
   useForgetFailedSiteMutation,
   useGetAssistantChecklistQuery,
@@ -158,13 +158,17 @@ const AddSource: React.FC<{
             data-testid="reads-from-file"
             onFiles={([picked]) => choose(picked)}
           />
-          <span className="ally-small">{fill(C.add.hint, { mb: SOURCE_MAX_MB })}</span>
+          <span className="ds-type-body-compact text-ds-muted">
+            {fill(C.add.hint, { mb: SOURCE_MAX_MB })}
+          </span>
         </div>
       </div>
       {(busy || said) && (
         <p
           className={
-            said && !said.ok ? "ally-error-gap ds-type-caption text-ds-danger" : "ally-small"
+            said && !said.ok
+              ? "ally-error-gap ds-type-caption text-ds-danger"
+              : "ds-type-body-compact text-ds-muted"
           }
           role={said && !said.ok ? "alert" : "status"}
           data-testid="reads-from-add-said"
@@ -279,7 +283,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
           <span className="ally-reads__dot" aria-hidden="true" />
           <span className="ally-reads__name">
             <strong>{failedSite.domain}</strong>
-            <span className="ally-small">
+            <span className="ds-type-body-compact text-ds-muted">
               {C.site.kind} · {C.site.failed}
             </span>
             <span className="ds-type-body-compact ally-reads__why">{failedSite.why}</span>
@@ -318,7 +322,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                   <span className="ally-reads__dot" aria-hidden="true" />
                   <span className="ally-reads__name">
                     <strong>{row.title}</strong>
-                    <span className="ally-small">
+                    <span className="ds-type-body-compact text-ds-muted">
                       {C.kinds[row.kind]} · {C.status[row.status]}
                       {row.facts.length > 0 && ` · ${plural(row.facts.length, C.factOne, C.facts)}`}
                     </span>
@@ -349,14 +353,11 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                     </Button>
                   )}
                   {row.url && (
-                    <a
-                      className="ally-link ally-small"
-                      href={row.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {C.open} ↗
-                    </a>
+                    <span className="ds-type-body-compact">
+                      <Link href={row.url} target="_blank">
+                        {C.open} ↗
+                      </Link>
+                    </span>
                   )}
                   {row.facts.length ? (
                     <ul>
@@ -365,7 +366,7 @@ export const ReadsFrom: React.FC<{ botId: string; facts: HomeFact[]; canEdit?: b
                       ))}
                     </ul>
                   ) : (
-                    <p className="ally-small">{C.noFacts}</p>
+                    <p className="ds-type-body-compact text-ds-muted">{C.noFacts}</p>
                   )}
                 </div>
               </details>

@@ -318,7 +318,7 @@ describe("LeverField: no heading that repeats a field's label", () => {
         save={vi.fn()}
       />,
     );
-    expect(document.querySelector(".ally-ws__field-head .ally-label")).toBeNull();
+    expect(document.querySelector(".ally-ws__field-head .ds-type-label")).toBeNull();
     // The group is still named, and each part keeps its own label.
     expect(screen.getByRole("group", { name: "Name" })).toBeTruthy();
     expect(screen.getByLabelText("Name it uses in chat")).toBeTruthy();
@@ -332,12 +332,12 @@ describe("LeverField: no heading that repeats a field's label", () => {
         save={vi.fn()}
       />,
     );
-    expect(document.querySelector(".ally-ws__field-head .ally-label")).toBeNull();
+    expect(document.querySelector(".ally-ws__field-head .ds-type-label")).toBeNull();
   });
 
   it("keeps it over parts with labels of their own", () => {
     render(<LeverField field={whoCanChat({})} disabledReason={null} save={vi.fn()} />);
-    expect(document.querySelector(".ally-ws__field-head .ally-label")?.textContent).toBe(
+    expect(document.querySelector(".ally-ws__field-head .ds-type-label")?.textContent).toBe(
       "Who can chat",
     );
   });

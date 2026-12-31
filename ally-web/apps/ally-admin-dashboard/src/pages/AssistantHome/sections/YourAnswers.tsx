@@ -139,7 +139,9 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
         <Button variant="secondary" type="button" disabled={reading} onClick={() => void turn()}>
           {reading ? R.reading : fill(R.turn, { list: target.listName })}
         </Button>
-        {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+        {problem && (
+          <p className="ds-type-body-compact text-ds-muted ally-answers__problem">{problem}</p>
+        )}
       </div>
     );
   }
@@ -167,8 +169,16 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
           {fill(R.none, { list: shown.listName })}
         </p>
       )}
-      {shown.refused > 0 && <p className="ally-small">{fill(R.refused, { n: shown.refused })}</p>}
-      {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
+      {shown.refused > 0 && (
+        <p className="ds-type-body-compact text-ds-muted">
+          {fill(R.refused, { n: shown.refused })}
+        </p>
+      )}
+      {shown.leftover && (
+        <p className="ds-type-body-compact text-ds-muted">
+          {fill(R.leftover, { text: shown.leftover })}
+        </p>
+      )}
       <div className="ally-answers__rows-actions">
         {n > 0 && (
           <Button variant="primary" type="button" disabled={adding} onClick={() => void confirm()}>
@@ -179,7 +189,9 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
           {R.notNow}
         </Button>
       </div>
-      {problem && <p className="ally-small ally-answers__problem">{problem}</p>}
+      {problem && (
+        <p className="ds-type-body-compact text-ds-muted ally-answers__problem">{problem}</p>
+      )}
     </div>
   );
 };
@@ -237,7 +249,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
         </Button>
       </div>
       {problem && (
-        <p className="ally-small ally-answers__problem" role="alert">
+        <p className="ds-type-body-compact text-ds-muted ally-answers__problem" role="alert">
           {problem}
         </p>
       )}
@@ -280,7 +292,7 @@ export const YourAnswers: React.FC<{
               {text ? (
                 <q className="ds-type-body ally-answers__text">{text}</q>
               ) : (
-                <p className="ally-small">{C.skipped}</p>
+                <p className="ds-type-body-compact text-ds-muted">{C.skipped}</p>
               )}
               {a.became
                 .filter(b => b.kind !== "not_turned")

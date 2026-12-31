@@ -161,7 +161,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
         }
       />
       {packLine && (
-        <p className="ally-small" data-testid="checkup-pack-changed">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="checkup-pack-changed">
           {packLine}
         </p>
       )}
@@ -179,7 +179,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
           c.how.mustPass,
           c.how.blocks,
         ].map(line => (
-          <li key={line} className="ally-small">
+          <li key={line} className="ds-type-body-compact text-ds-muted">
             {line}
           </li>
         ))}
@@ -209,7 +209,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
     <>
       {head}
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
@@ -230,7 +230,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
             asked={view.run.asked ?? view.run.done}
             total={view.run.total}
           />
-          <p className="ally-small">{c.leave}</p>
+          <p className="ds-type-body-compact text-ds-muted">{c.leave}</p>
           {howItWorks}
         </Group>
       ) : (
@@ -241,7 +241,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
               {fill(c.after, { b: compare.after.passed, n: compare.after.total })}
             </p>
           )}
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {fill(t.subtitle, {
               total: view.totals.questions,
               clients,
@@ -274,7 +274,9 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
                   height={40}
                   label={fill(t.trend, { n: checkup.data!.trend.length })}
                 />
-                <p className="ally-small">{fill(t.trend, { n: checkup.data!.trend.length })}</p>
+                <p className="ds-type-body-compact text-ds-muted">
+                  {fill(t.trend, { n: checkup.data!.trend.length })}
+                </p>
               </div>
             )}
           </section>

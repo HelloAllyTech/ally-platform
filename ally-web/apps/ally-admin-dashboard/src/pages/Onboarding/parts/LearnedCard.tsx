@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
+import { Button, Link, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
 import { SourceChip } from "@components/good-bots";
 
 export interface LearnedCardLabels {
@@ -61,9 +61,9 @@ export const LearnedCard: React.FC<{
         {!editing && (
           <>
             {source.href && (
-              <a className="ally-link" href={source.href} target="_blank" rel="noreferrer">
+              <Link href={source.href} target="_blank">
                 {labels.viewSource}
-              </a>
+              </Link>
             )}
             <Button
               variant="link"

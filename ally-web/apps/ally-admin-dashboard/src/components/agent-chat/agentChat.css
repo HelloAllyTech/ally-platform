@@ -1,7 +1,7 @@
 /*
  * The agent chat feed (messages, question cards, receipts, composer) shared by Builder, Course
  * Copilot, the interviews and the Good Bots copilot. Plain CSS on the design-system tokens
- * (`var(--ds-*)`, plus `--ally-font-*`/`--ally-radius-*` until those have twins), so the feed takes
+ * (`var(--ds-*)`), so the feed takes
  * the look of whatever screen it sits in: the Good Bots clay and serif on a bot's builder, the
  * standard design-system look on the staff consoles. No colour, radius,
  * shadow or font of its own, and never a `.ally-v2` of its own (a nested one would reset the
@@ -16,10 +16,10 @@
 .ally-chat__user {
   max-width: 85%;
   padding: 8px 12px;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ds-accent);
   color: var(--ds-on-accent);
-  font: 400 14px/1.45 var(--ally-font-ui);
+  font: 400 14px/1.45 var(--ds-font-serif);
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
@@ -36,14 +36,14 @@
 }
 .ally-chat__note {
   padding: 2px 8px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-sunken);
   color: var(--ds-muted);
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
 }
 .ally-chat__thinking {
   padding: 4px;
-  font: 400 14px/1.4 var(--ally-font-ui);
+  font: 400 14px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__tile {
@@ -52,7 +52,7 @@
   max-width: 92%;
   padding: 12px 16px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ds-surface);
   color: var(--ds-ink);
 }
@@ -63,17 +63,17 @@
 .ally-chat__prose {
   max-width: none;
   overflow-wrap: break-word;
-  font: 400 14px/1.55 var(--ally-font-ui);
+  font: 400 14px/1.55 var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-chat__interrupted {
   margin: 8px 0 0;
-  font: italic 400 12px/1.4 var(--ally-font-ui);
+  font: italic 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__heading {
   margin: 0;
-  font: 600 12px/1.4 var(--ally-font-ui);
+  font: 600 12px/1.4 var(--ds-font-serif);
   letter-spacing: 0.02em;
   color: var(--ds-muted);
 }
@@ -103,17 +103,17 @@
   min-width: 0;
   margin: 0;
   overflow-wrap: break-word;
-  font: 400 14px/1.45 var(--ally-font-ui);
+  font: 400 14px/1.45 var(--ds-font-serif);
   color: var(--ds-ink-2);
 }
 .ally-chat__sev {
   flex: none;
   margin-top: 2px;
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-sunken);
   color: var(--ds-muted);
-  font: 500 12px/1.4 var(--ally-font-ui);
+  font: 500 12px/1.4 var(--ds-font-serif);
 }
 .ally-chat__sev--fix {
   background: var(--ds-warning-bg);
@@ -149,7 +149,7 @@
   max-width: 92%;
   padding: 12px 16px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ds-surface);
   color: var(--ds-ink);
 }
@@ -159,7 +159,7 @@
 }
 .ally-chat__prompt {
   margin: 0;
-  font: 500 14px/1.45 var(--ally-font-ui);
+  font: 500 14px/1.45 var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-chat__prompt:focus-visible,
@@ -170,7 +170,7 @@
 }
 .ally-chat__why {
   margin: 4px 0 0;
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__why--italic {
@@ -201,19 +201,19 @@
 .ally-chat__answered-tag {
   flex: none;
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-success-bg);
   color: var(--ds-success);
-  font: 500 12px/1.4 var(--ally-font-ui);
+  font: 500 12px/1.4 var(--ds-font-serif);
 }
 .ally-chat__answered-text {
   margin: 0;
-  font: italic 400 14px/1.45 var(--ally-font-ui);
+  font: italic 400 14px/1.45 var(--ds-font-serif);
   color: var(--ds-ink-2);
 }
 .ally-chat__hint {
   margin: 0;
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__end {
@@ -229,7 +229,7 @@
   min-height: 0;
   padding: 8px 12px;
   border: 1px solid var(--ds-line-strong);
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-surface);
   color: var(--ds-ink);
   text-align: left;
@@ -255,20 +255,20 @@
   gap: 8px;
 }
 .ally-chat__option-label {
-  font: 500 14px/1.4 var(--ally-font-ui);
+  font: 500 14px/1.4 var(--ds-font-serif);
   color: var(--ds-ink);
 }
 .ally-chat__option-rec {
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-accent-soft);
   color: var(--ds-accent);
-  font: 500 12px/1.4 var(--ally-font-ui);
+  font: 500 12px/1.4 var(--ds-font-serif);
 }
 .ally-chat__option-desc {
   display: block;
   margin-top: 2px;
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 /* Compact: one line, the full text on hover (`title`) and while the row has focus. */
@@ -288,7 +288,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font: 400 14px/1.4 var(--ally-font-ui);
+  font: 400 14px/1.4 var(--ds-font-serif);
   color: var(--ds-ink-2);
   cursor: pointer;
 }
@@ -318,7 +318,7 @@
   margin-top: 8px;
 }
 .ally-chat__count {
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__more {
@@ -329,7 +329,7 @@
 }
 .ally-chat__refused {
   margin: 8px 0 0;
-  font: 400 14px/1.4 var(--ally-font-ui);
+  font: 400 14px/1.4 var(--ds-font-serif);
   color: var(--ds-danger);
 }
 
@@ -342,7 +342,7 @@
   width: 100%;
   max-width: 92%;
   padding: 0 4px;
-  font: 400 12px/1.45 var(--ally-font-ui);
+  font: 400 12px/1.45 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 .ally-chat__receipt p {
@@ -374,7 +374,7 @@
   overflow-wrap: break-word;
 }
 .ally-chat__receipt-list--mono {
-  font-family: var(--ally-font-label);
+  font-family: var(--ds-font-serif);
   word-break: break-all;
 }
 .ally-chat__receipt-failed {
@@ -415,7 +415,7 @@
   color: var(--ds-muted);
 }
 .ally-chat__attach {
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
 }
 .ally-chat__attach--over {
   outline: 2px dashed var(--ds-accent);
@@ -429,7 +429,7 @@
   background: var(--ds-surface);
 }
 .ally-chat__drop {
-  font: 400 12px/1.4 var(--ally-font-ui);
+  font: 400 12px/1.4 var(--ds-font-serif);
   color: var(--ds-muted);
 }
 
@@ -437,7 +437,7 @@
 .ally-chat__step {
   margin: 0 0 4px;
   color: var(--ds-muted);
-  font: 400 13px/1.4 var(--ally-font-ui);
+  font: 400 13px/1.4 var(--ds-font-serif);
 }
 .ally-chat__body--chips {
   display: flex;
@@ -450,5 +450,5 @@
   max-width: 100%;
   min-height: 40px;
   padding: 8px 16px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
 }

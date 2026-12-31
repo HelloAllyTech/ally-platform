@@ -872,7 +872,7 @@
  * labels are, not a small capitalised heading ("GREETING") over the box. A lever's group name,
  * shown only over parts with names of their own, keeps the small heading.
  */
-.ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ally-label {
+.ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ds-type-label {
   color: var(--ds-ink-2);
   font: 500 14px/1.4 var(--ds-font-serif);
   letter-spacing: normal;
@@ -915,7 +915,7 @@
   position: fixed;
   inset: 0;
   z-index: 39;
-  background: var(--ally-scrim);
+  background: color-mix(in srgb, var(--ds-ink) 60%, transparent);
 }
 .ally-ws__side-head {
   display: flex;
@@ -1179,12 +1179,12 @@
  */
 .ally-ws.ally-ws--shell :is(.ally-chat__prose, .ally-md__p, .ally-md__li, .ally-chat__user),
 .ally-ws.ally-ws--shell :is(.ally-copilot__text, .ally-copilot__strong, .ally-copilot__muted),
-.ally-ws.ally-ws--shell :is(.ally-copilot__verdict, .ally-ws__hand-lead, .ally-small),
+.ally-ws.ally-ws--shell :is(.ally-copilot__verdict, .ally-ws__hand-lead),
 .ally-ws.ally-ws--shell :is(.ally-chat__prompt, .ally-chat__option-label, .ally-copilot__turn > p),
 .ally-ws.ally-ws--shell
   :is(.ally-copilot__card p, .ally-kb__summary p, .ally-kb__tabs .ally-home__part, .cp1-opt__name) {
 }
-.ally-ws.ally-ws--shell :is(.ally-md__table, .ally-field__label, .ally-label, label.ally-label),
+.ally-ws.ally-ws--shell :is(.ally-md__table, .ally-field__label),
 .ally-ws.ally-ws--shell :is(.ally-copilot__who, .ally-chat__why-toggle, .ally-chat__option-rec),
 .ally-ws.ally-ws--shell :is(.ally-chat__option-desc, .ally-chat__receipt-summary, .ally-badge),
 .ally-ws.ally-ws--shell :is(.ally-ws__tag, .ally-status-pill, .ally-chat__receipt),
@@ -1192,5 +1192,5 @@
 .ally-ws.ally-ws--shell :is(.ally-chat__receipt-list li, .ally-note) {
 }
 /* A field's own name (TE1 W7) reads as text, not as a small label: the same selector, so it wins. */
-.ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ally-label {
+.ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ds-type-label {
 }

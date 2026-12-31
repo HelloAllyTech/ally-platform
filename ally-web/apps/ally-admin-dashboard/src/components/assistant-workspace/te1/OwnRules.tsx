@@ -54,15 +54,19 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?:
 
   return (
     <div className="ally-rules" data-testid="own-rules" data-block="own-rules">
-      <h4 className="ally-label">{R.title}</h4>
-      <p className="ally-small">{R.intro}</p>
+      <h4 className="ds-type-label text-ds-muted">{R.title}</h4>
+      <p className="ds-type-body-compact text-ds-muted">{R.intro}</p>
       {plan?.not_on && (
-        <p className="ally-small ally-rules__note" role="note">
+        <p className="ds-type-body-compact text-ds-muted ally-rules__note" role="note">
           {rich(R.notOn)}
         </p>
       )}
       {session && (
-        <p className="ally-small ally-rules__note" role="note" data-testid="own-rules-session">
+        <p
+          className="ds-type-body-compact text-ds-muted ally-rules__note"
+          role="note"
+          data-testid="own-rules-session"
+        >
           {R.session}
         </p>
       )}
@@ -101,7 +105,7 @@ export const OwnRulesCount: React.FC<{ chatbotId: string; open: () => void }> = 
   const { data } = useGetAssistantRulesQuery(chatbotId);
   if (!data?.length) return null;
   return (
-    <p className="ally-small" data-testid="own-rules-count">
+    <p className="ds-type-body-compact text-ds-muted" data-testid="own-rules-count">
       {fillIn(TE1_COPY.answers.ownRulesCount, { n: data.length })}{" "}
       <Button variant="ghost" onClick={open}>
         {TE1_COPY.answers.ownRulesOpen}

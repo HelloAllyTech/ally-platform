@@ -2,8 +2,8 @@
 .ally-build {
   height: 100%;
   min-height: 0;
-  font-family: var(--ally-font-ui);
-  color: var(--ally-ink);
+  font-family: var(--ds-font-serif);
+  color: var(--ds-ink);
 }
 .ally-build--loading {
   display: grid;
@@ -39,7 +39,7 @@
   box-sizing: border-box;
 }
 .ally-build__head--create .ally-heading {
-  font: 600 16px/1.3 var(--ally-font-ui);
+  font: 600 16px/1.3 var(--ds-font-serif);
 }
 .ally-build__head .ally-heading {
   margin: 0;
@@ -56,8 +56,8 @@
   align-items: center;
   gap: 8px 12px;
   padding: 10px 12px;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-warn-bg);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-warning-bg);
 }
 /* A template being set up on landing: a quiet note, not a warning. */
 .ally-build__starting {
@@ -66,14 +66,14 @@
   align-items: center;
   gap: 8px 12px;
   padding: 10px 12px;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface-2);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-sunken);
 }
 .ally-build__pending {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--ally-info-bg);
+  background: var(--ds-sunken);
 }
 .ally-build__pending p {
   margin: 0;
@@ -109,18 +109,18 @@
   gap: 4px 12px;
   justify-content: space-between;
   padding: 6px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-build__section {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 16px 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-build__section-title {
   margin: 0;
-  font: 600 15px/1.3 var(--ally-font-ui);
+  font: 600 15px/1.3 var(--ds-font-serif);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -129,8 +129,8 @@
   display: inline-block;
   margin-left: 8px;
   padding: 1px 6px;
-  background: var(--ally-sunken);
-  color: var(--ally-muted);
+  background: var(--ds-line);
+  color: var(--ds-muted);
 }
 .ally-build__field {
   gap: 6px;
@@ -141,10 +141,10 @@
   align-items: center;
   gap: 6px 10px;
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-build__status--bad {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-build__choices {
   display: flex;
@@ -165,7 +165,7 @@
 }
 .ally-build__golive-fields > * {
   padding: 20px 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-build__golive-fields > :first-child {
   padding-top: 4px;
@@ -175,8 +175,8 @@
 .ally-build__golive-fields > fieldset > legend.ally-field__label {
   margin: 0 0 6px;
   padding: 0;
-  color: var(--ally-ink);
-  font: 600 15px/1.3 var(--ally-font-ui);
+  color: var(--ds-ink);
+  font: 600 15px/1.3 var(--ds-font-serif);
 }
 .ally-build__golive-fields > fieldset.ally-build__choices > legend {
   float: left;
@@ -216,14 +216,14 @@
   overflow-y: auto;
 }
 .ally-build__narration {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-style: italic;
 }
 .ally-build__proposal,
 .ally-build__confirm {
   padding: 10px 12px;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
 }
 .ally-build__proposal dl {
   margin: 6px 0;
@@ -255,8 +255,8 @@
 .ally-build__crumbrow {
   flex: none;
   padding: 8px 20px;
-  border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-bg);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-paper);
 }
 .ally-crumb {
   display: flex;
@@ -264,11 +264,11 @@
   gap: 8px;
   min-width: 0;
   margin-right: auto;
-  font: 400 14px/18px var(--ally-font-ui);
-  color: var(--ally-ink);
+  font: 400 14px/18px var(--ds-font-serif);
+  color: var(--ds-ink);
 }
 .ally-crumb__back {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -276,7 +276,7 @@
   text-decoration: underline;
 }
 .ally-crumb__sep {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-crumb__name {
   display: inline-flex;
@@ -287,8 +287,8 @@
   padding: 0 8px;
   border: 0;
   background: none;
-  color: var(--ally-ink);
-  font: 600 14px/18px var(--ally-font-ui);
+  color: var(--ds-ink);
+  font: 600 14px/18px var(--ds-font-serif);
   cursor: text;
 }
 .ally-crumb__name > span {
@@ -299,18 +299,18 @@
 .ally-crumb__name svg {
   flex: none;
   opacity: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-crumb__name:hover,
 .ally-crumb__name:focus-visible {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-crumb__name:hover svg,
 .ally-crumb__name:focus-visible svg {
   opacity: 1;
 }
 .ally-crumb__name:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .ally-crumb__edit {
@@ -324,25 +324,25 @@
   height: 32px;
   padding: 0 8px;
   border: 0;
-  border-bottom: 1px solid var(--ally-ink);
-  background: var(--ally-surface-2);
-  color: var(--ally-ink);
-  font: 600 14px/18px var(--ally-font-ui);
+  border-bottom: 1px solid var(--ds-ink);
+  background: var(--ds-sunken);
+  color: var(--ds-ink);
+  font: 600 14px/18px var(--ds-font-serif);
 }
 .ally-crumb__input:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .ally-crumb__input[aria-invalid="true"] {
-  border-bottom-color: var(--ally-danger);
+  border-bottom-color: var(--ds-danger);
 }
 .ally-crumb__status {
-  font: 400 12px/16px var(--ally-font-ui);
-  color: var(--ally-muted);
+  font: 400 12px/16px var(--ds-font-serif);
+  color: var(--ds-muted);
   white-space: nowrap;
 }
 .ally-crumb__status--error {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 
 /* UX2 (§6): what a language that didn't pass said. */
@@ -350,8 +350,8 @@
   flex-basis: 100%;
   margin-top: 6px;
   padding: 8px 12px;
-  border-left: 3px solid var(--ally-danger);
-  background: var(--ally-surface-2);
+  border-left: 3px solid var(--ds-danger);
+  background: var(--ds-sunken);
 }
 .ally-build__failed-test p {
   margin: 2px 0;
@@ -369,8 +369,8 @@
   align-self: flex-start;
 }
 .ally-testit__lang {
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-control);
   padding: 10px 12px;
 }
 .ally-testit__lang > summary {
@@ -398,7 +398,7 @@
   text-align: left;
   gap: 2px;
   padding: 8px 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-build .ally-testit .ally-testit__msg {
   align-items: stretch;
@@ -414,8 +414,8 @@
   gap: 8px;
 }
 .ally-testit__kind {
-  font-family: var(--ally-font-label);
-  color: var(--ally-muted);
+  font-family: var(--ds-font-serif);
+  color: var(--ds-muted);
 }
 .ally-testit__send {
   margin: 0;
@@ -438,12 +438,12 @@
   height: 12px;
 }
 .ally-testit__mark.is-pass {
-  color: var(--ally-good);
-  background: var(--ally-good-bg);
+  color: var(--ds-success);
+  background: var(--ds-success-bg);
 }
 .ally-testit__mark.is-fail {
-  color: var(--ally-warn);
-  background: var(--ally-warn-bg);
+  color: var(--ds-warning);
+  background: var(--ds-warning-bg);
 }
 .ally-testit__own {
   display: flex;
@@ -482,7 +482,7 @@
 /* The four steps across the top of the build half. */
 .ally-create-steps {
   padding: 4px 0 12px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-create-steps ol {
   display: grid;
@@ -499,8 +499,8 @@
   gap: 8px;
   min-width: 0;
   padding-top: 10px;
-  border-top: 3px solid var(--ally-line);
-  color: var(--ally-muted);
+  border-top: 3px solid var(--ds-line);
+  color: var(--ds-muted);
 }
 .ally-create-steps__mark {
   display: inline-flex;
@@ -509,9 +509,9 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: 50%;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 /* Labels wrap rather than cut off: the build half can be narrow. */
 .ally-create-steps__label {
@@ -520,23 +520,23 @@
   overflow-wrap: anywhere;
 }
 .ally-create-steps .ally-create-steps__step[data-state="current"] {
-  border-top-color: var(--ally-accent);
-  color: var(--ally-ink);
+  border-top-color: var(--ds-accent);
+  color: var(--ds-ink);
   font-weight: 600;
 }
 .ally-create-steps .ally-create-steps__step[data-state="current"] .ally-create-steps__mark {
-  border-color: var(--ally-accent);
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-create-steps .ally-create-steps__step[data-state="done"] {
-  border-top-color: var(--ally-good);
-  color: var(--ally-ink-2);
+  border-top-color: var(--ds-success);
+  color: var(--ds-ink-2);
 }
 .ally-create-steps .ally-create-steps__step[data-state="done"] .ally-create-steps__mark {
-  border-color: var(--ally-good);
-  background: var(--ally-good);
-  color: var(--ally-on-accent);
+  border-color: var(--ds-success);
+  background: var(--ds-success);
+  color: var(--ds-on-accent);
 }
 .ally-create-steps .ally-create-steps__step[data-state="skipped"] {
   border-top-style: dashed;
@@ -547,13 +547,13 @@
 .ally-build__left .ally-readfirst__title,
 .ally-build__start .ally-question > .ally-display {
   margin: 4px 0 0;
-  font: 500 26px/1.25 var(--ally-font-ui);
+  font: 500 26px/1.25 var(--ds-font-serif);
   letter-spacing: 0;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-create__lede {
   margin: 0 0 4px;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 /* Back to the previous choice: top left, the same arrow, whichever button component draws it. */
 .ally-create__back {
@@ -564,7 +564,7 @@
   margin-left: -8px;
   padding-left: 8px;
   padding-right: 10px;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 
 /* The quickest way, as one wide card above the ways to start from your own information. */
@@ -574,9 +574,9 @@
   gap: 16px;
   width: 100%;
   padding: 20px;
-  border: 2px solid var(--ally-accent);
-  background: var(--ally-accent-soft);
-  color: var(--ally-ink);
+  border: 2px solid var(--ds-accent);
+  background: var(--ds-accent-soft);
+  color: var(--ds-ink);
   text-align: left;
   font: inherit;
   cursor: pointer;
@@ -585,12 +585,12 @@
     background 0.15s ease;
 }
 .ally-create__hero:hover:not(:disabled) {
-  background: var(--ally-info-bg);
+  background: var(--ds-sunken);
   box-shadow: var(--ally-shadow-hover);
 }
 .ally-create__hero:focus-visible,
 .ally-create__way:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 .ally-create__hero:disabled,
@@ -605,8 +605,8 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-create__hero-body {
   display: flex;
@@ -623,21 +623,21 @@
 }
 .ally-create__hero-arrow {
   flex: none;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-create__badge {
   padding: 2px 8px;
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-create__hint {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-create__or {
   margin: 12px 0 0;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-create__ways {
   display: grid;
@@ -658,9 +658,9 @@
   gap: 6px;
   width: 100%;
   padding: 16px;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   text-align: left;
   font: inherit;
   cursor: pointer;
@@ -669,12 +669,12 @@
     box-shadow 0.15s ease;
 }
 .ally-create__way:hover:not(:disabled) {
-  border-color: var(--ally-ink-2);
+  border-color: var(--ds-ink-2);
   box-shadow: var(--ally-shadow-hover);
 }
 .ally-create__way-icon {
   margin-bottom: 4px;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 
 /* Documents: a drop area with the same card as the read-first step. */
@@ -687,11 +687,11 @@
     background 0.15s ease;
 }
 .ally-create__drop.is-over {
-  border-color: var(--ally-accent);
-  background: var(--ally-accent-soft);
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
 }
 .ally-create__drop-icon {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 
 /* The step's own action stays in reach at the bottom of the build half, however long the form. */
@@ -707,8 +707,8 @@
   gap: 12px;
   margin-top: 8px;
   padding: 12px 0 24px;
-  border-top: 1px solid var(--ally-line);
-  background: var(--ally-bg);
+  border-top: 1px solid var(--ds-line);
+  background: var(--ds-paper);
 }
 
 /* Copilot's message box: attach, type, send, on one line. */
@@ -717,11 +717,11 @@
   align-items: stretch;
   gap: 8px;
   padding: 8px;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
 }
 .ally-build__composer:focus-within {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -1px;
 }
 .ally-build__composer .ally-input {
@@ -739,7 +739,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 10px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -779,8 +779,8 @@
   align-items: center;
   gap: 8px 16px;
   padding: 10px 20px;
-  border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-bg);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-paper);
 }
 .ally-build-shell__bar .ally-crumb {
   margin-right: 0;
@@ -805,7 +805,7 @@
   padding: 16px 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-right: 1px solid var(--ally-line);
+  border-right: 1px solid var(--ds-line);
 }
 .ally-build-shell__main {
   display: flex;

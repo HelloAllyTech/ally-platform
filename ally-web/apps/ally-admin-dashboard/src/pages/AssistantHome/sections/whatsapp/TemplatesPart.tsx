@@ -83,7 +83,7 @@ export const TemplatesPart: React.FC<{
           </div>
         )}
         {syncNote && (
-          <p className="ally-small" role="status">
+          <p className="ds-type-body-compact text-ds-muted" role="status">
             {syncNote}
           </p>
         )}
@@ -110,7 +110,7 @@ export const TemplatesPart: React.FC<{
                   <td>
                     <span className="ally-home__strong">{template.name}</span>
                     {template.status === "rejected" && template.rejectedReason && (
-                      <div className="ally-small">
+                      <div className="ds-type-body-compact text-ds-muted">
                         {fill(t.rejectedBecause, { reason: template.rejectedReason })}
                       </div>
                     )}

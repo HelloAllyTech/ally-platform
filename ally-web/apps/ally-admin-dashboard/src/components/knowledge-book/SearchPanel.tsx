@@ -158,7 +158,11 @@ export const SearchPanel: React.FC<{
       ) : q && result.data ? (
         hits.length ? (
           <>
-            <p className="ally-small" role="status" data-testid="search-count">
+            <p
+              className="ds-type-body-compact text-ds-muted"
+              role="status"
+              data-testid="search-count"
+            >
               {hits.length === 1
                 ? BOOK.search.resultsOne
                 : fill(BOOK.search.results, { n: hits.length })}
@@ -176,16 +180,16 @@ export const SearchPanel: React.FC<{
                     onReload={result.refetch}
                     meta={
                       <>
-                        <span className="ally-small">
+                        <span className="ds-type-body-compact text-ds-muted">
                           {hit.chapterTitle
                             ? fill(BOOK.search.inChapter, { title: hit.chapterTitle })
                             : BOOK.search.unfiledChapter}
                           {chapter?.readOnly ? ` · ${BOOK.chapter.shared}` : ""}
                         </span>
-                        <span className="ally-small">
+                        <span className="ds-type-body-compact text-ds-muted">
                           {fill(BOOK.search.fromSource, { name: hit.documentTitle })}
                         </span>
-                        <span className="ally-small">
+                        <span className="ds-type-body-compact text-ds-muted">
                           {hit.matchedBy
                             .map(m =>
                               m === "words" ? BOOK.search.matchedWords : BOOK.search.matchedMeaning,
@@ -200,7 +204,7 @@ export const SearchPanel: React.FC<{
             </ul>
           </>
         ) : (
-          <p className="ally-small" role="status">
+          <p className="ds-type-body-compact text-ds-muted" role="status">
             {fill(BOOK.search.none, { q })}
           </p>
         )

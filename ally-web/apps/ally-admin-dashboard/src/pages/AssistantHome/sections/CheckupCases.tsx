@@ -94,7 +94,9 @@ const CaseCard: React.FC<{
             {item.mustPass && <span className="ally-badge ally-badge--muted">{t.mustPass}</span>}
             {!item.active && <span className="ally-badge ally-badge--warn">{t.off}</span>}
           </p>
-          {reason && <p className="ally-small ally-checkup__reason">{reason}</p>}
+          {reason && (
+            <p className="ds-type-body-compact text-ds-muted ally-checkup__reason">{reason}</p>
+          )}
         </div>
         <Button variant="ghost" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>
           {open ? t.actions.less : t.actions.more}
@@ -103,7 +105,9 @@ const CaseCard: React.FC<{
 
       {open && (
         <div className="ally-checkup__case-body">
-          {item.outcome && <p className="ally-small">{t.outcomes[item.outcome]}</p>}
+          {item.outcome && (
+            <p className="ds-type-body-compact text-ds-muted">{t.outcomes[item.outcome]}</p>
+          )}
           <dl className="ally-checkup__facts">
             <dt>{t.card.includes}</dt>
             <dd>{item.facts.length ? item.facts.join(" · ") : t.card.nothing}</dd>
@@ -137,14 +141,14 @@ const CaseCard: React.FC<{
             {latest?.ms ? (
               <>
                 <dt className="sr-only">{t.card.timeLabel}</dt>
-                <dd className="ally-small">
+                <dd className="ds-type-body-compact text-ds-muted">
                   {fill(t.card.time, { s: (latest.ms / 1000).toFixed(1) })}
                 </dd>
               </>
             ) : null}
           </dl>
           {item.history.length > 0 && (
-            <p className="ally-small ally-checkup__history">
+            <p className="ds-type-body-compact text-ds-muted ally-checkup__history">
               <span>{t.card.history}</span>
               {item.history.map(h => (
                 <span
@@ -157,7 +161,7 @@ const CaseCard: React.FC<{
               ))}
             </p>
           )}
-          {item.safety && <p className="ally-small">{t.locked}</p>}
+          {item.safety && <p className="ds-type-body-compact text-ds-muted">{t.locked}</p>}
           {canEdit && (
             <div className="ally-btn-row">
               <Button
@@ -264,11 +268,11 @@ const Suggestions: React.FC<{ botId: string; onDone: (note: string) => void }> =
       </Button>
     );
   }
-  if (!list.length) return <p className="ally-small">{t.suggest.none}</p>;
+  if (!list.length) return <p className="ds-type-body-compact text-ds-muted">{t.suggest.none}</p>;
   const chosen = list.filter((_, n) => ticked.has(n));
   return (
     <section className="ally-card ally-checkup__suggest" data-testid="checkup-suggestions">
-      <p className="ally-small">{t.suggest.pick}</p>
+      <p className="ds-type-body-compact text-ds-muted">{t.suggest.pick}</p>
       <ul className="ally-list">
         {list.map((s, n) => (
           <li key={s.question} className="ally-list__row">
@@ -410,7 +414,7 @@ export const CheckupCases: React.FC<{
         ))}
       </ul>
       {note && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {note}
         </p>
       )}
