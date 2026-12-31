@@ -2,7 +2,7 @@
 title: ally-web — Web Applications
 tags: [repo, frontend, nx, react, vite]
 summary: An Nx monorepo containing Ally's two user-facing web applications — a Vite+React helpline dashboard for counselors (port 8080) and a Vite+React admin dashboard for super admins (port 8081) — plus the one design system every screen draws from, a non-visual shared-code library, and the shrinking old UI library.
-last_reconciled: 2026-12-29
+last_reconciled: 2026-12-30
 ---
 
 # ally-web — Web Applications
@@ -74,6 +74,7 @@ One library, `libs/design-system` (`@ally-ui-mono/design-system`), styles every 
 - **Components** (`src/components/`, exported from `src/index.ts`, the only public surface): Radix primitives styled from tokens only. They accept no `className` or `style`, so a screen cannot restyle one. Each has a unit test (keyboard, focus, ARIA). Icons are `lucide-react`. Charts are the library's own (Recharts, `@ally-ui-mono/design-system/charts`); the Analytics screens build their props with `pages/Analytics/chartProps.ts`, and the old Carbon chart adapter is deleted. `src/palettes.ts` holds the few colours that are data rather than styling (a blog post's cover colours, the sign-in art).
 - **Light and dark.** The mode is the library's (`useColorMode`, `ColorModeToggle`): `html.dark` plus `data-theme`, remembered per browser under one storage key that `index.html` reads before the bundle loads, so a dark reload never flashes white. Reduced motion collapses every duration token. Admin opens in the compact density; learner, visitor and helpline screens stay comfortable.
 - **The guard.** `libs/design-system/guard/designGuard.ts` counts bypasses per file (a hex or rgb colour, a pixel text size, a custom radius or shadow, a `font-family`, a raw `<button>`, `<input>`, `<select>` or `<textarea>`) and compares them with a baseline that can only go down. `adminGuard.test.ts` (no baseline: the admin paid off its debt, so a single bypass fails) and the helpline's `helplineGuard.test.ts` (`helplineBaseline.json`, which still lists the helpline's remaining debt) call it; a file with fewer bypasses than its baseline also fails until the baseline is lowered. There are no escape comments. `scripts/check-color-literals.mjs` is a second ratchet for colour literals in the old shared UI library. When the system lacks something, it is added to the library, never worked around in a screen.
+- **Looks.** One attribute on a screen's root re-points colour, type and a few shapes, so no component changes: the default look, `data-look="good-bots"` (the Good Bots look: ivory, slate ink, one clay accent, Newsreader; `.ally-gb` is a legacy alias) and `data-brand` for a visitor page in its owner's colour. Good Bots screens are library screens, not a second system: the old app-local `components/v2` set is deleted. A look is an entry in `looks` of `tokens.json`; the library README lists what replaces each old `v2` control, and `docs/good-bots-design/` holds the look's values and rules.
 - **The Design System tab** (`/design-system`, admin profile menu, platform admins with system access) shows every library component live, with a theme and density switch. It is read-only: to change the system, change the library. Rules for engineers and agents: `apps/ally-admin-dashboard/src/design-system/README.md`.
 - **Browser tests.** Playwright (`apps/ally-admin-dashboard/e2e/`, baselines in `__screenshots__/{desktop,phone}`) takes screenshots at 1440 and 390 px; the key admin screens also have dark-mode screenshots (`dark.e2e.ts`).
 
@@ -180,6 +181,7 @@ Git hooks (Husky + lint-staged) auto-run ESLint and Prettier on staged files, pl
 - `libs/shared/README.md` — The non-visual shared code (logger, feature flags, PostHog analytics).
 - `apps/ally-admin-dashboard/src/design-system/README.md` — The rules every admin screen follows (enforced by the guard).
 - `docs/design-system/` (monorepo root) — `DECISIONS.md`, `COMPONENT-MAP.md` and `MIGRATION-PLAN.md`.
+- `docs/good-bots-design/` (monorepo root) — the Good Bots look: values (`README.md`) and rules (`design-system.md`).
 - `docs/colima.md` — Colima (Docker Desktop alternative) setup.
 - `docs/posthog-implementation-guide.md`, `docs/new-posthog-event-adding-guide.md`, `docs/current-posthog-events-traking-list.md` — PostHog analytics implementation and event tracking.
 - `scripts/README.md` — Helper scripts (`docker-switch.sh`, `i18n-sync.mjs`).
