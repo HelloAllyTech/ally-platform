@@ -167,6 +167,32 @@ describe("Decisions, one card at a time", () => {
     expect(api.answer).toHaveBeenCalledWith(expect.objectContaining({ optionKey: "live" }));
   });
 
+  it("says a question helps write PRDs, and takes an answer in their own words (12-30)", async () => {
+    vi.useFakeTimers();
+    show({
+      source: "hub_prd_question",
+      title: "How many beds does a night nurse miss?",
+      context: "It sets the size of the step.\n\nYour answer goes into its PRD.",
+      options: [
+        { key: "a1", label: "One or two", consequence: "The step stays small." },
+        { key: "a2", label: "More than five" },
+      ],
+      recommendedKey: null,
+      recommendedReason: null,
+      allowFreeText: true,
+      allowNotSure: true,
+      priority: "normal",
+    });
+    renderIt();
+    const card = screen.getByTestId("product-hub-stream-card");
+    expect(card.textContent).toContain("Helps write better PRDs");
+    expect(card.textContent).toContain("Your answer goes into its PRD.");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "About three" } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    await sendHeld();
+    expect(api.answer).toHaveBeenCalledWith(expect.objectContaining({ text: "About three" }));
+  });
+
   describe("a note that looks like a bug (12-25)", () => {
     const bug = {
       source: "hub_bug_question",

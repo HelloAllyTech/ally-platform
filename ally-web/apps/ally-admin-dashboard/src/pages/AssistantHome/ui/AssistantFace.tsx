@@ -51,7 +51,7 @@ export const AssistantAvatar: React.FC<{
 /** The greeting under the name, quoted, one line. */
 export const AssistantGreeting: React.FC<{ text?: string | null }> = ({ text }) =>
   text?.trim() ? (
-    <p className="ally-face__greeting" data-testid="assistant-greeting">
+    <p className="ally-face__greeting ds-type-body-compact" data-testid="assistant-greeting">
       “{text.trim()}”
     </p>
   ) : null;

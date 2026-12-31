@@ -239,7 +239,9 @@ const CreatedBy: React.FC<{ list: UserList; entry: ListEntry }> = ({ list, entry
           ? fill(t().form.addedByYou, { date })
           : fill(t().form.addedBy, { name: by.name, date });
   return (
-    <p className={`ally-lists__created${by.kind === "agent" ? " is-assistant" : ""}`}>
+    <p
+      className={`ally-lists__created ds-type-body-compact${by.kind === "agent" ? " is-assistant" : ""}`}
+    >
       <span>{text}</span>
       {by.kind === "agent" && by.conversation_id && (
         <a href={`?section=conversations&conversation=${encodeURIComponent(by.conversation_id)}`}>

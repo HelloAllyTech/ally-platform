@@ -447,7 +447,7 @@ export const TryIt: React.FC<{
           <span className="ally-proof__tick" aria-hidden="true">
             ✓
           </span>
-          <p className="ally-proof__text">
+          <p className="ally-proof__text ds-type-body-compact">
             <strong>{proof}</strong> {PROOF_COPY.more}
           </p>
           <Button variant="ghost" type="button" onClick={() => setProof(null)}>

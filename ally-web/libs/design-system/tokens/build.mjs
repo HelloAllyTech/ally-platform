@@ -123,6 +123,13 @@ ${darkInputs.replace(/^/gm, "  ")}
   const families = Object.entries(t.type.families)
     .map(([k, v]) => `  --ds-font-${k}: ${v};`)
     .join("\n");
+  // The font size of every type step as a variable (`--ds-text-body`, `--ds-text-caption`, ...), for
+  // CSS that cannot take a `.ds-type-*` class (a pseudo-element, a markdown tag, a shared class).
+  // These are the scale's own sizes, listed from the same tokens: there is no other size.
+  const texts = t.type.groups
+    .flatMap(g => g.styles)
+    .map(s => `  --ds-text-${s.name}: ${s.fontSize};`)
+    .join("\n");
   const reduced = group(t.duration)
     .map(x => `    --ds-${x.name}: 0.01ms;`)
     .join("\n");
@@ -153,6 +160,7 @@ ${brand}
 :root {
 ${flatAll}
 ${families}
+${texts}
   --ds-control-height: var(--ds-control-comfortable);
 }
 

@@ -1359,6 +1359,26 @@ export const PRODUCT_HUB_SHELF_ANSWER = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/owner_questions.txt */
+export const PRODUCT_HUB_OWNER_QUESTIONS = definePrompt(
+  'product_hub_owner_questions',
+  {
+    how_many: 'required',
+    work: 'required',
+    metrics: 'optional',
+    earlier: 'optional',
+  },
+  {
+    name: 'Product Hub: questions that make PRDs better',
+    description:
+      '12-30: writes the questions kept in Decisions for the product owner. Each is about a PRD that waits, an idea next in line, or the product as a whole, and its answer goes into what the Hub agent writes. Code drops repeats and anything not about the work it was shown.',
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',

@@ -26,7 +26,8 @@ type Load = (userId: number) => Promise<OpenQuestion[]>;
  *
  * The day is India time. It fills with the best open questions, and a place once used is used, so
  * answering one brings no more than the day's limit. The rest stay open and compete again the
- * next day. Someone who doesn't decide opportunities has no limit.
+ * next day. 12-30: a few questions that help write better PRDs always wait, over the limit if need
+ * be (`PRD_QUESTIONS_KEPT`). Someone who doesn't decide opportunities has no limit.
  */
 @Injectable()
 export class QuestionBudgetService {

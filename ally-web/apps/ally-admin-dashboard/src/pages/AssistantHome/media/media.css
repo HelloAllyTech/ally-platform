@@ -25,7 +25,6 @@
   white-space: nowrap;
 }
 .mm-intro {
-  font-size: 15px;
   color: var(--ally-ink-2);
   max-width: 680px;
   margin: 0 0 18px;
@@ -34,11 +33,9 @@
   border-left: 3px solid var(--ally-accent);
   background: var(--mm-info-bg);
   padding: 10px 14px;
-  font-size: 14px;
   margin: 0 0 18px;
 }
 .mm-hint {
-  font-size: 13px;
   color: var(--ally-muted);
   margin: 0 0 6px;
 }
@@ -61,7 +58,6 @@
 .mm-storage {
   flex: 1;
   min-width: 220px;
-  font-size: 13px;
   color: var(--ally-muted);
 }
 .mm-storage__track {
@@ -122,14 +118,12 @@
 }
 .mm-item__title {
   font-weight: 600;
-  font-size: 16px;
   display: flex;
   gap: 10px;
   align-items: baseline;
   flex-wrap: wrap;
 }
 .mm-item__when {
-  font-size: 15px;
   color: var(--ally-ink-2);
   margin: 4px 0;
 }
@@ -183,7 +177,6 @@
   border-left: 3px solid var(--mm-warn);
   background: var(--mm-warn-bg);
   padding: 10px 12px;
-  font-size: 14px;
 }
 .mm-note ol {
   margin: 8px 0 4px;
@@ -193,7 +186,6 @@
   margin-bottom: 6px;
 }
 .mm-footnote {
-  font-size: 14px;
   color: var(--ally-muted);
   margin-top: 16px;
 }
@@ -258,7 +250,6 @@
   background: var(--ally-accent-soft);
 }
 .mm-drop strong {
-  font-size: 17px;
 }
 .mm-drop button[data-variant] {
   margin-top: 8px;
@@ -267,7 +258,6 @@
   list-style: none;
   margin: 16px 0 0;
   padding: 0;
-  font-size: 14px;
   color: var(--ally-muted);
 }
 .mm-limits li {
@@ -285,7 +275,6 @@
   border-left: 3px solid var(--mm-danger);
   background: var(--mm-warn-bg);
   padding: 12px 14px;
-  font-size: 14px;
 }
 .mm-refused strong {
   display: block;
@@ -293,7 +282,6 @@
 }
 .mm-progress {
   margin-top: 16px;
-  font-size: 14px;
   color: var(--ally-ink-2);
 }
 .mm-progress__track {
@@ -358,7 +346,6 @@
   overflow-y: auto;
 }
 .mm-saved {
-  font-size: 13px;
   color: var(--ally-muted);
   display: flex;
   align-items: center;
@@ -387,13 +374,11 @@
 .mm-label {
   display: block;
   font-weight: 600;
-  font-size: 15px;
   margin-bottom: 4px;
 }
 .mm-req {
   color: var(--ally-muted);
   font-weight: 400;
-  font-size: 13px;
 }
 .mm-count {
   font: 11px var(--ally-font-mono);
@@ -403,7 +388,6 @@
 }
 .mm-error {
   color: var(--mm-danger);
-  font-size: 13px;
   margin: 4px 0 0;
 }
 .mm-chips {
@@ -419,7 +403,6 @@
 }
 .mm-try h3 {
   margin: 0 0 4px;
-  font-size: 16px;
 }
 .mm-try__row {
   display: flex;
@@ -435,7 +418,6 @@
   padding: 12px;
   background: var(--ally-surface);
   border: 1px solid var(--ally-line);
-  font-size: 14px;
 }
 .mm-result__head {
   font-weight: 600;
