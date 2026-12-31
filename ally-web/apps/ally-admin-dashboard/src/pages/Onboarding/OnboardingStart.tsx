@@ -64,7 +64,7 @@ export const OnboardingStart: React.FC<{
     >
       {problem ? (
         <div role="alert">
-          <p className="ally-error">{problem}</p>
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{problem}</p>
           <Button variant="secondary" onClick={() => void go()}>
             {BUILD_COPY.retry}
           </Button>

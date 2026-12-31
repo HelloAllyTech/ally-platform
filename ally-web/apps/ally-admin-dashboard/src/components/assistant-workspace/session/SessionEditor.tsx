@@ -298,7 +298,7 @@ export const SessionEditor: React.FC<{
             {status === "stale" ? S.stale : ""}
           </p>
           {typeof status === "object" && (
-            <p className="ally-error ally-small" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {status.error}
             </p>
           )}
@@ -332,7 +332,7 @@ export const SessionEditor: React.FC<{
                 </>
               )}
               {signOffError && (
-                <p className="ally-error ally-small" role="alert">
+                <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                   {S.failed}
                 </p>
               )}
@@ -511,7 +511,7 @@ const StepEditor: React.FC<{
         </span>
       )}
       {problems.map(p => (
-        <p key={`${p.path}-${p.message}`} className="ally-error ally-small">
+        <p key={`${p.path}-${p.message}`} className="ally-error-gap ds-type-caption text-ds-danger">
           {p.message}
         </p>
       ))}

@@ -113,7 +113,7 @@ export const AddPassage: React.FC<{
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

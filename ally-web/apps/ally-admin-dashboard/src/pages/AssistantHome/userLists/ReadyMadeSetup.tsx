@@ -254,7 +254,7 @@ const Choose: React.FC<{
                     <p className="ally-small">{main.fields.map(f => f.label).join(" · ")}</p>
                   </div>
                   {failed === item.name && (
-                    <p className="ally-error" role="alert">
+                    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                       {t().setup.failed}
                     </p>
                   )}
@@ -397,7 +397,7 @@ const MakeItYours: React.FC<{
         </fieldset>
       </Card>
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t().form.failed}
         </p>
       )}

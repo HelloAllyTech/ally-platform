@@ -261,7 +261,7 @@ export const OnboardingView: React.FC<{
         <>
           {builderLine}
           {s.error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {s.error}
             </p>
           )}

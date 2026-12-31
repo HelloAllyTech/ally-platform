@@ -4,6 +4,7 @@ import axios from "axios";
 
 import {
   Button,
+  Card,
   Field,
   FilePicker,
   Input,
@@ -132,81 +133,83 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
   };
 
   return (
-    <form
-      className="ally-kb__add-source ally-card"
-      aria-label={BOOK.add.heading}
-      data-testid="add-source"
-      onSubmit={event => {
-        event.preventDefault();
-        void submit();
-      }}
-      onKeyDown={event => {
-        if (event.key === "Escape") onCancel();
-      }}
-    >
-      <h3 className="ally-home__subhead">{BOOK.add.heading}</h3>
-      <RadioGroup
-        label={BOOK.add.tabs.label}
-        value={how}
-        onValueChange={option => {
-          setHow(option as typeof how);
-          setError(null);
+    <Card>
+      <form
+        className="ally-kb__add-source"
+        aria-label={BOOK.add.heading}
+        data-testid="add-source"
+        onSubmit={event => {
+          event.preventDefault();
+          void submit();
         }}
-        options={(["text", "file", "website"] as const).map(option => ({
-          value: option,
-          label: BOOK.add.tabs[option],
-        }))}
-      />
+        onKeyDown={event => {
+          if (event.key === "Escape") onCancel();
+        }}
+      >
+        <h3 className="ally-home__subhead">{BOOK.add.heading}</h3>
+        <RadioGroup
+          label={BOOK.add.tabs.label}
+          value={how}
+          onValueChange={option => {
+            setHow(option as typeof how);
+            setError(null);
+          }}
+          options={(["text", "file", "website"] as const).map(option => ({
+            value: option,
+            label: BOOK.add.tabs[option],
+          }))}
+        />
 
-      {how !== "website" && (
-        <Field label={BOOK.add.titleLabel} hint={BOOK.add.titleHint}>
-          <Input value={title} maxLength={200} onChange={event => setTitle(event.target.value)} />
-        </Field>
-      )}
+        {how !== "website" && (
+          <Field label={BOOK.add.titleLabel} hint={BOOK.add.titleHint}>
+            <Input value={title} maxLength={200} onChange={event => setTitle(event.target.value)} />
+          </Field>
+        )}
 
-      {how === "text" && (
-        <Field label={BOOK.add.textLabel} hint={BOOK.add.textHint}>
-          <Textarea rows={8} value={text} onChange={event => setText(event.target.value)} />
-        </Field>
-      )}
-      {how === "file" && (
-        <div className="ally-field">
-          <FilePicker
-            label={BOOK.add.fileLabel}
-            accept={ACCEPT}
-            onFiles={files => choose(files[0])}
-            data-testid="add-source-file"
-          />
-          <span className="ally-small" role="status">
-            {file ? file.name : BOOK.add.fileHint}
-          </span>
+        {how === "text" && (
+          <Field label={BOOK.add.textLabel} hint={BOOK.add.textHint}>
+            <Textarea rows={8} value={text} onChange={event => setText(event.target.value)} />
+          </Field>
+        )}
+        {how === "file" && (
+          <div className="ally-field">
+            <FilePicker
+              label={BOOK.add.fileLabel}
+              accept={ACCEPT}
+              onFiles={files => choose(files[0])}
+              data-testid="add-source-file"
+            />
+            <span className="ally-small" role="status">
+              {file ? file.name : BOOK.add.fileHint}
+            </span>
+          </div>
+        )}
+        {how === "website" && (
+          <Field label={BOOK.add.urlLabel} hint={BOOK.add.urlHint}>
+            <Input
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={url}
+              onChange={event => setUrl(event.target.value)}
+            />
+          </Field>
+        )}
+
+        {error && (
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="ally-btn-row">
+          <Button variant="primary" type="submit" disabled={!ready || busy}>
+            {busy ? BOOK.add.adding : BOOK.add.submit}
+          </Button>
+          <Button variant="secondary" type="button" onClick={onCancel}>
+            {BOOK.add.cancel}
+          </Button>
         </div>
-      )}
-      {how === "website" && (
-        <Field label={BOOK.add.urlLabel} hint={BOOK.add.urlHint}>
-          <Input
-            type="url"
-            inputMode="url"
-            placeholder="https://"
-            value={url}
-            onChange={event => setUrl(event.target.value)}
-          />
-        </Field>
-      )}
-
-      {error && (
-        <p className="ally-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="ally-btn-row">
-        <Button variant="primary" type="submit" disabled={!ready || busy}>
-          {busy ? BOOK.add.adding : BOOK.add.submit}
-        </Button>
-        <Button variant="secondary" type="button" onClick={onCancel}>
-          {BOOK.add.cancel}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </Card>
   );
 };

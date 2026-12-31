@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 
-import { Button, Input, Orb, type ButtonProps } from "@ally-ui-mono/design-system";
+import { Button, Input, Orb, ToggleChip, type ButtonProps } from "@ally-ui-mono/design-system";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
 import { AssistantAvatar } from "../look/parts";
@@ -333,9 +333,10 @@ export function StepsDone({ lines, copy }: { lines: string[]; copy: BotPageCopy 
   if (!lines.length) return null;
   return (
     <div className="bp-done" data-testid="steps-done">
-      <button
-        type="button"
-        className="bp-done__toggle"
+      <Button
+        variant="link"
+        size="sm"
+        wrap
         aria-expanded={open}
         // UX2 (§8): the label is the button's name, not hidden text, so copying the chat (or
         // reading it as text) doesn't pick up "Show what I did:".
@@ -343,7 +344,7 @@ export function StepsDone({ lines, copy }: { lines: string[]; copy: BotPageCopy 
         onClick={() => setOpen(o => !o)}
       >
         <span aria-hidden="true">{lines.join(" · ")}</span>
-      </button>
+      </Button>
       {open && (
         <ul className="bp-done__list">
           {lines.map(text => (
@@ -497,30 +498,18 @@ export function ReplyPartsView({
           data-testid="choices"
         >
           {parts.choices.options.map(b => (
-            <button
-              key={b.token}
-              type="button"
-              className="bp-pill ally-press"
-              disabled={!active}
-              onClick={() => onTap(b)}
-            >
+            <ToggleChip key={b.token} disabled={!active} onClick={() => onTap(b)}>
               {b.label}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       )}
       {parts.suggestions && parts.suggestions.length > 0 && (
         <div className="ally-chips bp-next" data-testid="suggestions">
           {parts.suggestions.map(b => (
-            <button
-              key={b.token}
-              type="button"
-              className="ally-chip ally-press"
-              disabled={!active}
-              onClick={() => onTap(b)}
-            >
+            <ToggleChip key={b.token} outline disabled={!active} onClick={() => onTap(b)}>
               {b.label}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       )}

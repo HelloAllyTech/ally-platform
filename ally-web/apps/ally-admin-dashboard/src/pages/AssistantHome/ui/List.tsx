@@ -138,7 +138,7 @@ export const InlineConfirm: React.FC<{
 /** A list's error, under it. */
 export const ListError: React.FC<{ error: string | null }> = ({ error }) =>
   error ? (
-    <p className="ally-error" role="alert">
+    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
       {error}
     </p>
   ) : null;

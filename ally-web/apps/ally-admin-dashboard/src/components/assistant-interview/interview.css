@@ -95,7 +95,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   flex-direction: column;
   gap: 8px;
 }
-.ally-iv__problem .ally-error {
+.ally-iv__problem .ally-error-gap {
   margin: 0;
   white-space: pre-wrap;
 }
@@ -105,12 +105,6 @@ button.ally-iv__step--done:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 28px;
-}
-@media (max-width: 671px) {
-  .ally-iv__card {
-    padding: 20px 16px;
-  }
 }
 .ally-iv__answer-box {
   display: flex;
@@ -137,13 +131,10 @@ button.ally-iv__step--done:hover:not(:disabled) {
   .ally-iv__question {
   }
 }
-.ally-iv__chips .ally-chip {
-  min-height: 40px;
-  height: auto;
-  padding: 8px 16px;
-  line-height: 1.3;
-  white-space: normal;
-  text-align: left;
+.ally-iv__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
 }
 .ally-iv__box {
   min-height: 88px;

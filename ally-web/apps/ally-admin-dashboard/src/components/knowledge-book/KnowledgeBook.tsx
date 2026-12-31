@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, TabStrip } from "@ally-ui-mono/design-system";
+import { Button, Card, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetBookChaptersQuery, useGetBookRegroupQuery, useGetBookSourcesQuery } from "@api";
 
 import { AddSource } from "./AddSource";
@@ -106,7 +106,7 @@ export const KnowledgeBook: React.FC<{
     return (
       <Group testId="knowledge-book" title={BOOK.title}>
         <div className="ally-kb__state" role="alert">
-          <p className="ally-error">{BOOK.loadFailed}</p>
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{BOOK.loadFailed}</p>
           <Button variant="secondary" type="button" onClick={chapters.refetch}>
             {BOOK.retry}
           </Button>
@@ -119,170 +119,174 @@ export const KnowledgeBook: React.FC<{
 
   return (
     <PhoneContext.Provider value={phone}>
-      <section
-        className="ally-card ally-home__group ally-kb"
-        data-look="good-bots"
-        data-testid="knowledge-book"
-        aria-labelledby="kb-title"
-      >
-        <div className="ally-kb__head">
-          <div className="ally-home__section-title">
-            <h3 id="kb-title" className="ally-home__group-title">
-              {BOOK.title}
-            </h3>
-            <HelpToggle label={BOOK.title}>
-              <p className="ally-small">{BOOK.help}</p>
-            </HelpToggle>
-          </div>
-          {/* FIX-14DEC 10: while the book is empty its empty state carries the one button. */}
-          {editing && !adding && !regroupLocked && !empty && (
-            <Button
-              variant="primary"
-              type="button"
-              onClick={() => {
-                setAdded(false);
-                setAdding(true);
-              }}
-            >
-              {BOOK.empty.add}
-            </Button>
-          )}
-        </div>
-        <p className="ally-field__hint ally-home__group-hint">{BOOK.subtitle}</p>
-
-        {phone && (
-          <p className="ally-note" data-testid="phone-note">
-            {BOOK.phone.readOnly}
-          </p>
-        )}
-
-        <WorkingIndicator
-          sources={list}
-          onOpenSources={editing ? () => setView("sources") : undefined}
-          regroupLabel={regroupLabel}
-        />
-
-        {heldIds && (
-          <Review botId={botId} canEdit={canEdit} canManage={canEdit} heldIds={heldIds} />
-        )}
-
-        {regroupLocked && !editing && (
-          <p className="ally-note" data-testid="regroup-locked-note">
-            {REORGANISE.locked}
-          </p>
-        )}
-        {!empty && <Reorganise botId={botId} canEdit={editing} regroup={regroup} />}
-
-        {summaryOf && !summarySeen.seen.has(summaryKey) && (
-          <UploadSummary
-            botId={botId}
-            source={summaryOf}
-            onDismiss={() => summarySeen.markSeen(summaryKey)}
-          />
-        )}
-
-        {adding && (
-          <AddSource
-            botId={botId}
-            onCancel={() => setAdding(false)}
-            onDone={() => {
-              setAdding(false);
-              setAdded(true);
-              void sources.refetch();
-              void chapters.refetch();
-            }}
-          />
-        )}
-        {added && (
-          <p className="ally-small" role="status" data-testid="added-note">
-            {BOOK.add.added}
-          </p>
-        )}
-
-        {empty ? (
-          <div className="ally-kb__empty" data-testid="book-empty">
-            <p>{editing ? BOOK.empty.text : BOOK.empty.readOnlyText}</p>
-            {editing && !adding && (
-              <Button variant="primary" type="button" onClick={() => setAdding(true)}>
+      <Card>
+        <section
+          className="ally-home__group ally-kb"
+          data-look="good-bots"
+          data-testid="knowledge-book"
+          aria-labelledby="kb-title"
+        >
+          <div className="ally-kb__head">
+            <div className="ally-home__section-title">
+              <h3 id="kb-title" className="ally-home__group-title">
+                {BOOK.title}
+              </h3>
+              <HelpToggle label={BOOK.title}>
+                <p className="ally-small">{BOOK.help}</p>
+              </HelpToggle>
+            </div>
+            {/* FIX-14DEC 10: while the book is empty its empty state carries the one button. */}
+            {editing && !adding && !regroupLocked && !empty && (
+              <Button
+                variant="primary"
+                type="button"
+                onClick={() => {
+                  setAdded(false);
+                  setAdding(true);
+                }}
+              >
                 {BOOK.empty.add}
               </Button>
             )}
           </div>
-        ) : (
-          <>
-            <SearchPanel
+          <p className="ally-field__hint ally-home__group-hint">{BOOK.subtitle}</p>
+
+          {phone && (
+            <p className="ally-note" data-testid="phone-note">
+              {BOOK.phone.readOnly}
+            </p>
+          )}
+
+          <WorkingIndicator
+            sources={list}
+            onOpenSources={editing ? () => setView("sources") : undefined}
+            regroupLabel={regroupLabel}
+          />
+
+          {heldIds && (
+            <Review botId={botId} canEdit={canEdit} canManage={canEdit} heldIds={heldIds} />
+          )}
+
+          {regroupLocked && !editing && (
+            <p className="ally-note" data-testid="regroup-locked-note">
+              {REORGANISE.locked}
+            </p>
+          )}
+          {!empty && <Reorganise botId={botId} canEdit={editing} regroup={regroup} />}
+
+          {summaryOf && !summarySeen.seen.has(summaryKey) && (
+            <UploadSummary
               botId={botId}
-              chapters={book.chapters}
-              sources={list}
-              canEdit={editing}
-              onAskCopilot={onAskCopilot}
-              onActive={setSearching}
+              source={summaryOf}
+              onDismiss={() => summarySeen.markSeen(summaryKey)}
             />
-            {!searching && (
-              <RetrievalTester
+          )}
+
+          {adding && (
+            <AddSource
+              botId={botId}
+              onCancel={() => setAdding(false)}
+              onDone={() => {
+                setAdding(false);
+                setAdded(true);
+                void sources.refetch();
+                void chapters.refetch();
+              }}
+            />
+          )}
+          {added && (
+            <p className="ally-small" role="status" data-testid="added-note">
+              {BOOK.add.added}
+            </p>
+          )}
+
+          {empty ? (
+            <div className="ally-kb__empty" data-testid="book-empty">
+              <p>{editing ? BOOK.empty.text : BOOK.empty.readOnlyText}</p>
+              {editing && !adding && (
+                <Button variant="primary" type="button" onClick={() => setAdding(true)}>
+                  {BOOK.empty.add}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <>
+              <SearchPanel
                 botId={botId}
                 chapters={book.chapters}
                 sources={list}
                 canEdit={editing}
                 onAskCopilot={onAskCopilot}
+                onActive={setSearching}
               />
-            )}
-            {!searching && (
-              <>
-                {editing && (
-                  <div className="ally-kb__tabs">
-                    <TabStrip
-                      label={BOOK.tabs.label}
-                      variant="pill"
-                      idPrefix="kb-tab"
-                      value={view}
-                      onValueChange={tab => setView(tab as View)}
-                      items={(["chapters", "sources"] as const).map(tab => ({
-                        value: tab,
-                        label: BOOK.tabs[tab],
-                        "aria-controls": `kb-panel-${tab}`,
-                      }))}
-                    />
-                  </div>
-                )}
-                {view === "chapters" || !editing ? (
-                  <div
-                    id="kb-panel-chapters"
-                    role={editing ? "tabpanel" : undefined}
-                    aria-labelledby={editing ? "kb-tab-chapters" : undefined}
-                  >
-                    <ChapterTree
-                      botId={botId}
-                      book={book}
-                      canEdit={editing}
-                      newIds={newChapterIds(list)}
-                      seen={chapterSeen.seen}
-                      onSeen={chapterSeen.markSeen}
-                      onAskCopilot={onAskCopilot}
-                    />
-                  </div>
-                ) : (
-                  <div id="kb-panel-sources" role="tabpanel" aria-labelledby="kb-tab-sources">
-                    <p className="ally-field__hint">{BOOK.sources.hint}</p>
-                    {sources.isLoading ? (
-                      <ListSkeleton rows={3} />
-                    ) : sources.isError ? (
-                      <div className="ally-kb__state" role="alert">
-                        <p className="ally-error">{BOOK.loadFailed}</p>
-                        <Button variant="secondary" type="button" onClick={sources.refetch}>
-                          {BOOK.retry}
-                        </Button>
-                      </div>
-                    ) : (
-                      <SourcesList botId={botId} sources={list} canEdit={editing} />
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </section>
+              {!searching && (
+                <RetrievalTester
+                  botId={botId}
+                  chapters={book.chapters}
+                  sources={list}
+                  canEdit={editing}
+                  onAskCopilot={onAskCopilot}
+                />
+              )}
+              {!searching && (
+                <>
+                  {editing && (
+                    <div className="ally-kb__tabs">
+                      <TabStrip
+                        label={BOOK.tabs.label}
+                        variant="pill"
+                        idPrefix="kb-tab"
+                        value={view}
+                        onValueChange={tab => setView(tab as View)}
+                        items={(["chapters", "sources"] as const).map(tab => ({
+                          value: tab,
+                          label: BOOK.tabs[tab],
+                          "aria-controls": `kb-panel-${tab}`,
+                        }))}
+                      />
+                    </div>
+                  )}
+                  {view === "chapters" || !editing ? (
+                    <div
+                      id="kb-panel-chapters"
+                      role={editing ? "tabpanel" : undefined}
+                      aria-labelledby={editing ? "kb-tab-chapters" : undefined}
+                    >
+                      <ChapterTree
+                        botId={botId}
+                        book={book}
+                        canEdit={editing}
+                        newIds={newChapterIds(list)}
+                        seen={chapterSeen.seen}
+                        onSeen={chapterSeen.markSeen}
+                        onAskCopilot={onAskCopilot}
+                      />
+                    </div>
+                  ) : (
+                    <div id="kb-panel-sources" role="tabpanel" aria-labelledby="kb-tab-sources">
+                      <p className="ally-field__hint">{BOOK.sources.hint}</p>
+                      {sources.isLoading ? (
+                        <ListSkeleton rows={3} />
+                      ) : sources.isError ? (
+                        <div className="ally-kb__state" role="alert">
+                          <p className="ally-error-gap ds-type-caption text-ds-danger">
+                            {BOOK.loadFailed}
+                          </p>
+                          <Button variant="secondary" type="button" onClick={sources.refetch}>
+                            {BOOK.retry}
+                          </Button>
+                        </div>
+                      ) : (
+                        <SourcesList botId={botId} sources={list} canEdit={editing} />
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </section>
+      </Card>
     </PhoneContext.Provider>
   );
 };

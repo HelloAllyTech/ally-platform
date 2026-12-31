@@ -318,10 +318,15 @@ export function BotPageApp({
   // In the widget every screen has a way to close (there is no bubble to tap on a phone): the chat
   // has it in its header, every other screen, an error or a loading one too, this floating button.
   const closeButton = closePanel && (
-    <button type="button" className="bp-close bp-close--float" onClick={closePanel}>
-      <span aria-hidden="true">×</span>
-      <span className="ally-sr-only">{copy.embed.close}</span>
-    </button>
+    <span className="bp-close bp-close--float">
+      <Button
+        variant="secondary"
+        iconOnly
+        aria-label={copy.embed.close}
+        onClick={closePanel}
+        icon={<span aria-hidden="true">×</span>}
+      />
+    </span>
   );
   // No cover in the widget: the bubble was the invitation. A public page that needs the bot check
   // still shows it, since the check lives there.

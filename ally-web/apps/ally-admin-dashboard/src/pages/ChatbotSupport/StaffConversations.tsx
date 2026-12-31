@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 
+import { Card } from "@ally-ui-mono/design-system";
 import { Button } from "@components/button";
 import { ButtonVariant } from "@components/types";
 
@@ -60,42 +61,40 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
   }
   if (isError) {
     return (
-      <div className="ally-card" role="alert" style={{ padding: "12px 16px" }}>
-        <p className="ally-error">{c.checkFailed}</p>
-        <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void refetch()}>
-          {c.retry}
-        </Button>
-      </div>
+      <Card>
+        <div role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{c.checkFailed}</p>
+          <Button variant={ButtonVariant.TERTIARY} type="button" onClick={() => void refetch()}>
+            {c.retry}
+          </Button>
+        </div>
+      </Card>
     );
   }
   if (!data?.granted || lost) {
     return (
-      <div
-        className="ally-card"
-        role="status"
-        data-testid="staff-conversations-no-grant"
-        style={{ padding: "12px 16px" }}
-      >
-        <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
-          {c.noGrant}
-        </p>
-      </div>
+      <Card>
+        <div role="status" data-testid="staff-conversations-no-grant">
+          <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
+            {c.noGrant}
+          </p>
+        </div>
+      </Card>
     );
   }
   return (
     <div data-testid="staff-conversations">
-      <div
-        className="ally-card"
-        role="status"
-        data-testid="staff-conversations-banner"
-        style={{ padding: "12px 16px", marginBottom: 12 }}
-      >
-        <strong>{c.banner}</strong>
-        {data.expiresAt && (
-          <p className="ally-small" style={{ margin: "4px 0 0" }}>
-            {fill(c.until, { when: when(data.expiresAt) })}
-          </p>
-        )}
+      <div style={{ marginBottom: 12 }}>
+        <Card>
+          <div role="status" data-testid="staff-conversations-banner">
+            <strong>{c.banner}</strong>
+            {data.expiresAt && (
+              <p className="ally-small" style={{ margin: "4px 0 0" }}>
+                {fill(c.until, { when: when(data.expiresAt) })}
+              </p>
+            )}
+          </div>
+        </Card>
       </div>
       {/* The app bar, the headers, this title and the banner sit above the panel. */}
       <div style={{ ["--inbox-top" as string]: "330px" }}>

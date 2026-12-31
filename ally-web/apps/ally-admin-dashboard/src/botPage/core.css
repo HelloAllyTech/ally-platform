@@ -326,83 +326,6 @@
 }
 
 /* ── Orb ── */
-/* ── Buttons ── */
-.ally-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: var(--ally-radius-sm);
-  border: 1px solid transparent;
-  font: 500 15px/1 var(--ally-font-ui);
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.ally-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.ally-btn--primary {
-  min-height: 50px;
-  padding: 0 22px;
-  background: var(--ally-ink);
-  color: var(--ally-surface);
-}
-
-.brand-surface .ally-btn--primary {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
-}
-
-.ally-btn--secondary {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  border-color: var(--ally-line-strong);
-}
-
-.ally-btn--secondary:hover:not(:disabled) {
-  background: var(--ally-sunken);
-}
-
-.ally-btn--ghost {
-  background: transparent;
-  color: var(--ally-ink-2);
-  padding: 0 10px;
-}
-
-.ally-btn--ghost:hover:not(:disabled) {
-  background: var(--ally-sunken);
-}
-
-.ally-btn--danger {
-  background: var(--ally-danger);
-  color: var(--ally-on-danger);
-}
-
-.ally-btn--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ally-danger) 88%, black);
-}
-
-.ally-btn--icon {
-  min-width: 44px;
-  padding: 0;
-  background: transparent;
-  color: var(--ally-ink-2);
-}
-
-.ally-btn--icon:hover:not(:disabled) {
-  background: var(--ally-sunken);
-}
-
-.ally-btn--block {
-  width: 100%;
-}
-
 /* ── Kbd ── */
 .ally-kbd {
   display: inline-flex;
@@ -422,27 +345,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.ally-chip {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: var(--ally-radius-pill);
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  font: 400 15px/1 var(--ally-font-ui);
-  cursor: pointer;
-}
-
-.ally-chip[aria-pressed="true"] {
-  background: var(--ally-ink);
-  border-color: var(--ally-ink);
-  color: var(--ally-surface);
-}
-
-.ally-chip--outline {
-  background: transparent;
 }
 
 .ally-caret {

@@ -307,7 +307,7 @@ export const RegistryField: React.FC<{
         </div>
       )}
       {typeof status === "object" && (
-        <p className="ally-error ally-small" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {status.error}
         </p>
       )}

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Button as DsButton,
+  Card as DsCard,
   Input,
   PrimaryAction,
   Question,
@@ -124,7 +125,7 @@ export const TemplateSetup: React.FC<{
           ))}
           {note && <p className="ally-small ally-templates__note">{note}</p>}
           {error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
             </p>
           )}
@@ -348,24 +349,26 @@ export const TemplateResult: React.FC<{
     lines.push(fillIn(C.result.levers.refused, { setting: r.label, reason: r.message }));
   }
   return (
-    <div className="ally-card ally-templates__result" data-testid="template-result" role="status">
-      <h3 className="ally-templates__group-title ds-type-caption">{result.template.name}</h3>
-      <ul>
-        {lines.map(line => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {chatbotId && levers?.toConfirm.length ? (
-        <TemplateLeverOffers chatbotId={chatbotId} offers={levers.toConfirm} />
-      ) : null}
-      <div className="ally-templates__actions">
-        {onRunCheckup && result.checkups > 0 && (
-          <DsButton variant="ghost" onClick={onRunCheckup}>
-            {C.result.runCheckup}
-          </DsButton>
-        )}
-        <PrimaryAction onClick={onDone}>{C.result.done}</PrimaryAction>
+    <DsCard>
+      <div className="ally-templates__result" data-testid="template-result" role="status">
+        <h3 className="ally-templates__group-title ds-type-caption">{result.template.name}</h3>
+        <ul>
+          {lines.map(line => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        {chatbotId && levers?.toConfirm.length ? (
+          <TemplateLeverOffers chatbotId={chatbotId} offers={levers.toConfirm} />
+        ) : null}
+        <div className="ally-templates__actions">
+          {onRunCheckup && result.checkups > 0 && (
+            <DsButton variant="ghost" onClick={onRunCheckup}>
+              {C.result.runCheckup}
+            </DsButton>
+          )}
+          <PrimaryAction onClick={onDone}>{C.result.done}</PrimaryAction>
+        </div>
       </div>
-    </div>
+    </DsCard>
   );
 };
