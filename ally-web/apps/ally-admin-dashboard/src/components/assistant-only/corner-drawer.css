@@ -27,7 +27,7 @@
   background: var(--ds-paper);
   color: var(--ds-ink);
   font-family: var(--ally-font-ui);
-  border-left: 1px solid var(--ally-line-strong);
+  border-left: 1px solid var(--ds-line-strong);
 }
 .corner-drawer__bar,
 .corner-drawer__tabs {
@@ -74,7 +74,7 @@
   padding: 16px;
   border: 0;
   border-radius: var(--ally-radius-md);
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .corner-drawer__plan .ally-plan__card h2 {
   font: 400 20px/28px var(--ally-font-ui);
@@ -120,7 +120,7 @@
   padding: 12px 16px;
   border: 0;
   border-radius: var(--ally-radius-md);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
   color: var(--ds-ink);
   font: 400 14px/20px var(--ally-font-ui);
   letter-spacing: 0.16px;
@@ -197,7 +197,7 @@
 .corner-about__hero {
   padding: 24px;
   border-radius: var(--ally-radius-lg);
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .corner-about__eyebrow {
   margin: 0 0 8px;
@@ -244,7 +244,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   font: 400 12px/16px var(--ally-font-ui);
   letter-spacing: 0.32px;
   color: var(--ds-muted);
@@ -278,7 +278,7 @@
   padding: 24px;
   scroll-snap-align: start;
   border-radius: var(--ally-radius-lg);
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   font: 400 14px/20px var(--ally-font-ui);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
@@ -311,19 +311,19 @@
   height: 40px;
   border: 0;
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   color: var(--ds-ink);
   cursor: pointer;
 }
 .corner-about__arrows button:hover:not(:disabled) {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .corner-about__arrows button:focus-visible {
   outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .corner-about__arrows button:disabled {
-  color: var(--ally-line-strong);
+  color: var(--ds-line-strong);
   cursor: not-allowed;
 }
 .corner-about__roles li {
@@ -377,7 +377,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   font: 400 14px/20px var(--ally-font-ui);
   letter-spacing: 0.16px;
   color: var(--ds-ink-2);
@@ -399,7 +399,7 @@
 .corner-changelog__tag {
   padding: 2px 8px;
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
   color: var(--ds-accent);
   font-weight: 600;
 }
@@ -455,7 +455,7 @@
   cursor: pointer;
 }
 .ally-topbar__link:hover {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-topbar__icon {
   width: 44px;

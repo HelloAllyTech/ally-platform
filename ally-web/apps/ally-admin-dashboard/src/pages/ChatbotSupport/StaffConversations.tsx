@@ -76,7 +76,7 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
         data-testid="staff-conversations-no-grant"
         style={{ padding: "12px 16px" }}
       >
-        <p className="ally-body" style={{ margin: 0 }}>
+        <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
           {c.noGrant}
         </p>
       </div>

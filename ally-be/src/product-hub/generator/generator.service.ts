@@ -68,6 +68,7 @@ import {
 import {
   CODEBASE_PLACES,
   lookUpCodebase,
+  lookUpManual,
   type CodebasePlace,
 } from './codebase-lookup';
 import type { HubGeneratorGatewayPort } from './generator-gateway.port';
@@ -81,6 +82,7 @@ import {
   GENERATOR_TICK,
   GENERATOR_TOOLS,
   GENERATOR_CRITIC_MODELS,
+  GENERATOR_WRITER_MODEL,
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
   SOURCE_REF_PREFIX,
@@ -741,7 +743,16 @@ export class HubGeneratorService
         inputCounts: {},
         inputRefs: {},
       });
-    if (await this.store.runningRun()) {
+    // 12-31: a PRD's session may run beside others like it; everything else runs alone.
+    const sessions =
+      metrics && mode === 'draft_candidates' && liked.length === 1
+        ? SHELF.SESSIONS
+        : 1;
+    const going = await this.store.running();
+    if (
+      going.length >= sessions ||
+      going.some((r) => r.trigger !== 'candidate')
+    ) {
       // A scheduled run while another is going: the week is marked, so it isn't retried every tick.
       return trigger === 'schedule' ? skip('run_going') : null;
     }
@@ -838,6 +849,7 @@ export class HubGeneratorService
         ...(mode === 'draft_candidates' ? { candidates: liked.length } : {}),
       },
       inputRefs: packed.refs,
+      sessions,
     });
     if (!run) return null; // this week's or today's scheduled run exists, or another is going
     // 12-22: the run's input included these notes, so their authors can no longer withdraw them.
@@ -1006,18 +1018,25 @@ export class HubGeneratorService
     now = new Date(),
   ): Promise<GenerationRunRow | null> {
     const live = s ?? (await this.live());
-    if (!live || (await this.store.runningRun())) return null;
+    if (!live) return null;
     const shelf = await this.betMetrics();
+    const going = await this.store.running();
+    // Sessions run side by side; a run that looks for problems, and every run without metrics, alone.
+    if (
+      going.length &&
+      (!shelf || going.some((r) => r.trigger !== 'candidate'))
+    )
+      return null;
     const open = await this.store.openDraftCount();
-    // 12-30: at most ten wait (more when asked), written a few at a time so a day's worth is
-    // ready in minutes.
+    // 12-30: at most ten wait (more when asked). 12-31 (owner): one PRD a session, a few at a time.
     const room = shelf
       ? Math.min(
-          SHELF.AT_ONCE,
+          SHELF.SESSIONS - going.length,
           SHELF.WRITES_PER_DAY -
             (await this.shelf!.writesSince(istDayStartOf(now))),
           (await this.shelf!.places(istDateOf(now))) -
             open -
+            going.length -
             (await this.shelf!.peopleWaiting()),
         )
       : Math.min(
@@ -1038,14 +1057,21 @@ export class HubGeneratorService
         liked = await this.store.likedToDraft(room);
     }
     if (!liked.length) return null;
-    return this.start(
-      'candidate',
-      null,
-      liked[0].reactedBy ?? null,
-      live,
-      now,
-      liked,
-    );
+    let first: GenerationRunRow | null = null;
+    for (const ideas of shelf ? liked.map((c) => [c]) : [liked]) {
+      const run = await this.start(
+        'candidate',
+        null,
+        ideas[0].reactedBy ?? null,
+        live,
+        now,
+        ideas,
+      );
+      first ??= run;
+      // No money, or no place beside the others: the rest wait for the next look.
+      if (run?.status !== 'running') break;
+    }
+    return first;
   }
 
   /** Piece 9: a 👍 run may cite its candidates' signals, wherever they came from. */
@@ -1785,8 +1811,10 @@ export class HubGeneratorService
       });
     const query = text(fenceScrub(text(i.query, 200)), 200);
     if (!query) throw new AgentGatewayRefusal('query_required');
-    if (!this.code) throw new AgentGatewayRefusal('codebase_unavailable');
-    if (place !== 'product') {
+    const research = this.research;
+    if (place === 'manual' ? !research : !this.code)
+      throw new AgentGatewayRefusal('codebase_unavailable');
+    if (place !== 'product' && place !== 'manual') {
       const used = this.codeSearches.get(c.runId) ?? 0;
       if (used >= L.CODEBASE_SEARCHES_PER_RUN)
         throw new AgentGatewayRefusal('codebase_search_limit');
@@ -1794,7 +1822,13 @@ export class HubGeneratorService
     }
     let out: Awaited<ReturnType<typeof lookUpCodebase>>;
     try {
-      out = await lookUpCodebase(this.code, place, query);
+      out =
+        place === 'manual'
+          ? await lookUpManual(
+              (tool, input) => research!.run(tool, input, c.runId),
+              query,
+            )
+          : await lookUpCodebase(this.code!, place, query);
     } catch (e) {
       out = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
@@ -1962,6 +1996,10 @@ export class HubGeneratorService
                 code: x.opportunityCode,
               })),
             }
+          : {}),
+        // 12-31: what the PRD's session did, step by step, to judge the harness by.
+        ...(agentReport.sessions
+          ? { sessions: bounded(agentReport.sessions, 60_000) }
           : {}),
         dropped: [
           ...agentDropped,
@@ -3213,8 +3251,19 @@ export class HubGeneratorService
         taskId: `product-hub-generator-${role}`,
         role: 'drafter',
         promptCode: `product_hub_generator_${role}`,
+        // One-page PRDs only: the same runs the critic reads.
+        ...(withCritic && role === 'drafter'
+          ? { codeDefault: GENERATOR_WRITER_MODEL }
+          : {}),
       });
-      roles[role] = { model: pick.model, backupModel: pick.backup };
+      roles[role] = {
+        model: pick.model,
+        // The everyday model stands in for the writer before the older one does.
+        backupModel:
+          pick.model === GENERATOR_WRITER_MODEL
+            ? HUB_MODEL_DEFAULTS.drafter
+            : pick.backup,
+      };
     }
     if (withCritic) roles.critic = await this.criticModel(roles.drafter.model);
     const prices = modelPrices(

@@ -79,6 +79,26 @@ def read_mini_prd(
     }
 
 
+#: Finished work the critic compares a draft with.
+RELEASED_SHOWN = 6
+
+
+def released_near(draft: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The finished work a draft looks like, for the writer and the critic."""
+    found = {
+        o.get("code")
+        or o["title"]: {
+            "code": o.get("code"),
+            "title": o["title"],
+            "about": str(o.get("problem") or "")[:400],
+            "on": str(o.get("releasedAt") or "")[:10],
+        }
+        for o in [*(draft.get("duplicates") or []), *(draft.get("similar") or [])]
+        if str(o.get("stage") or "").lower() == "released"
+    }
+    return list(found.values())[:RELEASED_SHOWN]
+
+
 def rejections_for(
     feedback: List[Any], similarity: List[float]
 ) -> List[Dict[str, Any]]:

@@ -74,7 +74,7 @@ export const CampaignResults: React.FC<{
       )}
 
       {isError ? (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t.loadFailed}
         </p>
       ) : results ? (

@@ -355,7 +355,7 @@ export const BuiltInPanel: React.FC<{
           <h3 className="ally-home__group-title">{t().tools.pages}</h3>
           <p className="ally-small">{t().tools.pagesBody}</p>
           {how && documentCount !== null && (
-            <p className="ally-body">
+            <p className="ds-type-body text-ds-ink-2">
               {documentCount === 1
                 ? t().tools.documentsCountOne
                 : fill(t().tools.documentsCount, { n: documentCount })}

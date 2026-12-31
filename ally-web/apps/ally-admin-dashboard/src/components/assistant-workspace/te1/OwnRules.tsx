@@ -69,7 +69,7 @@ export const OwnRules: React.FC<{ chatbotId: string; canEdit: boolean; session?:
       {rules.data.map(rule => (
         <div className="ally-rules__item" key={rule.key} data-testid={`rule-${rule.key}`}>
           <p className="ally-rules__scope">{ruleLabel(rule, listName)}</p>
-          <p className="ally-body">{rule.plan || rule.text}</p>
+          <p className="ds-type-body text-ds-ink-2">{rule.plan || rule.text}</p>
           <div className="ally-rules__meta">
             <Tag tone={rule.on ? "success" : "neutral"}>{rule.on ? R.on : R.off}</Tag>
             {canEdit && (

@@ -113,7 +113,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
         </p>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

@@ -177,7 +177,7 @@ const PrechatEditor: React.FC<{ field: HomeField<PrechatField[]>; disabled: bool
         </div>
       )}
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}
@@ -214,7 +214,7 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
       </div>
       <p className="ally-field__hint">{CHANNELS_COPY.limits.crisisNote}</p>
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}
@@ -236,7 +236,7 @@ export const PageStatusGroups: React.FC<SectionProps> = ({ bot, home, canEdit, g
         <div className="ally-home__row">
           <div>
             {/* UX3 (U18): while paused, quote exactly what people see. */}
-            <p className="ally-body ally-home__strong">
+            <p className="ds-type-body text-ds-ink-2 ally-home__strong">
               {bot.status === ChatbotStatus.PAUSED ? UX3_COPY.paused.page : on ? t.on : t.off}
             </p>
             <p className="ally-small" data-testid="page-status-note">

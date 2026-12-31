@@ -149,7 +149,7 @@ const SafetyJob: React.FC<{
       {changing && (
         <div role="alert" data-testid={`safety-job-${job.job}-warning`}>
           <p className="ally-field__label">{fill(G.warningTitle, { bot: botName })}</p>
-          <p className="ally-body">
+          <p className="ds-type-body text-ds-ink-2">
             {fill(G.warningBody, {
               model,
               job: label.toLowerCase(),

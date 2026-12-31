@@ -13,6 +13,7 @@ tool results it has seen.
 
 from __future__ import annotations
 
+import asyncio
 import math
 import time
 from dataclasses import dataclass, field
@@ -75,7 +76,9 @@ ROLE_DEFAULTS: Dict[str, Dict[str, Any]] = {
         "task_id": "product-hub-generator-drafter",
         "prompt_code": "product_hub_generator_drafter",
         "system": prompts.DRAFTER_SYSTEM,
-        "max_tokens": 8000,
+        # Its thinking counts toward the cap; weighing what exists needs some (12-31).
+        "max_tokens": 16000,
+        "thinking_level": "medium",
     },
     "reviewer": {
         "task_id": "product-hub-generator-reviewer",
@@ -136,7 +139,8 @@ def role_spec(req: GeneratorRunRequest, name: str) -> RoleSpec:
         ),
         max_tokens=(over.max_tokens if over and over.max_tokens else None)
         or base["max_tokens"],
-        thinking_level=(over.thinking_level if over else None) or "low",
+        thinking_level=(over.thinking_level if over else None)
+        or base.get("thinking_level", "low"),
     )
 
 
@@ -227,6 +231,11 @@ class HubRun:
     #: lessons and examples each idea is written with (lessons.py).
     readings: Dict[str, Dict[str, float]] = field(default_factory=dict)
     to_writer: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    #: Sessions held at the same time, and what each one did (session.py).
+    session_slots: asyncio.Semaphore = field(
+        default_factory=lambda: asyncio.Semaphore(2)
+    )
+    sessions: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def step(self, name: str, status: str, started: float, **extra: Any) -> None:
         self.steps.append(

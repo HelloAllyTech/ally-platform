@@ -542,7 +542,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
                 ))}
               </div>
             ) : (
-              <p className="ally-body">{C.welcome.none}</p>
+              <p className="ds-type-body text-ds-ink-2">{C.welcome.none}</p>
             )}
             <div className="cp1-row">
               <Button variant="secondary" type="button" onClick={() => setPicker(false)}>

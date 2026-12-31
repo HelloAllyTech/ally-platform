@@ -84,7 +84,7 @@ const UndoToPublished: React.FC<{ chatbotId: string; partRef: string; testId: st
       </Button>
       {note && (
         <p
-          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error"}`}
+          className={`ally-field__row-note ${note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}`}
           role={note.ok ? "status" : "alert"}
           data-testid={`${testId}-undo-note`}
         >
@@ -127,7 +127,11 @@ export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
   if (!on) return null;
   if (isError)
     return (
-      <p className="ally-error" role="alert" data-testid={`ai-and-cost-${partKind}-error`}>
+      <p
+        className="ally-error-gap ds-type-caption text-ds-danger"
+        role="alert"
+        data-testid={`ai-and-cost-${partKind}-error`}
+      >
         {C.loadFailed}
       </p>
     );
@@ -153,7 +157,7 @@ const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, p
       <span aria-hidden="true">🔒 </span>
       {S.title}
     </p>
-    <ul className="ally-body">
+    <ul className="ds-type-body text-ds-ink-2">
       {data.parts
         .filter(p => p.locked)
         .map(p => (
@@ -217,7 +221,7 @@ const PartBlock: React.FC<{
         canUndo={!data.readOnly && mesh4}
         testId={testId}
       />
-      <p className="ally-body" data-testid={`${testId}-model`}>
+      <p className="ds-type-body text-ds-ink-2" data-testid={`${testId}-model`}>
         {C.model}: {modelLine}
       </p>
       {part.waitsFor === "routing" && part.setting?.model && (
@@ -227,12 +231,12 @@ const PartBlock: React.FC<{
         </p>
       )}
       {part.setting?.when && (
-        <p className="ally-body">
+        <p className="ds-type-body text-ds-ink-2">
           {C.when}: {C.whenOptions[part.setting.when]}
         </p>
       )}
       {part.setting?.steps && (
-        <p className="ally-body">
+        <p className="ds-type-body text-ds-ink-2">
           {C.steps}: {fill(C.stepsValue, { n: part.setting.steps })}
         </p>
       )}
@@ -247,7 +251,7 @@ const PartBlock: React.FC<{
       {!data.readOnly && !editing && part.suggestion && (
         // MESH5 §2e: an approved suggestion; "Use it" fills the change form, saved as any change.
         <div className="ally-field__hint" data-testid={`${testId}-suggestion`}>
-          <p className="ally-body">
+          <p className="ds-type-body text-ds-ink-2">
             {fill(W.suggested, {
               model: part.suggestion.model,
               why: W.why[part.suggestion.why],
@@ -386,7 +390,7 @@ const PartBlock: React.FC<{
       )}
       {note && (
         <p
-          className={note.ok ? "ally-field__hint" : "ally-error"}
+          className={note.ok ? "ally-field__hint" : "ally-error-gap ds-type-caption text-ds-danger"}
           role={note.ok ? "status" : "alert"}
         >
           {note.text}

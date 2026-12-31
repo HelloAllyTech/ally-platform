@@ -80,7 +80,7 @@
 .ally-ea__tag {
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-sm);
   color: var(--ds-ink-2);
 }
@@ -101,7 +101,7 @@
   align-items: flex-start;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-md);
   background: var(--ds-surface);
 }
