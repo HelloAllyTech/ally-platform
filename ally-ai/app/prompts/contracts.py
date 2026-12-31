@@ -234,6 +234,134 @@ class HelplineRiskClassifyInputs(PromptInputs):
     recent: Optional[str] = None
 
 
+class StorypotPlanScenesInputs(PromptInputs):
+    """`storypot/plan_scenes.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_storypot_plan_scenes",
+        name="Storypot Scene Planner",
+        description=(
+            "Ally Storypot. Takes a script an organisation wrote itself and proposes "
+            "how each scene of its short animated video looks, plus at most three "
+            "optional rewordings. The script's words stay exactly as written; "
+            "everything shown on screen must come from the script."
+        ),
+        category="Storypot",
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    language_name: str
+    style_name: str
+    tone: str
+    sentences: str
+    last_sentence: str
+    rules: str
+    images: str
+    max_scenes: str
+
+
+class StorypotCheckInputs(PromptInputs):
+    """`storypot/check.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_storypot_check",
+        name="Storypot Fact and Safety Check",
+        description=(
+            "Ally Storypot. Reads everything a video says and shows before it is "
+            "approved, and reports the claims a person must confirm and anything "
+            "unsafe. It only reports: a person confirms, and code decides what blocks."
+        ),
+        category="Storypot",
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    lines: str
+    last_line: str
+    facts: str
+    rules: str
+    strict_topics: str
+
+
+class StorypotShareCaptionsInputs(PromptInputs):
+    """`storypot/share_captions.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_storypot_share_captions",
+        name="Storypot Share Captions",
+        description=(
+            "Ally Storypot. Suggests a caption for each social platform an approved "
+            "video will be shared on, saying only what the video says. A person "
+            "edits and confirms every caption before anything is posted."
+        ),
+        category="Storypot",
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    language_name: str
+    title: str
+    script: str
+    tone: str
+    rules: str
+    platforms: str
+
+
+class StorypotWriteScriptInputs(PromptInputs):
+    """`storypot/write_script.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_storypot_write_script",
+        name="Storypot Script Writer",
+        description=(
+            "Ally Storypot. Writes a 15 to 40 second script and its scenes from an "
+            "organisation's one-sentence idea or a template, using only the "
+            "organisation's own facts, or asks up to three questions when something "
+            "is missing. Every fact points at the ingredient it came from."
+        ),
+        category="Storypot",
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    kind_line: str
+    language_name: str
+    style_name: str
+    brief: str
+    answers: str
+    tone: str
+    facts: str
+    rules: str
+    images: str
+    max_scenes: str
+
+
+class StorypotChatChangeInputs(PromptInputs):
+    """`storypot/chat_change.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_storypot_chat_change",
+        name="Storypot Chat Changes",
+        description=(
+            "Ally Storypot. Turns a person's chat request about their video into a "
+            "small list of scene changes. It proposes only: the person sees what "
+            "would change and decides, and every change can be undone."
+        ),
+        category="Storypot",
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    language_name: str
+    scenes: str
+    scene_count: str
+    request: str
+    words_rule: str
+    images: str
+    max_scenes: str
+
+
 class KnowledgeCrisisClassifyInputs(PromptInputs):
     """`knowledge/crisis_classify.txt`."""
 

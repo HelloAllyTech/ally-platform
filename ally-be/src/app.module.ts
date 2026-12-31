@@ -114,6 +114,8 @@ import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.modul
 import { RecipeModule } from './llm/router/recipe/recipe.module';
 // MESH5: a leaf like RecipeModule, loaded after the modules it imports for the same reason.
 import { ShelfModule } from './shelf/shelf.module';
+// Ally Storypot: it uses AiModule, so it loads after the modules it imports, like the two above.
+import { StorypotModule } from './storypot/storypot.module';
 
 @Module({
   imports: [
@@ -195,6 +197,7 @@ import { ShelfModule } from './shelf/shelf.module';
     // MESH3: each part's AI and cost, safety models and the dress rehearsal (MESH3-FX A).
     RecipeModule,
     ShelfModule,
+    StorypotModule,
     ScenarioReportModule,
     SchedulerModule,
     BillingModule,

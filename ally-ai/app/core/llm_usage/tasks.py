@@ -126,6 +126,14 @@ class LLMTask(str, Enum):
     #: GR1: whether a reply followed one safety rule (Try it, pack release checks).
     RULE_JUDGE = "rule_judge"
     CHATBOT_CONVERSATION_SUMMARY = "chatbot_conversation_summary"
+    # Ally Storypot: scene plans for an organisation's own script.
+    STORYPOT_PLAN_SCENES = "storypot_plan_scenes"
+    # Ally Storypot: fact and safety check before approval; a caption per platform;
+    # a script from an idea or template; a storyboard change asked for in the chat.
+    STORYPOT_CHECK = "storypot_check"
+    STORYPOT_SHARE_CAPTIONS = "storypot_share_captions"
+    STORYPOT_WRITE_SCRIPT = "storypot_write_script"
+    STORYPOT_CHAT_CHANGE = "storypot_chat_change"
     # Text helpline copilot. Two labels because they differ in volume and shape: the
     # risk classifier runs on every talker message with a tiny output, the turn call
     # runs once per (debounced) talker turn and writes the suggestions. Must have the

@@ -9,6 +9,14 @@
 export const LOGIN_PATH = "/login";
 export const NEXT_PARAM = "next";
 
+/**
+ * Ally Storypot's pages draw their own sign-in screen at their own address (`/storypot`), so a
+ * signed-out visitor there is never sent to the admin's login page.
+ */
+export function hasOwnSignIn(pathname: string): boolean {
+  return pathname === "/storypot" || pathname.startsWith("/storypot/");
+}
+
 /** The login path, carrying `next` unless they were at the root or on login itself. */
 export function loginPathWithNext(pathname: string, search = "", hash = ""): string {
   const here = `${pathname}${search}${hash}`;
