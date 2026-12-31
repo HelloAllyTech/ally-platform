@@ -49,13 +49,13 @@ const Mark: React.FC<{ mark: PartMark; locked?: boolean }> = ({ mark, locked }) 
     {mark && (
       <>
         <span aria-hidden="true">{mark === "done" ? "✓" : "!"}</span>
-        <span className="ally-sr-only">{mark === "done" ? C.list.done : C.list.needs}</span>
+        <span className="sr-only">{mark === "done" ? C.list.done : C.list.needs}</span>
       </>
     )}
     {locked && (
       <>
         <span aria-hidden="true">🔒</span>
-        <span className="ally-sr-only">{C.list.locked}</span>
+        <span className="sr-only">{C.list.locked}</span>
       </>
     )}
   </span>

@@ -175,7 +175,7 @@ const SourceRow: React.FC<{ botId: string; source: BookSource; canEdit: boolean 
                       : "●"}
               </span>
               {step.label}
-              <span className="ally-sr-only">: {STEP_STATE_TEXT[step.state]}</span>
+              <span className="sr-only">: {STEP_STATE_TEXT[step.state]}</span>
             </li>
           ))}
         </ol>

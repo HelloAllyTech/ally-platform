@@ -136,7 +136,7 @@ const CaseCard: React.FC<{
             )}
             {latest?.ms ? (
               <>
-                <dt className="ally-sr-only">{t.card.timeLabel}</dt>
+                <dt className="sr-only">{t.card.timeLabel}</dt>
                 <dd className="ally-small">
                   {fill(t.card.time, { s: (latest.ms / 1000).toFixed(1) })}
                 </dd>
@@ -152,7 +152,7 @@ const CaseCard: React.FC<{
                   className={`ally-checkup__dot ally-checkup__dot--${h.result}`}
                   title={t.results[h.result]}
                 >
-                  <span className="ally-sr-only">{t.results[h.result]}</span>
+                  <span className="sr-only">{t.results[h.result]}</span>
                 </span>
               ))}
             </p>

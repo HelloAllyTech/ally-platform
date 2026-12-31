@@ -342,11 +342,11 @@ describe("AssistantCopilotPanel", () => {
     // Page text (what the manual tests read) holds it twice: the log, and the live region.
     expect(all.split(head).length - 1).toBeGreaterThanOrEqual(2);
     const announcer = screen.getByTestId("agent-announcer");
-    expect(announcer).toHaveClass("ally-sr-only");
+    expect(announcer).toHaveClass("sr-only");
     expect(announcer.textContent?.endsWith("…")).toBe(true);
     // What a sighted owner sees: everything but the screen-reader-only text, the reply once.
     const visible = container.cloneNode(true) as HTMLElement;
-    visible.querySelectorAll(".ally-sr-only").forEach(node => node.remove());
+    visible.querySelectorAll(".sr-only").forEach(node => node.remove());
     expect((visible.textContent ?? "").split(long).length - 1).toBe(1);
   });
 

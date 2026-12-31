@@ -93,7 +93,7 @@ export const ChangeHistory: React.FC<{
                   <p key={f.field} className="ally-small ally-history__diff">
                     <span className="ally-history__before">{show(f.before, f.field)}</span>
                     <span aria-hidden="true"> → </span>
-                    <span className="ally-sr-only">{COPY.change.after}: </span>
+                    <span className="sr-only">{COPY.change.after}: </span>
                     <span>{show(f.after, f.field)}</span>
                   </p>
                 ))}
