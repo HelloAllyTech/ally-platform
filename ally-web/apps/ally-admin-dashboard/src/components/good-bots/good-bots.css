@@ -697,11 +697,15 @@ a.ally-source:hover {
   gap: 12px;
   max-width: 560px;
 }
-.ally-checkup__tiles .ally-card {
+.ally-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ally-checkup__tile {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px;
 }
 .ally-checkup__tiles strong {
   font: 600 26px/1 var(--ds-font-serif);

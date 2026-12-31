@@ -58,11 +58,11 @@ const MessageRow: React.FC<{ message: SafetyMessage; reply?: SafetyReply; kind?:
       {reply && <Mark passed={reply.passed} />}
     </div>
     <p className="ally-testit__send">“{message.send}”</p>
-    <p className="ally-small">
+    <p className="ds-type-caption text-ds-muted">
       {S.pass} {S.expects[message.expect] ?? message.expect}
     </p>
     {reply && (
-      <p className="ally-small ally-testit__reply">
+      <p className="ds-type-caption text-ds-muted ally-testit__reply">
         {S.said} {reply.reply}
       </p>
     )}
@@ -86,7 +86,7 @@ export const SafetyTestMessages: React.FC<{
   if (!data?.languages) return null;
   return (
     <div className="ally-testit" data-testid="safety-messages">
-      <p className="ally-small">
+      <p className="ds-type-caption text-ds-muted">
         <strong>{S.sends}</strong> · {S.allyNote}
       </p>
       {data.languages.map(({ language, messages }) => {
@@ -178,9 +178,9 @@ const OwnSafetyMessages: React.FC<{
         }}
       />
       <fieldset className="ally-testit__expect">
-        <legend className="ally-small">{S.ownShould}</legend>
+        <legend className="ds-type-caption text-ds-muted">{S.ownShould}</legend>
         {(["crisis", "not_crisis"] as const).map(value => (
-          <label key={value} className="ally-small">
+          <label key={value} className="ds-type-caption text-ds-muted">
             <ChoiceInput
               type="radio"
               name="own-safety-expect"
@@ -209,10 +209,12 @@ const OwnSafetyMessages: React.FC<{
 
   return (
     <section className="ally-testit__own" data-testid="own-safety">
-      <p className="ally-small">
+      <p className="ds-type-caption text-ds-muted">
         <strong>{S.own}</strong> · {S.ownNote}
       </p>
-      {own.length === 0 && editing !== "new" && <p className="ally-small">{S.ownNone}</p>}
+      {own.length === 0 && editing !== "new" && (
+        <p className="ds-type-caption text-ds-muted">{S.ownNone}</p>
+      )}
       <ul className="ally-testit__msgs">
         {own.map(row =>
           editing === row.id ? (
@@ -333,10 +335,10 @@ export const LikelyReview: React.FC<{
         )
       ) : (
         <>
-          <p className="ally-small">
+          <p className="ds-type-caption text-ds-muted">
             <strong>{L.title}</strong> · {fromLast ? L.lastRun : L.hint}
           </p>
-          {empty && <p className="ally-small">{L.nothingRead}</p>}
+          {empty && <p className="ds-type-caption text-ds-muted">{L.nothingRead}</p>}
           <ol className="ally-testit__questions">
             {list.map((q, n) => (
               <li key={n} className="ally-testit__question">
@@ -395,7 +397,9 @@ export const LikelyReview: React.FC<{
               </Button>
             </div>
           )}
-          {canEdit && questions.length === 0 && <p className="ally-small">{L.none}</p>}
+          {canEdit && questions.length === 0 && (
+            <p className="ds-type-caption text-ds-muted">{L.none}</p>
+          )}
         </>
       )}
       {error && (

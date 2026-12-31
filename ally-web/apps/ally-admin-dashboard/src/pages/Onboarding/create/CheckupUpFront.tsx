@@ -91,21 +91,23 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         <h3 className="ally-build__section-title ds-type-h4" id="checkup-crisis">
           {K.crisisTitle}
         </h3>
-        <p className="ally-small">{TEST_IT_COPY.safety.body}</p>
+        <p className="ds-type-caption text-ds-muted">{TEST_IT_COPY.safety.body}</p>
         {canEdit ? (
           <Button variant="secondary" disabled={isLoading} onClick={() => void runCrisis()}>
             {isLoading ? K.crisisRunning : K.crisisRun}
           </Button>
         ) : (
-          <p className="ally-small">{K.viewerNote}</p>
+          <p className="ds-type-caption text-ds-muted">{K.viewerNote}</p>
         )}
         {!crisis && !isLoading && lastChecked && (
           <div data-testid="crisis-last">
-            <p className="ally-small">{fill(K.lastChecked, { when: whenText(lastChecked) })}</p>
+            <p className="ds-type-caption text-ds-muted">
+              {fill(K.lastChecked, { when: whenText(lastChecked) })}
+            </p>
             <p
               className={
                 crisisPassed(checkedRows)
-                  ? "ally-small"
+                  ? "ds-type-caption text-ds-muted"
                   : "ally-error-gap ds-type-caption text-ds-danger"
               }
             >
@@ -115,7 +117,9 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
               {checkedRows.map(row => (
                 <li key={row.language}>
                   <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
-                  <span className="ally-small">{G.languageStatus[row.status] ?? row.status}</span>
+                  <span className="ds-type-caption text-ds-muted">
+                    {G.languageStatus[row.status] ?? row.status}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -133,7 +137,9 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
               <>
                 <p
                   className={
-                    passed ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"
+                    passed
+                      ? "ds-type-caption text-ds-muted"
+                      : "ally-error-gap ds-type-caption text-ds-danger"
                   }
                 >
                   {passed ? K.crisisOk : K.crisisBad}
@@ -142,7 +148,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
                   {crisis.map(row => (
                     <li key={row.language}>
                       <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
-                      <span className="ally-small">
+                      <span className="ds-type-caption text-ds-muted">
                         {G.languageStatus[row.status] ?? row.status}
                       </span>
                     </li>
@@ -168,7 +174,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         <h3 className="ally-build__section-title ds-type-h4" id="checkup-likely">
           {K.likelyTitle}
         </h3>
-        <p className="ally-small">{K.likelyBody}</p>
+        <p className="ds-type-caption text-ds-muted">{K.likelyBody}</p>
         <LikelyReview
           draftId={draftId}
           canEdit={canEdit}
@@ -197,7 +203,9 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         )}
         {likelyRun === 0 && lastLikely?.results && lastLikely.results.length > 0 && (
           <div data-testid="likely-last">
-            <p className="ally-small">{fill(K.lastRun, { when: whenText(lastLikely.at) })}</p>
+            <p className="ds-type-caption text-ds-muted">
+              {fill(K.lastRun, { when: whenText(lastLikely.at) })}
+            </p>
             <LikelyResultsList results={lastLikely.results} />
           </div>
         )}

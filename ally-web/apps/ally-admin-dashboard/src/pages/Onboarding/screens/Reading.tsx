@@ -61,7 +61,7 @@ export const ReadingScreen: React.FC<{
         <h1 className="ally-display" data-testid="reading-documents">
           {COPY.reading.documentsStatus}
         </h1>
-        <p className="ally-small" aria-live="polite">
+        <p className="ds-type-caption text-ds-muted" aria-live="polite">
           {COPY.reading.documentsHint}
         </p>
         {reading.findings.length > 0 && (
@@ -86,7 +86,10 @@ export const ReadingScreen: React.FC<{
         {done ? fill(COPY.reading.done, done) : fill(COPY.reading.status, { domain })}
       </h1>
       <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }} className="ally-small">
+        <div
+          style={{ display: "flex", justifyContent: "space-between" }}
+          className="ds-type-caption text-ds-muted"
+        >
           <span>{fill(COPY.reading.progress, { n: read })}</span>
           <span className="ally-label" aria-hidden="true">
             {read}/{MAX_PAGES}
@@ -96,7 +99,9 @@ export const ReadingScreen: React.FC<{
           value={(100 * (done ? MAX_PAGES : Math.min(read, MAX_PAGES))) / MAX_PAGES}
           label={COPY.reading.title}
         />
-        {slow && !done && <p className="ally-small">{COPY.reading.takingLong}</p>}
+        {slow && !done && (
+          <p className="ds-type-caption text-ds-muted">{COPY.reading.takingLong}</p>
+        )}
       </div>
       {view.source.website &&
         (choosing ? (
@@ -123,8 +128,8 @@ export const ReadingScreen: React.FC<{
           <p id="not-read-title" className="ally-label">
             {COPY.reading.notRead}
           </p>
-          <p className="ally-small">{COPY.reading.notReadHint}</p>
-          <ul className="ally-small">
+          <p className="ds-type-caption text-ds-muted">{COPY.reading.notReadHint}</p>
+          <ul className="ds-type-caption text-ds-muted">
             {view.crawl.notRead!.map(page => (
               <li key={page.url}>{page.title ? `${page.title} (${page.url})` : page.url}</li>
             ))}

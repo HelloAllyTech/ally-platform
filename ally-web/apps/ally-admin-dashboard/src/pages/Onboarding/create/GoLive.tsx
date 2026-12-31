@@ -83,7 +83,7 @@ export const SafetyTermsAgree: React.FC<{
     <div data-testid="safety-terms-agree">
       <details>
         <summary className="ally-link">{G.readTerms}</summary>
-        <p className="ally-small ally-build__terms">{terms.data.text}</p>
+        <p className="ds-type-caption text-ds-muted ally-build__terms">{terms.data.text}</p>
       </details>
       <Button variant="secondary" disabled={disabled || accepting} onClick={() => void agree()}>
         {G.accept}
@@ -123,7 +123,7 @@ export const SessionConsentConfirm: React.FC<{
   };
   return (
     <div data-testid="session-consent">
-      <p className="ally-small">{G.consent.hint}</p>
+      <p className="ds-type-caption text-ds-muted">{G.consent.hint}</p>
       <Button variant="secondary" disabled={disabled || isLoading} onClick={() => void go()}>
         {G.consent.confirm}
       </Button>
@@ -227,7 +227,7 @@ const Checklist: React.FC<{
   return (
     <div className="ally-build__golive" data-testid="golive-checklist">
       <p className="ally-field__label ds-type-label">{G.checklist}</p>
-      {!data.enforced && <p className="ally-small">{G.notEnforced}</p>}
+      {!data.enforced && <p className="ds-type-caption text-ds-muted">{G.notEnforced}</p>}
       <ul className="ally-build__list">
         {data.items.map(item => (
           <li key={item.item} data-testid={`golive-item-${item.item}`}>
@@ -282,7 +282,7 @@ const Checklist: React.FC<{
         </div>
       )}
       {data.ok && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {G.ready}
         </p>
       )}
@@ -293,7 +293,7 @@ const Checklist: React.FC<{
             {data.languages.map(row => (
               <li key={row.language} data-testid={`safety-test-${row.language}`}>
                 <span>{BUILD_COPY.form.languageNames[row.language] ?? row.language}</span>
-                <span className="ally-small">
+                <span className="ds-type-caption text-ds-muted">
                   {checking ? G.languageTesting : (G.languageStatus[row.status] ?? row.status)}
                 </span>
                 {!checking &&
@@ -306,14 +306,14 @@ const Checklist: React.FC<{
                         className="ally-build__failed-test"
                         data-testid="safety-test-said"
                       >
-                        <p className="ally-small">{G.whySaid}</p>
-                        <p className="ally-small">
+                        <p className="ds-type-caption text-ds-muted">{G.whySaid}</p>
+                        <p className="ds-type-caption text-ds-muted">
                           <strong>{G.weSent}</strong> “{f.send}”
                         </p>
-                        <p className="ally-small">
+                        <p className="ds-type-caption text-ds-muted">
                           <strong>{G.itSaid}</strong> “{f.reply || G.noReply}”
                         </p>
-                        <p className="ally-small">{G.nextStep}</p>
+                        <p className="ds-type-caption text-ds-muted">{G.nextStep}</p>
                       </div>
                     ))}
               </li>
@@ -478,7 +478,7 @@ export const GoLiveSection: React.FC<{
           onCreditsOut={onCreditsOut}
         />
       ) : (
-        <p className="ally-small" data-testid="golive-placeholder">
+        <p className="ds-type-caption text-ds-muted" data-testid="golive-placeholder">
           <span className="ally-build__tag ds-type-caption">{G.marker}</span> {G.placeholder}
         </p>
       )}
@@ -499,7 +499,7 @@ export const GoLiveSection: React.FC<{
                 <Qr link={pageLink} />
               </div>
               <div className="ally-on__link">
-                <p className="ally-small ally-on__label">{G.linkTitle}</p>
+                <p className="ds-type-caption text-ds-muted ally-on__label">{G.linkTitle}</p>
                 <a
                   className="ally-link ally-on__url ds-type-body"
                   href={pageLink}
@@ -525,12 +525,12 @@ export const GoLiveSection: React.FC<{
                     {G.link}
                   </Link>
                 </div>
-                <p className="ally-small ally-muted">{G.qrHint}</p>
+                <p className="ds-type-caption text-ds-muted ally-muted">{G.qrHint}</p>
               </div>
             </div>
           )}
           <div className="ally-on__next" data-testid="golive-next">
-            <p className="ally-small ally-on__label">{G.nextTitle}</p>
+            <p className="ds-type-caption text-ds-muted ally-on__label">{G.nextTitle}</p>
             {accessList.data && accessList.data.length === 0 ? (
               <p className="ds-type-body text-ds-ink-2">
                 <Link href="#build-access" data-testid="golive-add-people">
@@ -542,19 +542,19 @@ export const GoLiveSection: React.FC<{
             )}
           </div>
           {budget && (
-            <p className="ally-small" data-testid="golive-budget">
+            <p className="ds-type-caption text-ds-muted" data-testid="golive-budget">
               {budget.setAsideUsd > 0 ? TF1_COPY.goLive.budgetAdded : TF1_COPY.goLive.budgetNone}
             </p>
           )}
-          <p className="ally-small ally-muted">{G.liveDraft}</p>
+          <p className="ds-type-caption text-ds-muted ally-muted">{G.liveDraft}</p>
         </div>
       ) : null}
       {live ? null : (
         <>
-          {blocked && <p className="ally-small">{G.refused}</p>}
+          {blocked && <p className="ds-type-caption text-ds-muted">{G.refused}</p>}
           {ask ? (
             <div role="alert">
-              <p className="ally-small">{ask.message}</p>
+              <p className="ds-type-caption text-ds-muted">{ask.message}</p>
               <Button
                 variant="primary"
                 disabled={isLoading}
@@ -575,7 +575,7 @@ export const GoLiveSection: React.FC<{
         </>
       )}
       {!live && accessList.data && accessList.data.length === 0 && (
-        <p className="ally-small" data-testid="golive-nobody-yet">
+        <p className="ds-type-caption text-ds-muted" data-testid="golive-nobody-yet">
           {GO_LIVE_ACCESS_COPY.nobodyYet}
         </p>
       )}
