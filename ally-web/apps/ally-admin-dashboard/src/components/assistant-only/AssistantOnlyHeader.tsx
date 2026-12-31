@@ -119,11 +119,7 @@ const CornerMenu: React.FC = () => {
         }
       />
       {open && (
-        <div
-          data-look="good-bots"
-          className="ally-v2 ally-gb ally-scrim"
-          data-testid="corner-menu-overlay"
-        >
+        <div data-look="good-bots" className="ally-v2 ally-scrim" data-testid="corner-menu-overlay">
           <div
             className="ally-scrim__backdrop"
             aria-hidden="true"
@@ -137,7 +133,7 @@ const CornerMenu: React.FC = () => {
             aria-label={t.label}
             data-testid="corner-menu"
             data-look="good-bots"
-            className="ally-v2 ally-gb corner-drawer"
+            className="ally-v2 corner-drawer"
           >
             <div className="corner-drawer__bar">
               <h2 className="corner-drawer__who" data-testid="corner-menu-profile">
@@ -196,7 +192,7 @@ const CornerMenu: React.FC = () => {
               ) : activeTab === "changelog" ? (
                 <div
                   data-look="good-bots"
-                  className="ds-type-body-compact ally-v2 ally-gb corner-drawer__plan"
+                  className="ds-type-body-compact ally-v2 corner-drawer__plan"
                   data-testid="corner-menu-plan"
                 >
                   <Suspense
@@ -232,7 +228,7 @@ export const AssistantOnlyHeader: React.FC = () => {
     <header
       data-testid="assistant-only-header"
       data-look="good-bots"
-      className="ally-v2 ally-gb ally-topbar"
+      className="ally-v2 ally-topbar"
     >
       {/* The one logo for every builder screen: the screens below draw none of their own. */}
       <Link

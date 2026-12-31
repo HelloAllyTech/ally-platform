@@ -1839,6 +1839,18 @@ class Settings(BaseSettings):
             "classify slightly differently than isolated prompts)."
         ),
     )
+    BATCH_BEHAVIOR_DETECTION: bool = Field(
+        default=False,
+        description=(
+            "Token lever: check the counselor message against ALL the scenario's "
+            "behavior instructions in a SINGLE LLM call instead of one call per "
+            "instruction (which re-sends the same message and rules each time). "
+            "Any batch error or timeout falls back to one call per instruction, "
+            "and an instruction the batch left out is checked on its own. Default "
+            "False: detections move the learner's live score, so compare the "
+            "detection rate against the per-instruction path in dev before prod."
+        ),
+    )
     EVENT_DETECTION_CONCURRENCY_LIMIT: int = Field(
         default=8,
         description=(

@@ -277,7 +277,7 @@ Both under `/api/v1/debriefs/agents-config`. Read: Debrief console read access (
   "canary": {"id","version","share"} | null,     // share = % of new sessions
   "recipes": [ {"key","shortForm","maxRevisionRounds",
                 "steps":[{"step","label","model"|null,"backupModel"|null,"promptCode"|null,"optional"}]} ],
-  "settings": {"guidanceAgentMaxCalls":3,"guidanceTools":{"guidance_agent":[..],"writer":[],"reviser":[]}},
+  "settings": {"guidanceAgentMaxCalls":3,"guidanceTools":{"guidance_agent":[..],"writer":[],"reviser":[]},"writerThinking":"default"},
   "limits": {"guidanceAgentMaxCalls":{"min":0,"max":5},"guidanceToolSteps":[..],"guidanceToolNames":[..]},
   "orchestratorAgents": [ {"id","version","enabled"} ],   // every registry agent; enabled = in the live release
   "models": [ {"id","provider","label"} ],                // approved, active, priced; the only ones to offer
@@ -286,9 +286,16 @@ Both under `/api/v1/debriefs/agents-config`. Read: Debrief console read access (
 }
 ```
 
-`POST /v1/debriefs/agents-config/changes` body `{ "changes": [ {"kind":"model","recipe","step","model","backupModel"|null} | {"kind":"setting","key":"guidanceAgentMaxCalls"|"guidanceTools","value"} | {"kind":"orchestrator_agent","id","enabled"} ], "note": "<=500 chars" }`
+`POST /v1/debriefs/agents-config/changes` body `{ "changes": [ {"kind":"model","recipe","step","model","backupModel"|null} | {"kind":"setting","key":"guidanceAgentMaxCalls"|"guidanceTools"|"roleplayFields"|"writerThinking","value"} | {"kind":"orchestrator_agent","id","enabled"} ], "note": "<=500 chars" }`
 -> 201 `{ "draft": {"id","version","status","note","author"}, "waitsForPerson": boolean, "reason": string|null }`.
 `waitsForPerson` follows the owner setting "New models or providers" (`askModels`) and the locked always-ask kinds (`alwaysAsk`); the draft is made either way. -> 400 `{ "message", "refusals":[{"index","reason"}] }` with nothing created when any change is refused (unknown recipe or step, a step with no model slot such as `checks` and `guidance_lookup`, a model not on the approved list, bad `guidanceTools`, `guidanceAgentMaxCalls` outside 0–5, unknown registry agent, or a bundle that fails `validateDebriefBundle`). -> 403 without the permission.
+
+### How long the Writer and Reviser think (2026-12-31)
+
+Release setting `writerThinking`: `default` (absent = this; the model decides) or `low`. ally-ai sends it as Gemini's
+`thinking_level` for the Writer and the Reviser only, and only to a Gemini 3+ model; any other model, the 2.5 backup
+included, runs as before. Thinking is billed as output. It changes what learners read, so it goes live only as a
+release that climbs the ladder; a person's setting, not the PM agent's.
 
 ### Guidance tools and the guidance agent (2026-11-17)
 

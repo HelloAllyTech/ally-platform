@@ -45,7 +45,7 @@ export const TemplateLeverOffers: React.FC<{
 
   return (
     <div className="ally-templates__offers" data-testid="template-lever-offers">
-      <p className="ally-small">{C.offer}</p>
+      <p className="ds-type-caption text-ds-muted">{C.offer}</p>
       <ul>
         {offers.map(offer => {
           const words = leverValueWords(offer.key, offer.value);
@@ -61,7 +61,7 @@ export const TemplateLeverOffers: React.FC<{
                 {words ? `: ${words}` : ""}
               </span>
               {now?.kind === "done" ? (
-                <span className="ally-small" role="status">
+                <span className="ds-type-caption text-ds-muted" role="status">
                   {now.waiting ? C.usedWaiting : C.used}
                 </span>
               ) : (
@@ -75,7 +75,7 @@ export const TemplateLeverOffers: React.FC<{
                 </Button>
               )}
               {now?.kind === "error" && (
-                <span className="ally-small ally-templates__offer-error" role="alert">
+                <span className="ds-type-caption ally-templates__offer-error" role="alert">
                   {now.message}
                 </span>
               )}

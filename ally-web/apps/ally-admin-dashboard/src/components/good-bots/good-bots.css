@@ -1,6 +1,154 @@
 /* Good Bots screens: the shared ally-* classes (cards, fields, checkup rows, safety, phone...), on the
-   legacy --ally-* tokens in ./legacy/tokens.css. */
-@import "./legacy/styles.css";
+   design-system tokens. This is the only place the screens' shared classes live: there is no legacy
+   bridge and no --ally-* variable. */
+
+/* ── Screen root ── */
+.ally-v2 {
+  font-family: var(--ds-font-serif);
+  color: var(--ds-ink);
+  background: var(--ds-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Focus ── */
+.ally-v2 :focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+  --focus-ring: 0 0 0 4px var(--ds-accent-soft);
+  box-shadow: var(--focus-ring);
+}
+.ally-v2 [tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ── Motion ── */
+@keyframes ally-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ally-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ally-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ally-rise {
+  animation: ally-rise 550ms var(--ds-ease-liquid) both;
+  animation-delay: calc(var(--rise-i, 0) * 60ms);
+}
+.ally-pop {
+  animation: ally-pop 400ms var(--ds-ease-liquid) both;
+}
+.ally-press {
+  transition: transform 120ms var(--ds-ease-liquid);
+}
+.ally-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+/* Reduced motion: every animation becomes an instant opacity change. */
+@media (prefers-reduced-motion: reduce) {
+  .ally-rise,
+  .ally-pop {
+    animation: ally-fade 1ms linear both;
+    animation-delay: 0ms;
+  }
+  .ally-press:active:not(:disabled) {
+    transform: none;
+  }
+  .ally-v2 * {
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Shared text and layout classes ── */
+.ally-display {
+  font-family: var(--ds-font-serif);
+  font-weight: 400;
+  font-size: var(--ds-text-display);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ds-ink);
+  margin: 0;
+}
+.ally-heading {
+  font-family: var(--ds-font-serif);
+  font-weight: 600;
+  font-size: var(--ds-text-h4);
+  line-height: 1.3;
+  margin: 0;
+  color: var(--ds-ink);
+}
+.ally-small {
+  font-size: var(--ds-text-caption);
+  line-height: 1.45;
+  color: var(--ds-muted);
+}
+.ally-label {
+  font-family: var(--ds-font-serif);
+  font-size: var(--ds-text-caption);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+.ally-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.ally-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ds-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ally-link:hover {
+  color: var(--ds-ink);
+}
+.ally-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
+  padding: 20px;
+}
+.ally-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ally-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
 
 /* ── StepFrame ── */
 .ally-frame {
@@ -166,11 +314,11 @@
   background: var(--ds-surface);
   border: 1px solid var(--ds-line);
   transition:
-    box-shadow 200ms var(--ally-ease),
-    transform 200ms var(--ally-ease);
+    box-shadow 200ms var(--ds-ease-liquid),
+    transform 200ms var(--ds-ease-liquid);
 }
 .ally-learned:hover {
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-learned__text {
   color: var(--ds-ink);
@@ -275,11 +423,11 @@ a.ally-source:hover {
   background: var(--ds-surface);
   border: 1px solid var(--ds-line);
   transition:
-    box-shadow 200ms var(--ally-ease),
-    transform 200ms var(--ally-ease);
+    box-shadow 200ms var(--ds-ease-liquid),
+    transform 200ms var(--ds-ease-liquid);
 }
 .ally-design:hover {
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
   transform: translateY(-2px);
 }
 .ally-design[data-chosen="true"] {
@@ -287,7 +435,7 @@ a.ally-source:hover {
 }
 .ally-design[data-recommended="true"] {
   border-color: var(--ds-accent);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-badge--accent {
   background: var(--ds-accent-soft);
@@ -419,7 +567,7 @@ a.ally-source:hover {
 .ally-segmented button[aria-checked="true"] {
   background: var(--ds-surface);
   color: var(--ds-ink);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 
 /* ── PhonePreview ── */
@@ -429,7 +577,7 @@ a.ally-source:hover {
   border-radius: var(--ds-radius-card);
   padding: 9px;
   background: var(--ds-immersive-bg);
-  box-shadow: var(--ally-shadow-phone);
+  box-shadow: var(--ds-shadow-float);
   flex: none;
 }
 .ally-phone__screen {
@@ -697,11 +845,15 @@ a.ally-source:hover {
   gap: 12px;
   max-width: 560px;
 }
-.ally-checkup__tiles .ally-card {
+.ally-chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ally-checkup__tile {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px;
 }
 .ally-checkup__tiles strong {
   font: 600 26px/1 var(--ds-font-serif);

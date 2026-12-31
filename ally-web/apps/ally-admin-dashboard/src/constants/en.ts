@@ -15202,6 +15202,11 @@ export const en = {
         modelLabel: (step: string) => `Model for ${step}`,
         backupLabel: (step: string) => `Backup model for ${step}`,
         promptLink: "Open prompt ↗",
+        thinking: {
+          title: "Writing",
+          label: "Writer and Reviser think briefly",
+          help: "Shorter thinking makes a debrief cheaper and quicker to write, and may change how it reads. Applies to Gemini 3 models; the backup model is not affected.",
+        },
         guidance: {
           title: "Guidance tools",
           limitLabel: "Most guidance calls per debrief",
@@ -15235,6 +15240,7 @@ export const en = {
             `${recipe} › ${step}: ${model}${backup ? `, backup ${backup}` : ", no backup"}`,
           limit: (n: number) => `Guidance call limit: ${n}`,
           tools: "Guidance tools",
+          shortThinking: (on: boolean) => `Writer and Reviser think briefly: ${on ? "on" : "off"}`,
           roleplayFields: (n: number) =>
             `Roleplay information the debrief reads: ${n} optional ${n === 1 ? "field" : "fields"}`,
           planner: (id: string, on: boolean) => `Planner agent ${id}: ${on ? "on" : "off"}`,

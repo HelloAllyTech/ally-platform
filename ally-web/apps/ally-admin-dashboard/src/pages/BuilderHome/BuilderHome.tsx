@@ -151,7 +151,7 @@ export const BuilderHome: React.FC = () => {
   const archivedBots = (archived.data?.chatbots ?? []).filter(bot => botMatches(bot, query));
 
   return (
-    <div data-look="good-bots" className="ally-gb ally-list-page" data-testid="builder-home">
+    <div data-look="good-bots" className="ally-list-page" data-testid="builder-home">
       {headerSlot ? (
         createPortal(
           <>
@@ -199,7 +199,7 @@ export const BuilderHome: React.FC = () => {
             {tab === "credits" && (
               <div
                 data-look="good-bots"
-                className="ally-gb corner-drawer__plan"
+                className="corner-drawer__plan"
                 data-testid="builder-credits"
               >
                 <Suspense

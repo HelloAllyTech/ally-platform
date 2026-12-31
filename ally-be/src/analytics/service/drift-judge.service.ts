@@ -121,7 +121,10 @@ export class DriftJudgeService {
      * Set by the catch-up and the drainer only. The admin endpoint passes
      * nothing, which keeps a manual run uncapped by the attempt ledger.
      */
-    scheduled?: Pick<ScheduledSelection, 'honourAttemptLedger'> | null,
+    scheduled?: Pick<
+      ScheduledSelection,
+      'honourAttemptLedger' | 'sample'
+    > | null,
   ): Promise<DriftBackfillJobDto> {
     const concurrency = resolveJudgeConcurrency(requestedConcurrency);
     const jobId = randomUUID();
@@ -146,7 +149,7 @@ export class DriftJudgeService {
       concurrency,
       leanFromVersion ?? null,
       limit ?? null,
-      scheduled?.honourAttemptLedger ?? false,
+      scheduled ?? {},
     );
     this.logger.debug(
       `drift backfill queued job=${jobId} sinceDays=${sinceDays} ` +
@@ -175,7 +178,7 @@ export class DriftJudgeService {
       judgePromptVersion: string;
     } | null,
     limit: number | null,
-    honourAttemptLedger: boolean,
+    scheduled: Pick<ScheduledSelection, 'honourAttemptLedger' | 'sample'>,
   ): Promise<void> {
     try {
       const rubric = await this.repo.fetchRubric();
@@ -187,7 +190,8 @@ export class DriftJudgeService {
         // judged, so those are excluded from the run rather than attempted.
         judgedForVersion: leanFromVersion,
         limit,
-        honourAttemptLedger,
+        honourAttemptLedger: scheduled.honourAttemptLedger ?? false,
+        sample: scheduled.sample,
       });
       job.status = 'running';
       job.total = sessions.length;

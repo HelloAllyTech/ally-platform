@@ -27,7 +27,7 @@ export const ChatbotBuild: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--loading"
+        className="ally-v2 ally-build ally-build--loading"
         data-testid="chatbot-build-loading"
       >
         {wc.isError ? (
@@ -45,7 +45,7 @@ export const ChatbotBuild: React.FC<{
   }
   if (part === "checkup") {
     return (
-      <div data-look="good-bots" className="ally-v2 ally-gb ally-build">
+      <div data-look="good-bots" className="ally-v2 ally-build">
         <CheckupUpFront
           chatbotId={chatbotId}
           draftId={wc.data.draftId}

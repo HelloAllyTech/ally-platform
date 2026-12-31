@@ -50,7 +50,7 @@ export const DesignCard: React.FC<{
     data-recommended={Boolean(recommended)}
     data-soon={Boolean(comingSoon)}
     data-chosen={Boolean(chosen)}
-    style={{ ["--ally-i" as string]: Math.min(index, 8) }}
+    style={{ ["--rise-i" as string]: Math.min(index, 8) }}
   >
     <div className="ally-design__head">
       <h2 className="ally-design__title ds-type-h1">{title}</h2>
@@ -64,12 +64,12 @@ export const DesignCard: React.FC<{
     ) : (
       <>
         {bestFor && (
-          <p className="ally-small ally-flush">
+          <p className="ds-type-caption text-ds-muted ally-flush">
             <strong>{labels.bestFor}</strong> {bestFor}
           </p>
         )}
         <div>
-          <span className="ally-label">{labels.will}</span>
+          <span className="ds-type-label text-ds-muted">{labels.will}</span>
           <ul className="ally-design__will ds-type-body-compact">
             {will.map(item => (
               <li key={item}>{item}</li>
@@ -78,7 +78,7 @@ export const DesignCard: React.FC<{
         </div>
         {wont.length > 0 && (
           <div>
-            <span className="ally-label">{labels.wont}</span>
+            <span className="ds-type-label text-ds-muted">{labels.wont}</span>
             <ul className="ally-design__wont ds-type-body-compact">
               {wont.map(item => (
                 <li key={item}>{item}</li>
@@ -86,7 +86,9 @@ export const DesignCard: React.FC<{
             </ul>
           </div>
         )}
-        {limit && <p className="ally-small ally-flush ally-design__limit">{limit}</p>}
+        {limit && (
+          <p className="ds-type-caption text-ds-muted ally-flush ally-design__limit">{limit}</p>
+        )}
         {sample.length > 0 && (
           <div className="ally-design__sample ds-type-body-compact">
             {sample.map((line, i) => (

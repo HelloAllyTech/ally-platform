@@ -71,7 +71,7 @@ export const LearnedScreen: React.FC<
           .filter(({ fact }) => fact.section === section);
         return (
           <section key={section} className="ally-learned-group">
-            <h2 className="ally-label" style={{ margin: 0 }}>
+            <h2 className="ds-type-label text-ds-muted" style={{ margin: 0 }}>
               {COPY.learned.sections[section]}
             </h2>
             {inSection.length === 0 ? (
@@ -221,7 +221,7 @@ const NothingFound: React.FC<
   return (
     <>
       <Question title={title} subtitle={stillNothing ? N.stillNothing : why} />
-      <p className="ally-label" style={{ margin: 0 }}>
+      <p className="ds-type-label text-ds-muted" style={{ margin: 0 }}>
         {N.choose}
       </p>
       <OptionList
@@ -249,7 +249,7 @@ const NothingFound: React.FC<
           if (files.length) sent(await onUpload(files));
         }}
       />
-      <p className="ally-small" style={{ margin: 0 }}>
+      <p className="ds-type-caption text-ds-muted" style={{ margin: 0 }}>
         {COPY.start.uploadLimits}
       </p>
     </>

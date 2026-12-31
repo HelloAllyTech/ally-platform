@@ -8,6 +8,8 @@ import {
   GUIDANCE_TOOLS_DEFAULT,
   PM_AGENT_SETTINGS,
   DEBRIEF_PROMPT_CODES,
+  DEBRIEF_WRITER_THINKING,
+  WRITER_THINKING_KEY,
 } from '../constants/debrief-release.constants';
 import {
   GUIDANCE_TOOLS_KEY,
@@ -45,6 +47,7 @@ export const AGENTS_CONFIG_SETTING_KEYS = [
   'guidanceAgentMaxCalls',
   GUIDANCE_TOOLS_KEY,
   ROLEPLAY_FIELDS_KEY,
+  WRITER_THINKING_KEY,
 ] as const;
 
 /** Steps with no model slot: code runs them. */
@@ -131,6 +134,18 @@ export function applyAgentsConfigChanges(
         return refuse(
           `${c.key} is not a setting here; it may be: ${AGENTS_CONFIG_SETTING_KEYS.join(', ')}`,
         );
+      }
+      if (c.key === WRITER_THINKING_KEY) {
+        // A person's setting: the PM agent's rules (settingRefusal) refuse it.
+        if (
+          !(DEBRIEF_WRITER_THINKING as readonly unknown[]).includes(c.value)
+        ) {
+          return refuse(
+            `writerThinking must be ${DEBRIEF_WRITER_THINKING.join(' or ')}`,
+          );
+        }
+        next.settings.writerThinking = c.value;
+        return;
       }
       const r = settingRefusal(c.key, c.value);
       if (r) return refuse(r.reason);

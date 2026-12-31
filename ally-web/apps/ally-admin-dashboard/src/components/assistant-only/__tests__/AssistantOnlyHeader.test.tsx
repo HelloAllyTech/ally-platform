@@ -237,7 +237,7 @@ describe("AssistantOnlyHeader", () => {
   it("wears the topbar look and holds a slot where a page can draw its own title and action", () => {
     renderAt("/assistants");
     const header = screen.getByTestId("assistant-only-header");
-    expect(header).toHaveClass("ally-topbar", "ally-v2", "ally-gb");
+    expect(header).toHaveClass("ally-topbar", "ally-v2");
     expect(header.querySelector(`#${ASSISTANT_HEADER_SLOT_ID}`)).not.toBeNull();
   });
 

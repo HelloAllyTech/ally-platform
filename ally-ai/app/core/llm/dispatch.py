@@ -766,6 +766,7 @@ async def _generate_gemini(
     scenario_session_id: Optional[str] = None,
     reasoning_effort: Optional[str] = None,  # OpenAI reasoning models only
     timeout: Optional[float] = None,
+    thinking_level: Optional[str] = None,
 ) -> TSchema:
     """
     Structured output from Gemini via `response_schema`, as the analytics agent does.
@@ -792,6 +793,11 @@ async def _generate_gemini(
         config_kwargs["system_instruction"] = system
     if timeout:
         config_kwargs["http_options"] = types.HttpOptions(timeout=int(timeout * 1000))
+    # Gemini 2.5 takes a budget instead and rejects a level, so it is left alone.
+    if thinking_level and is_gemini_3_or_later(model):
+        config_kwargs["thinking_config"] = types.ThinkingConfig(
+            thinking_level=thinking_level
+        )
 
     response = await client.aio.models.generate_content(
         model=model,
@@ -1210,6 +1216,7 @@ async def generate_structured(
     never_fallback: bool = False,
     reasoning_effort: Optional[str] = None,
     timeout: Optional[float] = None,
+    thinking_level: Optional[str] = None,
 ) -> Tuple[TSchema, Dict[str, Any]]:
     """
     Generate a validated instance of `schema` from whichever provider is selected.
@@ -1247,6 +1254,8 @@ async def generate_structured(
             retry gets only what the first attempt left (at least one second). For
             a caller with a hard deadline, such as an agent run. None leaves the
             SDK's own timeout, as before.
+        thinking_level: Gemini 3+ only: `low` caps how long it thinks (billed as
+            output). Ignored for every other model. None sends nothing.
         never_fallback: Refuse to run anywhere but the selected provider —
             neither substituting for a missing key nor retrying elsewhere after
             a failure; the call fails instead. For a call whose whole point is
@@ -1373,6 +1382,12 @@ async def generate_structured(
                 scenario_session_id=scenario_session_id,
                 reasoning_effort=reasoning_effort,
                 timeout=left,
+                # Only Gemini has this knob; the other generators never see it.
+                **(
+                    {"thinking_level": thinking_level}
+                    if thinking_level and prov == PROVIDER_GEMINI
+                    else {}
+                ),
             )
         except BaseException as error:
             refused = _own_key_refused(route, error)

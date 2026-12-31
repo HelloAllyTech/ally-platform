@@ -24,7 +24,9 @@ export const WhatsAppReplyView: React.FC<{
     <div className="ally-dt__wa" data-testid="draft-test-whatsapp">
       <p className="ally-dt__wa-text">{view.text}</p>
       {view.kind === "list" && view.list && (
-        <p className="ally-small ally-dt__wa-listbutton">{W.listButton(view.list.button)}</p>
+        <p className="ds-type-caption text-ds-muted ally-dt__wa-listbutton">
+          {W.listButton(view.list.button)}
+        </p>
       )}
       {taps && taps.length > 0 && (
         <div className="ally-dt__wa-taps" role="group">
@@ -40,14 +42,14 @@ export const WhatsAppReplyView: React.FC<{
           ))}
         </div>
       )}
-      {view.kind === "numbered" && <p className="ally-small">{W.numbered}</p>}
+      {view.kind === "numbered" && <p className="ds-type-caption text-ds-muted">{W.numbered}</p>}
       {view.cut.map(c => (
-        <p key={c.label} className="ally-small ally-dt__wa-warn" role="note">
+        <p key={c.label} className="ds-type-caption text-ds-muted ally-dt__wa-warn" role="note">
           {W.cut(c.label, c.shown)}
         </p>
       ))}
       {view.dropped > 0 && (
-        <p className="ally-small ally-dt__wa-warn" role="note">
+        <p className="ds-type-caption text-ds-muted ally-dt__wa-warn" role="note">
           {W.dropped(view.dropped)}
         </p>
       )}

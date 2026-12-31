@@ -59,7 +59,7 @@ export const OnboardingStart: React.FC<{
   return (
     <div
       data-look="good-bots"
-      className="ally-v2 ally-gb ally-build ally-build--loading"
+      className="ally-v2 ally-build ally-build--loading"
       data-testid="create-start"
     >
       {problem ? (
@@ -72,7 +72,7 @@ export const OnboardingStart: React.FC<{
       ) : (
         <>
           <Orb size={48} working />
-          <p className="ally-small">{BUILD_COPY.loading}</p>
+          <p className="ds-type-caption text-ds-muted">{BUILD_COPY.loading}</p>
         </>
       )}
     </div>

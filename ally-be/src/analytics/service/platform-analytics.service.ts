@@ -217,7 +217,10 @@ export class PlatformAnalyticsService {
     /** Chunk size — see DriftJudgeService.startBackfill. */
     limit?: number | null,
     /** Scheduled callers only — see DriftJudgeService.startBackfill. */
-    scheduled?: Pick<ScheduledSelection, 'honourAttemptLedger'> | null,
+    scheduled?: Pick<
+      ScheduledSelection,
+      'honourAttemptLedger' | 'sample'
+    > | null,
   ): Promise<DriftBackfillJobDto> {
     return this.driftJudge.startBackfill(
       sinceDays,

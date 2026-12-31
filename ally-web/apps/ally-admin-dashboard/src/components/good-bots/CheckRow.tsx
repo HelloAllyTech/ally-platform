@@ -40,13 +40,13 @@ export const CheckRow: React.FC<{
   return (
     <li
       className={`ally-check ds-type-body ally-check--${status}${detail ? " ally-check--more" : ""} ally-rise`}
-      style={{ ["--ally-i" as string]: Math.min(index, 8) }}
+      style={{ ["--rise-i" as string]: Math.min(index, 8) }}
       data-testid="check-row"
     >
       {detail ? (
         <details className="ally-check__more">
           <summary className="ally-check__summary">{head}</summary>
-          <div className="ally-small" data-testid="check-row-detail">
+          <div className="ds-type-caption text-ds-muted" data-testid="check-row-detail">
             {detail}
           </div>
         </details>

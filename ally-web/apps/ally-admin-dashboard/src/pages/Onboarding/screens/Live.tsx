@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Button as DsButton,
+  Card,
   PrimaryAction,
   Question,
   StepTick,
@@ -40,7 +41,9 @@ export const Qr: React.FC<{ link: string }> = ({ link }) => {
   return src ? (
     <img src={src} alt="" width={160} height={160} data-testid="share-qr" />
   ) : (
-    <div style={{ width: 160, height: 160 }} className="ally-card" />
+    <Card>
+      <div style={{ width: 118, height: 118 }} />
+    </Card>
   );
 };
 
@@ -66,63 +69,63 @@ export const LiveScreen: React.FC<{
         <StepTick size="lg" />
         <Question title={COPY.share.liveTitle} subtitle={COPY.share.liveSubtitle} />
       </div>
-      <div
-        className="ally-card"
-        style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}
-      >
-        <div ref={qrRef}>
-          <Qr link={published.link} />
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1, minWidth: 240 }}>
-          <code
-            className="ally-source"
-            style={{
-              fontSize: 14,
-              padding: "10px 14px",
-              whiteSpace: "normal",
-              wordBreak: "break-all",
-            }}
+      <Card>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}>
+          <div ref={qrRef}>
+            <Qr link={published.link} />
+          </div>
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1, minWidth: 240 }}
           >
-            {published.link}
-          </code>
-          <div className="ally-btn-row">
-            <PrimaryAction
-              enterHint={COPY.frame.enterHint}
-              onClick={() => void copyLink(published.link)}
+            <code
+              className="ally-source"
+              style={{
+                fontSize: 14,
+                padding: "10px 14px",
+                whiteSpace: "normal",
+                wordBreak: "break-all",
+              }}
             >
-              {COPY.share.copyLink}
-            </PrimaryAction>
-          </div>
-          <div className="ally-btn-row">
-            <DsButton variant="secondary" onClick={downloadQr}>
-              {COPY.share.downloadQr}
-            </DsButton>
-            <DsButton
-              variant="secondary"
-              onClick={() =>
-                window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank")
-              }
-            >
-              {COPY.share.shareWhatsApp}
-            </DsButton>
-            <DsButton variant="secondary" onClick={() => window.open(published.link, "_blank")}>
-              {COPY.share.openPage}
-            </DsButton>
+              {published.link}
+            </code>
+            <div className="ally-btn-row">
+              <PrimaryAction
+                enterHint={COPY.frame.enterHint}
+                onClick={() => void copyLink(published.link)}
+              >
+                {COPY.share.copyLink}
+              </PrimaryAction>
+            </div>
+            <div className="ally-btn-row">
+              <DsButton variant="secondary" onClick={downloadQr}>
+                {COPY.share.downloadQr}
+              </DsButton>
+              <DsButton
+                variant="secondary"
+                onClick={() =>
+                  window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank")
+                }
+              >
+                {COPY.share.shareWhatsApp}
+              </DsButton>
+              <DsButton variant="secondary" onClick={() => window.open(published.link, "_blank")}>
+                {COPY.share.openPage}
+              </DsButton>
+            </div>
           </div>
         </div>
-      </div>
-      <div
-        className="ally-card ally-rise"
-        style={{ display: "flex", flexDirection: "column", gap: 10 }}
-      >
-        <h2 className="ally-heading">{COPY.share.nextTitle}</h2>
-        <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
-          {COPY.share.nextBody}
-        </p>
-        <div>
-          <DsButton onClick={onConnectWhatsApp}>{COPY.share.nextButton}</DsButton>
+      </Card>
+      <Card>
+        <div className="ally-rise" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 className="ds-type-h4 ally-flush">{COPY.share.nextTitle}</h2>
+          <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
+            {COPY.share.nextBody}
+          </p>
+          <div>
+            <DsButton onClick={onConnectWhatsApp}>{COPY.share.nextButton}</DsButton>
+          </div>
         </div>
-      </div>
+      </Card>
     </>
   );
 };

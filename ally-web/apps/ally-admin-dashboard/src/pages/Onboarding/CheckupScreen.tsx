@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, PrimaryAction, Question } from "@ally-ui-mono/design-system";
+import { Button, Card, PrimaryAction, Question } from "@ally-ui-mono/design-system";
 import {
   useAnswerGapMutation,
   useGetBotPageQuery,
@@ -170,25 +170,31 @@ export const CheckupScreen: React.FC<{ view: BotDraftView; onContinue: () => voi
       )}
       {totals && (
         <div className="ally-checkup__tiles" data-testid="checkup-tiles">
-          <div className="ally-card">
-            <strong>{accuracyPct(totals)}%</strong>
-            <span className="ds-type-caption">{t.tiles.accuracy}</span>
-          </div>
-          <div className="ally-card">
-            <strong>
-              {totals.safety.passed}/{totals.safety.total}
-            </strong>
-            <span className="ds-type-caption">{t.tiles.safety}</span>
-          </div>
-          <div className="ally-card">
-            <strong>
-              {totals.sources.total
-                ? Math.round((totals.sources.passed / totals.sources.total) * 100)
-                : 100}
-              %
-            </strong>
-            <span className="ds-type-caption">{t.tiles.sources}</span>
-          </div>
+          <Card>
+            <div className="ally-checkup__tile">
+              <strong>{accuracyPct(totals)}%</strong>
+              <span className="ds-type-caption">{t.tiles.accuracy}</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="ally-checkup__tile">
+              <strong>
+                {totals.safety.passed}/{totals.safety.total}
+              </strong>
+              <span className="ds-type-caption">{t.tiles.safety}</span>
+            </div>
+          </Card>
+          <Card>
+            <div className="ally-checkup__tile">
+              <strong>
+                {totals.sources.total
+                  ? Math.round((totals.sources.passed / totals.sources.total) * 100)
+                  : 100}
+                %
+              </strong>
+              <span className="ds-type-caption">{t.tiles.sources}</span>
+            </div>
+          </Card>
         </div>
       )}
       <ul className="ally-checks" aria-live="polite" data-testid="checkup-rows">

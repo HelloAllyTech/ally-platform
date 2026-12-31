@@ -374,7 +374,7 @@
   text-align: left;
   cursor: pointer;
 }
-.ally-dt__likely-toggle .ally-small {
+.ally-dt__likely-toggle .ds-type-caption {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
@@ -401,8 +401,8 @@
  * variable. Nothing outside this pane uses it.
  */
 .ally-dt__scroll {
-  --ally-dt-whatsapp: var(--ds-artifact-green-tint);
-  --ally-dt-whatsapp-head: var(--ds-artifact-teal-solid);
+  --dt-whatsapp: var(--ds-artifact-green-tint);
+  --dt-whatsapp-head: var(--ds-artifact-teal-solid);
 }
 .ally-dt__strip {
   padding: 8px 12px;
@@ -410,7 +410,7 @@
   font: 500 13px/1.3 var(--ds-font-serif);
 }
 .ally-dt__strip--whatsapp {
-  background: var(--ally-dt-whatsapp-head);
+  background: var(--dt-whatsapp-head);
   color: var(--ds-on-accent);
 }
 .ally-dt__strip--widget {
@@ -423,7 +423,7 @@
   border-radius: var(--ds-radius-control);
 }
 .ally-dt__list--whatsapp .ally-dt__msg--user {
-  background: var(--ally-dt-whatsapp);
+  background: var(--dt-whatsapp);
   color: var(--ds-ink);
 }
 .ally-dt__list--whatsapp .ally-dt__msg--assistant {
@@ -557,7 +557,7 @@
   margin: 0;
   color: var(--ds-ink);
 }
-.ally-dt__empty .ally-small {
+.ally-dt__empty .ds-type-caption {
   margin: 0;
   line-height: 1.5;
 }

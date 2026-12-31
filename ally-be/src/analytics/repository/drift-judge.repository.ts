@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { mainPromptVersion } from '../util/main-prompt-version.util';
 import { DataSource } from 'typeorm';
 import { JudgeAttemptFamily } from '../constants/judge-scheduling.constants';
-import { judgeAttemptGate } from '../util/judge-attempts.util';
+import {
+  JudgeSample,
+  judgeAttemptGate,
+  judgeSampleGate,
+} from '../util/judge-attempts.util';
 import { settledEndedSessionPredicate } from '../util/session-eligibility.util';
 
 /** Prompt-management code for the drift judge rubric (seeded by migration). */
@@ -141,6 +145,8 @@ export class DriftJudgeRepository {
     } | null;
     /** Scheduled runs only — see ScheduledSelection.honourAttemptLedger. */
     honourAttemptLedger?: boolean;
+    /** Scheduled runs only — see ScheduledSelection.sample. */
+    sample?: JudgeSample | null;
   }): Promise<DriftSessionRow[]> {
     const params: unknown[] = [];
     const p = (v: unknown) => {
@@ -201,6 +207,7 @@ export class DriftJudgeRepository {
     }
     if (opts.honourAttemptLedger)
       sql += ` AND ${judgeAttemptGate(JudgeAttemptFamily.DRIFT, 's.id', p)}`;
+    if (opts.sample) sql += ` AND ${judgeSampleGate(opts.sample, 's', 'l', p)}`;
     sql += ` ORDER BY s."createdAt" DESC`;
     if (opts.limit) sql += ` LIMIT ${p(opts.limit)}`;
     return this.dataSource.query(sql, params);

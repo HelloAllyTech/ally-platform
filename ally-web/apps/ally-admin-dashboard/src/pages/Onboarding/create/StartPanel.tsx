@@ -211,7 +211,7 @@ export const StartPanel: React.FC<{
         >
           <Files size={32} aria-hidden="true" className="ally-create__drop-icon" />
           <p className="ally-readfirst__label ds-type-label">{S.dropHere}</p>
-          <p className="ally-small">{S.fileLimits}</p>
+          <p className="ds-type-caption text-ds-muted">{S.fileLimits}</p>
           <FileInput
             ref={fileRef}
             multiple
@@ -293,7 +293,7 @@ export const StartPanel: React.FC<{
         </RowButton>
       )}
       {templatesOffered && <h3 className="ally-create__or ds-type-label">{S.orOwn}</h3>}
-      {creditsOut && <p className="ally-small">{BUILD_COPY.credits.body}</p>}
+      {creditsOut && <p className="ds-type-caption text-ds-muted">{BUILD_COPY.credits.body}</p>}
       <ul className="ally-create__ways" data-testid="start-methods">
         {own.map(o => {
           const Icon = o.icon;

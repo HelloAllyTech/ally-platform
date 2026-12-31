@@ -759,6 +759,7 @@ async def _call(
     task: str,
     model: str,
     scenario_session_id: Optional[str],
+    thinking: Optional[str] = None,
 ) -> Tuple[Optional[T], Dict[str, Any]]:
     from app.core.llm.dispatch import (
         PROVIDER_GEMINI,
@@ -782,6 +783,8 @@ async def _call(
         temperature=0,
         max_tokens=None,
         scenario_session_id=scenario_session_id,
+        # The release setting `writerThinking`; unset or "default" sends nothing.
+        **({"thinking_level": "low"} if thinking == "low" else {}),
     )
     return output, meta
 
@@ -1147,6 +1150,7 @@ async def write(
     risk_cue_definition: Optional[str] = None,
     risk_cue: Optional[Dict[str, Any]] = None,
     speaker_labels: Optional[str] = None,
+    thinking: Optional[str] = None,
 ) -> Tuple[Optional[DebriefCards], str]:
     """Write the cards. The transcript is sent so quotes can be copied exactly;
     the Writer is still told to write from the evidence map."""
@@ -1220,6 +1224,7 @@ async def write(
         LLMTask.DEBRIEF_WRITER.value,
         model,
         scenario_session_id,
+        thinking=thinking,
     )
     return _capped_try_next(output), meta["model"]
 
@@ -1310,6 +1315,7 @@ async def revise(
     risk_cue: Optional[Dict[str, Any]] = None,
     speaker_labels: Optional[str] = None,
     passages: Optional[List[Dict[str, Any]]] = None,
+    thinking: Optional[str] = None,
 ) -> Tuple[Optional[DebriefCards], str]:
     from app.core.llm_usage.tasks import LLMTask
 
@@ -1349,6 +1355,7 @@ async def revise(
         LLMTask.DEBRIEF_REVISER.value,
         model,
         scenario_session_id,
+        thinking=thinking,
     )
     return _capped_try_next(output), meta["model"]
 

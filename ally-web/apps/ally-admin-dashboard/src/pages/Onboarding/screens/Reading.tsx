@@ -56,12 +56,12 @@ export const ReadingScreen: React.FC<{
       <>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Orb size={44} working />
-          <span className="ally-label">{COPY.reading.documentsTitle}</span>
+          <span className="ds-type-label text-ds-muted">{COPY.reading.documentsTitle}</span>
         </div>
-        <h1 className="ally-display" data-testid="reading-documents">
+        <h1 className="ds-type-h1 ally-flush" data-testid="reading-documents">
           {COPY.reading.documentsStatus}
         </h1>
-        <p className="ally-small" aria-live="polite">
+        <p className="ds-type-caption text-ds-muted" aria-live="polite">
           {COPY.reading.documentsHint}
         </p>
         {reading.findings.length > 0 && (
@@ -80,15 +80,18 @@ export const ReadingScreen: React.FC<{
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <Orb size={44} working={!done} />
-        <span className="ally-label">{COPY.reading.title}</span>
+        <span className="ds-type-label text-ds-muted">{COPY.reading.title}</span>
       </div>
-      <h1 className="ally-display">
+      <h1 className="ds-type-h1 ally-flush">
         {done ? fill(COPY.reading.done, done) : fill(COPY.reading.status, { domain })}
       </h1>
       <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }} className="ally-small">
+        <div
+          style={{ display: "flex", justifyContent: "space-between" }}
+          className="ds-type-caption text-ds-muted"
+        >
           <span>{fill(COPY.reading.progress, { n: read })}</span>
-          <span className="ally-label" aria-hidden="true">
+          <span className="ds-type-label text-ds-muted" aria-hidden="true">
             {read}/{MAX_PAGES}
           </span>
         </div>
@@ -96,7 +99,9 @@ export const ReadingScreen: React.FC<{
           value={(100 * (done ? MAX_PAGES : Math.min(read, MAX_PAGES))) / MAX_PAGES}
           label={COPY.reading.title}
         />
-        {slow && !done && <p className="ally-small">{COPY.reading.takingLong}</p>}
+        {slow && !done && (
+          <p className="ds-type-caption text-ds-muted">{COPY.reading.takingLong}</p>
+        )}
       </div>
       {view.source.website &&
         (choosing ? (
@@ -120,11 +125,11 @@ export const ReadingScreen: React.FC<{
       )}
       {done && Boolean(view.crawl.notRead?.length) && (
         <section data-testid="not-read" aria-labelledby="not-read-title">
-          <p id="not-read-title" className="ally-label">
+          <p id="not-read-title" className="ds-type-label text-ds-muted">
             {COPY.reading.notRead}
           </p>
-          <p className="ally-small">{COPY.reading.notReadHint}</p>
-          <ul className="ally-small">
+          <p className="ds-type-caption text-ds-muted">{COPY.reading.notReadHint}</p>
+          <ul className="ds-type-caption text-ds-muted">
             {view.crawl.notRead!.map(page => (
               <li key={page.url}>{page.title ? `${page.title} (${page.url})` : page.url}</li>
             ))}

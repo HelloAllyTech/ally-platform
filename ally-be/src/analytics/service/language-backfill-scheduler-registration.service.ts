@@ -3,7 +3,10 @@ import { scheduledTaskRegistry } from '../../scheduler/registry/scheduled-task.r
 import { LanguageJudgeService } from './language-judge.service';
 import { LoggerService } from '../../logger/logger.service';
 import { RedisService } from '../../redis/service/redis.service';
-import { LANGUAGE_CATCHUP_WINDOW_DAYS } from '../constants/judge-scheduling.constants';
+import {
+  LANGUAGE_CATCHUP_WINDOW_DAYS,
+  QUALITY_JUDGE_SAMPLE,
+} from '../constants/judge-scheduling.constants';
 import { startCatchupUnlessRunning } from '../util/catchup-job-guard.util';
 
 /**
@@ -53,7 +56,7 @@ export class LanguageBackfillSchedulerRegistrationService implements OnModuleIni
               undefined,
               undefined,
               undefined,
-              { honourAttemptLedger: true },
+              { honourAttemptLedger: true, sample: QUALITY_JUDGE_SAMPLE },
             ),
         });
         this.logger.debug(

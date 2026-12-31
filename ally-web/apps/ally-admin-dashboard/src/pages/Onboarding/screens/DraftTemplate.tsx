@@ -26,7 +26,11 @@ export const DraftTemplate: React.FC<{
   }
   if (!open) {
     return (
-      <p className="ally-small" style={{ margin: 0 }} data-testid="draft-template">
+      <p
+        className="ds-type-caption text-ds-muted"
+        style={{ margin: 0 }}
+        data-testid="draft-template"
+      >
         {C.afterReading}{" "}
         <Button variant="link" onClick={() => setOpen(true)}>
           {C.start.title}

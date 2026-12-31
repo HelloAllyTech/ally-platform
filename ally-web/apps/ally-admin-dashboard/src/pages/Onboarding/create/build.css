@@ -38,12 +38,6 @@
   min-height: 52px;
   box-sizing: border-box;
 }
-.ally-build__head--create .ally-heading {
-  font: 600 16px/1.3 var(--ds-font-serif);
-}
-.ally-build__head .ally-heading {
-  margin: 0;
-}
 .ally-build__modes {
   display: flex;
   flex-wrap: wrap;
@@ -586,7 +580,7 @@
 }
 .ally-create__hero:hover:not(:disabled) {
   background: var(--ds-sunken);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-create__hero:focus-visible,
 .ally-create__way:focus-visible {
@@ -670,7 +664,7 @@
 }
 .ally-create__way:hover:not(:disabled) {
   border-color: var(--ds-ink-2);
-  box-shadow: var(--ally-shadow-hover);
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-create__way-icon {
   margin-bottom: 4px;

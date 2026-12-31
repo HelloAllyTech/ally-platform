@@ -448,7 +448,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--loading"
+        className="ally-v2 ally-build ally-build--loading"
         data-testid="build-screen"
       >
         {copy.failed ? (
@@ -461,7 +461,7 @@ export const BuildScreen: React.FC<{
         ) : (
           <>
             <Orb size={48} working />
-            <p className="ally-small">{B.loading}</p>
+            <p className="ds-type-caption text-ds-muted">{B.loading}</p>
           </>
         )}
       </div>
@@ -523,9 +523,9 @@ export const BuildScreen: React.FC<{
         className={`ally-build__head${surface === "create" ? " ally-build__head--create" : ""}`}
       >
         {surface === "create" ? (
-          <h2 className="ally-heading">{SPLIT_COPY.build.title}</h2>
+          <h2 className="ds-type-h4 ally-flush">{SPLIT_COPY.build.title}</h2>
         ) : (
-          <h2 className="ally-heading">{chatbotName}</h2>
+          <h2 className="ds-type-h4 ally-flush">{chatbotName}</h2>
         )}
         {!start && !example && (
           <div className="ally-build__modes" role="group" aria-label={B.modes.label}>
@@ -556,7 +556,7 @@ export const BuildScreen: React.FC<{
       )}
       <PendingBar copy={copy} disabled={!canEdit} />
       {templateNote && (
-        <p className="ally-small" role="status" data-testid="template-applied">
+        <p className="ds-type-caption text-ds-muted" role="status" data-testid="template-applied">
           {templateNote.indexing > 0
             ? fill(templateNote.indexing === 1 ? B.templates.indexingOne : B.templates.indexing, {
                 name: templateNote.name,
@@ -677,7 +677,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--loading"
+        className="ally-v2 ally-build ally-build--loading"
         data-testid="build-screen"
       >
         <Orb size={48} working />
@@ -689,7 +689,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--book"
+        className="ally-v2 ally-build ally-build--book"
         data-testid="build-screen"
       >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
@@ -744,7 +744,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--interview"
+        className="ally-v2 ally-build ally-build--interview"
         data-testid="build-screen"
       >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
@@ -795,7 +795,7 @@ export const BuildScreen: React.FC<{
                 </Button>
               </>
             ) : (
-              <span className="ally-small">
+              <span className="ds-type-caption text-ds-muted">
                 {startName
                   ? fill(B.templates.settingUp, { name: startName })
                   : B.templates.settingUpPlain}
@@ -880,7 +880,7 @@ export const BuildScreen: React.FC<{
       return (
         <div
           data-look="good-bots"
-          className="ally-v2 ally-gb ally-build ally-build--workspace ally-build--shell"
+          className="ally-v2 ally-build ally-build--workspace ally-build--shell"
           data-testid="build-screen"
           data-live={copy.live ? "1" : "0"}
         >
@@ -901,7 +901,7 @@ export const BuildScreen: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb ally-build ally-build--workspace"
+        className="ally-v2 ally-build ally-build--workspace"
         data-testid="build-screen"
         data-live={copy.live ? "1" : "0"}
       >
@@ -914,7 +914,7 @@ export const BuildScreen: React.FC<{
   return (
     <div
       data-look="good-bots"
-      className={`ally-v2 ally-gb ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
+      className={`ally-v2 ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
       data-testid="build-screen"
       data-live={copy.live ? "1" : "0"}
     >

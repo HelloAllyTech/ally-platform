@@ -226,7 +226,7 @@ const CrawlProgress: React.FC<{ view: BotDraftView }> = ({ view }) => {
     line = n === 1 ? UX3_COPY.plural.learnedPagesOne : fill(T.progress.done, { n });
   return (
     <p
-      className="ally-small ally-dt__progress"
+      className="ds-type-caption text-ds-muted ally-dt__progress"
       data-testid="draft-crawl-progress"
       aria-live="polite"
     >
@@ -238,7 +238,7 @@ const CrawlProgress: React.FC<{ view: BotDraftView }> = ({ view }) => {
 const ReplyDetails: React.FC<{ why: Why }> = ({ why }) => (
   <details className="ally-dt__why">
     <summary>{T.why.toggle}</summary>
-    <div className="ally-small">
+    <div className="ds-type-caption text-ds-muted">
       {why.declined && <p>{T.why.declined}</p>}
       {why.passages.length ? (
         <>
@@ -620,7 +620,7 @@ export const DraftTestPane: React.FC<{
   if (!usable) {
     return (
       <div className="ally-dt ally-dt--empty" data-testid="draft-test-pane">
-        <p className="ally-small">{placeholder ?? T.placeholder}</p>
+        <p className="ds-type-caption text-ds-muted">{placeholder ?? T.placeholder}</p>
       </div>
     );
   }
@@ -718,7 +718,7 @@ export const DraftTestPane: React.FC<{
                     <li key={script.id}>
                       <RowButton onClick={() => void play(script)}>
                         <span>{script.label}</span>
-                        <span className="ally-small">{script.hint}</span>
+                        <span className="ds-type-caption text-ds-muted">{script.hint}</span>
                       </RowButton>
                     </li>
                   ))}
@@ -745,7 +745,7 @@ export const DraftTestPane: React.FC<{
         )}
       </div>
       {playing && (
-        <p className="ally-small ally-dt__playing" role="status">
+        <p className="ds-type-caption text-ds-muted ally-dt__playing" role="status">
           <span>{fill(T_TRY.playing, { label: playing })}</span>
           <Button variant="link" onClick={stopPlaying}>
             {T_TRY.stop}
@@ -765,7 +765,7 @@ export const DraftTestPane: React.FC<{
         >
           {unanswered.map(row => (
             <li key={row.question}>
-              <span className="ally-small">{row.question}</span>
+              <span className="ds-type-caption text-ds-muted">{row.question}</span>
               <Button variant="secondary" onClick={() => openAddFact(row.id)}>
                 {T_UNANSWERED.addFact}
               </Button>
@@ -785,7 +785,7 @@ export const DraftTestPane: React.FC<{
       >
         <div className="ally-dt__scroll" ref={scroller}>
           {likelyRun > 0 && (
-            <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
+            <div data-look="good-bots" className="ally-v2 ally-dt__builder">
               <LikelyQuestions
                 key={likelyRun}
                 draftId={draftId}
@@ -815,12 +815,12 @@ export const DraftTestPane: React.FC<{
               // Nothing to show yet (a blank chatbot): say what this pane is for, not a blank box.
               <div
                 data-look="good-bots"
-                className="ally-v2 ally-gb ally-dt__builder ally-dt__empty"
+                className="ally-v2 ally-dt__builder ally-dt__empty"
                 data-testid="draft-test-empty"
               >
                 <Bot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
                 <p className="ally-dt__empty-title ds-type-h4">{BUILD_COPY.testEmpty.title}</p>
-                <p className="ally-small">{BUILD_COPY.testEmpty.body}</p>
+                <p className="ds-type-caption text-ds-muted">{BUILD_COPY.testEmpty.body}</p>
               </div>
             )}
           {items.length === 0 && !pending && (
@@ -833,7 +833,7 @@ export const DraftTestPane: React.FC<{
                 </p>
               )}
               {!finished && !aiOff && suggestions.length > 0 && (
-                <div className="ally-chips" role="group" aria-label={T.suggested}>
+                <div className="ally-chiprow" role="group" aria-label={T.suggested}>
                   {suggestions.map(question => (
                     <ToggleChip key={question} outline onClick={() => void send(question, "new")}>
                       {question}
@@ -850,7 +850,7 @@ export const DraftTestPane: React.FC<{
             {items.map(item => {
               if (item.kind === "note") {
                 return (
-                  <li key={item.id} className="ally-dt__note ally-small">
+                  <li key={item.id} className="ally-dt__note ds-type-caption text-ds-muted">
                     {T.updated}
                   </li>
                 );
@@ -859,7 +859,7 @@ export const DraftTestPane: React.FC<{
                 return (
                   <li
                     key={item.id}
-                    className="ally-dt__note ally-dt__skip ally-small"
+                    className="ally-dt__note ally-dt__skip ds-type-caption text-ds-muted"
                     role="status"
                     data-testid="draft-test-skip"
                   >
@@ -874,7 +874,11 @@ export const DraftTestPane: React.FC<{
               }
               if (item.kind === "info") {
                 return (
-                  <li key={item.id} className="ally-dt__note ally-small" role="status">
+                  <li
+                    key={item.id}
+                    className="ally-dt__note ds-type-caption text-ds-muted"
+                    role="status"
+                  >
                     {item.text}
                   </li>
                 );
@@ -940,19 +944,22 @@ export const DraftTestPane: React.FC<{
                         )}
                       </div>
                     )}
-                  <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
+                  <div data-look="good-bots" className="ally-v2 ally-dt__builder">
                     {item.starter && (
-                      <p className="ally-small" data-testid="draft-test-starter">
+                      <p className="ds-type-caption text-ds-muted" data-testid="draft-test-starter">
                         {BUILD_COPY.starter}
                       </p>
                     )}
                     {item.workingCopy && (
-                      <p className="ally-small" data-testid="draft-test-working-copy">
+                      <p
+                        className="ds-type-caption text-ds-muted"
+                        data-testid="draft-test-working-copy"
+                      >
                         {BUILD_COPY.workingCopy}
                       </p>
                     )}
                     {(item.pendingDocuments > 0 || !item.editsSearchable) && (
-                      <p className="ally-small">
+                      <p className="ds-type-caption text-ds-muted">
                         {item.afterFix || !item.editsSearchable
                           ? SPLIT_COPY.stillLearning
                           : T.stillReading}
@@ -988,7 +995,7 @@ export const DraftTestPane: React.FC<{
                             {earlierReplyTo(items, item) ? T_BEFORE.before : T_BEFORE.customers}
                           </p>
                           {compare[item.id].state === "asking" ? (
-                            <p className="ally-small" role="status">
+                            <p className="ds-type-caption text-ds-muted" role="status">
                               {T_BEFORE.asking}
                             </p>
                           ) : compare[item.id].state === "failed" ? (
@@ -999,14 +1006,16 @@ export const DraftTestPane: React.FC<{
                               {T_BEFORE.failed}
                             </p>
                           ) : (
-                            <p className="ally-small ally-dt__compare-text">
+                            <p className="ds-type-caption text-ds-muted ally-dt__compare-text">
                               {compare[item.id].text}
                             </p>
                           )}
                         </div>
                         <div className="ally-dt__compare-col">
                           <p className="ally-field__label ds-type-label">{T_BEFORE.now}</p>
-                          <p className="ally-small ally-dt__compare-text">{item.text}</p>
+                          <p className="ds-type-caption text-ds-muted ally-dt__compare-text">
+                            {item.text}
+                          </p>
                         </div>
                       </div>
                     )}
@@ -1061,7 +1070,7 @@ export const DraftTestPane: React.FC<{
               <li className="ally-dt__msg ally-dt__msg--assistant" data-testid="draft-test-pending">
                 <span className="ally-dt__who">{T.assistant}</span>
                 {pending.text ? <p>{pending.text}</p> : null}
-                <p className="ally-small ally-dt__status" role="status">
+                <p className="ds-type-caption text-ds-muted ally-dt__status" role="status">
                   <Orb size={14} working />
                   {T.status[pending.status]}
                 </p>
@@ -1071,7 +1080,7 @@ export const DraftTestPane: React.FC<{
           {failed && (
             <div
               data-look="good-bots"
-              className="ally-v2 ally-gb ally-dt__builder ally-dt__failed"
+              className="ally-v2 ally-dt__builder ally-dt__failed"
               role="alert"
             >
               <p>{T.failed}</p>
@@ -1080,11 +1089,11 @@ export const DraftTestPane: React.FC<{
               </Button>
             </div>
           )}
-          {finished && <p className="ally-small">{T.finished}</p>}
+          {finished && <p className="ds-type-caption text-ds-muted">{T.finished}</p>}
         </div>
         {!finished && aiOff && (
           <p
-            className="ally-small ally-dt__builder-note"
+            className="ds-type-caption text-ds-muted ally-dt__builder-note"
             role="note"
             data-testid="draft-test-credits"
           >

@@ -94,7 +94,7 @@ export const QuestionScreen: React.FC<{
         {answerBox}
         {multiSelect ? (
           <>
-            <div className="ally-chips" role="group" aria-label={title}>
+            <div className="ally-chiprow" role="group" aria-label={title}>
               {options.map(option => (
                 <ToggleChip
                   key={option}

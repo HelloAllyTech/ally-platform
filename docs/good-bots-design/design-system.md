@@ -6,11 +6,9 @@ drawn by **one** system, `@ally-ui-mono/design-system` (`ally-web/libs/design-sy
 [README.md](./README.md). Change a token or a component once and it changes everywhere.
 
 The old app-local Good Bots component set (`components/v2`: Button, Input, Option, cards, pickers) is
-gone. What survives, on purpose and shrinking, is a **legacy bridge**: `--ally-*` variables, the
-`.ally-v2` / `.ally-gb` scopes and the shared `.ally-*` classes, moved unchanged to
-`ally-web/apps/ally-admin-dashboard/src/components/good-bots/legacy/` because the screens on the
-ratchet list below still use them. A final PR swaps them for `--ds-*` and deletes the folder once
-those screens are clean. If you find a mention of it in an old build
+gone, and so is the legacy bridge that followed it (`--ally-*` variables, the `.ally-v2` / `.ally-gb`
+scopes). The few shared `.ally-*` classes screens still use (`ally-btn-row`, `ally-card`, `ally-small`,
+`ally-label`, ...) are plain rules on `--ds-*` tokens in `components/good-bots/good-bots.css`. If you find a mention of it in an old build
 note, the note is history; this page is the rule.
 
 **Who it covers:** every screen a good bot's builder sees and every screen a bot's users see, and
@@ -20,8 +18,7 @@ shows the library live.
 
 ## The look
 
-Put `data-look="good-bots"` on a screen's root element (the old `.ally-gb` class is kept as an alias
-in the generated CSS and is only for code that has not moved yet). Every library component under it
+Put `data-look="good-bots"` on a screen's root element (the old `.ally-gb` class alias is removed). Every library component under it
 draws in the Good Bots look, in light and in dark (`html.dark` or `data-theme="dark"`):
 
 - **Colour:** ivory ground, slate ink, one clay accent. In dark the look uses the system dark
@@ -70,16 +67,11 @@ radii, shadows, font families, raw controls, imports of anything but the library
 baseline: a single bypass fails CI. The library's own tests check every look's text contrast (4.5:1)
 and control borders (3:1) in both themes.
 
-**The Good Bots ratchet remains until the listed screens are token/library clean.** Screens that
-predate the move still hold raw values (mostly in `pages/AssistantHome`, `pages/Onboarding`,
-`botPage`, `components/assistant-workspace` and `components/knowledge-book`). They are exempt from
-`adminGuard` and counted instead by `pages/AssistantsAdmin/designSystem/__tests__/designSystemGuard.test.ts`
-against `designSystemBaseline.json` and `nativeButtonBaseline.json`; the surfaces are listed in
-`designSystem/scope.ts` (`GOOD_BOTS_SURFACES`). A file with more than its baseline fails, a new file
-with any fails, and the numbers only go down: when a cleanup removes a file's debt, delete its
-baseline entry and its line in `GOOD_BOTS_SURFACES` in the same PR. Never raise a baseline. When the
-list is empty, the folder, the test and both baselines are deleted. New screens are never added to the
-list: they follow the rules above from day one and need no registration.
+**There is no Good Bots ratchet any more.** The screens that used to be counted separately (mostly
+`pages/AssistantHome`, `pages/Onboarding`, `components/assistant-workspace` and
+`components/knowledge-book`) are clean and covered by `adminGuard` with no baseline, like every other admin
+screen. New screens need no registration. The public bot page's own copy of the visitor surface's tokens
+(`botPage/core.css`, `botPage/look/fonts-base.css`) is the one place `--ally-*` variables remain.
 
 Run it: `scripts/cloud/run.sh ally-web npx vitest run --root apps/ally-admin-dashboard src/design-system`.
 

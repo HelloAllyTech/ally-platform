@@ -7,7 +7,7 @@ export const FindingLine: React.FC<{ children: React.ReactNode; index?: number }
 }) => (
   <li
     className="ally-finding ally-rise ds-type-body"
-    style={{ ["--ally-i" as string]: Math.min(index, 8) }}
+    style={{ ["--rise-i" as string]: Math.min(index, 8) }}
   >
     <span className="ally-finding__tick ally-pop ds-type-caption" aria-hidden="true">
       ✓

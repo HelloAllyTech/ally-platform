@@ -142,7 +142,7 @@
         "log"
       ],
       "last_reconciled": "",
-      "words": 16218,
+      "words": 16266,
       "url": "https://tech.helloally.ai/#/wiki/log.md",
       "skip_reason": "append-only history — read only when auditing what changed"
     },
@@ -345,8 +345,8 @@
         "agents",
         "reference"
       ],
-      "last_reconciled": "2026-12-29",
-      "words": 26140,
+      "last_reconciled": "2026-12-31",
+      "words": 26203,
       "url": "https://tech.helloally.ai/#/wiki/platform/concepts.md",
       "skip_reason": ""
     },
@@ -730,8 +730,8 @@
         "react",
         "vite"
       ],
-      "last_reconciled": "2026-12-30",
-      "words": 2532,
+      "last_reconciled": "2026-12-31",
+      "words": 2557,
       "url": "https://tech.helloally.ai/#/wiki/repos/ally-web.md",
       "skip_reason": ""
     },

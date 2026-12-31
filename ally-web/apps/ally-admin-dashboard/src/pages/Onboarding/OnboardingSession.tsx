@@ -86,7 +86,7 @@ export const OnboardingView: React.FC<{
     return (
       <div
         data-look="good-bots"
-        className="ally-v2 ally-gb"
+        className="ally-v2"
         style={{ height: "100%", display: "grid", placeItems: "center" }}
       >
         <Orb size={56} working />
@@ -265,7 +265,7 @@ export const OnboardingView: React.FC<{
               {s.error}
             </p>
           )}
-          {s.note && <p className="ally-small">{s.note.text}</p>}
+          {s.note && <p className="ds-type-caption text-ds-muted">{s.note.text}</p>}
           {screen !== "live" && (
             <TellMeSomethingElse
               labels={{

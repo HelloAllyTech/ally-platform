@@ -278,10 +278,10 @@
 }
 
 /* Ally Good Bots: the editorial headline and softer cards (docs/good-bots-design/). */
-.ally-gb .ally-gb-hero {
+[data-look="good-bots"] .ally-gb-hero {
   padding: 8px 0 28px;
 }
-.ally-gb .ally-gb-hero__headline {
+[data-look="good-bots"] .ally-gb-hero__headline {
   margin: 0;
   max-width: 14ch;
   font-family: var(--ds-font-serif);
@@ -291,35 +291,35 @@
   letter-spacing: -0.02em;
   color: var(--ds-ink);
 }
-.ally-gb .ally-gb-hero__headline em {
+[data-look="good-bots"] .ally-gb-hero__headline em {
   color: var(--ds-accent);
 }
-.ally-gb .ally-gb-hero__sub {
+[data-look="good-bots"] .ally-gb-hero__sub {
   margin: 16px 0 0;
   max-width: 44ch;
   line-height: 1.5;
   color: var(--ds-ink-2);
 }
-.ally-gb .ally-list-page__card {
+[data-look="good-bots"] .ally-list-page__card {
   background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
   border-radius: 0;
   box-shadow: none;
 }
-.ally-gb .ally-list-page__card:hover {
+[data-look="good-bots"] .ally-list-page__card:hover {
   border-color: var(--ds-line-strong);
 }
-.ally-gb .ally-list-page__bot {
+[data-look="good-bots"] .ally-list-page__bot {
   font-family: var(--ds-font-serif);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
-.ally-gb .ally-list-page__status--live {
+[data-look="good-bots"] .ally-list-page__status--live {
   color: var(--ds-success);
   background: var(--ds-success-bg);
 }
-.ally-gb .ally-list-page__status--draft {
+[data-look="good-bots"] .ally-list-page__status--draft {
   color: var(--ds-warning);
   background: var(--ds-warning-bg);
 }
