@@ -60,7 +60,7 @@ export const SafetyModelsPanel: React.FC = () => {
 const SafetyModelsFor: React.FC<{ botId: string }> = ({ botId }) => {
   const { data, isError } = useGetSafetyModelsQuery(botId);
   const [checkId, setCheckId] = useState<string | null>(null);
-  if (isError) return <p className="ally-error">{G.error}</p>;
+  if (isError) return <p className="ally-error-gap ds-type-caption text-ds-danger">{G.error}</p>;
   if (!data) return null;
   const live = data.checks.find(c => c.id === checkId) ?? null;
   return (
@@ -187,7 +187,7 @@ const SafetyJob: React.FC<{
         </Button>
       )}
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -239,7 +239,7 @@ const CheckProgress: React.FC<{
       )}
       {check.status === "failed" && <p>{fill(G.failed, { languages: failed.join(", ") })}</p>}
       {check.status === "error" && <p>{G.error}</p>}
-      {error && <p className="ally-error">{error}</p>}
+      {error && <p className="ally-error-gap ds-type-caption text-ds-danger">{error}</p>}
     </div>
   );
 };
@@ -335,7 +335,7 @@ export const RehearsalPanel: React.FC = () => {
           </Button>
         </div>
       )}
-      {error && <p className="ally-error">{error}</p>}
+      {error && <p className="ally-error-gap ds-type-caption text-ds-danger">{error}</p>}
       {dialog}
       {report && (
         <div data-testid="rehearsal-report">

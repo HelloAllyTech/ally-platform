@@ -39,7 +39,8 @@ const OPEN_PATH = /^\/assistants\/[A-Za-z0-9-]+(\?[A-Za-z0-9=&_-]*)?$/;
 export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId }) => {
   const log = useGetAssistantCopilotActionLogQuery(chatbotId);
   if (log.isLoading) return <Skeleton />;
-  if (log.isError) return <p className="ally-error ally-small">{A.failed}</p>;
+  if (log.isError)
+    return <p className="ally-error-gap ds-type-caption text-ds-danger">{A.failed}</p>;
   const entries = log.data?.entries ?? [];
   if (entries.length === 0) return <p className="ally-small">{A.empty}</p>;
   return (
@@ -154,7 +155,8 @@ export const HistoryTimeline: React.FC<{
   const [problem, setProblem] = useState<string | null>(null);
 
   if (history.isLoading) return <Skeleton />;
-  if (history.isError) return <p className="ally-error ally-small">{H.failed}</p>;
+  if (history.isError)
+    return <p className="ally-error-gap ds-type-caption text-ds-danger">{H.failed}</p>;
   const rows = (history.data ?? []).filter(row =>
     source === "all"
       ? true
@@ -193,7 +195,7 @@ export const HistoryTimeline: React.FC<{
         ))}
       </div>
       {problem && (
-        <p className="ally-error ally-small" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}
@@ -303,7 +305,10 @@ export const WaitingPanel: React.FC<{
     <div className="ally-ws__waiting" data-testid="waiting-panel">
       <p className="ally-small">{W.knowledgeNote}</p>
       {notice && (
-        <p className={`ally-small${notice.bad ? " ally-error" : ""}`} role="status">
+        <p
+          className={notice.bad ? "ally-error-gap ds-type-caption text-ds-danger" : "ally-small"}
+          role="status"
+        >
           {notice.text}
         </p>
       )}

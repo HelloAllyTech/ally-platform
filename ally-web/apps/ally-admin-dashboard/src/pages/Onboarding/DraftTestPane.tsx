@@ -992,7 +992,10 @@ export const DraftTestPane: React.FC<{
                               {T_BEFORE.asking}
                             </p>
                           ) : compare[item.id].state === "failed" ? (
-                            <p className="ally-small ally-error" role="alert">
+                            <p
+                              className="ally-error-gap ds-type-caption text-ds-danger"
+                              role="alert"
+                            >
                               {T_BEFORE.failed}
                             </p>
                           ) : (

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
+
 import { fill, type BotPageCopy } from "../copy";
 import { MEDIA_COPY, type MediaCopy } from "./mediaCopy";
 
@@ -44,16 +46,19 @@ export function MediaView({ media, copy }: { media: PublicMedia; copy: BotPageCo
   if (failed) {
     return (
       <div className="bp-media bp-media--note" data-testid="bp-media" data-kind={media.kind}>
-        <button
-          type="button"
-          className="bp-media__retry"
-          onClick={() => {
-            setFailed(false);
-            setAttempt(n => n + 1);
-          }}
-        >
-          {t.failed}
-        </button>
+        <span className="bp-media__retry">
+          <Button
+            variant="link"
+            size="sm"
+            wrap
+            onClick={() => {
+              setFailed(false);
+              setAttempt(n => n + 1);
+            }}
+          >
+            {t.failed}
+          </Button>
+        </span>
       </div>
     );
   }
@@ -63,24 +68,24 @@ export function MediaView({ media, copy }: { media: PublicMedia; copy: BotPageCo
     const ratio = media.width && media.height ? `${media.width} / ${media.height}` : undefined;
     return (
       <figure className="bp-media" data-testid="bp-media" data-kind="image">
-        <button
-          ref={opener}
-          type="button"
-          className="bp-media__img"
-          aria-label={alt ? `${t.enlarge}: ${alt}` : t.enlarge}
-          onClick={() => setOpen(true)}
-        >
-          <img
-            key={attempt}
-            src={src}
-            alt={alt}
-            loading="lazy"
-            width={media.width ?? undefined}
-            height={media.height ?? undefined}
-            style={ratio ? { aspectRatio: ratio } : undefined}
-            onError={onError}
-          />
-        </button>
+        <div className="bp-media__img">
+          <RowButton
+            ref={opener}
+            aria-label={alt ? `${t.enlarge}: ${alt}` : t.enlarge}
+            onClick={() => setOpen(true)}
+          >
+            <img
+              key={attempt}
+              src={src}
+              alt={alt}
+              loading="lazy"
+              width={media.width ?? undefined}
+              height={media.height ?? undefined}
+              style={ratio ? { aspectRatio: ratio } : undefined}
+              onError={onError}
+            />
+          </RowButton>
+        </div>
         {media.caption && <figcaption className="bp-media__cap">{media.caption}</figcaption>}
         {open && (
           <Lightbox
@@ -219,10 +224,16 @@ function Lightbox({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <button ref={close} type="button" className="bp-lightbox__close" onClick={onClose}>
-        <span aria-hidden="true">×</span>
-        <span className="ally-sr-only">{closeLabel}</span>
-      </button>
+      <span className="bp-lightbox__close">
+        <Button
+          ref={close}
+          variant="ghost"
+          iconOnly
+          aria-label={closeLabel}
+          onClick={onClose}
+          icon={<span aria-hidden="true">×</span>}
+        />
+      </span>
       <img className="bp-lightbox__img" src={src} alt={alt} />
       {caption && <p className="bp-lightbox__cap">{caption}</p>}
     </div>,

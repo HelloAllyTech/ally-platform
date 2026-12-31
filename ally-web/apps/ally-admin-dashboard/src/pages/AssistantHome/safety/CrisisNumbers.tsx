@@ -38,7 +38,7 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
   return (
     <Group title={C.title} hint={C.always} testId="safety-crisis-numbers" block="crisis-numbers">
       {isError || (!isLoading && data && !numbers) ? (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {C.loadFailed}
         </p>
       ) : isLoading || !numbers ? null : numbers.length === 0 ? (
@@ -69,7 +69,10 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
                   <td>
                     {day(row.lastChecked) ?? C.unknownDate}
                     {typeof row.checkAgainDays === "number" && (
-                      <p className="ally-error" data-testid="crisis-number-check-again">
+                      <p
+                        className="ally-error-gap ds-type-caption text-ds-danger"
+                        data-testid="crisis-number-check-again"
+                      >
                         {C.checkAgain(row.checkAgainDays)}
                       </p>
                     )}

@@ -89,7 +89,7 @@ export const SafetyTermsAgree: React.FC<{
         {G.accept}
       </Button>
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}
@@ -128,7 +128,7 @@ export const SessionConsentConfirm: React.FC<{
         {G.consent.confirm}
       </Button>
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}
@@ -257,7 +257,11 @@ const Checklist: React.FC<{
         />
       )}
       {missing.session_consent && (
-        <p className="ally-error" role="alert" data-testid="golive-missing-consent">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="golive-missing-consent"
+        >
           {missing.session_consent}
         </p>
       )}
@@ -336,12 +340,16 @@ const Checklist: React.FC<{
         onAgreed={onChanged}
       />
       {(missing.crisis_check ?? missing.safety_terms) && (
-        <p className="ally-error" role="alert" data-testid="golive-missing-checks">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="golive-missing-checks"
+        >
           {[missing.safety_terms, missing.crisis_check].filter(Boolean).join(" ")}
         </p>
       )}
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}
@@ -572,7 +580,7 @@ export const GoLiveSection: React.FC<{
         </p>
       )}
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}

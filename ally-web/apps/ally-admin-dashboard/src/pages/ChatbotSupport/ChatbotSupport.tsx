@@ -89,7 +89,7 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
       <div className="ally-list-page__body" aria-live="polite">
         {isFetching && <p className="ally-small">{c.loading}</p>}
         {!isFetching && isError && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {c.failed}
           </p>
         )}

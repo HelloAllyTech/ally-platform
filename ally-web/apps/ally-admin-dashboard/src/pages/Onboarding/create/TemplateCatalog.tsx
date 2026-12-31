@@ -145,12 +145,12 @@ export const TemplateCatalog: React.FC<{
           />
         ))}
         {missing && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {T.required}
           </p>
         )}
         {problem && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {problem}
           </p>
         )}
@@ -172,7 +172,7 @@ export const TemplateCatalog: React.FC<{
       <h2 className="ally-create__title">{T.heading}</h2>
       {catalogue.isLoading && <p className="ally-small">{T.loading}</p>}
       {catalogue.isError && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {T.failed}{" "}
           <Button variant="link" onClick={() => void catalogue.refetch()}>
             {BUILD_COPY.retry}

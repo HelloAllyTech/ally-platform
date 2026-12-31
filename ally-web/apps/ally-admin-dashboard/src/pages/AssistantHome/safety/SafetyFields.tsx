@@ -14,7 +14,7 @@ type Save = (patch: Partial<Record<keyof SafetyValues, unknown>>) => Promise<str
 
 const Problem: React.FC<{ text: string | null; id?: string }> = ({ text, id }) =>
   text ? (
-    <p className="ally-error" role="alert" id={id}>
+    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert" id={id}>
       {text}
     </p>
   ) : null;

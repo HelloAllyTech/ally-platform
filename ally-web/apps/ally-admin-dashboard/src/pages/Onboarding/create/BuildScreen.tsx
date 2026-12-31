@@ -452,7 +452,7 @@ export const BuildScreen: React.FC<{
         data-testid="build-screen"
       >
         {copy.failed ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {B.loadFailed}{" "}
             <Button variant="ghost" onClick={() => void copy.refresh()}>
               {B.retry}
@@ -787,7 +787,9 @@ export const BuildScreen: React.FC<{
           >
             {startProblem ? (
               <>
-                <span className="ally-error">{startProblem}</span>
+                <span className="ally-error-gap ds-type-caption text-ds-danger">
+                  {startProblem}
+                </span>
                 <Button variant="secondary" onClick={() => void applyStartTemplate()}>
                   {B.retry}
                 </Button>

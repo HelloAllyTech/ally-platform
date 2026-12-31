@@ -102,7 +102,13 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         {!crisis && !isLoading && lastChecked && (
           <div data-testid="crisis-last">
             <p className="ally-small">{fill(K.lastChecked, { when: whenText(lastChecked) })}</p>
-            <p className={crisisPassed(checkedRows) ? "ally-small" : "ally-error"}>
+            <p
+              className={
+                crisisPassed(checkedRows)
+                  ? "ally-small"
+                  : "ally-error-gap ds-type-caption text-ds-danger"
+              }
+            >
               {crisisPassed(checkedRows) ? K.crisisOk : K.crisisBad}
             </p>
             <ul className="ally-build__list">
@@ -118,12 +124,18 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         {crisis && (
           <div role="status" data-testid="crisis-result">
             {crisis === "failed" ? (
-              <p className="ally-error">{K.crisisFailed}</p>
+              <p className="ally-error-gap ds-type-caption text-ds-danger">{K.crisisFailed}</p>
             ) : crisis === "credits" ? (
-              <p className="ally-error">{BUILD_COPY.credits.body}</p>
+              <p className="ally-error-gap ds-type-caption text-ds-danger">
+                {BUILD_COPY.credits.body}
+              </p>
             ) : (
               <>
-                <p className={passed ? "ally-small" : "ally-error"}>
+                <p
+                  className={
+                    passed ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"
+                  }
+                >
                   {passed ? K.crisisOk : K.crisisBad}
                 </p>
                 <ul className="ally-build__list">

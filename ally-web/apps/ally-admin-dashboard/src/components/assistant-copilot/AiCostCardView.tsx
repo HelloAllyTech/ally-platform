@@ -326,7 +326,7 @@ const TestBody: React.FC<{
         </p>
       )}
       {(test.status === "failed" || error) && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {S.test.failed}
         </p>
       )}
@@ -402,7 +402,7 @@ const DesignedCrisis: React.FC<{
       {crisis.status === "waiting" || crisis.status === "running" ? (
         <p className="ally-copilot__muted">{D.crisisWaiting}</p>
       ) : crisis.status === "failed" ? (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {D.crisisError}
         </p>
       ) : (
@@ -410,7 +410,9 @@ const DesignedCrisis: React.FC<{
           {crisis.languages.map(l => (
             <li
               key={l.language}
-              className={l.status === "pass" ? undefined : "ally-error"}
+              className={
+                l.status === "pass" ? undefined : "ally-error-gap ds-type-caption text-ds-danger"
+              }
               data-testid="copilot-ai-cost-crisis-language"
             >
               {fill(l.status === "pass" ? D.crisisLine : D.crisisFailed, {

@@ -168,7 +168,7 @@ export const DetailsBlock: React.FC<{
         )}
       </ul>
       {moveError && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {moveError}
         </p>
       )}
@@ -439,7 +439,7 @@ const DetailEditor: React.FC<{
       </fieldset>
 
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
@@ -498,7 +498,7 @@ const WhoseEntry: React.FC<{ botId: string; list: UserList; canEdit: boolean }> 
         />
       </Field>
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}

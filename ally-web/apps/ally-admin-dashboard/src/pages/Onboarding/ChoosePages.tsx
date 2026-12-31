@@ -79,7 +79,9 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
         <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
       </div>
       {found.isLoading && <p className="ally-small">{COPY.working.thinking}</p>}
-      {found.isError && <p className="ally-error">{COPY.problems.generic}</p>}
+      {found.isError && (
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{COPY.problems.generic}</p>
+      )}
       <div className="ally-pages__groups">
         {(found.data?.groups ?? []).map(group => {
           const urls = group.pages.map(page => page.url);
@@ -121,7 +123,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
         })}
       </div>
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
