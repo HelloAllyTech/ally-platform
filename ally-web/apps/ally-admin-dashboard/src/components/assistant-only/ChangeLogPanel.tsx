@@ -40,7 +40,7 @@ export const ChangeLogPanel: React.FC = () => {
       data-testid="corner-menu-changelog"
     >
       <p className="corner-changelog__intro">{t.intro}</p>
-      {isLoading && <p className="ally-small">{t.loading}</p>}
+      {isLoading && <p className="ds-type-caption text-ds-muted">{t.loading}</p>}
       {isError && (
         <div role="alert" className="ally-plan__note" data-testid="changelog-error">
           {t.loadFailed}{" "}
@@ -50,7 +50,7 @@ export const ChangeLogPanel: React.FC = () => {
         </div>
       )}
       {data && updates.length === 0 && (
-        <p className="ally-small" data-testid="changelog-empty">
+        <p className="ds-type-caption text-ds-muted" data-testid="changelog-empty">
           {t.empty}
         </p>
       )}
@@ -75,7 +75,9 @@ export const ChangeLogPanel: React.FC = () => {
       ))}
       {data && data.count > updates.length && (
         <div className="corner-changelog__more">
-          <span className="ally-small">{t.shown(updates.length, data.count)}</span>
+          <span className="ds-type-caption text-ds-muted">
+            {t.shown(updates.length, data.count)}
+          </span>
           <Button
             variant="secondary"
             disabled={isFetching}
