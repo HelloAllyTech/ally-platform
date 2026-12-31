@@ -191,10 +191,10 @@ const StartChoices: React.FC<{
       <div className="ally-lists__start ally-lists__start--wide">
         <OptionCard onClick={onTemplate} data-testid="lists-start-template">
           <span className="ally-lists__start-body">
-            <span className="ally-lists__start-icon" aria-hidden="true">
+            <span className="ally-lists__start-icon ds-type-body" aria-hidden="true">
               🧩
             </span>
-            <span className="ally-lists__start-title">{TEMPLATE_COPY.tools.title}</span>
+            <span className="ally-lists__start-title ds-type-h4">{TEMPLATE_COPY.tools.title}</span>
             <span className="ally-small">{TEMPLATE_COPY.tools.hint}</span>
           </span>
         </OptionCard>
@@ -203,10 +203,10 @@ const StartChoices: React.FC<{
     <div className="ally-lists__start">
       <OptionCard onClick={onReadyMade}>
         <span className="ally-lists__start-body">
-          <span className="ally-lists__start-icon" aria-hidden="true">
+          <span className="ally-lists__start-icon ds-type-body" aria-hidden="true">
             ✦
           </span>
-          <span className="ally-lists__start-title">{t().empty.readyMade}</span>
+          <span className="ally-lists__start-title ds-type-h4">{t().empty.readyMade}</span>
           <span className="ally-small">{t().empty.readyMadeHint}</span>
         </span>
       </OptionCard>
@@ -214,10 +214,10 @@ const StartChoices: React.FC<{
     <div className="ally-lists__start">
       <OptionCard onClick={onScratch}>
         <span className="ally-lists__start-body">
-          <span className="ally-lists__start-icon" aria-hidden="true">
+          <span className="ally-lists__start-icon ds-type-body" aria-hidden="true">
             +
           </span>
-          <span className="ally-lists__start-title">{t().empty.scratch}</span>
+          <span className="ally-lists__start-title ds-type-h4">{t().empty.scratch}</span>
           <span className="ally-small">{t().empty.scratchHint}</span>
         </span>
       </OptionCard>
@@ -423,7 +423,7 @@ const Choices: React.FC<{ list: UserList; canEdit: boolean; onEdit: (field: stri
           <p className="ally-small">{t().choices.hint}</p>
           <ul className="ally-tools__chips">
             {(field.options.values ?? []).map(value => (
-              <li key={value} className="ally-tools__chip">
+              <li key={value} className="ally-tools__chip ds-type-body-compact">
                 {human(value)}
               </li>
             ))}

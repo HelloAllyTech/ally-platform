@@ -126,7 +126,7 @@ export const AssistantBlock: React.FC<{
         <div key={action} className="ally-abilities__row">
           <div className="ally-abilities__text">
             <span className="ally-abilities__label">{label}</span>
-            <span className="ally-abilities__example">
+            <span className="ally-abilities__example ds-type-body-compact">
               <span className="ally-abilities__might">{a.mightSay}</span> {examples[action]}
             </span>
           </div>

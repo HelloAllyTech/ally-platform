@@ -69,7 +69,7 @@ export const BotHeader: React.FC<{
     data-testid="bot-header"
   >
     <div className="ally-bot-header__bar">
-      <nav className="ally-bot-header__crumb" aria-label="Breadcrumb">
+      <nav className="ally-bot-header__crumb ds-type-body-compact" aria-label="Breadcrumb">
         <Link to={backTo} className="ally-link ally-bot-header__back">
           {backLabel}
         </Link>
@@ -84,7 +84,9 @@ export const BotHeader: React.FC<{
       {actions ? (
         <div className="ally-bot-header__name">
           <h1 className="ally-bot-header__title">{name}</h1>
-          <div className="ally-bot-header__saving ally-bot-header__saving--under">{saving}</div>
+          <div className="ally-bot-header__saving ally-bot-header__saving--under ds-type-caption">
+            {saving}
+          </div>
         </div>
       ) : (
         <h1 className="ally-bot-header__title">{name}</h1>

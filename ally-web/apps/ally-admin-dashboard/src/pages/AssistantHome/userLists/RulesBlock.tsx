@@ -52,11 +52,11 @@ export const RulesBlock: React.FC<{
                 <div className="ally-rules__text">
                   <p className="ally-rules__sentence">{sentence.text}</p>
                   {sentence.lines.map(line => (
-                    <p key={line} className="ally-rules__line">
+                    <p key={line} className="ally-rules__line ds-type-body-compact">
                       {line}
                     </p>
                   ))}
-                  <p className="ally-rules__example">{sentence.example}</p>
+                  <p className="ally-rules__example ds-type-body-compact">{sentence.example}</p>
                 </div>
                 {canEdit && (
                   <Button
@@ -395,7 +395,7 @@ const RuleEditor: React.FC<{
         <div className="ally-lists__refusal" role="alert" data-testid="rule-refusal">
           <p>{broken.length ? fill(r.broken, { n: broken.length }) : refusal.message}</p>
           {broken.length > 0 && (
-            <ul className="ally-lists__refusal-list">
+            <ul className="ally-lists__refusal-list ds-type-body-compact">
               {broken.map(record => (
                 <li key={record.id}>
                   <Button variant="link" type="button" onClick={() => onOpenEntry(record.id)}>

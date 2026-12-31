@@ -17,7 +17,6 @@
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--sm {
   min-height: 36px;
   padding: 0 12px;
-  font-size: 14px;
 }
 @media (pointer: coarse) {
   :where(.ally-home, .ally-inbox, .ally-list-page) .ally-btn--sm {
