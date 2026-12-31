@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { excludeTestTenants } from '../util/test-tenant.util';
 import { JudgeAttemptFamily } from '../constants/judge-scheduling.constants';
-import { judgeAttemptGate } from '../util/judge-attempts.util';
+import {
+  JudgeSample,
+  judgeAttemptGate,
+  judgeSampleGate,
+} from '../util/judge-attempts.util';
 import { settledEndedSessionPredicate } from '../util/session-eligibility.util';
 
 /** A session with feedback worth judging. */
@@ -90,6 +94,8 @@ export class FeedbackGroundednessRepository {
     } | null;
     /** Scheduled runs only — see ScheduledSelection.honourAttemptLedger. */
     honourAttemptLedger?: boolean;
+    /** Scheduled runs only — see ScheduledSelection.sample. */
+    sample?: JudgeSample | null;
   }): Promise<GroundednessSessionRow[]> {
     const params: unknown[] = [];
     const p = (v: unknown) => {
@@ -144,6 +150,7 @@ export class FeedbackGroundednessRepository {
         p,
       )}`;
     }
+    if (opts.sample) sql += ` AND ${judgeSampleGate(opts.sample, 's', 'l', p)}`;
     sql += ` ORDER BY s."createdAt" DESC`;
     if (opts.limit) sql += ` LIMIT ${p(opts.limit)}`;
     return this.dataSource.query(sql, params);

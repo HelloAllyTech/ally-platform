@@ -203,7 +203,12 @@ describe('JudgeBacklogDrainService', () => {
       undefined,
       80,
       // The last day (+2h margin) belongs to the live catch-up.
-      { honourAttemptLedger: true, excludeCreatedWithinHours: 26 },
+      // And the catch-up's own sample, or this would judge what it left out.
+      {
+        honourAttemptLedger: true,
+        excludeCreatedWithinHours: 26,
+        sample: { percent: 25, minMonthlySessions: 200 },
+      },
     );
   });
 
@@ -393,6 +398,23 @@ describe('JudgeBacklogDrainService', () => {
       expect(call[call.length - 1]).toEqual(
         expect.objectContaining({ honourAttemptLedger: true }),
       );
+    }
+  });
+
+  it('probes for work with the same sample the run will use', async () => {
+    // Otherwise a session outside the sample reads as work forever, and every
+    // tick starts a run that finds nothing.
+    const { service, groundedness, groundednessRepo, language, languageRepo } =
+      build();
+    await tick(service);
+
+    for (const [repo, judge, sample] of [
+      [groundednessRepo, groundedness, { percent: 10 }],
+      [languageRepo, language, { percent: 25, minMonthlySessions: 200 }],
+    ] as const) {
+      expect(repo.selectSessions.mock.calls[0][0].sample).toEqual(sample);
+      const call = judge.startBackfill.mock.calls[0];
+      expect(call[call.length - 1].sample).toEqual(sample);
     }
   });
 });

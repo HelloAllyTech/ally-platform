@@ -5,20 +5,19 @@ import {
   countableSessionPredicate,
   settledEndedSessionPredicate,
 } from '../util/session-eligibility.util';
-import { JudgeAttemptFamily } from '../constants/judge-scheduling.constants';
-import { judgeAttemptGate } from '../util/judge-attempts.util';
+import {
+  DEFAULT_JUDGE_LANGUAGE,
+  JudgeAttemptFamily,
+} from '../constants/judge-scheduling.constants';
+import {
+  JudgeSample,
+  judgeAttemptGate,
+  judgeSampleGate,
+} from '../util/judge-attempts.util';
 
 /** Prompt-management code for the language judge rubric (seeded by migration). */
 export const LANGUAGE_JUDGE_PROMPT_CODE = 'language_quality_judge_rubric';
 
-/**
- * Language recorded for a session that carries no `metadata.languageId`.
- * `languages.value`, not a bare code — every consumer of
- * `language_judgment_sessions.language` / `language_error_annotations.language`
- * joins back to `languages`, so a value with no row there silently drops those
- * rows out of glossary consolidation and per-language analytics.
- */
-export const DEFAULT_JUDGE_LANGUAGE = 'en-IN';
 const DEFAULT_JUDGE_LANGUAGE_SQL = `'${DEFAULT_JUDGE_LANGUAGE}'`;
 
 export interface LanguageSessionRow {
@@ -182,6 +181,8 @@ export class LanguageJudgeRepository {
     /** Scheduled runs only — see ScheduledSelection. */
     honourAttemptLedger?: boolean;
     excludeCreatedWithinHours?: number | null;
+    /** Scheduled runs only — see ScheduledSelection.sample. */
+    sample?: JudgeSample | null;
   }): Promise<LanguageSessionRow[]> {
     const params: unknown[] = [];
     const p = (v: unknown) => {
@@ -226,6 +227,7 @@ export class LanguageJudgeRepository {
     }
     if (opts.honourAttemptLedger)
       sql += ` AND ${judgeAttemptGate(JudgeAttemptFamily.LANGUAGE, 's.id', p)}`;
+    if (opts.sample) sql += ` AND ${judgeSampleGate(opts.sample, 's', 'l', p)}`;
     sql += ` ORDER BY s."createdAt" DESC`;
     if (opts.limit) sql += ` LIMIT ${p(opts.limit)}`;
     return this.dataSource.query(sql, params);

@@ -98,7 +98,10 @@ export class FeedbackGroundednessJudgeService {
      * Set by the drainer only. The admin endpoint passes nothing, which keeps
      * a manual run uncapped by the attempt ledger.
      */
-    scheduled?: Pick<ScheduledSelection, 'honourAttemptLedger'> | null,
+    scheduled?: Pick<
+      ScheduledSelection,
+      'honourAttemptLedger' | 'sample'
+    > | null,
   ): Promise<GroundednessBackfillJobDto> {
     const concurrency = resolveJudgeConcurrency(requestedConcurrency);
     const jobId = randomUUID();
@@ -121,7 +124,7 @@ export class FeedbackGroundednessJudgeService {
       unjudgedForVersion ?? null,
       concurrency,
       limit ?? null,
-      scheduled?.honourAttemptLedger ?? false,
+      scheduled ?? {},
     );
     this.logger.debug(
       `groundedness backfill queued job=${jobId} sinceDays=${sinceDays} ` +
@@ -139,7 +142,7 @@ export class FeedbackGroundednessJudgeService {
     } | null,
     concurrency: number,
     limit: number | null,
-    honourAttemptLedger: boolean,
+    scheduled: Pick<ScheduledSelection, 'honourAttemptLedger' | 'sample'>,
   ): Promise<void> {
     try {
       const rubric = await this.repo.fetchRubric();
@@ -147,7 +150,8 @@ export class FeedbackGroundednessJudgeService {
         sinceDays,
         unjudgedForVersion,
         limit,
-        honourAttemptLedger,
+        honourAttemptLedger: scheduled.honourAttemptLedger ?? false,
+        sample: scheduled.sample,
       });
       job.status = 'running';
       job.total = sessions.length;

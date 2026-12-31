@@ -14,7 +14,9 @@ import { RagQualityRepository } from '../repository/rag-quality.repository';
 import { RecallQualityRepository } from '../repository/recall-quality.repository';
 import {
   CATCHUP_HANDOFF_MARGIN_HOURS,
+  GROUNDEDNESS_JUDGE_SAMPLE_PERCENT,
   LANGUAGE_CATCHUP_WINDOW_DAYS,
+  QUALITY_JUDGE_SAMPLE,
 } from '../constants/judge-scheduling.constants';
 import { ScheduledSelection } from '../util/judge-attempts.util';
 
@@ -207,6 +209,14 @@ const LANGUAGE_SCHEDULED: ScheduledSelection = {
   ...SCHEDULED,
   excludeCreatedWithinHours:
     LANGUAGE_CATCHUP_WINDOW_DAYS * 24 + CATCHUP_HANDOFF_MARGIN_HOURS,
+  // The catch-up's own sample. Without it this would judge, a day later, every
+  // session the catch-up left out.
+  sample: QUALITY_JUDGE_SAMPLE,
+};
+
+const GROUNDEDNESS_SCHEDULED: ScheduledSelection = {
+  ...SCHEDULED,
+  sample: { percent: GROUNDEDNESS_JUDGE_SAMPLE_PERCENT },
 };
 
 @Injectable()
@@ -447,7 +457,7 @@ export class JudgeBacklogDrainService implements OnModuleInit {
       sinceDays: BACKLOG_WINDOW_DAYS,
       unjudgedForVersion: GROUNDEDNESS_TARGET,
       limit: 1,
-      ...SCHEDULED,
+      ...GROUNDEDNESS_SCHEDULED,
     });
     if (eligible.length === 0) {
       await this.writeState('groundedness', { unproductive: 0 });
@@ -459,7 +469,7 @@ export class JudgeBacklogDrainService implements OnModuleInit {
       GROUNDEDNESS_TARGET,
       undefined,
       BACKLOG_CHUNK,
-      SCHEDULED,
+      GROUNDEDNESS_SCHEDULED,
     );
     await this.writeState('groundedness', {
       jobId: job.jobId,

@@ -57,6 +57,7 @@ export const buildChanges = (
   tools: Record<string, string[]>,
   planner: Record<string, boolean>,
   fields: string[] | null = null,
+  shortThinking: boolean | null = null,
 ): DebriefAgentsChange[] => {
   const changes: DebriefAgentsChange[] = [];
   for (const r of data.recipes) {
@@ -86,6 +87,17 @@ export const buildChanges = (
     const next = enabledOptionalFields(data.dataAccess, data.settings.roleplayFields, fields);
     if (!sameSet(live, next)) changes.push({ kind: "setting", key: "roleplayFields", value: next });
   }
+  if (
+    shortThinking !== null &&
+    data.settings.writerThinking &&
+    shortThinking !== (data.settings.writerThinking === "low")
+  ) {
+    changes.push({
+      kind: "setting",
+      key: "writerThinking",
+      value: shortThinking ? "low" : "default",
+    });
+  }
   for (const a of data.orchestratorAgents) {
     if (a.id in planner && planner[a.id] !== a.enabled) {
       changes.push({ kind: "orchestrator_agent", id: a.id, enabled: planner[a.id] });
@@ -99,6 +111,7 @@ const describe = (c: DebriefAgentsChange): string => {
   if (c.kind === "model") return b.model(c.recipe, c.step, c.model, c.backupModel);
   if (c.kind === "orchestrator_agent") return b.planner(c.id, c.enabled);
   if (c.key === "roleplayFields") return b.roleplayFields((c.value as string[]).length);
+  if (c.key === "writerThinking") return b.shortThinking(c.value === "low");
   return c.key === "guidanceAgentMaxCalls" ? b.limit(c.value as number) : b.tools;
 };
 
@@ -129,6 +142,7 @@ export const AgentsSection: React.FC = () => {
   const [tools, setTools] = useState<Record<string, string[]>>({});
   const [planner, setPlanner] = useState<Record<string, boolean>>({});
   const [fields, setFields] = useState<string[] | null>(null);
+  const [shortThinking, setShortThinking] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
   const [refusals, setRefusals] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +153,9 @@ export const AgentsSection: React.FC = () => {
   if (!data) return <p className="text-sm text-neutral-600">{s.loadFailed}</p>;
 
   const canEdit = data.canEdit;
-  const changes = canEdit ? buildChanges(data, models, limit, tools, planner, fields) : [];
+  const changes = canEdit
+    ? buildChanges(data, models, limit, tools, planner, fields, shortThinking)
+    : [];
   const modelOptions = data.models;
   const merged = { ...data.settings.guidanceTools, ...tools };
   const limitValue = limit ?? data.settings.guidanceAgentMaxCalls;
@@ -154,6 +170,7 @@ export const AgentsSection: React.FC = () => {
     setTools({});
     setPlanner({});
     setFields(null);
+    setShortThinking(null);
     setNote("");
     touched();
   };
@@ -534,6 +551,29 @@ export const AgentsSection: React.FC = () => {
           canEdit={canEdit}
           onToggleField={toggleField}
         />
+      )}
+
+      {data.settings.writerThinking && (
+        <section className="flex flex-col gap-3" data-testid="agents-thinking">
+          <h3 className="flex items-center gap-2 text-base font-semibold">
+            {s.thinking.title}
+            <Help label={s.thinking.help} />
+          </h3>
+          {canEdit ? (
+            <Switch
+              label={s.thinking.label}
+              checked={shortThinking ?? data.settings.writerThinking === "low"}
+              onCheckedChange={(v: boolean) => {
+                touched();
+                setShortThinking(v);
+              }}
+            />
+          ) : (
+            <p className="m-0 text-sm">
+              {s.thinking.label}: {data.settings.writerThinking === "low" ? "On" : "Off"}
+            </p>
+          )}
+        </section>
       )}
 
       <section className="flex flex-col gap-3" data-testid="agents-guidance">

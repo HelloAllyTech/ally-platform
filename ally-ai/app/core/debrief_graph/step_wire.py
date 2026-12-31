@@ -220,6 +220,7 @@ class InProcessSteps:
             risk_cue_definition=body.get("risk_cue_definition"),
             risk_cue=body.get("risk_cue"),
             speaker_labels=body.get("speaker_labels"),
+            thinking=body.get("thinking"),
         )
         if out is None:
             return None
@@ -273,6 +274,7 @@ class InProcessSteps:
             risk_cue=body.get("risk_cue"),
             speaker_labels=body.get("speaker_labels"),
             passages=body.get("passages") or None,
+            thinking=body.get("thinking"),
         )
         if out is None:
             return None

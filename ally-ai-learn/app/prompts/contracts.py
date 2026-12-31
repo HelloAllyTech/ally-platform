@@ -194,6 +194,24 @@ class EvaluationEvaluatorSystemInputs(PromptInputs):
     pass
 
 
+class EventsBehaviorDetectionBatchSystemInputs(PromptInputs):
+    """`events/behavior_detection_batch_system.txt`."""
+
+    prompt = PromptInfo(
+        code="ally_ai_learn_events_behavior_detection_batch_system",
+        name="Behavior Detection System Prompt (all behaviors in one call)",
+        description=(
+            "Checks one counselor message against every behavior instruction of the "
+            "roleplay in a single call. Used only when BATCH_BEHAVIOR_DETECTION is "
+            "on; otherwise each instruction runs the Behavior Detection System Prompt."
+        ),
+    )
+
+    output_format: ClassVar[Optional[str]] = "structured"
+
+    groups_block: str
+
+
 class EventsBehaviorDetectionSystemInputs(PromptInputs):
     """`events/behavior_detection_system.txt`."""
 

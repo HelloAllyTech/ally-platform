@@ -10,6 +10,15 @@
  */
 
 /**
+ * Language recorded for a session that carries no `metadata.languageId`.
+ * `languages.value`, not a bare code — every consumer of
+ * `language_judgment_sessions.language` / `language_error_annotations.language`
+ * joins back to `languages`, so a value with no row there silently drops those
+ * rows out of glossary consolidation and per-language analytics.
+ */
+export const DEFAULT_JUDGE_LANGUAGE = 'en-IN';
+
+/**
  * How far back each live catch-up looks. A day against a thirty-minute tick
  * gives generous overlap, so a skipped tick or a session that lands late is
  * still picked up — `onlyUnjudged` makes re-scanning the window free.
@@ -57,6 +66,50 @@ export const JUDGE_MAX_ATTEMPTS = 3;
  * short enough that a transient failure still clears the same day.
  */
 export const JUDGE_RETRY_AFTER_MINUTES = 60;
+
+/**
+ * Share of sessions (0-100) the SCHEDULED drift and language judges read.
+ *
+ * Both used to read every finished session, which made them the two largest
+ * lines of the LLM bill for numbers that are only ever read as rates and
+ * trends. A quarter of a busy language's month still judges hundreds of
+ * sessions. The two judges draw the SAME sessions, so a sampled session has
+ * both answers. Admin-started backfills ignore this and judge what they are
+ * pointed at.
+ *
+ * Changing the rate moves cost, not comparability: model and rubric stay
+ * pinned, and raising it only adds sessions (the draw is a hash of the id).
+ * Raising it also lets the language drainer judge the newly included sessions
+ * of the whole backlog window, not just new ones.
+ */
+export const QUALITY_JUDGE_SAMPLE_PERCENT = 25;
+
+/**
+ * A language is sampled only when it had at least this many sessions in the
+ * calendar month BEFORE the session's own; below it every session is judged,
+ * so a small language keeps enough judgments to say anything.
+ *
+ * The previous month, not a rolling window, because its count is final: a
+ * session is in or out for good. With a rolling count a quietening language
+ * would drop under the line and the drainer would go back and judge months of
+ * sessions it had skipped.
+ */
+export const JUDGE_SAMPLING_MIN_MONTHLY_SESSIONS = 200;
+
+/** What every scheduled drift and language path passes as its sample. */
+export const QUALITY_JUDGE_SAMPLE = {
+  percent: QUALITY_JUDGE_SAMPLE_PERCENT,
+  minMonthlySessions: JUDGE_SAMPLING_MIN_MONTHLY_SESSIONS,
+};
+
+/**
+ * Share of sessions (0-100) the groundedness judge reads, every language.
+ *
+ * Small because it duplicates the debrief quality judge, whose rubric already
+ * scores accuracy and fails a fabricated quote. This keeps the claim-level
+ * trend alive as a second opinion instead of paying for it on every session.
+ */
+export const GROUNDEDNESS_JUDGE_SAMPLE_PERCENT = 10;
 
 /**
  * Which judge an attempt ledger row belongs to. Values match the drainer's

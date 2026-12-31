@@ -1,4 +1,5 @@
 import {
+  DEFAULT_JUDGE_LANGUAGE,
   JUDGE_MAX_ATTEMPTS,
   JUDGE_RETRY_AFTER_MINUTES,
   JudgeAttemptFamily,
@@ -26,6 +27,55 @@ export interface ScheduledSelection {
    * catch-up owns them. See CATCHUP_HANDOFF_MARGIN_HOURS.
    */
   excludeCreatedWithinHours?: number | null;
+  /**
+   * Judge only this share of sessions. Every scheduled path of a family must
+   * pass the same value: a session one path samples out reads as unjudged, so
+   * another path without it would judge it anyway.
+   */
+  sample?: JudgeSample | null;
+}
+
+export interface JudgeSample {
+  /** 0-100. */
+  percent: number;
+  /**
+   * Sample a language only when it had at least this many sessions the
+   * calendar month before; otherwise judge all of it. Omitted: every language
+   * is sampled.
+   */
+  minMonthlySessions?: number;
+}
+
+/**
+ * Predicate that keeps a stable sample of sessions.
+ *
+ * The draw hashes the session id, so a session is in or out for good: the same
+ * answer on every tick, on every replica, in every judge, and a higher percent
+ * keeps everyone a lower one kept.
+ *
+ * `languageAlias` is the calling query's LEFT JOIN on `languages`. A session
+ * that names no language counts as the platform's default, whatever the caller
+ * reports it as, so the judges agree on who is in.
+ */
+export function judgeSampleGate(
+  sample: JudgeSample,
+  alias: string,
+  languageAlias: string,
+  p: (v: unknown) => string,
+): string {
+  const drawn = `mod(('x' || substr(md5(${alias}.id::text), 1, 8))::bit(32)::bigint, 100) < ${p(sample.percent)}`;
+  if (sample.minMonthlySessions == null) return drawn;
+  const fallback = `'${DEFAULT_JUDGE_LANGUAGE}'`;
+  return `(${drawn}
+           OR (COALESCE(${languageAlias}.value, ${fallback}), date_trunc('month', ${alias}."createdAt")) NOT IN (
+             SELECT COALESCE(vl.value, ${fallback}),
+                    date_trunc('month', v."createdAt") + interval '1 month'
+               FROM scenario_sessions v
+               LEFT JOIN languages vl
+                 ON vl.id = NULLIF(v.metadata->>'languageId', '')::int
+              WHERE v."roomId" NOT LIKE 'preview-%'
+              GROUP BY 1, 2
+             HAVING count(*) >= ${p(sample.minMonthlySessions)}))`;
 }
 
 /**

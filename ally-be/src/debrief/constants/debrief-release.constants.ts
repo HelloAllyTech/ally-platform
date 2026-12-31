@@ -135,6 +135,17 @@ export function guidanceToolsFor(
     : [];
 }
 
+/**
+ * How long the Writer and the Reviser may think before they answer: `default`
+ * is the model's own choice, `low` caps it. Thinking is billed as output and is
+ * most of what these two steps cost. Only Gemini 3+ models take the cap; on any
+ * other model (the 2.5 backup included) it changes nothing.
+ */
+export const DEBRIEF_WRITER_THINKING = ['default', 'low'] as const;
+export type DebriefWriterThinking = (typeof DEBRIEF_WRITER_THINKING)[number];
+/** The setting's key, for the code that checks settings by name. */
+export const WRITER_THINKING_KEY = 'writerThinking';
+
 export interface DebriefSettings {
   /** Learner turns at or above this get the Standard recipe. */
   standardMinLearnerTurns: number;
@@ -165,6 +176,12 @@ export interface DebriefSettings {
    * is not enabled for. The PM agent may later switch a tool off for a step.
    */
   guidanceTools?: GuidanceToolsSetting;
+  /**
+   * See `DEBRIEF_WRITER_THINKING`. Absent: `default`. It changes what learners
+   * read, so it goes live only through a release that beat the live one. A
+   * person's setting, not the PM agent's.
+   */
+  writerThinking?: DebriefWriterThinking;
   /**
    * The optional roleplay fields the debrief reads (keys from `ROLEPLAY_OPTIONAL_KEYS`); the
    * always-on ones (title, description) are never listed. Absent: `ROLEPLAY_FIELDS_DEFAULT`.
@@ -842,6 +859,14 @@ export function validateDebriefBundle(
     ) {
       problems.push(
         'settings: languageJudgeSampleRate must be between 0 and 1',
+      );
+    }
+    if (
+      s.writerThinking != null &&
+      !DEBRIEF_WRITER_THINKING.includes(s.writerThinking)
+    ) {
+      problems.push(
+        `settings: writerThinking must be ${DEBRIEF_WRITER_THINKING.join(' or ')}`,
       );
     }
     if (
