@@ -76,7 +76,7 @@ html.dark .wa-setup {
   margin: 0 0 12px;
 }
 .wa-setup h1 {
-  font-size: 36px;
+  font-size: var(--ds-text-h1);
   line-height: 1.12;
   font-weight: 400;
   margin: 0 0 12px;
@@ -207,7 +207,7 @@ html.dark .wa-setup {
 }
 .wa-setup__steps li::before {
   content: counter(s);
-  font-size: 13px;
+  font-size: var(--ds-text-code);
   width: 24px;
   height: 24px;
   border: 1px solid var(--ds-line-strong);
@@ -349,7 +349,7 @@ html.dark .wa-setup {
   height: 100%;
 }
 .wa-setup__num {
-  font-size: 24px;
+  font-size: var(--ds-text-h2);
 }
 .wa-setup__url {
   font-family: var(--ds-font-mono);
@@ -394,7 +394,7 @@ html.dark .wa-setup {
     padding: 32px 16px 96px;
   }
   .wa-setup h1 {
-    font-size: 28px;
+    font-size: var(--ds-text-h2);
   }
   .wa-setup__actions button[data-variant] {
     flex: 1 1 auto;
