@@ -83,7 +83,9 @@ export const Review: React.FC<{
                           {fill(K.foundOne, { what: K.foundKinds[f.kind] ?? f.kind })}{" "}
                           <strong>{example.value}</strong>
                         </span>
-                        <q className="ally-review__context">{example.context}</q>
+                        <q className="ally-review__context ds-type-body-compact">
+                          {example.context}
+                        </q>
                       </>
                     ) : f.kind === "name" ? (
                       <span>{fill(K.foundName, { sample: f.sample })}</span>

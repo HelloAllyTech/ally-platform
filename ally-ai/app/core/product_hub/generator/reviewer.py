@@ -81,6 +81,7 @@ from app.core.product_hub.generator.one_page import (
     DIRECT_CRITIC_ASK,
     HOLDS,
     ONE_PAGE_FIX,
+    SAID_CRITIC_ASK,
     critic_schema,
     is_direct,
     metrics_shown,
@@ -90,6 +91,7 @@ from app.core.product_hub.generator.one_page import (
     read_critique,
     read_one_page,
     read_triage,
+    said_shown,
     today_utc,
 )
 from app.core.product_hub.generator.prompts import BORDERLINE_ASK, FIX, READ_ASK
@@ -641,6 +643,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
                             "today": today_utc().isoformat(),
                             "metrics": metrics_shown(req),
                             **past_shown(req.past_bets),
+                            **said_shown(req.owner_said),
                         }
                         if req.metrics
                         else {}
@@ -1259,6 +1262,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "metric": next(m for m in metrics_shown(req) if m["id"] == metric),
             "wontDo": [{"id": i, "statement": s} for i, s in wont_do.items()],
             **past_shown(req.past_bets),
+            **said_shown(req.owner_said),
             **({"youAskedFor": asked} if asked else {}),
             **(
                 {
@@ -1282,6 +1286,7 @@ def build_reviewer_graph(run: HubRun, memory_themes: Dict[str, Dict[str, Any]]):
             "Criticise this proposal."
             + (f" {CRITIC_AGAIN}" if asked else "")
             + (DIRECT_CRITIC_ASK if direct else "")
+            + (SAID_CRITIC_ASK if req.owner_said else "")
             + "\n\n"
             + json.dumps(body, ensure_ascii=False),
         )

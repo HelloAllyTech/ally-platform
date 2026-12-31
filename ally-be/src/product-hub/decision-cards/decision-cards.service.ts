@@ -91,6 +91,7 @@ export class DecisionCardsService implements OnModuleInit {
               ? QUESTION_RANK.low
               : QUESTION_RANK.normal,
         since: c.createdAt,
+        ...(c.source === 'hub_prd_question' ? { prd: 'spare' as const } : {}),
       })),
     );
   }

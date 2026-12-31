@@ -19,7 +19,6 @@
 }
 .ally-face__greeting {
   margin: 2px 0 0;
-  font-size: 15px;
   color: var(--ally-muted);
   white-space: nowrap;
   overflow: hidden;

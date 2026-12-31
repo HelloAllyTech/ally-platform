@@ -2841,6 +2841,23 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_shelf_answer',
   },
   {
+    id: 'product-hub-owner-questions',
+    task: LlmTask.PRODUCT_HUB_OWNER_QUESTIONS,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Few questions are left in hand for a product owner (Product Hub, 12-30): on the Hub agent tick, or just after they answer one',
+    detail:
+      'One call writes up to twelve questions from the PRDs that wait, the ideas next in line, the metrics and what was ' +
+      'asked before. Code keeps those about that work which were not asked, as cards in Decisions; an answer goes into ' +
+      "the next write-up. Only with the Hub agent on and money left in the month's limit; at most 40 questions a day each.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_owner_questions',
+  },
+  {
     id: 'product-hub-page-check',
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,

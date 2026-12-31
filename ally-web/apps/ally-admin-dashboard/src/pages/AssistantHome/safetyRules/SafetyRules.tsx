@@ -71,7 +71,7 @@ const Row: React.FC<{
       <RowButton type="button" onClick={onOpen} data-testid={`safety-rule-${rule.id}`}>
         <span className="ally-rules__main">
           <span className="ally-rules__name">{rule.name}</span>
-          <span className="ally-rules__does">{rule.does}</span>
+          <span className="ally-rules__does ds-type-body-compact">{rule.does}</span>
         </span>
         <span className="ally-rules__state">
           <span className={`ally-rules__chip ally-rules__chip--${status.tone}`}>
@@ -134,7 +134,7 @@ export const SafetyRules: React.FC<{
 
       <div className="ally-card ally-rules__group" data-testid="safety-rules-floor">
         <div className="ally-rules__head">
-          <h4 className="ally-rules__group-name">
+          <h4 className="ally-rules__group-name ds-type-body">
             <span aria-hidden="true">🔒 </span>
             {GR1.groups.crisis.name}
           </h4>
@@ -155,7 +155,7 @@ export const SafetyRules: React.FC<{
       {groups.byKind.map(group => (
         <div key={group.kind} className="ally-card ally-rules__group">
           <div className="ally-rules__head">
-            <h4 className="ally-rules__group-name">{groupName(group.kind)}</h4>
+            <h4 className="ally-rules__group-name ds-type-body">{groupName(group.kind)}</h4>
           </div>
           <ul className="ally-rules__list">
             {group.rules.map(rule => (
@@ -167,7 +167,7 @@ export const SafetyRules: React.FC<{
 
       <div className="ally-card ally-rules__group" data-testid="safety-rules-own">
         <div className="ally-rules__head">
-          <h4 className="ally-rules__group-name">{GR1.groups.own.name}</h4>
+          <h4 className="ally-rules__group-name ds-type-body">{GR1.groups.own.name}</h4>
           <p className="ally-small">{GR1.groups.own.hint}</p>
         </div>
         {data.own.length ? (
@@ -280,7 +280,7 @@ const RuleSheet: React.FC<{
       {rule.line && (
         <details>
           <summary>{t.lineTitle}</summary>
-          <p className="ally-rules__quote">{rule.line}</p>
+          <p className="ally-rules__quote ds-type-body-compact">{rule.line}</p>
         </details>
       )}
       {rule.level === "protected" && (
@@ -300,7 +300,7 @@ const RuleSheet: React.FC<{
         <>
           {changed && rule.status !== "off" ? (
             <>
-              {rule.text && <p className="ally-rules__quote">{rule.text}</p>}
+              {rule.text && <p className="ally-rules__quote ds-type-body-compact">{rule.text}</p>}
               {canManage && (
                 <Button
                   variant="link"

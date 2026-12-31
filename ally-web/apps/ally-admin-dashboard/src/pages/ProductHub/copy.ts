@@ -3461,7 +3461,7 @@ export const hubAgentCopy = {
       asks: "Questions to whoever decides",
       questionsPerDay: "Questions a day, at most",
       asksNote:
-        "From every agent and person together, the most useful first. The rest wait for another day. PRDs don't count.",
+        "From every agent and person together, the most useful first. The rest wait for another day. Five questions that help write better PRDs always wait, even over this number. PRDs don't count.",
       notesOverSources: "Notes by people can't be more than the sources that must agree.",
       plans:
         "This is for ideas the agent finds in the data. A note or a saved plan is enough by itself.",
@@ -3755,7 +3755,7 @@ export const decisionFeedCopy = {
 export const todayShortCopy = {
   /** 12-30: the day's questions are used up and more wait. */
   more: (waiting: number, limit: number) =>
-    `${waiting} more ${waiting === 1 ? "question waits" : "questions wait"} for another day. You get at most ${limit} a day, the most useful first.`,
+    `${waiting} more ${waiting === 1 ? "question waits" : "questions wait"} for another day. You get about ${limit} a day, the most useful first.`,
   count: (sent: number, min: number) =>
     `The agent proposed ${sent || "no"} ${sent === 1 ? "PRD" : "PRDs"} today, fewer than the ${min} it aims for.`,
   waiting_full: "As many as allowed are already waiting for a decision.",
@@ -3791,6 +3791,7 @@ export const decisionStreamCopy = {
     hub_agent: "Hub agent",
     hub_bug_question: "Hub agent",
     hub_outcome: "Hub agent",
+    hub_prd_question: "Hub agent",
     agents_v2: "Agents v2",
     code_cleanup: "code cleanup routine",
     other: "agent",
@@ -3798,6 +3799,10 @@ export const decisionStreamCopy = {
   blocking: "An agent is waiting on this",
   /** 12-25: a note that looks like a bug. */
   bugKind: "Looks like a bug",
+  /** 12-30: its answer goes into a PRD. */
+  prdKind: "Helps write better PRDs",
+  prdAbout: "About",
+  prdAnswer: "Answer",
   bugNotes: "Notes",
   bugCovers: "Your answer covers all of these notes.",
   /** On a card that came back because the agent could not use the earlier answer. */
