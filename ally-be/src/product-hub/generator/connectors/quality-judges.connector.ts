@@ -142,6 +142,8 @@ export class QualityJudgesConnector implements SignalConnector {
         const value = Number(r.value);
         const prev = r.prev === null ? null : Number(r.prev);
         const lang = r.language || 'unknown';
+        // The judges read a sample: their count is not how much Ally is used.
+        const read = m.isRate ? 'judged sessions' : 'sessions';
         const before =
           prev === null
             ? ''
@@ -150,7 +152,7 @@ export class QualityJudgesConnector implements SignalConnector {
           source: this.source,
           sourceRef: `judge:${m.key}:${lang}:${week}`,
           area: m.area,
-          observed: `Quality judges, ${lang}, last 7 days: ${m.label(value)}${before} (${n} sessions)`,
+          observed: `Quality judges, ${lang}, last 7 days: ${m.label(value)}${before} (${n} ${read})`,
           rate: m.isRate ? value : null,
           count: n,
           seenAt: now.toISOString(),
