@@ -2,7 +2,13 @@ import React, { useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
-import { Button, ChoiceInput, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  ChoiceInput,
+  Input as DsInput,
+  RowButton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
 
@@ -123,7 +129,7 @@ export const TemplateCatalog: React.FC<{
           {T.back}
         </Button>
         <h2 className="ally-create__title">{chosen.name}</h2>
-        <p className="ally-create__lede">{chosen.oneLiner}</p>
+        <p className="ally-create__lede ds-type-body">{chosen.oneLiner}</p>
         <AboutTemplateButton
           name={chosen.name}
           about={chosen.about}
@@ -168,17 +174,15 @@ export const TemplateCatalog: React.FC<{
       {catalogue.isError && (
         <p className="ally-error" role="alert">
           {T.failed}{" "}
-          <button type="button" className="ally-link" onClick={() => void catalogue.refetch()}>
+          <Button variant="link" onClick={() => void catalogue.refetch()}>
             {BUILD_COPY.retry}
-          </button>
+          </Button>
         </p>
       )}
       <ul className="ally-build__cards">
         {(catalogue.data?.templates ?? []).map(t => (
           <li key={t.id}>
-            <button
-              type="button"
-              className="ally-option ally-press"
+            <RowButton
               data-testid={`template-${t.id}`}
               onClick={() => {
                 setChosen(t);
@@ -196,7 +200,7 @@ export const TemplateCatalog: React.FC<{
                 )}
               </span>
               <span aria-hidden="true">→</span>
-            </button>
+            </RowButton>
             <AboutTemplateButton
               name={t.name}
               about={t.about}

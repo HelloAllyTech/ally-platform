@@ -530,10 +530,11 @@ export const BuildScreen: React.FC<{
         {!start && !example && (
           <div className="ally-build__modes" role="group" aria-label={B.modes.label}>
             {(["copilot", "form"] as const).map(m => (
-              <button
+              <Button
                 key={m}
-                type="button"
-                className="ally-build__mode ally-press"
+                variant={currentMode === m ? "primary" : "secondary"}
+                size="sm"
+                wrap
                 aria-pressed={currentMode === m}
                 aria-label={B.modes[m]}
                 title={B.modes[`${m}Hint`]}
@@ -542,7 +543,7 @@ export const BuildScreen: React.FC<{
               >
                 <span aria-hidden="true">{m === "copilot" ? "💬" : "☰"}</span>
                 <span className="ally-build__mode-label">{B.modes[m]}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}

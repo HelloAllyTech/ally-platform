@@ -1,6 +1,14 @@
 import React, { useRef, useState } from "react";
 
-import { ArrowLeft, ArrowRight, Files, Globe, LayoutTemplate, MessageSquare } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Files,
+  Globe,
+  LayoutTemplate,
+  MessageSquare,
+  X,
+} from "lucide-react";
 
 import {
   Button,
@@ -8,6 +16,7 @@ import {
   type FileInputHandle,
   Input as DsInput,
   PrimaryAction,
+  RowButton,
 } from "@ally-ui-mono/design-system";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { BotTemplateCard } from "@api";
@@ -126,9 +135,9 @@ export const StartPanel: React.FC<{
           onChoose={onChooseExample}
           initialId={initialTemplateId ?? undefined}
         />
-        <button type="button" className="ally-link ally-small" onClick={() => setView("library")}>
+        <Button variant="link" onClick={() => setView("library")}>
           {TF1_COPY.create.moreStartingPoints}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -155,9 +164,9 @@ export const StartPanel: React.FC<{
       >
         <Back onClick={() => setView("choose")} />
         <h2 className="ally-create__title">{S.website}</h2>
-        <p className="ally-create__lede">{S.websiteLede}</p>
+        <p className="ally-create__lede ds-type-body">{S.websiteLede}</p>
         <div className="ally-readfirst__card ally-readfirst__card--primary">
-          <label className="ally-readfirst__label" htmlFor="build-start-address">
+          <label className="ally-readfirst__label ds-type-label" htmlFor="build-start-address">
             {S.addressLabel}
           </label>
           <div className="ally-readfirst__row">
@@ -184,7 +193,7 @@ export const StartPanel: React.FC<{
       <div className="ally-build__start ally-create">
         <Back onClick={() => setView("choose")} />
         <h2 className="ally-create__title">{S.documents}</h2>
-        <p className="ally-create__lede">{S.documentsLede}</p>
+        <p className="ally-create__lede ds-type-body">{S.documentsLede}</p>
         <div
           className={`ally-readfirst__card ally-readfirst__drop ally-create__drop${dragging ? " is-over" : ""}`}
           data-testid="start-drop"
@@ -201,7 +210,7 @@ export const StartPanel: React.FC<{
           }}
         >
           <Files size={32} aria-hidden="true" className="ally-create__drop-icon" />
-          <p className="ally-readfirst__label">{S.dropHere}</p>
+          <p className="ally-readfirst__label ds-type-label">{S.dropHere}</p>
           <p className="ally-small">{S.fileLimits}</p>
           <FileInput
             ref={fileRef}
@@ -219,14 +228,13 @@ export const StartPanel: React.FC<{
             {files.map((file, index) => (
               <li key={`${file.name}-${index}`}>
                 <span>{file.name}</span>
-                <button
-                  type="button"
-                  className="ally-frame__close"
+                <Button
+                  variant="ghost"
+                  iconOnly
+                  icon={<X aria-hidden />}
                   aria-label={fill(S.removeFile, { name: file.name })}
                   onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
+                />
               </li>
             ))}
           </ul>
@@ -268,46 +276,34 @@ export const StartPanel: React.FC<{
   return (
     <div className="ally-build__start ally-create" data-testid="start-panel">
       <h2 className="ally-create__title">{templatesOffered ? S.heading : S.scratch}</h2>
-      <p className="ally-create__lede">{templatesOffered ? S.lede : S.scratchHint}</p>
+      <p className="ally-create__lede ds-type-body">{templatesOffered ? S.lede : S.scratchHint}</p>
       {templatesOffered && (
-        <button
-          type="button"
-          className="ally-create__hero ally-press"
-          data-testid="start-template"
-          disabled={busy}
-          onClick={() => setView("template")}
-        >
+        <RowButton data-testid="start-template" disabled={busy} onClick={() => setView("template")}>
           <span className="ally-create__hero-icon" aria-hidden="true">
             <LayoutTemplate size={24} />
           </span>
           <span className="ally-create__hero-body">
-            <span className="ally-create__hero-title">
+            <span className="ally-create__hero-title ds-type-h3">
               {S.template}
-              <span className="ally-create__badge">{S.quickest}</span>
+              <span className="ally-create__badge ds-type-caption">{S.quickest}</span>
             </span>
-            <span className="ally-create__hint">{S.templateHint}</span>
+            <span className="ally-create__hint ds-type-body-compact">{S.templateHint}</span>
           </span>
           <ArrowRight size={20} aria-hidden="true" className="ally-create__hero-arrow" />
-        </button>
+        </RowButton>
       )}
-      {templatesOffered && <h3 className="ally-create__or">{S.orOwn}</h3>}
+      {templatesOffered && <h3 className="ally-create__or ds-type-label">{S.orOwn}</h3>}
       {creditsOut && <p className="ally-small">{BUILD_COPY.credits.body}</p>}
       <ul className="ally-create__ways" data-testid="start-methods">
         {own.map(o => {
           const Icon = o.icon;
           return (
             <li key={o.id}>
-              <button
-                type="button"
-                className="ally-create__way ally-press"
-                data-testid={`start-${o.id}`}
-                disabled={busy || creditsOut}
-                onClick={o.go}
-              >
+              <RowButton data-testid={`start-${o.id}`} disabled={busy || creditsOut} onClick={o.go}>
                 <Icon size={24} aria-hidden="true" className="ally-create__way-icon" />
-                <span className="ally-create__way-title">{o.title}</span>
-                <span className="ally-create__hint">{o.hint}</span>
-              </button>
+                <span className="ally-create__way-title ds-type-h4">{o.title}</span>
+                <span className="ally-create__hint ds-type-body-compact">{o.hint}</span>
+              </RowButton>
             </li>
           );
         })}

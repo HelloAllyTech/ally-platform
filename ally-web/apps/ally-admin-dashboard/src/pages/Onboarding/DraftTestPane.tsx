@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Bot } from "lucide-react";
+import { ArrowUp, Bot } from "lucide-react";
 
-import { Button, HelpPopover, Input, Orb, TabStrip, ToggleChip } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  HelpPopover,
+  Input,
+  Orb,
+  RowButton,
+  TabStrip,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { useWorkspaceShell } from "@components/assistant-workspace/shell";
@@ -708,14 +716,10 @@ export const DraftTestPane: React.FC<{
                 <ul id="ally-dt-tryas" className="ally-dt__menu-list" aria-label={T_TRY.menuLabel}>
                   {PERSONA_SCRIPTS.map(script => (
                     <li key={script.id}>
-                      <button
-                        type="button"
-                        className="ally-dt__menu-item"
-                        onClick={() => void play(script)}
-                      >
+                      <RowButton onClick={() => void play(script)}>
                         <span>{script.label}</span>
                         <span className="ally-small">{script.hint}</span>
-                      </button>
+                      </RowButton>
                     </li>
                   ))}
                 </ul>
@@ -743,9 +747,9 @@ export const DraftTestPane: React.FC<{
       {playing && (
         <p className="ally-small ally-dt__playing" role="status">
           <span>{fill(T_TRY.playing, { label: playing })}</span>
-          <button type="button" className="ally-dt__link" onClick={stopPlaying}>
+          <Button variant="link" onClick={stopPlaying}>
             {T_TRY.stop}
-          </button>
+          </Button>
         </p>
       )}
       {fix && (
@@ -815,7 +819,7 @@ export const DraftTestPane: React.FC<{
                 data-testid="draft-test-empty"
               >
                 <Bot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
-                <p className="ally-dt__empty-title">{BUILD_COPY.testEmpty.title}</p>
+                <p className="ally-dt__empty-title ds-type-h4">{BUILD_COPY.testEmpty.title}</p>
                 <p className="ally-small">{BUILD_COPY.testEmpty.body}</p>
               </div>
             )}
@@ -1094,24 +1098,13 @@ export const DraftTestPane: React.FC<{
                 disabled={Boolean(pending) || Boolean(playing)}
                 onChange={event => setText(event.target.value)}
               />
-              <button
+              <Button
                 type="submit"
-                className="bp-send ally-press"
+                iconOnly
+                icon={<ArrowUp aria-hidden />}
                 aria-label={T.send}
                 disabled={Boolean(pending) || Boolean(playing) || !text.trim()}
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5M6 11l6-6 6 6" />
-                </svg>
-              </button>
+              />
             </div>
           </form>
         )}
