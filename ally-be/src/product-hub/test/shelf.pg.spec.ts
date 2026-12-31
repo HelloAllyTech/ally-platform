@@ -431,13 +431,13 @@ describePg('The shelf, in Postgres (12-29)', () => {
     expect(await shelf.backlog()).toBe(before + 1);
     const minute = new Date(Date.now() - 60_000);
     expect(await shelf.writesSince(minute)).toBe(writes + 1);
-    // One run writes several: each counts.
+    // A run of several is from before sessions: it takes nothing from the day.
     const several = await run('candidate');
     await q.query(
       `UPDATE "product_hub_generation_runs" SET "inputCounts" = '{"candidates": 5}' WHERE "id" = $1`,
       [several],
     );
-    expect(await shelf.writesSince(minute)).toBe(writes + 6);
+    expect(await shelf.writesSince(minute)).toBe(writes + 1);
   });
 
   it('keeps ten waiting, and more only on the day someone asked', async () => {

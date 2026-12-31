@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import { useGetBookChangesQuery } from "@api";
 import type { BookSource } from "@api";
 
@@ -23,51 +23,53 @@ export const UploadSummary: React.FC<{
   const lines = summaryLines(source);
   if (!lines) return null;
   return (
-    <section
-      className="ally-kb__summary ally-card"
-      aria-labelledby={`sum-${source.id}`}
-      data-testid="upload-summary"
-    >
-      <h3 id={`sum-${source.id}`} className="ally-home__subhead">
-        {BOOK.summary.heading}
-      </h3>
-      <p>{lines.join(" ")}</p>
-      <div className="ally-btn-row">
-        <Button
-          variant="secondary"
-          type="button"
-          aria-expanded={showing}
-          onClick={() => setShowing(s => !s)}
-        >
-          {showing ? BOOK.summary.hide : BOOK.summary.see}
-        </Button>
-        <Button variant="ghost" type="button" onClick={onDismiss}>
-          {BOOK.summary.dismiss}
-        </Button>
-      </div>
-      {showing && (
-        <div data-testid="summary-changes">
-          <h4 className="ally-label">{BOOK.summary.changesHeading}</h4>
-          {changes.isLoading ? (
-            <p className="ally-small">{BOOK.loading}</p>
-          ) : changes.isError ? (
-            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
-              {BOOK.summary.changesFailed}
-            </p>
-          ) : changes.data?.changes.length ? (
-            <ul className="ally-kb__changes">
-              {changes.data.changes.slice(0, 20).map(change => (
-                <li key={change.id}>
-                  <span>{change.summary}</span>{" "}
-                  <span className="ally-small">{dateTime(change.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="ally-small">{BOOK.summary.changesEmpty}</p>
-          )}
+    <Card>
+      <section
+        className="ally-kb__summary"
+        aria-labelledby={`sum-${source.id}`}
+        data-testid="upload-summary"
+      >
+        <h3 id={`sum-${source.id}`} className="ally-home__subhead">
+          {BOOK.summary.heading}
+        </h3>
+        <p>{lines.join(" ")}</p>
+        <div className="ally-btn-row">
+          <Button
+            variant="secondary"
+            type="button"
+            aria-expanded={showing}
+            onClick={() => setShowing(s => !s)}
+          >
+            {showing ? BOOK.summary.hide : BOOK.summary.see}
+          </Button>
+          <Button variant="ghost" type="button" onClick={onDismiss}>
+            {BOOK.summary.dismiss}
+          </Button>
         </div>
-      )}
-    </section>
+        {showing && (
+          <div data-testid="summary-changes">
+            <h4 className="ally-label">{BOOK.summary.changesHeading}</h4>
+            {changes.isLoading ? (
+              <p className="ally-small">{BOOK.loading}</p>
+            ) : changes.isError ? (
+              <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
+                {BOOK.summary.changesFailed}
+              </p>
+            ) : changes.data?.changes.length ? (
+              <ul className="ally-kb__changes">
+                {changes.data.changes.slice(0, 20).map(change => (
+                  <li key={change.id}>
+                    <span>{change.summary}</span>{" "}
+                    <span className="ally-small">{dateTime(change.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ally-small">{BOOK.summary.changesEmpty}</p>
+            )}
+          </div>
+        )}
+      </section>
+    </Card>
   );
 };
