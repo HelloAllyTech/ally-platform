@@ -68,7 +68,11 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
   const changing = readingState.isLoading || noticeState.isLoading;
 
   return (
-    <section className="ally-copilot__card" aria-label={S.title} data-testid="copilot-check-card">
+    <section
+      className="ds-type-body-compact ally-copilot__card"
+      aria-label={S.title}
+      data-testid="copilot-check-card"
+    >
       <p className="ally-copilot__strong">{S.title}</p>
       <p>{S.counts(data.counts.conversations, data.counts.unanswered)}</p>
       <p className="ally-copilot__muted">{reading}</p>
@@ -103,13 +107,13 @@ export const AssistantCopilotCheckCard: React.FC<AssistantCopilotCheckCardProps>
               >
                 {S.addNotice}
               </Button>
-              <p className="ally-copilot__small">{S.addNoticeHelp}</p>
+              <p className="ds-type-caption ally-copilot__small">{S.addNoticeHelp}</p>
             </div>
           )}
         </div>
       )}
       {!data.canManage && data.reading !== "on" && (
-        <p className="ally-copilot__small">{S.ownerOnly}</p>
+        <p className="ds-type-caption ally-copilot__small">{S.ownerOnly}</p>
       )}
       {error && <InlineMessage tone="danger">{error}</InlineMessage>}
       {!readOnly && (
@@ -144,9 +148,13 @@ export const AssistantCopilotQuotes: React.FC<{ quotes: AssistantCopilotQuote[] 
   if (!quotes.length) return null;
   return (
     <div className="ally-copilot__quotes" aria-label={S.quotesLabel} role="group">
-      <p className="ally-copilot__small">{S.quotesLabel}</p>
+      <p className="ds-type-caption ally-copilot__small">{S.quotesLabel}</p>
       {quotes.map(q => (
-        <blockquote key={q.id} className="ally-copilot__quote" data-testid="copilot-quote">
+        <blockquote
+          key={q.id}
+          className="ds-type-caption ally-copilot__quote"
+          data-testid="copilot-quote"
+        >
           <span className="ally-copilot__strong">{q.ref}</span>{" "}
           {q.text ?? <span className="ally-copilot__quote-gone">{S.quoteGone}</span>}
         </blockquote>

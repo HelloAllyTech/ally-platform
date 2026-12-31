@@ -23,7 +23,7 @@ export const CitationChip: React.FC<{ code: string }> = ({ code }) => (
     aria-label={en.contextLibrary.citationOpen(code)}
     title={en.contextLibrary.citationOpen(code)}
     data-testid="context-citation"
-    className="ally-md__citation"
+    className="ds-type-caption ally-md__citation"
   >
     {code}
   </Link>

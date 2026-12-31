@@ -23,7 +23,11 @@ export const DeliveryTicks: React.FC<{
   const label = INBOX_WA.delivery[status];
   if (status === "failed") {
     return (
-      <p className="ally-inbox__small ally-inbox__failed" role="note" data-testid="inbox-delivery">
+      <p
+        className="ds-type-body-compact ally-inbox__small ally-inbox__failed"
+        role="note"
+        data-testid="inbox-delivery"
+      >
         <span aria-hidden="true">!</span> {label}
         {failedReason ? `: ${failedReason}` : ""}
       </p>
@@ -31,7 +35,7 @@ export const DeliveryTicks: React.FC<{
   }
   return (
     <span
-      className={`ally-inbox__ticks ally-inbox__ticks--${status}`}
+      className={`ds-type-caption ally-inbox__ticks ally-inbox__ticks--${status}`}
       title={label}
       aria-label={label}
       role="img"
@@ -51,28 +55,31 @@ export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ att
     {attachments.map((a, i) => (
       <div key={i} className="ally-inbox__file" data-testid={`inbox-file-${a.kind}`}>
         {a.title && (
-          <p className="ally-inbox__small ally-inbox__file-label" data-testid="inbox-file-sent">
+          <p
+            className="ds-type-body-compact ally-inbox__small ally-inbox__file-label"
+            data-testid="inbox-file-sent"
+          >
             {fill(INBOX_WA.sentFile, { title: a.title })}
           </p>
         )}
         {a.kind === "audio" && (
           <>
-            <p className="ally-inbox__small ally-inbox__file-label">
+            <p className="ds-type-body-compact ally-inbox__small ally-inbox__file-label">
               {INBOX_WA.voiceNote}
               {a.durationSec ? ` · ${Math.round(a.durationSec)} s` : ""}
             </p>
             {a.url ? (
               <audio controls preload="none" src={a.url} aria-label={INBOX_WA.voiceNote} />
             ) : (
-              <p className="ally-inbox__small">{INBOX_WA.fileNotStored}</p>
+              <p className="ds-type-body-compact ally-inbox__small">{INBOX_WA.fileNotStored}</p>
             )}
             {a.transcript ? (
-              <p className="ally-inbox__small ally-inbox__transcript">
+              <p className="ds-type-body-compact ally-inbox__small ally-inbox__transcript">
                 <span className="sr-only">{INBOX_WA.transcript}: </span>
                 {a.transcript}
               </p>
             ) : (
-              <p className="ally-inbox__small ally-inbox__transcript">
+              <p className="ds-type-body-compact ally-inbox__small ally-inbox__transcript">
                 {a.transcriptError === "too_long" ? INBOX_WA.tooLong : INBOX_WA.noTranscript}
               </p>
             )}
@@ -89,7 +96,7 @@ export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ att
               />
             </a>
           ) : (
-            <p className="ally-inbox__small">{INBOX_WA.fileNotStored}</p>
+            <p className="ds-type-body-compact ally-inbox__small">{INBOX_WA.fileNotStored}</p>
           ))}
         {a.kind === "video" &&
           (a.url ? (
@@ -102,7 +109,7 @@ export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ att
               aria-label={a.title ?? a.caption ?? a.filename ?? undefined}
             />
           ) : (
-            <p className="ally-inbox__small">{INBOX_WA.fileNotStored}</p>
+            <p className="ds-type-body-compact ally-inbox__small">{INBOX_WA.fileNotStored}</p>
           ))}
         {a.kind === "document" &&
           (a.url ? (
@@ -110,7 +117,7 @@ export const MessageFiles: React.FC<{ attachments: InboxAttachment[] }> = ({ att
               {fill(INBOX_WA.openFile, { name: a.filename ?? "file" })}
             </Link>
           ) : (
-            <p className="ally-inbox__small">{INBOX_WA.fileNotStored}</p>
+            <p className="ds-type-body-compact ally-inbox__small">{INBOX_WA.fileNotStored}</p>
           ))}
       </div>
     ))}
@@ -143,7 +150,7 @@ export const ReplyExtras: React.FC<{
   return (
     <div className="ally-inbox__extras">
       {file ? (
-        <p className="ally-inbox__small" data-testid="inbox-attached">
+        <p className="ds-type-body-compact ally-inbox__small" data-testid="inbox-attached">
           {file.name}{" "}
           <Button variant="link" type="button" onClick={() => onFile(null)}>
             {INBOX_WA.removeFile}
@@ -185,7 +192,9 @@ export const ReplyExtras: React.FC<{
           </Button>
         ) : (
           <fieldset className="ally-inbox__buttons">
-            <legend className="ally-inbox__small">{INBOX_WA.buttonsHint}</legend>
+            <legend className="ds-type-body-compact ally-inbox__small">
+              {INBOX_WA.buttonsHint}
+            </legend>
             {buttons.map((value, i) => (
               <DsInput
                 key={i}

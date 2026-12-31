@@ -291,7 +291,6 @@
 .ally-ws__note-text {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
   color: var(--ally-ink);
 }
 
@@ -317,7 +316,6 @@
 }
 .ally-ws__drawer-title {
   margin: 0;
-  font-size: 18px;
 }
 .ally-ws__centre,
 .ally-ws__history,
@@ -399,15 +397,12 @@
 
 /* OX1 (8 Dec): the copilot is the main column: larger text. */
 .ally-ws__pane--copilot {
-  font-size: 15.5px;
   line-height: 1.55;
 }
 .ally-ws__pane--copilot .text-sm {
-  font-size: 15px;
   line-height: 1.5;
 }
 .ally-ws__pane--copilot .text-xs {
-  font-size: 13px;
 }
 
 /*
@@ -426,7 +421,6 @@
   --ally-shadow-float: var(--ds-shadow-float);
   --ally-ws-line: var(--ds-line);
   font-family: var(--ally-font-ui);
-  font-size: 14px;
   line-height: 1.5;
 }
 .ally-ws--builder .ally-ws__head {
@@ -490,7 +484,6 @@
   display: flex;
   flex-direction: column;
   padding: 12px 16px;
-  font-size: 15px;
 }
 
 /* Menu at 1280: the navigator opens over the centre. */
@@ -547,7 +540,6 @@
 }
 .ally-ws-nav__done {
   color: var(--ally-good);
-  font-size: 12px;
 }
 
 /* Edit by hand. */
@@ -1103,7 +1095,7 @@
   background: var(--ally-surface);
   border: 1px solid var(--ally-line);
   border-radius: var(--ally-radius-sm);
-  box-shadow: var(--ally-shadow-pop, 0 8px 24px rgb(0 0 0 / 14%)); /* ds-ok: popover shadow */
+  box-shadow: var(--ds-shadow-float);
 }
 .ally-ws__toc-pop::before {
   content: "";
@@ -1216,7 +1208,6 @@
 .ally-ws.ally-ws--shell :is(.ally-chat__prompt, .ally-chat__option-label, .ally-copilot__turn > p),
 .ally-ws.ally-ws--shell
   :is(.ally-copilot__card p, .ally-kb__summary p, .ally-kb__tabs .ally-home__part, .cp1-opt__name) {
-  font-size: 15px;
 }
 .ally-ws.ally-ws--shell :is(.ally-md__table, .ally-field__label, .ally-label, label.ally-label),
 .ally-ws.ally-ws--shell :is(.ally-copilot__who, .ally-chat__why-toggle, .ally-chat__option-rec),
@@ -1224,9 +1215,7 @@
 .ally-ws.ally-ws--shell :is(.ally-ws__tag, .ally-status-pill, .ally-chat__receipt),
 .ally-ws.ally-ws--shell :is(.ally-chat__receipt-heading, .ally-chat__receipt p, .ally-chat__why p),
 .ally-ws.ally-ws--shell :is(.ally-chat__receipt-list li, .ally-note) {
-  font-size: 13px;
 }
 /* A field's own name (TE1 W7) reads as text, not as a small label: the same selector, so it wins. */
 .ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ally-label {
-  font-size: 15px;
 }

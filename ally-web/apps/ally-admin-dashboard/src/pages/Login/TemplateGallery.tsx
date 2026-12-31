@@ -52,7 +52,7 @@ const UseLabel: React.FC<{ icon: "arrow" | "plus"; children: React.ReactNode }> 
   icon,
   children,
 }) => (
-  <span className="ally-landing__use">
+  <span className="ds-type-body-compact ally-landing__use">
     {children}
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
       <path
@@ -157,8 +157,8 @@ export const TemplateGallery: React.FC<{
           <Card interactive data-testid="flow-scratch" onClick={() => onChoose(SCRATCH)}>
             <div className="ally-landing__card-body ally-landing__card-body--scratch">
               <CardIcon id={SCRATCH} />
-              <span className="ally-landing__card-title">{C.scratchTitle}</span>
-              <span className="ally-landing__card-line">{C.scratchLine}</span>
+              <span className="ds-type-body ally-landing__card-title">{C.scratchTitle}</span>
+              <span className="ds-type-body-compact ally-landing__card-line">{C.scratchLine}</span>
               <UseLabel icon="plus">{C.startBlank}</UseLabel>
             </div>
           </Card>
@@ -171,8 +171,8 @@ export const TemplateGallery: React.FC<{
             >
               <div className="ally-landing__card-body">
                 <CardIcon id={iconOf(t.id)} />
-                <span className="ally-landing__card-title">{t.name}</span>
-                <span className="ally-landing__card-line">{t.line}</span>
+                <span className="ds-type-body ally-landing__card-title">{t.name}</span>
+                <span className="ds-type-body-compact ally-landing__card-line">{t.line}</span>
                 <UseLabel icon="arrow">{C.use}</UseLabel>
               </div>
             </Card>
@@ -185,7 +185,7 @@ export const TemplateGallery: React.FC<{
         )}
         {left > 0 && (
           <div className="ally-landing__more" data-testid="flow-more-bar">
-            <p className="ally-landing__shown" data-testid="flow-shown">
+            <p className="ds-type-body-compact ally-landing__shown" data-testid="flow-shown">
               {C.shown
                 .replace("{shown}", String(visible.length))
                 .replace("{total}", String(inTab.length))}
