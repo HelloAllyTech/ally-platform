@@ -430,7 +430,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         </Group>
 
         <Group title={C.bubble.title} hint={C.bubble.hint} testId="look-bubble">
-          <span className="ally-field__label">{C.bubble.colour}</span>
+          <span className="ally-field__label ds-type-label">{C.bubble.colour}</span>
           <Choose
             label={C.bubble.colour}
             options={[
@@ -440,7 +440,7 @@ export const LookTab: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             value={look.bubbleColour}
             onChange={bubbleColour => !disabled && set({ bubbleColour })}
           />
-          <span className="ally-field__label">{C.bubble.position}</span>
+          <span className="ally-field__label ds-type-label">{C.bubble.position}</span>
           <Choose
             label={C.bubble.position}
             options={[

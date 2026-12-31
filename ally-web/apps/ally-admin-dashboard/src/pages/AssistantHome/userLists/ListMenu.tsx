@@ -87,7 +87,7 @@ const RenameDialog: React.FC<{ botId: string; list: UserList; onClose: () => voi
       >
         <h2 className="ally-heading">{title}</h2>
         <label className="ally-field">
-          <span className="ally-field__label">{t().name}</span>
+          <span className="ally-field__label ds-type-label">{t().name}</span>
           <Input
             value={name}
             maxLength={60}

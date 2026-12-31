@@ -126,7 +126,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
           {PEOPLE.invite.send}
         </Button>
       </div>
-      <p className="ally-field__label">{PEOPLE.invite.rolesLabel}</p>
+      <p className="ally-field__label ds-type-label">{PEOPLE.invite.rolesLabel}</p>
       <RoleChoice
         legend={PEOPLE.invite.rolesLabel}
         value={role}

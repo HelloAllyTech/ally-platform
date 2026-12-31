@@ -3,6 +3,8 @@ import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ToastProvider } from "@ally-ui-mono/design-system";
+
 import { AssistantWorkspace, canResumeInterview, essentialsFrom } from "../AssistantWorkspace";
 import { SECTION_SCREENS } from "../sections";
 import { WorkspaceShellContext } from "../shell";
@@ -213,6 +215,7 @@ const show = () =>
       askTest={() => true}
       onConfigChanged={() => undefined}
     />,
+    { wrapper: ToastProvider },
   );
 
 /** In the menu layout (a narrower window) the Setup menu belongs to Edit by hand: switch first. */
@@ -317,7 +320,8 @@ describe("AssistantWorkspace (book plan P6, OX1 shell)", () => {
         />,
       );
     });
-    expect(screen.getByTestId("change-toast").textContent).toContain("Greeting updated");
+    // The library toast, in its viewport, with the Undo button.
+    expect(screen.getAllByText("Greeting updated.").length).toBeGreaterThan(0);
     expect(screen.getByTestId("preview-note").textContent).toContain("Greeting updated");
     // RX1 E5: a sentence, not a label: never in an all-capitals badge.
     expect(screen.getByTestId("preview-note").querySelector(".ally-badge")).toBeNull();

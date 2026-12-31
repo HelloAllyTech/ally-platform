@@ -21,7 +21,7 @@ export const SafetyCard: React.FC<{
     items.length > 0 && (
       <section className={`ally-safety__panel ally-safety__panel--${kind}`}>
         <h3 className="ally-label ally-flush">{label}</h3>
-        <ul>
+        <ul className="ds-type-body-compact">
           {items.map(item => (
             <li key={item}>{item}</li>
           ))}
@@ -45,7 +45,7 @@ export const SafetyCard: React.FC<{
           </svg>
         </span>
         <div>
-          <h2 className="ally-heading ally-safety__title">{title}</h2>
+          <h2 className="ally-heading ally-safety__title ds-type-h2">{title}</h2>
           <p className="ally-small ally-safety__body">{body}</p>
         </div>
       </div>

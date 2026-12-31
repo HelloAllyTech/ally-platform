@@ -87,7 +87,7 @@ export const SuccessMeasureCard: React.FC<{ view: SuccessMeasureView }> = ({ vie
             )}
           </>
         ) : (
-          <p className="ally-empty">{c.notCounted}</p>
+          <p className="ally-empty ds-type-body-compact">{c.notCounted}</p>
         )}
         <p className="ally-small">
           <span className="ally-label">{c.whatCounts}</span> {view.counts}
