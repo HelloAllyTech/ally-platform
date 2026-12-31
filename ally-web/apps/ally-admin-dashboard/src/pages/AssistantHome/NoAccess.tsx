@@ -15,8 +15,6 @@ export const isNoAccess = (error: unknown): boolean => {
 export const NoAccess: React.FC = () => (
   <div className="ally-no-access" data-testid="assistant-no-access" role="status">
     <p className="ds-type-body text-ds-ink-2">{en.assistantsShell.noAccess}</p>
-    <Link className="ally-link" to={manageBotsPath()}>
-      {en.assistantsShell.toYourAssistants}
-    </Link>
+    <RouteLink to={manageBotsPath()}>{en.assistantsShell.toYourAssistants}</RouteLink>
   </div>
 );
