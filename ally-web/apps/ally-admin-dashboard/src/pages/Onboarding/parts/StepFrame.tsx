@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 
 import { X } from "lucide-react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Progress } from "@ally-ui-mono/design-system";
 
 export interface StepFrameLabels {
   saved: string;
@@ -92,19 +92,7 @@ export const StepFrame: React.FC<{
             )}
           </div>
         </div>
-        <div
-          className="ally-progress"
-          role="progressbar"
-          aria-label={labels.progressLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-        >
-          <div
-            className="ally-progress__bar"
-            style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-          />
-        </div>
+        <Progress value={progress} label={labels.progressLabel} />
       </div>
       <main className="ally-frame__main">
         <div
