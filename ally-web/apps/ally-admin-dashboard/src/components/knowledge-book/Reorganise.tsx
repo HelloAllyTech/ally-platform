@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import {
   useApplyBookRegroupMutation,
   useDiscardBookRegroupMutation,
@@ -109,21 +109,23 @@ export const Reorganise: React.FC<{
   // In flight: progress, and the way out.
   if (regroup && IN_FLIGHT.has(regroup.state)) {
     return (
-      <section className="ally-kb__regroup ally-card" data-testid="regroup-running">
-        {/* The step itself is in the Working indicator above (announced there, once). */}
-        <p className="ally-small">{REORGANISE.locked}</p>
-        {regroup.state !== "applying" && (
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={discarding.isLoading}
-            onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
-          >
-            {REORGANISE.stop}
-          </Button>
-        )}
-        {failureLine}
-      </section>
+      <Card>
+        <section className="ally-kb__regroup" data-testid="regroup-running">
+          {/* The step itself is in the Working indicator above (announced there, once). */}
+          <p className="ally-small">{REORGANISE.locked}</p>
+          {regroup.state !== "applying" && (
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={discarding.isLoading}
+              onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
+            >
+              {REORGANISE.stop}
+            </Button>
+          )}
+          {failureLine}
+        </section>
+      </Card>
     );
   }
 
@@ -131,90 +133,94 @@ export const Reorganise: React.FC<{
   if (regroup && state === "ready" && regroup.review) {
     const r = regroup.review;
     return (
-      <section
-        className="ally-kb__regroup ally-card"
-        data-testid="regroup-review"
-        aria-labelledby="regroup-review-title"
-      >
-        <h3 id="regroup-review-title" className="ally-home__subhead">
-          {REORGANISE.review.heading}
-        </h3>
-        <p data-testid="regroup-differ">
-          <strong>
-            {r.differ
-              ? fill(REORGANISE.review.ready, { differ: r.differ, questions: r.questions })
-              : fill(REORGANISE.review.none, { questions: r.questions })}
-          </strong>
-        </p>
-        <p className="ally-small">
-          {fill(REORGANISE.review.chapters, { before: r.chaptersBefore, after: r.chaptersAfter })}{" "}
-          {fill(REORGANISE.review.declines, { before: r.declinesBefore, after: r.declinesAfter })}
-        </p>
-        {r.examples.length > 0 && (
-          <>
-            <h4 className="ally-label">{REORGANISE.review.examplesHeading}</h4>
-            <ul className="ally-kb__regroup-examples">
-              {r.examples.map((ex, i) => (
-                <li key={i} className="ally-kb__regroup-example">
-                  <p className="ally-kb__regroup-question">“{ex.question}”</p>
-                  <div className="ally-kb__regroup-pair">
-                    <Answer label={REORGANISE.review.today} answer={ex.before} />
-                    <Answer label={REORGANISE.review.after} answer={ex.after} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <p className="ally-small">{REORGANISE.review.switchHelp}</p>
-        <div className="ally-btn-row">
-          <Button
-            variant="primary"
-            type="button"
-            disabled={applying.isLoading}
-            onClick={() => act(() => apply(botId).unwrap())}
-          >
-            {REORGANISE.review.switch}
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={discarding.isLoading}
-            onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
-          >
-            {REORGANISE.review.keep}
-          </Button>
-        </div>
-        {failureLine}
-      </section>
+      <Card>
+        <section
+          className="ally-kb__regroup"
+          data-testid="regroup-review"
+          aria-labelledby="regroup-review-title"
+        >
+          <h3 id="regroup-review-title" className="ally-home__subhead">
+            {REORGANISE.review.heading}
+          </h3>
+          <p data-testid="regroup-differ">
+            <strong>
+              {r.differ
+                ? fill(REORGANISE.review.ready, { differ: r.differ, questions: r.questions })
+                : fill(REORGANISE.review.none, { questions: r.questions })}
+            </strong>
+          </p>
+          <p className="ally-small">
+            {fill(REORGANISE.review.chapters, { before: r.chaptersBefore, after: r.chaptersAfter })}{" "}
+            {fill(REORGANISE.review.declines, { before: r.declinesBefore, after: r.declinesAfter })}
+          </p>
+          {r.examples.length > 0 && (
+            <>
+              <h4 className="ally-label">{REORGANISE.review.examplesHeading}</h4>
+              <ul className="ally-kb__regroup-examples">
+                {r.examples.map((ex, i) => (
+                  <li key={i} className="ally-kb__regroup-example">
+                    <p className="ally-kb__regroup-question">“{ex.question}”</p>
+                    <div className="ally-kb__regroup-pair">
+                      <Answer label={REORGANISE.review.today} answer={ex.before} />
+                      <Answer label={REORGANISE.review.after} answer={ex.after} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="ally-small">{REORGANISE.review.switchHelp}</p>
+          <div className="ally-btn-row">
+            <Button
+              variant="primary"
+              type="button"
+              disabled={applying.isLoading}
+              onClick={() => act(() => apply(botId).unwrap())}
+            >
+              {REORGANISE.review.switch}
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={discarding.isLoading}
+              onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
+            >
+              {REORGANISE.review.keep}
+            </Button>
+          </div>
+          {failureLine}
+        </section>
+      </Card>
     );
   }
 
   if (regroup && state === "failed") {
     return (
-      <section className="ally-kb__regroup ally-card" data-testid="regroup-failed" role="alert">
-        <h3 className="ally-home__subhead">{REORGANISE.failed.heading}</h3>
-        <p>{regroup.error}</p>
-        <div className="ally-btn-row">
-          <Button
-            variant="primary"
-            type="button"
-            disabled={retrying.isLoading}
-            onClick={() => act(() => retry(botId).unwrap())}
-          >
-            {REORGANISE.failed.retry}
-          </Button>
-          <Button
-            variant="secondary"
-            type="button"
-            disabled={discarding.isLoading}
-            onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
-          >
-            {REORGANISE.review.keep}
-          </Button>
-        </div>
-        {failureLine}
-      </section>
+      <Card>
+        <section className="ally-kb__regroup" data-testid="regroup-failed" role="alert">
+          <h3 className="ally-home__subhead">{REORGANISE.failed.heading}</h3>
+          <p>{regroup.error}</p>
+          <div className="ally-btn-row">
+            <Button
+              variant="primary"
+              type="button"
+              disabled={retrying.isLoading}
+              onClick={() => act(() => retry(botId).unwrap())}
+            >
+              {REORGANISE.failed.retry}
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={discarding.isLoading}
+              onClick={() => act(() => discard(botId).unwrap(), REORGANISE.done.kept)}
+            >
+              {REORGANISE.review.keep}
+            </Button>
+          </div>
+          {failureLine}
+        </section>
+      </Card>
     );
   }
 
@@ -267,79 +273,83 @@ export const Reorganise: React.FC<{
           {failureLine}
         </div>
       ) : (
-        <section
-          className="ally-kb__regroup ally-card"
-          data-testid="regroup-estimate"
-          aria-labelledby="regroup-estimate-title"
-        >
-          <h3 id="regroup-estimate-title" className="ally-home__subhead">
-            {REORGANISE.heading}
-          </h3>
-          <p>{REORGANISE.intro}</p>
-          {estimate.isFetching || (!plan && !estimate.isError) ? (
-            <p className="ally-small" role="status">
-              {REORGANISE.loadingEstimate}
-            </p>
-          ) : estimate.isError || !plan || !e ? (
-            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
-              {REORGANISE.estimateFailed}
-            </p>
-          ) : (
-            <>
-              <ul className="ally-kb__regroup-estimate" data-testid="regroup-estimate-lines">
-                <li>
-                  {fill(REORGANISE.estimate.passages, {
-                    sources: plural(e.sources, REORGANISE.estimate.sources),
-                    passages: e.passages,
-                  })}
-                </li>
-                {e.handPassages > 0 && <li>{plural(e.handPassages, REORGANISE.estimate.hand)}</li>}
-                <li>{fill(REORGANISE.estimate.cost, { cost: usd(e.costUsd) })}</li>
-                {e.allyPaysUsd > 0 && (
-                  <li>{fill(REORGANISE.estimate.allyPays, { cost: usd(e.allyPaysUsd) })}</li>
+        <Card>
+          <section
+            className="ally-kb__regroup"
+            data-testid="regroup-estimate"
+            aria-labelledby="regroup-estimate-title"
+          >
+            <h3 id="regroup-estimate-title" className="ally-home__subhead">
+              {REORGANISE.heading}
+            </h3>
+            <p>{REORGANISE.intro}</p>
+            {estimate.isFetching || (!plan && !estimate.isError) ? (
+              <p className="ally-small" role="status">
+                {REORGANISE.loadingEstimate}
+              </p>
+            ) : estimate.isError || !plan || !e ? (
+              <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
+                {REORGANISE.estimateFailed}
+              </p>
+            ) : (
+              <>
+                <ul className="ally-kb__regroup-estimate" data-testid="regroup-estimate-lines">
+                  <li>
+                    {fill(REORGANISE.estimate.passages, {
+                      sources: plural(e.sources, REORGANISE.estimate.sources),
+                      passages: e.passages,
+                    })}
+                  </li>
+                  {e.handPassages > 0 && (
+                    <li>{plural(e.handPassages, REORGANISE.estimate.hand)}</li>
+                  )}
+                  <li>{fill(REORGANISE.estimate.cost, { cost: usd(e.costUsd) })}</li>
+                  {e.allyPaysUsd > 0 && (
+                    <li>{fill(REORGANISE.estimate.allyPays, { cost: usd(e.allyPaysUsd) })}</li>
+                  )}
+                  <li>{fill(REORGANISE.estimate.time, { minutes: e.minutes })}</li>
+                  <li>{fill(REORGANISE.estimate.check, { questions: e.questions })}</li>
+                </ul>
+                {plan.skipped.length > 0 && (
+                  <p className="ally-small" data-testid="regroup-skipped">
+                    {fill(REORGANISE.skipped, {
+                      sources: plural(plan.skipped.length, REORGANISE.estimate.sources),
+                      reasons: [...new Set(plan.skipped.map(s => s.reason))].join(". "),
+                    })}
+                  </p>
                 )}
-                <li>{fill(REORGANISE.estimate.time, { minutes: e.minutes })}</li>
-                <li>{fill(REORGANISE.estimate.check, { questions: e.questions })}</li>
-              </ul>
-              {plan.skipped.length > 0 && (
-                <p className="ally-small" data-testid="regroup-skipped">
-                  {fill(REORGANISE.skipped, {
-                    sources: plural(plan.skipped.length, REORGANISE.estimate.sources),
-                    reasons: [...new Set(plan.skipped.map(s => s.reason))].join(". "),
-                  })}
-                </p>
-              )}
-              {!plan.available && plan.reason && (
-                <p className="ally-note" role="status">
-                  {plan.reason}
-                </p>
-              )}
-              {plan.busy.length > 0 && (
-                <p className="ally-note" role="status">
-                  {fill(REORGANISE.busy, { name: `“${plan.busy[0]}”` })}
-                </p>
-              )}
-              {!plan.canSpend && (
-                <p className="ally-note ally-note--warn">{REORGANISE.noCredits}</p>
-              )}
-              <p className="ally-small">{REORGANISE.lockNote}</p>
-            </>
-          )}
-          <div className="ally-btn-row">
-            <Button
-              variant="primary"
-              type="button"
-              disabled={!plan || !plan.available || plan.busy.length > 0 || starting.isLoading}
-              onClick={() => act(() => start(botId).unwrap())}
-            >
-              {REORGANISE.start}
-            </Button>
-            <Button variant="secondary" type="button" onClick={() => setAsking(false)}>
-              {REORGANISE.cancel}
-            </Button>
-          </div>
-          {failureLine}
-        </section>
+                {!plan.available && plan.reason && (
+                  <p className="ally-note" role="status">
+                    {plan.reason}
+                  </p>
+                )}
+                {plan.busy.length > 0 && (
+                  <p className="ally-note" role="status">
+                    {fill(REORGANISE.busy, { name: `“${plan.busy[0]}”` })}
+                  </p>
+                )}
+                {!plan.canSpend && (
+                  <p className="ally-note ally-note--warn">{REORGANISE.noCredits}</p>
+                )}
+                <p className="ally-small">{REORGANISE.lockNote}</p>
+              </>
+            )}
+            <div className="ally-btn-row">
+              <Button
+                variant="primary"
+                type="button"
+                disabled={!plan || !plan.available || plan.busy.length > 0 || starting.isLoading}
+                onClick={() => act(() => start(botId).unwrap())}
+              >
+                {REORGANISE.start}
+              </Button>
+              <Button variant="secondary" type="button" onClick={() => setAsking(false)}>
+                {REORGANISE.cancel}
+              </Button>
+            </div>
+            {failureLine}
+          </section>
+        </Card>
       )}
     </div>
   );
