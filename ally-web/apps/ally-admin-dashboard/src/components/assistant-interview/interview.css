@@ -67,10 +67,10 @@
 }
 .ally-iv__step--done {
   color: var(--ds-ink);
-  border-color: var(--ally-line-strong);
+  border-color: var(--ds-line-strong);
 }
 button.ally-iv__step--done:hover:not(:disabled) {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-iv__step--current {
   color: var(--ds-ink);
@@ -264,7 +264,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 .ally-iv__passage {
   margin: 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--ally-line-strong);
+  border-left: 3px solid var(--ds-line-strong);
   background: var(--ds-sunken);
 }
 .ally-iv__passage-text {

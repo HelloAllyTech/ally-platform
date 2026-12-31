@@ -18,6 +18,7 @@ import {
   parseOnePage,
   withOnePage,
 } from '../shelf/one-page.rules';
+import { SHELF } from '../shelf/shelf.constants';
 import { HubShelfService } from '../shelf/shelf.service';
 import { inDays, METRIC, rawPage } from './shelf.fixtures';
 
@@ -414,7 +415,7 @@ describe('The shelf (12-29)', () => {
     [{ running: { trigger: 'candidate' } }, 'writing'],
     [{ running: { trigger: 'schedule' } }, 'looking'],
     [{ spent: 100 }, 'budget_spent'],
-    [{ writes: 60 }, 'day_done'],
+    [{ writes: SHELF.WRITES_PER_DAY }, 'day_done'],
     [{ backlog: 0 }, 'looking'],
     [{}, 'soon'],
   ])('says what fills the next place: %j', async (o, next) => {

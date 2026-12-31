@@ -290,6 +290,8 @@ export interface GeneratorStorePort {
   /** 12-25: drafts that reached the product owners since `since`, whatever became of them. */
   sentSince(since: Date): Promise<number>;
   runningRun(): Promise<GenerationRunRow | null>;
+  /** 12-31: every run going now: several sessions, each on one PRD, may run side by side. */
+  running(): Promise<{ id: string; trigger: GenerationTrigger }[]>;
   /** Whether that IST date's weekly or daily run already has a row (run, skipped or failed). */
   scheduledRunTaken(
     trigger: 'schedule' | 'new_notes' | 'daily_min',
@@ -308,6 +310,8 @@ export interface GeneratorStorePort {
     inputCounts: Record<string, number>;
     inputRefs: GenerationInputRefs;
     settings: Record<string, unknown>;
+    /** A session on one PRD starts beside others like it, up to this many in all. */
+    sessions?: number;
   }): Promise<GenerationRunRow | null>;
   /** Only a running run finishes; false when it already had. */
   finishRun(
@@ -735,6 +739,12 @@ export class GeneratorStore implements GeneratorStorePort {
     return rows[0] ?? null;
   }
 
+  async running(): Promise<{ id: string; trigger: GenerationTrigger }[]> {
+    return this.db.query(
+      `SELECT "id", "trigger" FROM "product_hub_generation_runs" WHERE "status" = 'running'`,
+    );
+  }
+
   async insertRun(row: Parameters<GeneratorStorePort['insertRun']>[0]) {
     const insert = (db: Pick<EntityManager, 'query'>) =>
       db.query(
@@ -746,6 +756,10 @@ export class GeneratorStore implements GeneratorStorePort {
               CASE WHEN $4::varchar = 'running' THEN NULL ELSE now() END
         WHERE $4::varchar <> 'running' OR NOT EXISTS (
           SELECT 1 FROM "product_hub_generation_runs" WHERE "status" = 'running')
+           OR ((SELECT count(*) FROM "product_hub_generation_runs" WHERE "status" = 'running')
+                 < $11::int
+               AND NOT EXISTS (SELECT 1 FROM "product_hub_generation_runs"
+                                WHERE "status" = 'running' AND "trigger" <> 'candidate'))
        ON CONFLICT DO NOTHING
        RETURNING "id"`,
         [
@@ -759,9 +773,10 @@ export class GeneratorStore implements GeneratorStorePort {
           JSON.stringify(row.inputCounts),
           JSON.stringify(row.inputRefs),
           JSON.stringify(row.settings),
+          row.sessions ?? 0,
         ],
       );
-    // One run at a time, also when two servers start one in the same moment.
+    // One run at a time (or its few sessions), also when two servers start one in the same moment.
     const out =
       row.status === 'running'
         ? await this.db.transaction(async (m) => {
@@ -1527,9 +1542,13 @@ export class GeneratorStore implements GeneratorStorePort {
 
   waitingPrds(): Promise<{ id: string; title: string; summary: string }[]> {
     return this.db.query(
-      `SELECT "id", "title", "summary" FROM "product_hub_generated_drafts"
-        WHERE "state" IN ('asking', 'with_owner') AND "onePage" IS NOT NULL
-        ORDER BY "createdAt" DESC LIMIT 50`,
+      // 12-31: and those a session beside this one is writing now.
+      `SELECT g."id", g."title", g."summary" FROM "product_hub_generated_drafts" g
+        WHERE (g."state" IN ('asking', 'with_owner') AND g."onePage" IS NOT NULL)
+           OR (g."state" = 'candidate' AND EXISTS (
+                 SELECT 1 FROM "product_hub_generation_runs" r
+                  WHERE r."id" = g."draftRunId" AND r."status" = 'running'))
+        ORDER BY g."createdAt" DESC LIMIT 50`,
     );
   }
 

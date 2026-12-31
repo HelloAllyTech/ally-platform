@@ -86,6 +86,8 @@ class ReviewState(ReviewOut, total=False):
     #: The code check it failed, in words, and whether a person may know the answer.
     why: Optional[str]
     may_know: bool
+    #: The signal with today's number, asked for just before the first judgement.
+    figure: str
     #: Whether a person may be asked, and about which empty answers.
     asks: bool
     empty: List[str]

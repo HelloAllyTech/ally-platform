@@ -71,8 +71,9 @@ export const ONE_PAGE_LIMITS = {
    * Raise it when the agent's PRDs should all be written again: those under older rules go back in line,
    * except one a person edited (`ShelfStore.recheckOld`). Release ally-ai first. 1: a bet on a
    * company metric. 2: on what the work moves. 3: the critic tells polish from doubt.
+   * 4: researched in depth first, one idea a session.
    */
-  RULES: 3,
+  RULES: 4,
 } as const;
 
 const DAY_MS = 24 * 60 * 60_000;

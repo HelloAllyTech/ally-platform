@@ -716,8 +716,8 @@ async def reviewed(model: RuleModel, **over):
 @pytest.mark.asyncio
 async def test_the_steps_of_a_draft_written_again():
     path, out, _ = await reviewed(RuleModel(say_no={"supported": 1}))
-    first = ["tidy", "duplicates", "check", "judge"]
-    again = ["rewrite", "duplicates", "check", "judge"]
+    first = ["tidy", "duplicates", "check", "figure", "judge"]
+    again = ["rewrite", "duplicates", "check", "figure", "judge"]
     assert path == [*first, *again, "settle", "non_goal", "done"]
     assert out["verdicts"]["offline-1"]["passed"]
     assert out["retries"] == {"offline-1": True}

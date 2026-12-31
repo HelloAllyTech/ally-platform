@@ -606,8 +606,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .ally-ws .ally-ws-nav__item {
     transition:
-      background-color 120ms var(--ds-ease-standard),
-      box-shadow 120ms var(--ds-ease-standard);
+      background-color 120ms var(--ds-ease-liquid),
+      box-shadow 120ms var(--ds-ease-liquid);
   }
 }
 @media (prefers-reduced-motion: reduce) {

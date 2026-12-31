@@ -23,12 +23,14 @@ __all__ = ["planted"]
 
 MADE_OF = "Average of 2 groups: North 18 (12 people), South 42 (30 people)."
 HOW = "Share of people who practise in a week with at least one roleplay. No tests."
+#: Only what the product counts itself says where a number stands today.
+COUNT = "org_usage:retyped"
 RESULT = {
     "what": "scores typed in twice each week",
     "unit": "scores",
     "better": "down",
     "from": "40",
-    "sourceRef": "note:s10",
+    "sourceRef": COUNT,
     "to": "10",
     "collect": "",
 }
@@ -40,7 +42,16 @@ UNCOUNTED = {"from": "", "to": "", "sourceRef": "", "collect": "Count for two we
 def counted(n: int = 1, **over):
     """An idea whose first note gives a number."""
     first = {**signal(10 * n, "7"), "quote": "We typed 40 scores twice last week."}
-    return idea(n, signals=[first, signal(10 * n + 1, "8")], **over)
+    figure = {
+        **first,
+        "ref": COUNT,
+        "source": "org_usage",
+        "sourceRef": COUNT,
+        "noteId": None,
+        "authorUserId": None,
+        "quote": "40 scores a week were typed in twice.",
+    }
+    return idea(n, signals=[first, signal(10 * n + 1, "8"), figure], **over)
 
 
 def with_result(**over):
@@ -48,12 +59,14 @@ def with_result(**over):
 
 
 async def run(model=None, *ideas, **over):
+    """Too little money for a session: written the short way (test_generator_session
+    has the sessions)."""
     return await go(
         model or RuleModel(page=with_result()),
         *(ideas or [counted()]),
         metrics=[{**METRIC, "madeOf": MADE_OF, "how": HOW}],
         directResult=True,
-        **over,
+        **{"budgetUsd": 0.5, **over},
     )
 
 
@@ -64,7 +77,7 @@ async def test_the_bet_promises_its_own_number_and_none_for_the_company_metric()
     assert (bet.from_, bet.to) == (30, None)
     assert (bet.result.from_, bet.result.to, bet.result.better) == (40, 10, "down")
     wire = p.wire()["drafts"][0]["onePage"]["bet"]["result"]
-    assert wire["from"] == 40 and wire["sourceRef"] == "note:s10"
+    assert wire["from"] == 40 and wire["sourceRef"] == COUNT
     # The writer and the critic both read what the metric is made of.
     for step in ("submit_draft", "submit_critique"):
         assert MADE_OF in model.asked[step][0]
@@ -73,6 +86,7 @@ async def test_the_bet_promises_its_own_number_and_none_for_the_company_metric()
 @pytest.mark.asyncio
 async def test_an_older_ally_be_gets_the_page_as_before():
     p, model = await go(RuleModel(page=with_result()), counted(), metrics=[METRIC])
+    assert p.report.sessions == {}
     bet = p.drafts[0].one_page.bet
     assert bet.to == 45 and bet.result is None
     assert "same_cause" not in model.asked["submit_critique"][0]
@@ -105,6 +119,14 @@ async def test_a_number_no_source_gives_is_refused(wrong, said):
     assert len(p.drafts) == 1 and said in model.asked["submit_rewrite"][0]
     p, _ = await run(RuleModel(page=bad, better_page=bad))
     assert p.drafts == [] and said in reasons(p)[0]
+
+
+@pytest.mark.asyncio
+async def test_a_number_from_a_note_is_not_todays_number():
+    p, _ = await run(RuleModel(page=with_result(sourceRef="note:s10")))
+    result = p.drafts[0].one_page.bet.result
+    assert (result.from_, result.to, result.source_ref) == (None, None, "")
+    assert result.collect
 
 
 @pytest.mark.asyncio

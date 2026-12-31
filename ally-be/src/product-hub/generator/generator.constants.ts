@@ -239,9 +239,10 @@ export const GENERATOR_TOOL_DEFS: Record<
   },
   [GENERATOR_TOOLS.CODEBASE]: {
     description:
-      'Look up what Ally already has. where: product (start here: capabilities, screens, AI tasks, tables), ' +
-      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (files ' +
-      'that mention the words). Finding nothing is not proof that something does not exist.',
+      'Look up what Ally already has. where: manual (the Product Manual: what people can see and do today, ' +
+      'screen by screen), product (capabilities, screens, AI tasks, tables; often only names), ' +
+      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (the ' +
+      'lines that mention the words). Finding nothing is not proof that something does not exist.',
     input_schema: {
       type: 'object',
       properties: {
@@ -579,11 +580,11 @@ export const GENERATOR_LIMITS = {
   /** Items one read tool returns. */
   TOOL_ITEMS_MAX: 25,
   /** Grounded web searches one run may make. */
-  WEB_SEARCHES_PER_RUN: 6,
+  WEB_SEARCHES_PER_RUN: 8,
   /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
-  CODEBASE_SEARCHES_PER_RUN: 16,
+  CODEBASE_SEARCHES_PER_RUN: 40,
   /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
-  ANALYTICS_QUESTIONS_PER_RUN: 8,
+  ANALYTICS_QUESTIONS_PER_RUN: 20,
   ANALYTICS_QUESTION_USD: 0.02,
   ANALYTICS_QUESTION_MAX: 300,
   /** Under ally-ai's 60 s for one tool call. */
@@ -634,6 +635,12 @@ export const GENERATOR_MODEL_ROLES = [
   'scout',
   'carder',
 ] as const;
+
+/**
+ * 12-31 (owner): one-page PRDs are planned, thought through and written by a stronger model than the
+ * Hub's everyday one, unless Settings or the prompt picks another. The research agents stay on that.
+ */
+export const GENERATOR_WRITER_MODEL = 'gemini-3.1-pro-preview';
 
 /**
  * 12-29: the critic reads every one-page PRD, on a model from another company than the drafter's, so
