@@ -237,7 +237,9 @@ export const CollapsibleGroup: React.FC<{
           onClick={() => setOpen(o => !o)}
         >
           <span className="ally-collapsible__title">{title}</span>
-          {summary && !open && <span className="ally-collapsible__summary">{summary}</span>}
+          {summary && !open && (
+            <span className="ally-collapsible__summary ds-type-body-compact">{summary}</span>
+          )}
           <svg
             aria-hidden="true"
             viewBox="0 0 20 20"

@@ -110,7 +110,7 @@ export const ReadyMadeSetup: React.FC<{
           <h2 ref={heading} tabIndex={-1} className="ally-setup__title">
             {t().setup.timesTitle}
           </h2>
-          <p className="ally-setup__body">{t().setup.timesBody}</p>
+          <p className="ally-setup__body ds-type-body">{t().setup.timesBody}</p>
           <div className="ally-card">
             <RepeatWeekly
               bot={bot}
@@ -129,7 +129,7 @@ export const ReadyMadeSetup: React.FC<{
           <h2 ref={heading} tabIndex={-1} className="ally-setup__title">
             {fill(t().setup.assistantTitle, { list: main.name })}
           </h2>
-          <p className="ally-setup__body">{t().setup.assistantBody}</p>
+          <p className="ally-setup__body ds-type-body">{t().setup.assistantBody}</p>
           <div className="ally-card">
             <AssistantBlock botId={bot.id} list={main} lists={lists} canEdit />
           </div>
@@ -142,7 +142,7 @@ export const ReadyMadeSetup: React.FC<{
           <h2 ref={heading} tabIndex={-1} className="ally-setup__title">
             {t().setup.tryTitle}
           </h2>
-          <p className="ally-setup__body">{t().setup.tryBody}</p>
+          <p className="ally-setup__body ds-type-body">{t().setup.tryBody}</p>
           <div className="ally-card ally-setup__try">
             <p className="ally-setup__question">“{item.examples[0]}”</p>
             <Button variant="primary" type="button" onClick={() => tryIt?.(item.examples[0])}>
@@ -231,14 +231,14 @@ const Choose: React.FC<{
                   <div className="ally-setup__card-head">
                     <h4 className="ally-setup__card-title">{item.title}</h4>
                     {partner && (
-                      <span className="ally-setup__badge">
+                      <span className="ally-setup__badge ds-type-caption">
                         {fill(t().setup.comesWith, { list: partner.name })}
                       </span>
                     )}
                   </div>
                   <p className="ally-small">{item.one_liner}</p>
                   {item.examples.length > 0 && (
-                    <div className="ally-setup__asks">
+                    <div className="ally-setup__asks ds-type-body-compact">
                       <span className="ally-setup__mini">{t().setup.peopleAsk}</span>
                       <ul>
                         {item.examples.slice(0, 3).map(q => (
@@ -340,7 +340,9 @@ const MakeItYours: React.FC<{
       <h2 ref={heading} tabIndex={-1} className="ally-setup__title">
         {fill(t().setup.yoursTitle, { list: list?.name ?? item.title })}
       </h2>
-      <p className="ally-setup__body">{fill(t().setup.yoursBody, { detail: lower(need.label) })}</p>
+      <p className="ally-setup__body ds-type-body">
+        {fill(t().setup.yoursBody, { detail: lower(need.label) })}
+      </p>
       <div className="ally-card">
         <fieldset className="ally-field">
           <legend className="ally-field__label">{need.label}</legend>
@@ -348,7 +350,7 @@ const MakeItYours: React.FC<{
             {values.map(value => (
               <span
                 key={value}
-                className={`ally-choice${examples.includes(value) ? " is-example" : ""}`}
+                className={`ally-choice ds-type-body-compact${examples.includes(value) ? " is-example" : ""}`}
               >
                 {human(value)}
                 {examples.includes(value) && (
