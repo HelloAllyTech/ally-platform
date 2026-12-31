@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import { Input } from "@ally-ui-mono/design-system";
+import { Button, Input } from "@ally-ui-mono/design-system";
 
 import { manageBotsPath } from "../../BuilderHome/paths";
 import { SPLIT_COPY } from "../copy";
@@ -113,10 +113,9 @@ export const BuildBreadcrumb: React.FC<{
           )}
         </span>
       ) : (
-        <button
+        <Button
           ref={trigger}
-          type="button"
-          className="ally-crumb__name"
+          variant="ghost"
           aria-label={`${T.rename}: ${name}`}
           title={T.rename}
           data-testid="build-name"
@@ -126,7 +125,7 @@ export const BuildBreadcrumb: React.FC<{
           <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
             <path d="M12.1 1.6a1.5 1.5 0 0 1 2.1 2.1l-8.6 8.6-3 .9.9-3 8.6-8.6Zm-.7 1.4L4.1 10.3l-.4 1.3 1.3-.4 7.3-7.3L11.4 3Z" />
           </svg>
-        </button>
+        </Button>
       )}
     </nav>
   );

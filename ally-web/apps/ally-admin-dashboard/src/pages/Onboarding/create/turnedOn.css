@@ -4,15 +4,14 @@
   gap: 16px;
   padding: 20px;
   border-radius: var(--ally-radius-xs, 12px);
-  border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
-  background: color-mix(in srgb, #1f8a4c 6%, var(--ally-bg, #fff));
+  border: 1px solid color-mix(in srgb, var(--ds-success) 30%, transparent);
+  background: color-mix(in srgb, var(--ds-success) 6%, var(--ds-surface));
 }
 .ally-on__lead {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 17px;
 }
 .ally-on__tick {
   display: inline-grid;
@@ -20,8 +19,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #1f8a4c;
-  color: #fff;
+  background: var(--ds-success);
+  color: var(--ds-on-accent);
   font-weight: 700;
   flex: none;
 }
@@ -33,9 +32,9 @@
 }
 .ally-on__qr {
   padding: 8px;
-  background: #fff;
+  background: var(--ds-surface);
   border-radius: var(--ally-radius-xs, 8px);
-  border: 1px solid var(--ally-line, #e3e5e8);
+  border: 1px solid var(--ds-line);
 }
 .ally-on__link {
   display: grid;
@@ -44,7 +43,6 @@
   flex: 1 1 240px;
 }
 .ally-on__url {
-  font-size: 16px;
   overflow-wrap: anywhere;
 }
 .ally-on__actions {

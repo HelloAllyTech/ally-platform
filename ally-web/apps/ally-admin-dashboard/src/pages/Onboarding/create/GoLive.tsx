@@ -471,14 +471,14 @@ export const GoLiveSection: React.FC<{
         />
       ) : (
         <p className="ally-small" data-testid="golive-placeholder">
-          <span className="ally-build__tag">{G.marker}</span> {G.placeholder}
+          <span className="ally-build__tag ds-type-caption">{G.marker}</span> {G.placeholder}
         </p>
       )}
       {live ? (
         // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
         // changes reach people from now on.
         <div className="ally-build__live ally-on" role="status" data-testid="golive-on">
-          <p className="ally-body ally-on__lead">
+          <p className="ally-body ally-on__lead ds-type-body">
             <span className="ally-on__tick" aria-hidden="true">
               ✓
             </span>
@@ -493,7 +493,7 @@ export const GoLiveSection: React.FC<{
               <div className="ally-on__link">
                 <p className="ally-small ally-on__label">{G.linkTitle}</p>
                 <a
-                  className="ally-link ally-on__url"
+                  className="ally-link ally-on__url ds-type-body"
                   href={pageLink}
                   target="_blank"
                   rel="noreferrer"

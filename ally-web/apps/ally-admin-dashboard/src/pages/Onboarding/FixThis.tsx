@@ -163,9 +163,9 @@ export const FixPanel: React.FC<{
     >
       <div className="ally-dt__fix-head">
         <strong className="ally-small">{F.panel}</strong>
-        <button ref={close} type="button" className="ally-dt__link" onClick={onClose}>
+        <Button ref={close} variant="link" onClick={onClose}>
           {F.close}
-        </button>
+        </Button>
       </div>
       <div role="radiogroup" aria-label={F.choicesLabel} className="ally-dt__choices">
         {options.map(option => (

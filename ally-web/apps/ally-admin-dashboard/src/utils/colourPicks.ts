@@ -29,8 +29,10 @@ const fromHsl = (h: number, s: number, l: number): Rgb => {
 
 /** Ally's ink: the quiet pick that goes with any colour. */
 export const INK = "#17171C";
+/** The brand accent a bot page has until its owner picks one. */
+export const DEFAULT_ACCENT = "#3B3BD9";
 /** When there is no logo colour to start from. */
-const DEFAULT_SWATCHES = ["#3B3BD9", "#0F766E", "#7C3AED", "#C4512D", INK];
+const DEFAULT_SWATCHES = [DEFAULT_ACCENT, "#0F766E", "#7C3AED", "#C4512D", INK];
 
 /**
  * The colour swatches on "Make it yours" (chunk 20d): the logo's colour first, then three hues

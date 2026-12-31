@@ -122,8 +122,8 @@ export const ReadThenAsk: React.FC<{
         <DsButton variant="link" icon={<ArrowLeft aria-hidden />} onClick={onBack}>
           {C.read.back}
         </DsButton>
-        <h2 className="ally-readfirst__title">{C.read.title}</h2>
-        <p className="ally-readfirst__lede">{C.read.lede}</p>
+        <h2 className="ally-readfirst__title ds-type-h1">{C.read.title}</h2>
+        <p className="ally-readfirst__lede ds-type-body">{C.read.lede}</p>
         <AboutTemplateButton
           name={template.name}
           about={template.about}
@@ -151,7 +151,7 @@ export const ReadThenAsk: React.FC<{
             }
           }}
         >
-          <label className="ally-readfirst__label" htmlFor="read-first-website">
+          <label className="ally-readfirst__label ds-type-label" htmlFor="read-first-website">
             {C.read.websiteLabel}
           </label>
           <div className="ally-readfirst__row">
@@ -182,7 +182,7 @@ export const ReadThenAsk: React.FC<{
             if (files.length && filesOk(files)) void addFiles(files);
           }}
         >
-          <p className="ally-readfirst__label">{C.read.filesTitle}</p>
+          <p className="ally-readfirst__label ds-type-label">{C.read.filesTitle}</p>
           <p className="ally-small">{C.read.filesHint}</p>
           <FileInput
             ref={fileRef}
@@ -261,7 +261,7 @@ export const ReadThenAsk: React.FC<{
           </ul>
         )}
         {facts > 0 && (
-          <p className="ally-readfirst__learned" data-testid="read-first-learned">
+          <p className="ally-readfirst__learned ds-type-h4" data-testid="read-first-learned">
             {facts === 1 ? C.read.learnedOne : fill(C.read.learned, { n: facts })}
           </p>
         )}
@@ -287,7 +287,9 @@ export const ReadThenAsk: React.FC<{
   if (found === null) {
     return (
       <div className="ally-readfirst" data-testid="read-first-looking" aria-busy="true">
-        <p className="ally-readfirst__lede ally-readfirst__looking">{C.found.looking}</p>
+        <p className="ally-readfirst__lede ally-readfirst__looking ds-type-body">
+          {C.found.looking}
+        </p>
       </div>
     );
   }
@@ -323,7 +325,7 @@ export const ReadThenAsk: React.FC<{
           }}
         />
         {source && (
-          <p className="ally-readfirst__source">
+          <p className="ally-readfirst__source ds-type-body">
             {edited.has(q.key)
               ? C.found.changed
               : source.sources.map(s => fill(C.found.from, { title: s.title })).join(" · ")}
@@ -351,8 +353,8 @@ export const ReadThenAsk: React.FC<{
         onSetUp(clean, askName && name.trim() ? name.trim() : null);
       }}
     >
-      <h2 className="ally-readfirst__title">{title}</h2>
-      <p className="ally-readfirst__lede">{C.found.lede}</p>
+      <h2 className="ally-readfirst__title ds-type-h1">{title}</h2>
+      <p className="ally-readfirst__lede ds-type-body">{C.found.lede}</p>
       <AboutTemplateButton
         name={template.name}
         about={template.about}
@@ -362,7 +364,7 @@ export const ReadThenAsk: React.FC<{
 
       {(askName || missing.length > 0) && (
         <section aria-label={C.found.missing}>
-          <h3 className="ally-readfirst__heading">{C.found.missing}</h3>
+          <h3 className="ally-readfirst__heading ds-type-label">{C.found.missing}</h3>
           {askName && (
             <label className="ally-readfirst__question">
               <span className="ally-templates__ask">{C.found.name}</span>
@@ -381,7 +383,7 @@ export const ReadThenAsk: React.FC<{
       )}
       {answered.length > 0 && (
         <section aria-label={C.found.foundHeading}>
-          <h3 className="ally-readfirst__heading">{C.found.foundHeading}</h3>
+          <h3 className="ally-readfirst__heading ds-type-label">{C.found.foundHeading}</h3>
           {answered.map(question)}
         </section>
       )}
