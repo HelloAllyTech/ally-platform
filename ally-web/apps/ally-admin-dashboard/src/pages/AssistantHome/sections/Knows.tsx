@@ -128,7 +128,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
               <Button
                 type="button"
                 variant="link"
-                size="sm"
+                size="xs"
                 onClick={() => setShowOriginal(s => !s)}
               >
                 {showOriginal ? t.hideOriginal : t.showOriginal}
@@ -138,7 +138,7 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
               <Button
                 type="button"
                 variant="link"
-                size="sm"
+                size="xs"
                 onClick={() => {
                   setValue(fact.text);
                   setNote(null);
