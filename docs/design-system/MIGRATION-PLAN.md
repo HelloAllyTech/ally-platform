@@ -10,8 +10,8 @@ The migration is done for the admin app. `libs/ui-shared`, the Carbon packages a
 deleted. Good Bots is a **look** of the one library (`data-look="good-bots"`), with no `.ally-gb` alias and no
 legacy `--ally-*` bridge: the shared classes that screens still use (`ally-btn-row`, `ally-card`,
 `ally-small`, `ally-label`, `ally-heading`, `ally-display`, `ally-link`, ...) live in
-`components/good-bots/good-bots.css` on `--ds-*` tokens. The Good Bots ratchet (`designSystem/scope.ts`, its
-guard test and baselines) is deleted: those screens now pass the one admin guard with no baseline. What is
+`components/good-bots/good-bots.css` on `--ds-*` tokens. The Good Bots ratchet (its scope list, guard test and
+baselines) is deleted: those screens now pass the one admin guard with no baseline. What is
 left of `--ally-*` is the public bot page's brand layer (`src/botPage`), the caret and `kbd` skins, and
 `GoodBotsWordmark`. Still to do: the helpline's remaining baseline.
 
