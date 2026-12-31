@@ -51,6 +51,7 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
   });
   return (
     <div
+      data-look="good-bots"
       className={embedded ? "ally-v2 ally-gb" : "ally-v2 ally-gb ally-list-page"}
       data-testid="chatbot-support"
     >
