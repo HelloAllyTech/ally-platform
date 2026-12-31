@@ -87,7 +87,9 @@ export const ShelfPartsPanel: React.FC = () => {
             <tr key={p.id} data-testid={`shelf-staff-${p.key}`}>
               <td>
                 {p.title}
-                {p.needsClinician && <span className="ally-small"> · {T.needsClinician}</span>}
+                {p.needsClinician && (
+                  <span className="ds-type-caption text-ds-muted"> · {T.needsClinician}</span>
+                )}
               </td>
               <td>{p.kind}</td>
               <td>{statusText(p)}</td>
@@ -126,11 +128,11 @@ export const ShelfSuggestionsPanel: React.FC = () => {
   return (
     <section data-testid="shelf-suggestions-panel">
       <p className="aa__lede">{T.suggestionsLede}</p>
-      {waiting.length === 0 && <p className="ally-small">{T.noSuggestions}</p>}
+      {waiting.length === 0 && <p className="ds-type-caption text-ds-muted">{T.noSuggestions}</p>}
       {waiting.map(s => (
         <article key={s.id} className="ally-field">
           <h3>{s.body.title}</h3>
-          <p className="ally-small">{s.body.description}</p>
+          <p className="ds-type-caption text-ds-muted">{s.body.description}</p>
           <Input
             aria-label={T.note}
             placeholder={T.note}
