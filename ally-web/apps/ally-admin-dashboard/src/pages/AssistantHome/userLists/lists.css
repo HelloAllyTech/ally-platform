@@ -40,7 +40,8 @@
 .ally-lists__empty-art span:nth-child(1) {
   width: 100%;
   background: var(--ally-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--ally-accent);
+  outline: 1px solid var(--ds-accent);
+  outline-offset: -1px;
   opacity: 0.6;
 }
 .ally-lists__empty-art span:nth-child(2) {
@@ -264,7 +265,6 @@
 }
 .ally-lists__sort-mark {
   color: var(--ally-accent);
-  font-family: var(--ally-font-ui);
 }
 .ally-lists__row-actions {
   width: 1%;
@@ -304,7 +304,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, var(--ally-accent));
+  background: radial-gradient(circle at 35% 35%, var(--ds-surface), var(--ds-accent));
 }
 .ally-lists__paging {
   display: flex;
@@ -461,8 +461,8 @@ li.ally-lists__card .ally-lists__by-assistant {
   cursor: pointer;
 }
 .ally-collapsible .ally-home__group-title > button:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 3px var(--ally-accent-soft);
+  outline: 3px solid var(--ally-accent-soft);
+  outline-offset: -3px;
   border-radius: var(--ally-radius-md);
 }
 .ally-collapsible__summary {
@@ -855,11 +855,11 @@ li.ally-lists__card .ally-lists__by-assistant {
   flex-direction: column;
   gap: 10px;
   transition:
-    box-shadow 0.2s var(--ally-ease),
+    outline-color 0.2s var(--ally-ease),
     transform 0.2s var(--ally-ease);
 }
 .ally-setup__card:hover {
-  box-shadow: var(--ally-shadow-hover);
+  outline: 1px solid var(--ds-line-strong);
   transform: translateY(-2px);
 }
 .ally-setup__card.is-had {
@@ -1119,7 +1119,7 @@ li.ally-lists__card .ally-lists__by-assistant {
   margin: 0;
 }
 
-/* Cards, tabs and toggles that are the shared Button (after #267): their own layout, not a button's. */
+/* Cards, tabs and toggles that are the shared Button (after the shared Button change): their own layout, not a button's. */
 .ally-collapsible .ally-home__group-title > button {
   justify-content: flex-start;
   white-space: normal;

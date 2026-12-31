@@ -112,7 +112,7 @@ const Mark: React.FC<{ state: SectionState; locked?: boolean }> = ({ state, lock
       </span>
     )}
     {state === "done" && (
-      <span className="ally-ws-nav__done">
+      <span className="ds-type-caption ally-ws-nav__done">
         <span aria-hidden="true">✓</span>
         <span className="ally-sr-only">{N.state.done}</span>
       </span>

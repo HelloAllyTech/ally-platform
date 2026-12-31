@@ -130,7 +130,7 @@ export const UsedChips: React.FC<{ used: ReplyUsed[] | undefined }> = ({ used })
   const chips = chipsFor(used);
   if (!chips.length) return null;
   return (
-    <div className="ally-copilot__used" data-testid="used-chips">
+    <div className="ds-type-caption ally-copilot__used" data-testid="used-chips">
       <span className="ally-copilot__used-label">{U.label}</span>
       {chips.map(chip => (
         <details key={chip.key} className="ally-copilot__used-chip" data-testid="used-chip">

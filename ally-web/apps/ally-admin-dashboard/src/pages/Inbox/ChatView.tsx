@@ -68,7 +68,7 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
   const [report, { isLoading }] = useReportSafetyReplyMutation();
   if (sent)
     return (
-      <p className="ally-inbox__small" role="status">
+      <p className="ds-type-body-compact ally-inbox__small" role="status">
         {C.sent}
       </p>
     );
@@ -112,7 +112,7 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
         </Button>
       </div>
       {problem && (
-        <p className="ally-inbox__small" role="alert">
+        <p className="ds-type-body-compact ally-inbox__small" role="alert">
           {problem}
         </p>
       )}
@@ -288,7 +288,7 @@ export const ChatView: React.FC<{
             </Button>
           )}
         </div>
-        <p className="ally-inbox__small">
+        <p className="ds-type-body-compact ally-inbox__small">
           {thread.assistant} · {channelLabel(thread)}
           {thread.safety && <Tag tone="warning">{INBOX.safety}</Tag>}
         </p>
@@ -311,7 +311,7 @@ export const ChatView: React.FC<{
         <dl className="ally-inbox__intake">
           {thread.intake.map(answer => (
             <div key={answer.id}>
-              <dt className="ally-inbox__small">{answer.label}</dt>
+              <dt className="ds-type-body-compact ally-inbox__small">{answer.label}</dt>
               <dd>{answer.value}</dd>
             </div>
           ))}
@@ -319,7 +319,7 @@ export const ChatView: React.FC<{
       )}
 
       {(thread.otherChats?.length ?? 0) > 0 && (
-        <details className="ally-inbox__small" data-testid="inbox-other-chats">
+        <details className="ds-type-body-compact ally-inbox__small" data-testid="inbox-other-chats">
           <summary>{TF1_COPY.inbox.otherChats}</summary>
           <ul>
             {thread.otherChats!.map(other => (
@@ -357,7 +357,7 @@ export const ChatView: React.FC<{
                 className={`ally-inbox__msg ally-inbox__msg--${m.role}${grouped ? " ally-inbox__msg--grouped" : ""}${highlight === m.id ? " ally-inbox__msg--source" : ""}`}
               >
                 {!grouped && (
-                  <p className="ally-inbox__small ally-inbox__author">
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__author">
                     {authorOf(m, thread)} · {clock(m.at)}
                     {m.handledBy === "crisis" && <Tag tone="warning">{INBOX.safety}</Tag>}
                   </p>
@@ -372,7 +372,7 @@ export const ChatView: React.FC<{
                   <DeliveryTicks status={m.status!} failedReason={m.failedReason} />
                 )}
                 {m.citations.length > 0 && (
-                  <p className="ally-inbox__small ally-inbox__sources">
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__sources">
                     {m.citations
                       .map(c => c.title)
                       .filter(Boolean)
@@ -410,12 +410,12 @@ export const ChatView: React.FC<{
                   <SafetyReport chatbotId={chatbotId} id={id} messageId={m.id} />
                 )}
                 {added === m.id && (
-                  <p className="ally-inbox__small" role="status">
+                  <p className="ds-type-body-compact ally-inbox__small" role="status">
                     {INBOX.addedToCheckup}
                   </p>
                 )}
                 {m.rating && (
-                  <p className="ally-inbox__small ally-inbox__rating">
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__rating">
                     <Tag tone={m.rating === "up" ? "success" : "warning"}>
                       {m.rating === "up" ? INBOX.helpful : INBOX.notHelpful}
                     </Tag>
@@ -432,7 +432,11 @@ export const ChatView: React.FC<{
       {error && <InlineMessage tone="danger">{error}</InlineMessage>}
 
       {thread.newerChatId && !readOnly && (
-        <p className="ally-inbox__small" role="note" data-testid="inbox-newer-chat">
+        <p
+          className="ds-type-body-compact ally-inbox__small"
+          role="note"
+          data-testid="inbox-newer-chat"
+        >
           {TF1_COPY.inbox.newerChat}{" "}
           <Button
             variant="link"
@@ -468,7 +472,7 @@ export const ChatView: React.FC<{
           }}
         >
           {thread.replyWindowClosesAt && (
-            <p className="ally-inbox__small" role="note">
+            <p className="ds-type-body-compact ally-inbox__small" role="note">
               {windowClosed
                 ? INBOX.windowClosed
                 : fill(INBOX.windowOpen, { time: time(thread.replyWindowClosesAt) })}

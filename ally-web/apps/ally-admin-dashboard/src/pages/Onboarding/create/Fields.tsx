@@ -105,14 +105,18 @@ const Shell: React.FC<FieldCommon & { id: string; children: React.ReactNode; gro
       <span className="ally-field__label" id={`${id}-label`}>
         {label}
         {fromTemplate && (
-          <span className="ally-build__tag">{BUILD_COPY.templates.fromTemplate}</span>
+          <span className="ally-build__tag ds-type-caption">
+            {BUILD_COPY.templates.fromTemplate}
+          </span>
         )}
       </span>
     ) : (
       <label className="ally-field__label" htmlFor={id}>
         {label}
         {fromTemplate && (
-          <span className="ally-build__tag">{BUILD_COPY.templates.fromTemplate}</span>
+          <span className="ally-build__tag ds-type-caption">
+            {BUILD_COPY.templates.fromTemplate}
+          </span>
         )}
       </label>
     )}

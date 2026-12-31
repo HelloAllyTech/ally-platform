@@ -88,14 +88,14 @@ export const ReadingLine: React.FC<{
   const state = allFailed ? "failed" : busy ? "busy" : "done";
   return (
     <div className="ally-reading" data-state={state} role="status" data-testid="reading-line">
-      <div className="ally-reading__head">
+      <div className="ally-reading__head ds-type-body-compact">
         <strong>{title}</strong>
         <span>{busy ? factLine : allFailed ? "" : C.doneLabel}</span>
       </div>
       <div className="ally-reading__bar" aria-hidden="true">
         <i style={{ width: `${Math.round(share * 100)}%` }} />
       </div>
-      <ul className="ally-reading__items">
+      <ul className="ally-reading__items ds-type-caption">
         {items.slice(-3).map(item => (
           <li key={item.key} data-state={item.state}>
             <Mark state={item.state} />

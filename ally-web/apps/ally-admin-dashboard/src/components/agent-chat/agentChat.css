@@ -141,7 +141,6 @@
 .ally-btn.ally-chat__btn {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 13px;
 }
 
 /* ── Question card ── */
@@ -314,7 +313,6 @@
 .ally-chat__custom .ally-input {
   min-height: 36px;
   padding: 6px 10px;
-  font-size: 14px;
 }
 .ally-chat__confirm {
   display: flex;

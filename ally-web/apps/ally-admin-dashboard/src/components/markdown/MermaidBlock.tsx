@@ -41,14 +41,14 @@ export const MermaidBlock = ({ chart }: MermaidBlockProps) => {
 
   if (failed) {
     return (
-      <pre className="ally-md__pre">
+      <pre className="ds-type-caption ally-md__pre">
         <code>{chart}</code>
       </pre>
     );
   }
 
   if (!svg) {
-    return <div className="ally-md__note">Rendering chart…</div>;
+    return <div className="ds-type-caption ally-md__note">Rendering chart…</div>;
   }
 
   return (

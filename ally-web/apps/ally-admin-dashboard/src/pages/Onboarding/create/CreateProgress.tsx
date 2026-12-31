@@ -54,12 +54,12 @@ export const CreateProgress: React.FC<{
         return (
           <li
             key={step}
-            className="ally-create-steps__step"
+            className="ally-create-steps__step ds-type-body-compact"
             data-state={state}
             data-testid={`create-step-${step}`}
             aria-current={state === "current" ? "step" : undefined}
           >
-            <span className="ally-create-steps__mark" aria-hidden="true">
+            <span className="ally-create-steps__mark ds-type-caption" aria-hidden="true">
               {state === "done" ? <Check size={14} /> : index + 1}
             </span>
             <span className="ally-create-steps__label">{P.steps[step]}</span>

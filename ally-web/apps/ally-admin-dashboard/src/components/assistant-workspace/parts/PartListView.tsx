@@ -45,7 +45,7 @@ const rowLabel = (row: PartRow): string => {
 };
 
 const Mark: React.FC<{ mark: PartMark; locked?: boolean }> = ({ mark, locked }) => (
-  <span className="ally-parts__mark" data-mark={mark ?? "none"}>
+  <span className="ds-type-caption ally-parts__mark" data-mark={mark ?? "none"}>
     {mark && (
       <>
         <span aria-hidden="true">{mark === "done" ? "✓" : "!"}</span>

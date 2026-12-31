@@ -3,7 +3,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState } 
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { Input, useScrollFade } from "@ally-ui-mono/design-system";
+import { Input, StretchedButton, TabStrip as DsTabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetArchivedChatbotsQuery,
   useGetChatbotsQuery,
@@ -179,7 +179,7 @@ export const BuilderHome: React.FC = () => {
             <h2 className="ally-gb-hero__headline">
               {c.headline.before} <em>{c.headline.em}</em>
             </h2>
-            <p className="ally-gb-hero__sub">{c.subline}</p>
+            <p className="ds-type-h3 ally-gb-hero__sub">{c.subline}</p>
           </div>
         )}
 
@@ -198,7 +198,9 @@ export const BuilderHome: React.FC = () => {
             {tabUndecided ? <ListSkeleton /> : tab === "create" && <CreateTab />}
             {tab === "credits" && (
               <div className="ally-gb corner-drawer__plan" data-testid="builder-credits">
-                <Suspense fallback={<p className="bh-small">{c.creditsLoading}</p>}>
+                <Suspense
+                  fallback={<p className="ds-type-body-compact bh-small">{c.creditsLoading}</p>}
+                >
                   <CreditsPanel />
                 </Suspense>
               </div>
@@ -329,46 +331,20 @@ function TabStrip<T extends string>({
   panelId: string;
   sub?: boolean;
 }) {
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const at = items.findIndex(item => item.id === value);
-    const next = items[(at + step + items.length) % items.length].id;
-    onChange(next);
-    document.getElementById(`${idPrefix}-${next}`)?.focus();
-  };
-  // A row that clips at phone width fades the clipped edge, so it reads as "scroll for more".
-  const fade = useScrollFade<HTMLDivElement>();
-  // The second row wears the template gallery's category tabs (label, count, accent underline).
   const row = (
-    <div
-      ref={fade.ref}
-      onScroll={fade.onScroll}
-      style={fade.style}
-      className={sub ? "ally-landing__tabs" : "ally-list-page__tabs"}
-      role="tablist"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-    >
-      {items.map(item => (
-        <button
-          key={item.id}
-          type="button"
-          role="tab"
-          id={`${idPrefix}-${item.id}`}
-          aria-selected={value === item.id}
-          aria-controls={panelId}
-          tabIndex={value === item.id ? 0 : -1}
-          className={sub ? "ally-landing__tab" : "ally-list-page__tab"}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-          {sub && item.count !== undefined && (
-            <span className="ally-landing__count">{item.count}</span>
-          )}
-        </button>
-      ))}
+    <div className={sub ? "ally-landing__tabs" : "ally-list-page__tabs"}>
+      <DsTabStrip
+        label={label}
+        idPrefix={idPrefix}
+        value={value}
+        onValueChange={next => onChange(next as T)}
+        items={items.map(item => ({
+          value: item.id,
+          label: item.label,
+          "aria-controls": panelId,
+          badge: sub ? item.count : undefined,
+        }))}
+      />
     </div>
   );
   return sub ? (
@@ -480,7 +456,7 @@ const ChatbotList: React.FC<{
 
   const searching = query.trim() !== "";
   const noMatch = (
-    <p className="bh-small" role="status" data-testid="bots-none">
+    <p className="ds-type-body-compact bh-small" role="status" data-testid="bots-none">
       {fill(c.noMatch, { query: query.trim() })}
     </p>
   );
@@ -491,7 +467,7 @@ const ChatbotList: React.FC<{
     ) : archivedBots.length ? (
       <ArchivedCards bots={archivedBots} />
     ) : (
-      <p className="bh-small" data-testid="archived-empty">
+      <p className="ds-type-body-compact bh-small" data-testid="archived-empty">
         {t.archived.empty}. {t.archived.emptyHint}
       </p>
     );
@@ -526,7 +502,7 @@ const ChatbotList: React.FC<{
     if (searching) return noMatch;
     if (bots.length) {
       return (
-        <p className="bh-small" data-testid={`${view}-empty`}>
+        <p className="ds-type-body-compact bh-small" data-testid={`${view}-empty`}>
           {c.empty[view]}
         </p>
       );
@@ -548,14 +524,14 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
             key={bot.id}
             className={`ally-list-page__card-wrap${owner ? " ally-list-page__card-wrap--menu" : ""}`}
           >
-            <button
-              type="button"
-              onClick={() => navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id))}
-              className="bh-card ally-list-page__card ally-list-page__card--archived"
-            >
+            <div className="bh-card ally-list-page__card ally-list-page__card--archived">
               <span className="ally-list-page__card-top">
                 <span className="ally-list-page__name">
-                  <span className="ally-list-page__bot">{bot.name}</span>
+                  <span className="ds-type-h2 ally-list-page__bot">{bot.name}</span>
+                  <StretchedButton
+                    aria-label={bot.name}
+                    onClick={() => navigate(ROUTES.CHATBOT_DETAIL.replace(":botId", bot.id))}
+                  />
                 </span>
                 {bot.archivedAt && (
                   <span className="bh-badge bh-badge--muted ally-list-page__status">
@@ -563,10 +539,10 @@ const ArchivedCards: React.FC<{ bots: Chatbot[] }> = ({ bots }) => {
                   </span>
                 )}
               </span>
-              <span className="ally-list-page__stats bh-small">
+              <span className="ally-list-page__stats ds-type-body-compact bh-small">
                 <span>{cardMessages(bot.stats.messages)}</span>
               </span>
-            </button>
+            </div>
             {owner && (
               <div className="ally-list-page__menu">
                 <MoreMenu
@@ -604,13 +580,16 @@ const CardProgress: React.FC<{
   return (
     <span className="ally-list-page__progress" data-testid="card-progress">
       {!live && (
-        <span className="bh-small">
+        <span className="ds-type-body-compact bh-small">
           {fill(UX3_COPY.card.progress, { done: summary.done, total: summary.total })} ·{" "}
           <span className="bh-link">{UX3_COPY.card.open}</span>
         </span>
       )}
       {summary.problem && line && (
-        <span className="bh-small ally-list-page__problem" data-testid="card-problem">
+        <span
+          className="ds-type-body-compact bh-small ally-list-page__problem"
+          data-testid="card-problem"
+        >
           ! {CHECKLIST_COPY.items[summary.problem.id]}: {line}
         </span>
       )}
@@ -656,16 +635,13 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
               access.manage ? " ally-list-page__card-wrap--menu" : ""
             }`}
           >
-            <button
-              type="button"
-              onClick={() => navigate(botTarget(bot))}
-              className="bh-card ally-list-page__card"
-            >
+            <div className="bh-card ally-list-page__card">
               <span className="ally-list-page__card-top">
                 <span className="ally-list-page__name">
-                  <span className="ally-list-page__bot">{bot.name}</span>
+                  <span className="ds-type-h2 ally-list-page__bot">{bot.name}</span>
+                  <StretchedButton aria-label={bot.name} onClick={() => navigate(botTarget(bot))} />
                   {bot.persona.displayName && bot.persona.displayName !== bot.name && (
-                    <span className="bh-small">{bot.persona.displayName}</span>
+                    <span className="ds-type-body-compact bh-small">{bot.persona.displayName}</span>
                   )}
                 </span>
                 <span className="ally-list-page__badges">
@@ -687,7 +663,9 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                 </span>
               </span>
               {bot.description && (
-                <span className="bh-small ally-list-page__desc">{bot.description}</span>
+                <span className="ds-type-body-compact bh-small ally-list-page__desc">
+                  {bot.description}
+                </span>
               )}
               <CardProgress summary={summaryOf(bot.id)} live={bot.status === "live"} />
               <span className="ally-list-page__channels">
@@ -698,10 +676,10 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                     </span>
                   ))
                 ) : (
-                  <span className="bh-small">{t.noConnector}</span>
+                  <span className="ds-type-body-compact bh-small">{t.noConnector}</span>
                 )}
               </span>
-              <span className="ally-list-page__stats bh-small">
+              <span className="ally-list-page__stats ds-type-body-compact bh-small">
                 <span>{cardMessages(bot.stats.messages)}</span>
                 {/* UX3 (U14): who can use it, the checklist's count; not who chatted. */}
                 <span>
@@ -714,7 +692,7 @@ const ChatbotGrid: React.FC<{ bots: Chatbot[]; canCreate: boolean; onCreate: () 
                   {access.roles.map(role => t.role[role]).join(" · ")}
                 </span>
               </span>
-            </button>
+            </div>
             {access.manage && (
               <div className="ally-list-page__menu">
                 <MoreMenu

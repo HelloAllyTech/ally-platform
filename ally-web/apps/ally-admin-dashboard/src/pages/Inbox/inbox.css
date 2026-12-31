@@ -103,7 +103,6 @@
   border-radius: var(--ds-radius-full);
   background: var(--ds-accent);
   color: var(--ds-on-accent);
-  font-size: 12px;
   line-height: 22px;
   text-align: center;
 }
@@ -404,7 +403,6 @@
 }
 .ally-memory__title {
   margin: 0;
-  font-size: 0.95rem;
   font-weight: 600;
 }
 .ally-memory .ally-memory__heading {
@@ -471,7 +469,6 @@
 /* WA-A: WhatsApp delivery ticks, files, and the reply's extras. */
 .ally-inbox__ticks {
   margin-inline-start: 0.25rem;
-  font-size: 0.75rem;
   color: var(--ds-muted);
 }
 .ally-inbox__ticks--read {
@@ -515,7 +512,6 @@
 
 /* The small, quiet line the screen's secondary text uses (times, previews, hints, sources). */
 .ally-inbox__small {
-  font-size: 13px;
   line-height: 1.45;
   color: var(--ds-muted);
 }

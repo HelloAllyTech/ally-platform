@@ -189,7 +189,10 @@ const CornerMenu: React.FC = () => {
               {activeTab === "about" ? (
                 <AboutPanel />
               ) : activeTab === "changelog" ? (
-                <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
+                <div
+                  className="ds-type-body-compact ally-v2 ally-gb corner-drawer__plan"
+                  data-testid="corner-menu-plan"
+                >
                   <Suspense
                     fallback={<p className="ally-small corner-drawer__loading">{t.loading}</p>}
                   >
