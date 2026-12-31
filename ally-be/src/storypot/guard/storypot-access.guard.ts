@@ -20,7 +20,9 @@ import {
   StorypotRole,
 } from '../storypot.constants';
 
-const ABILITY_KEY = 'storypot-ability';
+/** Set on every organisation route by `StorypotAccess`. Exported for the route guard test. */
+export const STORYPOT_ABILITY_KEY = 'storypot-ability';
+const ABILITY_KEY = STORYPOT_ABILITY_KEY;
 
 /** Who is calling, on which organisation's team, in which role. Built by the guard, never by the client. */
 export interface StorypotCaller {
