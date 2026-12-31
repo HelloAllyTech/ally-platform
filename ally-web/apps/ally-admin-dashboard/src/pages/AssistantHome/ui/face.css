@@ -9,17 +9,17 @@
 }
 /* TE1 UI audit (W2): the page's warm accent, so the face belongs to the screen it sits on. */
 .ally-face__avatar--accent {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-face__avatar--logo {
   object-fit: contain;
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
 }
 .ally-face__greeting {
   margin: 2px 0 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -374,9 +374,14 @@ export const DesignSystemTab = () => {
                 "code",
               ] as const
             ).map(t => (
-              <p key={t} className={`ds-type-${t}`}>
-                {t}: Source Serif 4 reads well in long text. हिन्दी भी साफ़ दिखती है.
-              </p>
+              <div key={t}>
+                <p className={`ds-type-${t}`}>
+                  {t}: Source Serif 4 reads well in long text. हिन्दी भी साफ़ दिखती है.
+                </p>
+                <code className="ds-type-code text-ds-muted">
+                  .ds-type-{t} · var(--ds-text-{t})
+                </code>
+              </div>
             ))}
           </Section>
 
