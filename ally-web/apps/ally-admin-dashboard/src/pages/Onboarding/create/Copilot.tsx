@@ -503,7 +503,7 @@ export const Copilot: React.FC<{
       )}
 
       {(question || suggestions.length > 0) && !off && (
-        <div className="ally-chips" role="group" aria-label={C.ideas}>
+        <div className="ally-chiprow" role="group" aria-label={C.ideas}>
           {question && (
             <ToggleChip outline onClick={askNext}>
               {C.skip}

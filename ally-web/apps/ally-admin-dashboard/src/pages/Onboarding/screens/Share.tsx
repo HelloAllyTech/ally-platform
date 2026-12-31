@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import {
   AssistantLine,
   Button,
+  Card,
   PrimaryAction,
   Question,
   RadioCard,
@@ -141,8 +142,7 @@ export const ShareScreen: React.FC<{
           </div>
         )}
         {safety && (
-          <div
-            className="ally-card ally-must-pass"
+          <Card
             role={safety.status === "failed" ? "alert" : "status"}
             aria-live="polite"
             data-testid="publish-safety"
@@ -199,10 +199,10 @@ export const ShareScreen: React.FC<{
                 )}
               </div>
             )}
-          </div>
+          </Card>
         )}
         {mustPass && (
-          <div className="ally-card ally-must-pass" role="alert" data-testid="must-pass">
+          <Card role="alert" data-testid="must-pass">
             <p className="ds-type-body text-ds-ink-2">{mustPass.message}</p>
             {mustPass.questions.length > 0 && (
               <ul className="ds-type-caption text-ds-muted">
@@ -214,10 +214,10 @@ export const ShareScreen: React.FC<{
             <Button variant="secondary" disabled={publishing} onClick={mustPass.onConfirm}>
               {mustPass.belowGate ? COPY.share.publishAnyway : COPY.share.goLiveAnyway}
             </Button>
-          </div>
+          </Card>
         )}
         {askExamples && (
-          <div className="ally-card ally-must-pass" role="alert" data-testid="publish-examples">
+          <Card role="alert" data-testid="publish-examples">
             <p className="ds-type-body text-ds-ink-2">{TEMPLATE_COPY.publishWarning}</p>
             <div className="ally-templates__actions">
               {view.chatbotId && (
@@ -243,7 +243,7 @@ export const ShareScreen: React.FC<{
                 {TEMPLATE_COPY.publishAnyway}
               </Button>
             </div>
-          </div>
+          </Card>
         )}
         <PrimaryAction enterHint={COPY.frame.enterHint} disabled={!ready} onClick={publish}>
           {publishing ? COPY.share.publishing : COPY.share.publish}

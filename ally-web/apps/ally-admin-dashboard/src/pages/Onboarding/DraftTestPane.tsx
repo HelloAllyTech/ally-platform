@@ -833,7 +833,7 @@ export const DraftTestPane: React.FC<{
                 </p>
               )}
               {!finished && !aiOff && suggestions.length > 0 && (
-                <div className="ally-chips" role="group" aria-label={T.suggested}>
+                <div className="ally-chiprow" role="group" aria-label={T.suggested}>
                   {suggestions.map(question => (
                     <ToggleChip key={question} outline onClick={() => void send(question, "new")}>
                       {question}
