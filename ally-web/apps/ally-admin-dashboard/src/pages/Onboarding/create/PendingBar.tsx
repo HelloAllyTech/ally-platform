@@ -31,22 +31,22 @@ export const PendingBar: React.FC<{ copy: WorkingCopy; disabled?: boolean }> = (
       data-testid="pending-bar"
     >
       {pending.length > 0 && (
-        <p className="ally-small">
+        <p className="ds-type-caption text-ds-muted">
           {pending.length === 1 ? P.one : fill(P.many, { n: pending.length })}
         </p>
       )}
       {a.status === "applied" && !credits && pending.length === 0 && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {P.applied}
         </p>
       )}
       {credits && (
-        <p className="ally-small" role="alert" data-testid="pending-credits">
+        <p className="ds-type-caption text-ds-muted" role="alert" data-testid="pending-credits">
           {P.creditsSome}
         </p>
       )}
       {a.warnings.map(w => (
-        <p key={`${w.field}-${w.message}`} className="ally-small">
+        <p key={`${w.field}-${w.message}`} className="ds-type-caption text-ds-muted">
           {w.message}
         </p>
       ))}
@@ -73,7 +73,7 @@ export const PendingBar: React.FC<{ copy: WorkingCopy; disabled?: boolean }> = (
           {a.reason ?? P.failed}
         </p>
       )}
-      {a.status === "notLive" && <p className="ally-small">{P.notLive}</p>}
+      {a.status === "notLive" && <p className="ds-type-caption text-ds-muted">{P.notLive}</p>}
       {pending.length > 0 && (
         <Button variant="primary" disabled={disabled || applying} onClick={() => void copy.apply()}>
           {applying ? P.applying : a.status === "unavailable" ? P.retry : P.apply}

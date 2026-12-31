@@ -145,10 +145,12 @@ export const ShareScreen: React.FC<{
           >
             <p className="ds-type-body text-ds-ink-2">{safety.message}</p>
             {safety.status === "checking" && (
-              <p className="ally-small">{COPY.share.safetyProgress(safety.done, safety.total)}</p>
+              <p className="ds-type-caption text-ds-muted">
+                {COPY.share.safetyProgress(safety.done, safety.total)}
+              </p>
             )}
             {safety.status === "failed" && safety.questions.length > 0 && (
-              <ul className="ally-small">
+              <ul className="ds-type-caption text-ds-muted">
                 {safety.questions.map(q => (
                   <li key={q.question}>
                     “{q.question}”
@@ -170,7 +172,7 @@ export const ShareScreen: React.FC<{
               </ul>
             )}
             {safety.status === "failed" && (
-              <p className="ally-small" data-testid="publish-safety-fixes">
+              <p className="ds-type-caption text-ds-muted" data-testid="publish-safety-fixes">
                 {COPY.share.safetyFixes}
               </p>
             )}
@@ -199,7 +201,7 @@ export const ShareScreen: React.FC<{
           <div className="ally-card ally-must-pass" role="alert" data-testid="must-pass">
             <p className="ds-type-body text-ds-ink-2">{mustPass.message}</p>
             {mustPass.questions.length > 0 && (
-              <ul className="ally-small">
+              <ul className="ds-type-caption text-ds-muted">
                 {mustPass.questions.map(q => (
                   <li key={q}>“{q}”</li>
                 ))}

@@ -183,7 +183,7 @@ export const ReadThenAsk: React.FC<{
           }}
         >
           <p className="ally-readfirst__label ds-type-label">{C.read.filesTitle}</p>
-          <p className="ally-small">{C.read.filesHint}</p>
+          <p className="ds-type-caption text-ds-muted">{C.read.filesHint}</p>
           <FileInput
             ref={fileRef}
             multiple
@@ -378,7 +378,7 @@ export const ReadThenAsk: React.FC<{
             </label>
           )}
           {missing.map(question)}
-          <p className="ally-small">{C.found.skipNote}</p>
+          <p className="ds-type-caption text-ds-muted">{C.found.skipNote}</p>
         </section>
       )}
       {answered.length > 0 && (

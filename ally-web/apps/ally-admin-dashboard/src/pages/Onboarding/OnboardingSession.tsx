@@ -265,7 +265,7 @@ export const OnboardingView: React.FC<{
               {s.error}
             </p>
           )}
-          {s.note && <p className="ally-small">{s.note.text}</p>}
+          {s.note && <p className="ds-type-caption text-ds-muted">{s.note.text}</p>}
           {screen !== "live" && (
             <TellMeSomethingElse
               labels={{
