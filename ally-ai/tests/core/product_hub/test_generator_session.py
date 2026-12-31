@@ -178,9 +178,13 @@ async def test_closing_needs_a_reason_that_the_facts_carry():
 @pytest.mark.asyncio
 async def test_a_claim_without_a_fact_is_put_right_first():
     claim = {"claim": "Everyone loses work", "signalSays": "One person did."}
+    claim["kind"] = "overstated"
     p, model, _, s, _ = await hold(unsupported=[[claim]])
     assert s["versions"] == 2 and len(p.drafts) == 1
     assert "Everyone loses work" in model.asked["submit_draft"][1]
+    # One that only lacks a source is said, and holds nothing back.
+    _, _, _, s, _ = await hold(unsupported=[[{**claim, "kind": "no_source"}]])
+    assert s["versions"] == 1 and s["outcome"] == "published"
 
 
 @pytest.mark.asyncio

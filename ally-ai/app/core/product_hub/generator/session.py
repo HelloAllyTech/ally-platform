@@ -455,6 +455,7 @@ class Session:
                 for k, v in marks.items()
                 if v < 5 and (value.get(k) or {}).get("fix")
             ]
+            fixes += unsupported_of(value, wrong=False)
             asked = list(verdict.get("critic_asked") or [])
             weakest = str(value.get("biggestWeakness") or "")
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []

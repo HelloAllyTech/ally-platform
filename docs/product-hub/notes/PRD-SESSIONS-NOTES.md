@@ -31,7 +31,8 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   others 3, the average 3.7 (`short_of`). What the critic only doubts is passed on and shown, not a bar of its own. It runs on another company's model than the writer and sees the
   facts, not the team's reasoning.
 - **Claims.** The evaluator lists claims that no fact states, or that a fact says about other people, another
-  language or role. Each one is put right before the PRD can pass, whatever the marks.
+  language or role. Each one is put right before the PRD can pass, whatever the marks. One that only lacks a
+  source is advice: in a trial the judge found three of those in every version.
 - **The groundwork** (`to_do_first`). A first version waits until analytics, web and one of manual, wiki or code
   were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
   twice at most.
