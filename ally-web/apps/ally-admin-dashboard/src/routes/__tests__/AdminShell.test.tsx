@@ -39,6 +39,10 @@ vi.mock("@hooks/useAssistantOnly", () => ({
     return { ready: true, assistantOnly: access.assistantOnly };
   },
 }));
+// Nobody in these tests is a Storypot-only person; that redirect has its own tests to come.
+vi.mock("@hooks/useStorypotOnly", () => ({
+  useStorypotOnly: () => ({ ready: true, storypotOnly: false }),
+}));
 vi.mock("@components/assistant-only/AssistantOnlyHeader", () => ({
   AssistantOnlyHeader: () => <header data-testid="assistant-only-header">Log out</header>,
 }));
