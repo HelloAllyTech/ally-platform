@@ -177,7 +177,7 @@ const PrechatEditor: React.FC<{ field: HomeField<PrechatField[]>; disabled: bool
         </div>
       )}
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}
@@ -214,7 +214,7 @@ const LimitsEditor: React.FC<{ field: HomeField<BotPageLimits>; disabled: boolea
       </div>
       <p className="ally-field__hint">{CHANNELS_COPY.limits.crisisNote}</p>
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}

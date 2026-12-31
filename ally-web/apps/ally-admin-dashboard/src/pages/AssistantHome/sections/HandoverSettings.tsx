@@ -141,7 +141,7 @@ export const HandoverSettingsGroup: React.FC<{
       />
 
       {field.error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {field.error}
         </p>
       )}

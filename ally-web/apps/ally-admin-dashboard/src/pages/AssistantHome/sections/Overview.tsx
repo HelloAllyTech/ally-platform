@@ -271,7 +271,7 @@ const StaleNudge: React.FC<{ botId: string; days: number; documentId: string }> 
         </p>
       )}
       {failed && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {o.readFailed}
         </p>
       )}

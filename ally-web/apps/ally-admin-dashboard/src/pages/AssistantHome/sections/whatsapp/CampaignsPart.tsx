@@ -81,7 +81,7 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
           </div>
         )}
         {isError ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t.loadFailed}
           </p>
         ) : isLoading ? null : campaigns.length === 0 ? (
@@ -210,7 +210,7 @@ const Describe: React.FC<{ botId: string; onDrafted: (campaign: Campaign) => voi
         <span className="ally-field__hint">{d.hint}</span>
       </label>
       {error && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {error}
         </p>
       )}
