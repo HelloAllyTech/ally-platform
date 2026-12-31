@@ -396,10 +396,10 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
 
   const renderStart = () => (
     <>
-      <p className="wa-setup__eyebrow">{T.start.eyebrow}</p>
+      <p className="wa-setup__eyebrow ds-type-caption">{T.start.eyebrow}</p>
       {heading(T.start.title)}
-      <p className="wa-setup__sub">{T.start.body}</p>
-      <div className="wa-setup__explain">
+      <p className="wa-setup__sub ds-type-body">{T.start.body}</p>
+      <div className="wa-setup__explain ds-type-body-compact">
         <p>{T.start.honest}</p>
       </div>
       {actions(
@@ -414,22 +414,24 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     const more = picked && "more" in picked ? (picked.more as readonly string[]) : null;
     return (
       <>
-        <p className="wa-setup__eyebrow">{counter("q1", T.q1.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{counter("q1", T.q1.eyebrow)}</p>
         {heading(T.q1.title)}
-        <p className="wa-setup__sub">{T.q1.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{T.q1.sub}</p>
         <div className="wa-setup__opts" role="group" aria-label={T.q1.title}>
           {Q1_KEYS.map(key => (
             <OptionCard key={key} selected={q1 === key} onClick={() => setQ1(key)}>
               <span className="wa-setup__opt">
                 <span className="wa-setup__opt-title">{T.q1.options[key].title}</span>
-                <span className="wa-setup__opt-body">{T.q1.options[key].body}</span>
+                <span className="wa-setup__opt-body ds-type-body-compact">
+                  {T.q1.options[key].body}
+                </span>
               </span>
             </OptionCard>
           ))}
         </div>
         {more && (
           <div
-            className={`wa-setup__explain ${q1 === "personal_app" ? "wa-setup__explain--warn" : ""}`}
+            className={`wa-setup__explain ds-type-body-compact ${q1 === "personal_app" ? "wa-setup__explain--warn" : ""}`}
             data-testid="wa-setup-q1-more"
           >
             {more.map(line => (
@@ -462,12 +464,16 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
               {o.title}
               {key === "gupshup" &&
                 (closed ? (
-                  <span className="wa-setup__tag wa-setup__tag--closed">{T.q2.notOpen}</span>
+                  <span className="wa-setup__tag ds-type-caption wa-setup__tag--closed">
+                    {T.q2.notOpen}
+                  </span>
                 ) : (
-                  <span className="wa-setup__tag wa-setup__tag--rec">{T.q2.recommended}</span>
+                  <span className="wa-setup__tag ds-type-caption wa-setup__tag--rec">
+                    {T.q2.recommended}
+                  </span>
                 ))}
             </span>
-            <span className="wa-setup__opt-body">
+            <span className="wa-setup__opt-body ds-type-body-compact">
               {closed && "closed" in o ? (o.closed as string) : o.body}
             </span>
           </span>
@@ -481,9 +487,9 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       : ["ask_ally", ...own, "meta_own_app", "gupshup"];
     return (
       <>
-        <p className="wa-setup__eyebrow">{counter("q2", T.q2.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{counter("q2", T.q2.eyebrow)}</p>
         {heading(T.q2.title)}
-        <p className="wa-setup__sub">{gupshupOwnOpen ? WA_G2.q2.sub : T.q2.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{gupshupOwnOpen ? WA_G2.q2.sub : T.q2.sub}</p>
         <div className="wa-setup__opts" role="group" aria-label={T.q2.title}>
           {order.map(card)}
         </div>
@@ -494,18 +500,18 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
 
   const renderConnect = () => (
     <>
-      <p className="wa-setup__eyebrow">{counter("connect", T.connect.eyebrow)}</p>
+      <p className="wa-setup__eyebrow ds-type-caption">{counter("connect", T.connect.eyebrow)}</p>
       {heading(T.connect.title)}
-      <p className="wa-setup__sub">{T.connect.sub}</p>
+      <p className="wa-setup__sub ds-type-body">{T.connect.sub}</p>
       <ol className="wa-setup__steps">
         {T.connect.steps.map(s => (
           <li key={s}>{s}</li>
         ))}
       </ol>
-      <p className="wa-setup__small">{T.connect.stay}</p>
+      <p className="wa-setup__small ds-type-body-compact">{T.connect.stay}</p>
       {waitingWindow && (
         <>
-          <p className="wa-setup__wait">{T.connect.waiting}</p>
+          <p className="wa-setup__wait ds-type-body-compact">{T.connect.waiting}</p>
           <p className="wa-setup__link">
             <Button type="button" variant="link" onClick={() => void connectWithMeta()}>
               {T.connect.reopen}
@@ -530,8 +536,8 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     const secret = key === "accessToken" || key === "appSecret";
     return (
       <>
-        <p className="wa-setup__eyebrow">{counter("own", T.ownApp.eyebrow)}</p>
-        <p className="wa-setup__counter">
+        <p className="wa-setup__eyebrow ds-type-caption">{counter("own", T.ownApp.eyebrow)}</p>
+        <p className="wa-setup__counter ds-type-caption">
           {fieldIndex + 1} / {OWN_FIELDS.length}
         </p>
         {heading(f.label)}
@@ -569,7 +575,9 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           {label}
         </span>
         <div className="wa-setup__copy">
-          <code aria-labelledby={`wa-setup-${id}`}>{value}</code>
+          <code className="ds-type-code" aria-labelledby={`wa-setup-${id}`}>
+            {value}
+          </code>
           <Button type="button" variant="secondary" onClick={() => copy(id, value)}>
             {copied === id ? T.ownApp.copied : T.ownApp.copy}
           </Button>
@@ -578,9 +586,9 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     );
     return (
       <>
-        <p className="wa-setup__eyebrow">{counter("webhook", T.ownApp.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{counter("webhook", T.ownApp.eyebrow)}</p>
         {heading(T.ownApp.webhookTitle)}
-        <p className="wa-setup__sub">{T.ownApp.webhookSub}</p>
+        <p className="wa-setup__sub ds-type-body">{T.ownApp.webhookSub}</p>
         {row(T.ownApp.callbackUrl, url, "url")}
         {row(T.ownApp.verifyToken, token, "token")}
         {actions(primary(T.ownApp.done, () => go("checklist")))}
@@ -590,7 +598,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
 
   const renderAsk = () => (
     <>
-      <p className="wa-setup__eyebrow">{counter("ask", T.askAlly.eyebrow)}</p>
+      <p className="wa-setup__eyebrow ds-type-caption">{counter("ask", T.askAlly.eyebrow)}</p>
       {heading(T.askAlly.title)}
       <div className="wa-setup__field">
         <Field label={T.askAlly.number} id="wa-setup-number" hint={T.askAlly.numberHint}>
@@ -669,11 +677,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     const allyRoute = setup.route === "ask_ally";
     return (
       <>
-        <p className="wa-setup__eyebrow">{c.eyebrow}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{c.eyebrow}</p>
         {heading(fill(c.title, { number: number ?? A.yourNumber }))}
-        <p className="wa-setup__sub">{c.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{c.sub}</p>
         {allyRoute && setup.status !== "connected" && (
-          <div className="wa-setup__explain" data-testid="wa-setup-ally-team">
+          <div className="wa-setup__explain ds-type-body-compact" data-testid="wa-setup-ally-team">
             <p>{c.allyTeam}</p>
           </div>
         )}
@@ -702,13 +710,15 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
                   : null;
             return (
               <li key={key} className={`st-${st.state}`} data-testid={`wa-setup-step-${key}`}>
-                <span className="wa-setup__icon" aria-hidden="true">
+                <span className="wa-setup__icon ds-type-caption" aria-hidden="true">
                   {ICON[st.state]}
                 </span>
                 <div>
                   <div className="wa-setup__row-label">{c.steps[key].label}</div>
-                  {why && <div className="wa-setup__why">{why}</div>}
-                  {st.state !== "done" && <div className="wa-setup__time">{c.steps[key].time}</div>}
+                  {why && <div className="wa-setup__why ds-type-body-compact">{why}</div>}
+                  {st.state !== "done" && (
+                    <div className="wa-setup__time ds-type-caption">{c.steps[key].time}</div>
+                  )}
                   {action && (
                     <div className="wa-setup__do">
                       <Button
@@ -721,7 +731,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
                     </div>
                   )}
                 </div>
-                <span className="wa-setup__state">{c.states[st.state]}</span>
+                <span className="wa-setup__state ds-type-caption">{c.states[st.state]}</span>
               </li>
             );
           })}
@@ -761,8 +771,8 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
         <div>
           {label ? (
             <>
-              <div className="wa-setup__small">{label}</div>
-              <div className="wa-setup__url">{waLink}</div>
+              <div className="wa-setup__small ds-type-body-compact">{label}</div>
+              <div className="wa-setup__url ds-type-code">{waLink}</div>
             </>
           ) : (
             <div className="wa-setup__num">{number}</div>
@@ -775,21 +785,21 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     const connected = setup?.status === "connected";
     return (
       <>
-        <p className="wa-setup__eyebrow">{T.test.eyebrow}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{T.test.eyebrow}</p>
         {heading(T.test.title)}
-        <p className="wa-setup__sub">{T.test.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{T.test.sub}</p>
         {shareBlock()}
-        {waLink && <p className="wa-setup__small">{T.test.scan}</p>}
+        {waLink && <p className="wa-setup__small ds-type-body-compact">{T.test.scan}</p>}
         {connected ? (
           <div className="wa-setup__got" role="status">
             {T.test.got}
           </div>
         ) : (
           <>
-            <p className="wa-setup__wait" role="status">
+            <p className="wa-setup__wait ds-type-body-compact" role="status">
               {T.test.waiting}
             </p>
-            <p className="wa-setup__small">
+            <p className="wa-setup__small ds-type-body-compact">
               {fill(T.test.notArriving, { number: number ?? A.yourNumber })}
             </p>
           </>
@@ -812,9 +822,11 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
     const nameWaiting = setup ? setup.steps.display_name.state !== "done" : false;
     return (
       <>
-        <p className="wa-setup__eyebrow">{T.done.eyebrow}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{T.done.eyebrow}</p>
         {heading(T.done.title)}
-        <p className="wa-setup__sub">{fill(T.done.sub, { number: number ?? A.yourNumber })}</p>
+        <p className="wa-setup__sub ds-type-body">
+          {fill(T.done.sub, { number: number ?? A.yourNumber })}
+        </p>
         {shareBlock(T.done.link)}
         {waLink && (
           <div className="wa-setup__actions" style={{ marginTop: 12 }}>
@@ -827,7 +839,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
           </div>
         )}
         {nameWaiting && (
-          <div className="wa-setup__explain">
+          <div className="wa-setup__explain ds-type-body-compact">
             <p>{T.done.nameWaiting}</p>
           </div>
         )}
@@ -883,7 +895,9 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       data-screen={screen ?? "loading"}
     >
       <header className="wa-setup__top">
-        {screen && screen !== "start" && <span className="wa-setup__saved">{T.common.saved}</span>}
+        {screen && screen !== "start" && (
+          <span className="wa-setup__saved ds-type-caption">{T.common.saved}</span>
+        )}
         <Button type="button" variant="ghost" onClick={onClose}>
           {A.close}
         </Button>
@@ -894,7 +908,7 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
       <main className="wa-setup__stage">
         <div className="wa-setup__col" aria-live="polite">
           {isError ? (
-            <div className="wa-setup__error">
+            <div className="wa-setup__error ds-type-body-compact">
               <p>{A.loadFailed}</p>
               <p className="wa-setup__link">
                 <Button type="button" variant="link" onClick={() => void refetch()}>
@@ -903,12 +917,12 @@ export const WhatsAppSetup: React.FC<{ botId: string; onClose: () => void }> = (
               </p>
             </div>
           ) : !screen ? (
-            <p className="wa-setup__small">{A.loading}</p>
+            <p className="wa-setup__small ds-type-body-compact">{A.loading}</p>
           ) : (
             <section key={`${screen}-${fieldIndex}`} className="wa-setup__screen">
               {views[screen]()}
               {error && (
-                <div className="wa-setup__error" role="alert">
+                <div className="wa-setup__error ds-type-body-compact" role="alert">
                   {error}
                 </div>
               )}
