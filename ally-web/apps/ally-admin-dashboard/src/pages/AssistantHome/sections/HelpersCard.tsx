@@ -59,7 +59,7 @@ export const HelpersCard: React.FC<{
           const isOn = on.includes(option.id);
           return (
             <li key={option.id} className="ally-helpers__row" data-testid={`helper-${option.id}`}>
-              <p className="ally-body">
+              <p className="ds-type-body text-ds-ink-2">
                 <strong>{H.names[option.id]}</strong>
                 {isOn && <span className="ally-small"> · {H.on}</span>}
               </p>
@@ -85,7 +85,10 @@ export const HelpersCard: React.FC<{
       </ul>
       {readOnly && <p className="ally-field__hint">{H.readOnly}</p>}
       {note && (
-        <p className={note.ok ? "ally-small" : "ally-error"} role={note.ok ? "status" : "alert"}>
+        <p
+          className={note.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}
+          role={note.ok ? "status" : "alert"}
+        >
           {note.text}
         </p>
       )}

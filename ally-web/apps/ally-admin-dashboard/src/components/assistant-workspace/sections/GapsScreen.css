@@ -60,7 +60,7 @@
   align-items: flex-start;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-md);
   background: var(--ds-surface);
 }

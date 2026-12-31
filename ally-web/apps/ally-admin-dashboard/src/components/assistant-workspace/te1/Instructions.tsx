@@ -1,8 +1,8 @@
 import React, { useCallback, useId, useState } from "react";
 
-import { Link } from "react-router-dom";
+import { useHref, useNavigate } from "react-router-dom";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Link } from "@ally-ui-mono/design-system";
 import {
   useCheckAssistantInstructionMutation,
   useGetAssistantPromptQuery,
@@ -20,6 +20,24 @@ import type { SaveOutcome } from "../RegistryField";
 import "./te1.css";
 
 const A = TE1_COPY.answers;
+
+/** A library link that stays in the app on a plain click; a modified click opens a new tab. */
+const InAppLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => {
+  const navigate = useNavigate();
+  const href = useHref(to);
+  const onClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    navigate(to);
+  };
+  return (
+    <Link href={href} onClick={onClick}>
+      {children}
+    </Link>
+  );
+};
 
 /** GR1's reason as the texts want it inside "This can't be saved: {reason}." */
 const reasonOf = (reason: string) => reason.trim().replace(/[.!]+$/, "");
@@ -135,12 +153,11 @@ export const InstructionsExtras: React.FC<{ chatbotId: string; notes: Instructio
           {shownLists.map((l, i) => (
             <React.Fragment key={l.key}>
               {i > 0 && ", "}
-              <Link
-                className="ally-link"
+              <InAppLink
                 to={`${ROUTES.CHATBOT_DETAIL.replace(":botId", chatbotId)}?section=knowledge&part=lists&tool=${encodeURIComponent(l.key)}`}
               >
                 {l.name}
-              </Link>
+              </InAppLink>
             </React.Fragment>
           ))}
         </p>

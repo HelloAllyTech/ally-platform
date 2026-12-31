@@ -75,7 +75,7 @@ export const StaffConversations: React.FC<{ chatbotId: string }> = ({ chatbotId 
     return (
       <Card>
         <div role="status" data-testid="staff-conversations-no-grant">
-          <p className="ally-body" style={{ margin: 0 }}>
+          <p className="ds-type-body text-ds-ink-2" style={{ margin: 0 }}>
             {c.noGrant}
           </p>
         </div>

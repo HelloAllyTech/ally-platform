@@ -94,7 +94,7 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           )}
         </div>
         {isError ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t.loadFailed}
           </p>
         ) : isLoading ? null : items.length === 0 ? (
