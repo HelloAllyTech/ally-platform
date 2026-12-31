@@ -133,7 +133,10 @@ export const PartList: React.FC<PartListProps> = ({
                 {MESH5_COPY.slot.add}
               </Button>
               {shelf.waiting > 0 && (
-                <p className="ally-small ally-parts__waiting" data-testid="part-shelf-waiting">
+                <p
+                  className="ds-type-body-compact ally-parts__waiting"
+                  data-testid="part-shelf-waiting"
+                >
                   {fill(MESH5_COPY.slot.waiting, { n: shelf.waiting })}
                 </p>
               )}

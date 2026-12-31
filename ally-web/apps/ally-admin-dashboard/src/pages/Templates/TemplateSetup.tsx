@@ -122,7 +122,7 @@ export const TemplateSetup: React.FC<{
               }}
             />
           ))}
-          {note && <p className="ally-small ally-templates__note">{note}</p>}
+          {note && <p className="ds-type-caption text-ds-muted ally-templates__note">{note}</p>}
           {error && (
             <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
@@ -143,7 +143,7 @@ export const TemplateSetup: React.FC<{
 
   return (
     <Question title={C.title} as="h2">
-      {loading && <p className="ally-small">{C.loading}</p>}
+      {loading && <p className="ds-type-caption text-ds-muted">{C.loading}</p>}
       {failed && (
         <div role="alert" className="ally-templates__failed">
           <p>{C.failed}</p>
@@ -209,11 +209,17 @@ const Card: React.FC<{ card: TemplateCard; onChoose: () => void }> = ({ card, on
             )}
             <span className="ally-templates__name ds-type-body">{card.name}</span>
             <span className="ally-templates__line">{card.one_liner}</span>
-            {lists && <span className="ally-small">{fillIn(C.setsUp, { lists })}</span>}
-            {card.pack && (
-              <span className="ally-small">{fillIn(C.safety, { pack: card.pack })}</span>
+            {lists && (
+              <span className="ds-type-caption text-ds-muted">{fillIn(C.setsUp, { lists })}</span>
             )}
-            <span className="ally-small">{fillIn(C.asks, { n: card.setup.length })}</span>
+            {card.pack && (
+              <span className="ds-type-caption text-ds-muted">
+                {fillIn(C.safety, { pack: card.pack })}
+              </span>
+            )}
+            <span className="ds-type-caption text-ds-muted">
+              {fillIn(C.asks, { n: card.setup.length })}
+            </span>
             <span className="ally-templates__use">{C.use} →</span>
           </span>
         </span>
@@ -239,7 +245,7 @@ export const SetupQuestion: React.FC<{
       <legend className="ally-templates__ask" id={id}>
         {ask}
       </legend>
-      {hint && <span className="ally-small">{hint}</span>}
+      {hint && <span className="ds-type-caption text-ds-muted">{hint}</span>}
       {kind === "yes_no" ? (
         <div className="ally-templates__choices" role="radiogroup" aria-labelledby={id}>
           {[
@@ -305,7 +311,7 @@ export const SetupQuestion: React.FC<{
         />
       )}
       {skipped && !hideSkipNote && (
-        <span className="ally-small ally-templates__skip">{C.skipNote}</span>
+        <span className="ds-type-caption ally-templates__skip">{C.skipNote}</span>
       )}
     </fieldset>
   );

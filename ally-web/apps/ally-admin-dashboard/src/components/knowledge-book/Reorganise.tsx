@@ -46,14 +46,14 @@ const Answer: React.FC<{ label: string; answer: BookRegroupAnswer }> = ({ label,
   <div className="ally-kb__regroup-answer">
     <p className="ally-label">{label}</p>
     {answer.declined ? (
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         <span aria-hidden="true">⊘ </span>
         {REORGANISE.review.declined}
       </p>
     ) : (
       <>
         {answer.chapterTitle && (
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {fill(REORGANISE.review.from, { chapter: answer.chapterTitle })}
           </p>
         )}
@@ -111,7 +111,7 @@ export const Reorganise: React.FC<{
     return (
       <section className="ally-kb__regroup ally-card" data-testid="regroup-running">
         {/* The step itself is in the Working indicator above (announced there, once). */}
-        <p className="ally-small">{REORGANISE.locked}</p>
+        <p className="ds-type-body-compact text-ds-muted">{REORGANISE.locked}</p>
         {regroup.state !== "applying" && (
           <Button
             variant="secondary"
@@ -146,7 +146,7 @@ export const Reorganise: React.FC<{
               : fill(REORGANISE.review.none, { questions: r.questions })}
           </strong>
         </p>
-        <p className="ally-small">
+        <p className="ds-type-body-compact text-ds-muted">
           {fill(REORGANISE.review.chapters, { before: r.chaptersBefore, after: r.chaptersAfter })}{" "}
           {fill(REORGANISE.review.declines, { before: r.declinesBefore, after: r.declinesAfter })}
         </p>
@@ -166,7 +166,7 @@ export const Reorganise: React.FC<{
             </ul>
           </>
         )}
-        <p className="ally-small">{REORGANISE.review.switchHelp}</p>
+        <p className="ds-type-body-compact text-ds-muted">{REORGANISE.review.switchHelp}</p>
         <div className="ally-btn-row">
           <Button
             variant="primary"
@@ -245,7 +245,11 @@ export const Reorganise: React.FC<{
         </div>
       )}
       {message && (
-        <p className="ally-small" role="status" data-testid="regroup-message">
+        <p
+          className="ds-type-body-compact text-ds-muted"
+          role="status"
+          data-testid="regroup-message"
+        >
           {message}
         </p>
       )}
@@ -277,7 +281,7 @@ export const Reorganise: React.FC<{
           </h3>
           <p>{REORGANISE.intro}</p>
           {estimate.isFetching || (!plan && !estimate.isError) ? (
-            <p className="ally-small" role="status">
+            <p className="ds-type-body-compact text-ds-muted" role="status">
               {REORGANISE.loadingEstimate}
             </p>
           ) : estimate.isError || !plan || !e ? (
@@ -302,7 +306,7 @@ export const Reorganise: React.FC<{
                 <li>{fill(REORGANISE.estimate.check, { questions: e.questions })}</li>
               </ul>
               {plan.skipped.length > 0 && (
-                <p className="ally-small" data-testid="regroup-skipped">
+                <p className="ds-type-body-compact text-ds-muted" data-testid="regroup-skipped">
                   {fill(REORGANISE.skipped, {
                     sources: plural(plan.skipped.length, REORGANISE.estimate.sources),
                     reasons: [...new Set(plan.skipped.map(s => s.reason))].join(". "),
@@ -322,7 +326,7 @@ export const Reorganise: React.FC<{
               {!plan.canSpend && (
                 <p className="ally-note ally-note--warn">{REORGANISE.noCredits}</p>
               )}
-              <p className="ally-small">{REORGANISE.lockNote}</p>
+              <p className="ds-type-body-compact text-ds-muted">{REORGANISE.lockNote}</p>
             </>
           )}
           <div className="ally-btn-row">

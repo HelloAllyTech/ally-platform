@@ -46,7 +46,7 @@ export const SafetyCard: React.FC<{
         </span>
         <div>
           <h2 className="ally-heading ally-safety__title">{title}</h2>
-          <p className="ally-small ally-safety__body">{body}</p>
+          <p className="ds-type-caption text-ds-muted ally-safety__body">{body}</p>
         </div>
       </div>
       {toggleLabel && (

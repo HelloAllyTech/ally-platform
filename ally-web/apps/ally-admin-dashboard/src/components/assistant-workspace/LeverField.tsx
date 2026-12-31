@@ -201,7 +201,7 @@ export const LeverField: React.FC<{
                 options={choices.map(c => ({ value: c.value, label: c.label }))}
                 onValueChange={next => pick(part, next)}
               />
-              {custom && <p className="ally-small ally-ws__hint">{F.custom}</p>}
+              {custom && <p className="ds-type-body-compact ally-ws__hint">{F.custom}</p>}
             </div>
           );
         }
@@ -315,7 +315,7 @@ export const LeverField: React.FC<{
       <div className="ally-ws__lever-parts">{parts.map(control)}</div>
       {suggestion && (
         <div className="ally-ws__suggested" data-testid={`ws-suggested-${field.name}`}>
-          <p className="ally-small ally-ws__hint">{F.suggested(suggestion.why)}</p>
+          <p className="ds-type-body-compact ally-ws__hint">{F.suggested(suggestion.why)}</p>
           {single && !disabled && (
             <Button
               variant="ghost"
@@ -329,14 +329,14 @@ export const LeverField: React.FC<{
           )}
         </div>
       )}
-      {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
-      <p className="ally-small ally-ws__status" aria-live="polite">
+      {disabledReason && <p className="ds-type-body-compact ally-ws__hint">{disabledReason}</p>}
+      <p className="ds-type-body-compact ally-ws__status" aria-live="polite">
         {statusText}
       </p>
 
       {confirming && (
         <div className="ally-ws__confirm" role="alertdialog" aria-label={F.confirm(field.label)}>
-          <p className="ally-small">{F.confirm(field.label)}</p>
+          <p className="ds-type-body-compact text-ds-muted">{F.confirm(field.label)}</p>
           <div className="ally-btn-row">
             <Button
               variant="primary"

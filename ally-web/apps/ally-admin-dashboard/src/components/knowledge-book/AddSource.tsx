@@ -177,7 +177,7 @@ export const AddSource: React.FC<{ botId: string; onDone: () => void; onCancel: 
             onFiles={files => choose(files[0])}
             data-testid="add-source-file"
           />
-          <span className="ally-small" role="status">
+          <span className="ds-type-body-compact text-ds-muted" role="status">
             {file ? file.name : BOOK.add.fileHint}
           </span>
         </div>

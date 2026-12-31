@@ -105,16 +105,16 @@ export const FirstWinCard: React.FC<{
   return (
     <div className="ally-card ally-iv__firstwin" data-testid="first-win">
       <h3 className="ally-iv__firstwin-title">{F.card(source.title)}</h3>
-      <p className="ally-small" id="first-win-cost">
+      <p className="ds-type-caption text-ds-muted" id="first-win-cost">
         {F.cost}
       </p>
       {progress && !readyAll && progress.total > 0 && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {F.stillReading(progress.ready, progress.total)}
         </p>
       )}
       {!anyReady ? (
-        <p className="ally-small" role="status">
+        <p className="ds-type-caption text-ds-muted" role="status">
           {F.waiting}
         </p>
       ) : questions === null ? (
@@ -129,7 +129,7 @@ export const FirstWinCard: React.FC<{
         </Button>
       ) : (
         <>
-          {questions.length === 0 && <p className="ally-small">{F.none}</p>}
+          {questions.length === 0 && <p className="ds-type-caption text-ds-muted">{F.none}</p>}
           <ul className="ally-iv__firstwin-list">
             {questions.map(q => (
               <li key={q.question}>
@@ -176,28 +176,28 @@ export const FirstWinCard: React.FC<{
           aria-busy={asking}
           data-testid="first-win-answer"
         >
-          <p className="ally-small ally-iv__answer-q">{answer.question}</p>
+          <p className="ds-type-caption text-ds-muted ally-iv__answer-q">{answer.question}</p>
           {asking ? (
             <Spinner label={F.asking} size="sm" showLabel />
           ) : answer.failed ? (
-            <p className="ally-small">{F.answerFailed}</p>
+            <p className="ds-type-caption text-ds-muted">{F.answerFailed}</p>
           ) : (
             <>
               <p>{answer.reply}</p>
               {answer.passage ? (
                 <blockquote className="ally-iv__passage" data-testid="first-win-passage">
-                  <p className="ally-small">
+                  <p className="ds-type-caption text-ds-muted">
                     {F.from}: {answer.passage.sourceTitle}
                     {answer.passage.section ? ` › ${answer.passage.section}` : ""}
                   </p>
                   <p className="ally-iv__passage-text">{answer.passage.text}</p>
                 </blockquote>
               ) : answer.sourceTitle ? (
-                <p className="ally-small">
+                <p className="ds-type-caption text-ds-muted">
                   {F.from}: {answer.sourceTitle}
                 </p>
               ) : (
-                <p className="ally-small">{F.noSource}</p>
+                <p className="ds-type-caption text-ds-muted">{F.noSource}</p>
               )}
               <Button
                 variant="ghost"

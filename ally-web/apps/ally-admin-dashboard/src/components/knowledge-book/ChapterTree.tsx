@@ -70,14 +70,16 @@ const ChapterRow: React.FC<{
                 {BOOK.chapter.shared}
               </span>
             )}
-            <span className="ally-kb__chapter-count ally-small">
+            <span className="ally-kb__chapter-count ds-type-body-compact text-ds-muted">
               {plural(chapter.chunks, BOOK.chapter.count)}
             </span>
           </span>
         </RowButton>
       </h4>
       {sentences.length > 0 && (
-        <p className="ally-kb__chapter-sub ally-small">{sentences.join(". ")}.</p>
+        <p className="ally-kb__chapter-sub ds-type-body-compact text-ds-muted">
+          {sentences.join(". ")}.
+        </p>
       )}
       <div id={panel} hidden={!open} className="ally-kb__chapter-body">
         {open && (
@@ -138,7 +140,9 @@ export const ChapterTree: React.FC<{
 
   return (
     <div className="ally-kb__tree" data-testid="chapter-tree">
-      <p className="ally-small ally-kb__tree-note">{BOOK.chapter.systemMade}</p>
+      <p className="ds-type-body-compact text-ds-muted ally-kb__tree-note">
+        {BOOK.chapter.systemMade}
+      </p>
       {own.length > 0 && (
         <ul className="ally-kb__chapters" aria-label={BOOK.chapter.treeLabel}>
           {rows(own)}

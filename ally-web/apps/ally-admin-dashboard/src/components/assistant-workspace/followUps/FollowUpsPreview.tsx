@@ -56,10 +56,10 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
       data-testid="follow-ups-preview"
     >
       <p className="ally-label">{C.label}</p>
-      <p className="ally-small ally-ws__hint">{C.hint}</p>
+      <p className="ds-type-body-compact ally-ws__hint">{C.hint}</p>
 
       {!view.on ? (
-        <p className="ally-small">{C.off}</p>
+        <p className="ds-type-body-compact text-ds-muted">{C.off}</p>
       ) : (
         <>
           {written.length > 1 && (
@@ -91,24 +91,30 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
                   className="ally-ws__follow-up"
                   data-testid={`follow-up-${index}`}
                 >
-                  <p className="ally-small ally-home__strong">
+                  <p className="ds-type-body-compact text-ds-muted ally-home__strong">
                     {fill(C.checkIn, { n: index + 1, delay: hours(checkIn.delayHours) })}
                   </p>
                   <div className={`ally-ws__bubble${how === "skipped" ? " is-skipped" : ""}`}>
-                    <p className="ally-small">{shown.text || C.noText}</p>
+                    <p className="ds-type-body-compact text-ds-muted">{shown.text || C.noText}</p>
                   </div>
                   {shown.language && shown.language !== language && (
-                    <p className="ally-small ally-ws__hint">
+                    <p className="ds-type-body-compact ally-ws__hint">
                       {fill(C.fallback, {
                         wanted: C.languageNames[language],
                         used: C.languageNames[shown.language],
                       })}
                     </p>
                   )}
-                  <p className="ally-small" data-testid={`follow-up-${index}-when`}>
+                  <p
+                    className="ds-type-body-compact text-ds-muted"
+                    data-testid={`follow-up-${index}-when`}
+                  >
                     {sentOn(when.day, when.at)} {when.moved ? C.moved : ""}
                   </p>
-                  <p className="ally-small ally-ws__hint" data-testid={`follow-up-${index}-how`}>
+                  <p
+                    className="ds-type-body-compact ally-ws__hint"
+                    data-testid={`follow-up-${index}-how`}
+                  >
                     {fill(C.how[how], { name: checkIn.templateName ?? "" })}
                   </p>
                 </li>

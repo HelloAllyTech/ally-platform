@@ -264,17 +264,19 @@ export const RegistryField: React.FC<{
       </div>
       {kind !== "toggle" && control}
       {kind === "choice" && choiceHelp(field.name, text) && (
-        <p className="ally-small ally-ws__hint">{choiceHelp(field.name, text)}</p>
+        <p className="ds-type-body-compact ally-ws__hint">{choiceHelp(field.name, text)}</p>
       )}
-      {kind === "lines" && !disabled && <p className="ally-small ally-ws__hint">{F.lines}</p>}
-      {disabledReason && <p className="ally-small ally-ws__hint">{disabledReason}</p>}
-      <p id={`${id}-status`} className="ally-small ally-ws__status" aria-live="polite">
+      {kind === "lines" && !disabled && (
+        <p className="ds-type-body-compact ally-ws__hint">{F.lines}</p>
+      )}
+      {disabledReason && <p className="ds-type-body-compact ally-ws__hint">{disabledReason}</p>}
+      <p id={`${id}-status`} className="ds-type-body-compact ally-ws__status" aria-live="polite">
         {statusText}
       </p>
 
       {held && (
         <div className="ally-ws__held" role="group" aria-label={H.heading(H.someone)}>
-          <p className="ally-small">{H.heading(H.someone)}</p>
+          <p className="ds-type-body-compact text-ds-muted">{H.heading(H.someone)}</p>
           <p className="ally-ws__held-value">{toText(kind, held.value) || F.empty}</p>
           <div className="ally-btn-row">
             <Button variant="secondary" onClick={useHeld}>
@@ -286,11 +288,11 @@ export const RegistryField: React.FC<{
           </div>
         </div>
       )}
-      {kept && !held && <p className="ally-small ally-ws__hint">{H.kept}</p>}
+      {kept && !held && <p className="ds-type-body-compact ally-ws__hint">{H.kept}</p>}
 
       {status === "confirm" && (
         <div className="ally-ws__confirm" role="alertdialog" aria-label={F.confirm(field.label)}>
-          <p className="ally-small">{F.confirm(field.label)}</p>
+          <p className="ds-type-body-compact text-ds-muted">{F.confirm(field.label)}</p>
           <div className="ally-btn-row">
             <Button variant="primary" onClick={() => void commit(text, true)}>
               {F.confirmYes}

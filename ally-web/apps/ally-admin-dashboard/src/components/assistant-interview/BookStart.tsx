@@ -63,20 +63,24 @@ export const BookStart: React.FC<{
         <div className="ally-iv-open__pane ally-iv-open__pane--preview" aria-hidden="true">
           <p className="ally-iv-open__head">
             <strong>{IV.open.preview}</strong>{" "}
-            <span className="ally-small">{IV.open.previewSub}</span>
+            <span className="ds-type-caption text-ds-muted">{IV.open.previewSub}</span>
           </p>
-          <p className="ally-small ally-iv-open__empty">{IV.open.previewEmpty}</p>
+          <p className="ds-type-caption text-ds-muted ally-iv-open__empty">
+            {IV.open.previewEmpty}
+          </p>
         </div>
         <div className="ally-iv-open__pane">
           <p className="ally-iv-open__head">
             <strong>{IV.open.copilot}</strong>{" "}
-            <span className="ally-small">{IV.open.copilotSub}</span>
+            <span className="ds-type-caption text-ds-muted">{IV.open.copilotSub}</span>
           </p>
           <div className="ally-iv-open__card">
             <h2 id="book-start-h" className="ally-iv-open__ask">
               {IV.open.ask}
             </h2>
-            <p className="ally-small">{busy ? IV.start.starting : IV.open.hint}</p>
+            <p className="ds-type-caption text-ds-muted">
+              {busy ? IV.start.starting : IV.open.hint}
+            </p>
             <div
               className="ally-iv__chips ally-iv-open__chips"
               role="group"
@@ -141,7 +145,7 @@ export const BookStart: React.FC<{
           data-testid="book-start-template"
         >
           <span className="ally-iv__choice-title">{IV.start.templateTitle}</span>
-          <span className="ally-small">{IV.start.templateBody}</span>
+          <span className="ds-type-caption text-ds-muted">{IV.start.templateBody}</span>
         </DsButton>
         <DsButton
           variant="secondary"
@@ -152,7 +156,7 @@ export const BookStart: React.FC<{
           <span className="ally-iv__choice-title">
             {busy ? IV.start.starting : IV.start.scratchTitle}
           </span>
-          <span className="ally-small">{IV.start.scratchBody}</span>
+          <span className="ds-type-caption text-ds-muted">{IV.start.scratchBody}</span>
         </DsButton>
         {onForms && (
           <DsButton
@@ -162,7 +166,7 @@ export const BookStart: React.FC<{
             data-testid="book-start-forms"
           >
             <span className="ally-iv__choice-title">{IV.start.formsTitle}</span>
-            <span className="ally-small">{IV.start.formsBody}</span>
+            <span className="ds-type-caption text-ds-muted">{IV.start.formsBody}</span>
           </DsButton>
         )}
       </div>

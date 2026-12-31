@@ -77,7 +77,7 @@ export const PromptView: React.FC<{ sections: PromptSection[]; id: string }> = (
   id,
 }) => (
   <div className="ally-prompt" id={id} data-testid="prompt-view">
-    <p className="ally-small">{A.promptHelp}</p>
+    <p className="ds-type-body-compact text-ds-muted">{A.promptHelp}</p>
     {sections.map(s => (
       <div
         key={s.part}
@@ -91,7 +91,7 @@ export const PromptView: React.FC<{ sections: PromptSection[]; id: string }> = (
           <span aria-hidden="true">·</span>
           <span>{s.label}</span>
         </p>
-        <span className="ally-small">{s.text}</span>
+        <span className="ds-type-body-compact text-ds-muted">{s.text}</span>
       </div>
     ))}
   </div>
@@ -137,18 +137,18 @@ export const InstructionsExtras: React.FC<{ chatbotId: string; notes: Instructio
 
   return (
     <div className="ally-instructions" data-testid="instructions-extras">
-      <p className="ally-small ally-ws__hint">{A.help}</p>
+      <p className="ds-type-body-compact ally-ws__hint">{A.help}</p>
       {notes.length > 0 && (
         <div className="ally-instructions__notes" role="status">
           {notes.map(n => (
-            <p key={n.message} className="ally-small ally-rules__note">
+            <p key={n.message} className="ds-type-body-compact ally-rules__note">
               {n.message}
             </p>
           ))}
         </div>
       )}
       {shownLists.length > 0 && (
-        <p className="ally-small" data-testid="instructions-elsewhere">
+        <p className="ds-type-body-compact text-ds-muted" data-testid="instructions-elsewhere">
           {A.elsewhere}{" "}
           {shownLists.map((l, i) => (
             <React.Fragment key={l.key}>
