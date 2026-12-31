@@ -42,7 +42,7 @@ export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId })
   if (log.isError)
     return <p className="ally-error-gap ds-type-caption text-ds-danger">{A.failed}</p>;
   const entries = log.data?.entries ?? [];
-  if (entries.length === 0) return <p className="ally-small">{A.empty}</p>;
+  if (entries.length === 0) return <p className="ds-type-body-compact text-ds-muted">{A.empty}</p>;
   return (
     <ol className="ally-ws__rows" data-testid="action-log">
       {entries.map((entry: AssistantCopilotActionLogEntry, i) => (
@@ -61,22 +61,22 @@ export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId })
             {entry.kind === "analysis" && !entry.ok && (
               <span className="ally-ws__tag ally-ws__tag--quiet">{A.didNotRun}</span>
             )}
-            <span className="ally-small ally-ws__row-meta">
+            <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
               {entry.bot} · {entry.by} · {when(entry.at)}
             </span>
             {entry.kind === "change" && entry.can_undo && !entry.undone && (
-              <span className="ally-small">{A.undoThere}</span>
+              <span className="ds-type-body-compact text-ds-muted">{A.undoThere}</span>
             )}
             {entry.kind === "analysis" && (
               <details className="ally-ws__row-details">
-                <summary className="ally-small">{A.receipt}</summary>
+                <summary className="ds-type-body-compact text-ds-muted">{A.receipt}</summary>
                 {entry.datasets.map(d => (
-                  <p key={d.name} className="ally-small">
+                  <p key={d.name} className="ds-type-body-compact text-ds-muted">
                     {A.read(d.name, d.rows)}
                   </p>
                 ))}
                 {entry.ok && (
-                  <p className="ally-small">
+                  <p className="ds-type-body-compact text-ds-muted">
                     {A.gave(
                       entry.gave.numbers.length,
                       entry.gave.tables.length,
@@ -84,12 +84,16 @@ export const CopilotActionLog: React.FC<{ chatbotId: string }> = ({ chatbotId })
                     )}
                   </p>
                 )}
-                <p className="ally-small">{A.code(entry.code_sha256)}</p>
+                <p className="ds-type-body-compact text-ds-muted">{A.code(entry.code_sha256)}</p>
               </details>
             )}
           </div>
           {OPEN_PATH.test(entry.open) && (
-            <Link className="ally-small" to={entry.open} aria-label={`${A.open}: ${entry.bot}`}>
+            <Link
+              className="ds-type-body-compact text-ds-muted"
+              to={entry.open}
+              aria-label={`${A.open}: ${entry.bot}`}
+            >
               {A.open}
             </Link>
           )}
@@ -202,7 +206,7 @@ export const HistoryTimeline: React.FC<{
       {source === "allBots" ? (
         <CopilotActionLog chatbotId={chatbotId} />
       ) : rows.length === 0 ? (
-        <p className="ally-small">{H.empty}</p>
+        <p className="ds-type-body-compact text-ds-muted">{H.empty}</p>
       ) : (
         <ol className="ally-ws__rows">
           {rows.map(row => (
@@ -219,20 +223,24 @@ export const HistoryTimeline: React.FC<{
                 {!inWords(row) && row.state === "discarded" && !row.undone && (
                   <span className="ally-ws__tag ally-ws__tag--quiet">{H.discarded}</span>
                 )}
-                <span className="ally-small ally-ws__row-meta">
+                <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
                   {row.by ?? whoOf(row)} · {when(row.at)}
                 </span>
-                {row.valuesInTitle && row.costNote && <p className="ally-small">{row.costNote}</p>}
+                {row.valuesInTitle && row.costNote && (
+                  <p className="ds-type-body-compact text-ds-muted">{row.costNote}</p>
+                )}
                 {!row.valuesInTitle && row.field && (row.before !== null || row.after !== null) && (
                   <details className="ally-ws__row-details">
-                    <summary className="ally-small">{H.details}</summary>
-                    <p className="ally-small">
+                    <summary className="ds-type-body-compact text-ds-muted">{H.details}</summary>
+                    <p className="ds-type-body-compact text-ds-muted">
                       {H.was}: {showFieldValue(row.field, row.before)}
                     </p>
-                    <p className="ally-small">
+                    <p className="ds-type-body-compact text-ds-muted">
                       {H.now}: {showFieldValue(row.field, row.after)}
                     </p>
-                    {row.costNote && <p className="ally-small">{row.costNote}</p>}
+                    {row.costNote && (
+                      <p className="ds-type-body-compact text-ds-muted">{row.costNote}</p>
+                    )}
                   </details>
                 )}
               </div>
@@ -303,17 +311,21 @@ export const WaitingPanel: React.FC<{
 
   return (
     <div className="ally-ws__waiting" data-testid="waiting-panel">
-      <p className="ally-small">{W.knowledgeNote}</p>
+      <p className="ds-type-body-compact text-ds-muted">{W.knowledgeNote}</p>
       {notice && (
         <p
-          className={notice.bad ? "ally-error-gap ds-type-caption text-ds-danger" : "ally-small"}
+          className={
+            notice.bad
+              ? "ally-error-gap ds-type-caption text-ds-danger"
+              : "ds-type-body-compact text-ds-muted"
+          }
           role="status"
         >
           {notice.text}
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="ally-small">{W.empty}</p>
+        <p className="ds-type-body-compact text-ds-muted">{W.empty}</p>
       ) : (
         <>
           <ol className="ally-ws__rows">
@@ -323,27 +335,34 @@ export const WaitingPanel: React.FC<{
                   {isPassage(row) ? (
                     <>
                       <span className="ally-ws__row-title">{W.passage.title}</span>
-                      <span className="ally-small" data-testid="waiting-passage">
+                      <span
+                        className="ds-type-body-compact text-ds-muted"
+                        data-testid="waiting-passage"
+                      >
                         {passageText(row)}
                       </span>
-                      <span className="ally-small">{W.passage.note}</span>
+                      <span className="ds-type-body-compact text-ds-muted">{W.passage.note}</span>
                     </>
                   ) : (
                     <>
                       <span className="ally-ws__row-title">{row.label ?? row.summary}</span>
-                      <span className="ally-small">
+                      <span className="ds-type-body-compact text-ds-muted">
                         {H.was}: {showFieldValue(row.field, row.before)}
                       </span>
-                      <span className="ally-small">
+                      <span className="ds-type-body-compact text-ds-muted">
                         {W.yours}: {showFieldValue(row.field, row.after)}
                       </span>
                     </>
                   )}
-                  {row.who && <span className="ally-small ally-ws__row-meta">{row.who}</span>}
+                  {row.who && (
+                    <span className="ds-type-body-compact text-ds-muted ally-ws__row-meta">
+                      {row.who}
+                    </span>
+                  )}
                   {row.changedSince && (
                     <div className="ally-ws__conflict" role="note" data-testid="waiting-conflict">
                       <span className="ally-badge ally-ws__tag">{W.conflict.tag}</span>
-                      <p className="ally-small">
+                      <p className="ds-type-body-compact text-ds-muted">
                         {W.conflict.body(showValue(row.changedSince.now))}
                       </p>
                     </div>
