@@ -71,7 +71,6 @@ export const TextField: React.FC<{
   const id = useId();
   const props = {
     id,
-    className: "ally-input",
     value: field.value,
     disabled,
     placeholder,
