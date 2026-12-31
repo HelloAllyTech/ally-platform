@@ -41,6 +41,7 @@ export const SIGNAL_SOURCE_LABEL: Record<string, string> = {
   watch_list: 'Watch list',
   analytics: 'Analytics',
   codebase: 'Code and docs',
+  context_library: 'Context Library',
   feedback: "Product owner's feedback",
   opportunity: 'PRD',
 };

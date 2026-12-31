@@ -18,7 +18,7 @@ from typing import Any, Dict, List
 from app.core.agent_parts.researcher import SubmitSpec
 from app.core.product_hub.generator.research_skills import SKILLS, Skill
 from app.core.product_hub.generator.runtime import HubRun
-from app.core.product_hub.generator.signals import LOOKUP_TOOL, quote_in
+from app.core.product_hub.generator.signals import LIBRARY_TOOL, LOOKUP_TOOL, quote_in
 from app.core.product_hub.generator.todays_number import ASK_TOOL
 from app.core.product_hub.hub_agent import AnswerJob, build_hub_agent_graph, tool_specs
 
@@ -26,7 +26,11 @@ FACTS_PER_ANSWER = 4
 QUOTE_CHARS = 600
 #: A desk asks several slow questions (up to 45 s each to the Analytics Agent).
 DESK_TIMEOUT_S = 420.0
-SOURCE_OF = {LOOKUP_TOOL: "codebase", "hub_gen_web_search": "web"}
+SOURCE_OF = {
+    LOOKUP_TOOL: "codebase",
+    LIBRARY_TOOL: "context_library",
+    "hub_gen_web_search": "web",
+}
 
 _TEXT = {"type": "string"}
 

@@ -3034,8 +3034,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "critic also says whether a person's note was kept, what the number counts and whether a doubt is only polish, and " +
       'drops what is only a bug, only a decision for the team, or would be solved by a PRD that waits. ' +
       '12-31 (session.py): each such PRD comes out of a session of its own, up to three side by side. An orchestrator agent ' +
-      "(role drafter, up to 30 turns) puts questions to five research desks (role researcher, the Hub agent's answer graph: " +
-      'Analytics Agent, Product Manual, developer wiki, code, web), consults up to seven specialists (role drafter, one ' +
+      "(role drafter, up to 30 turns) puts questions to six research desks (role researcher, the Hub agent's answer graph: " +
+      'Analytics Agent, Product Manual, developer wiki, code, web, Context Library), consults up to seven specialists (role drafter, one ' +
       'call each: problem, options, size, slice, experience, measure, premortem), has the PRD written up to four times ' +
       '(role drafter) and marked by an independent evaluator (role critic, beside the reviewer and the critic). ' +
       'The same role challenges the direction once before the first version, checks repaired claims and an early wish to close. ' +

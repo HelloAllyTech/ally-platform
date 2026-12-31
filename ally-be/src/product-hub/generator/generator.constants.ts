@@ -1,3 +1,4 @@
+import { CONTEXT_SEARCHES_PER_RUN } from '../interview/research-sources';
 import { CODEBASE_PLACES } from './codebase-lookup';
 import type { PrdDocSectionKey } from '../prd-document/prd-document.constants';
 
@@ -94,6 +95,11 @@ export const HUB_AGENT_SOURCES = [
    * merged lately. Looked up just before a draft is written; context, never evidence.
    */
   'codebase',
+  /**
+   * 12-31: Ally's own product, UX and learning-design guidance (the Context Library), looked up in
+   * a PRD session. How to do something, never evidence that someone has a problem.
+   */
+  'context_library',
   // 12-30: from the PM Agent's lanes, so that one agent reads everything. Packed as signals.
   /** What each AI job costs to run: totals only. */
   'ai_costs',
@@ -133,6 +139,7 @@ export const GENERATOR_TOOLS = {
   ANALYTICS: 'hub_gen_analytics',
   ASK_ANALYTICS: 'hub_gen_ask_analytics',
   CODEBASE: 'hub_gen_codebase',
+  CONTEXT_LIBRARY: 'hub_gen_context_library',
   RENEW_TOKEN: 'hub_gen_renew_token',
   SUBMIT: 'submit_drafts',
 } as const;
@@ -158,6 +165,7 @@ export const SIZING_SOURCES: ReadonlySet<string> = new Set(['analytics']);
  */
 export const CONTEXT_SOURCES: ReadonlySet<string> = new Set([
   'codebase',
+  'context_library',
   'watch_list',
 ]);
 
@@ -256,6 +264,24 @@ export const GENERATOR_TOOL_DEFS: Record<
       required: ['where', 'query'],
     },
   },
+  [GENERATOR_TOOLS.CONTEXT_LIBRARY]: {
+    description:
+      "Search Ally's Context Library: guidance on product, UX, engineering and learning design, and lessons " +
+      'from earlier work. Use it for how something should be done. It is never evidence that someone has a ' +
+      'problem, and an empty result says nothing about what the library holds.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        queries: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'One to four short searches that each describe a situation, e.g. "giving feedback right after practice"',
+        },
+      },
+      required: ['queries'],
+    },
+  },
 };
 
 /** The read tools each source switch gives the run (notes arrive packed, not through a tool). */
@@ -279,6 +305,7 @@ const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   watch_list: null,
   analytics: GENERATOR_TOOLS.ANALYTICS,
   codebase: GENERATOR_TOOLS.CODEBASE,
+  context_library: GENERATOR_TOOLS.CONTEXT_LIBRARY,
 };
 /** The analytics switch gives two: the fixed figures, and a question to the Analytics Agent. */
 export const toolsOfSource = (source: HubAgentSource): string[] => {
@@ -312,6 +339,8 @@ export const SOURCE_REF_PREFIX = {
   watch_list: 'watch',
   analytics: 'analytics',
   codebase: 'codebase',
+  /** The interview's own prefix, so a PRD opens the item in the Context Library. */
+  context_library: 'context',
 } as const;
 
 /**
@@ -426,6 +455,7 @@ export const HUB_AGENT_DEFAULTS = {
     watch_list: true,
     analytics: true,
     codebase: true,
+    context_library: true,
   } as Record<HubAgentSource, boolean>,
   /**
    * Piece 10: how much one signal of each source counts when ranking (1 = as much as any other).
@@ -583,6 +613,8 @@ export const GENERATOR_LIMITS = {
   WEB_SEARCHES_PER_RUN: 8,
   /** GitHub searches one run may make: they share the token's 10 a minute with the interviews. */
   CODEBASE_SEARCHES_PER_RUN: 40,
+  /** Context Library searches one run may make; the shared lookup allows as many. */
+  CONTEXT_SEARCHES_PER_RUN,
   /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
   ANALYTICS_QUESTIONS_PER_RUN: 20,
   ANALYTICS_QUESTION_USD: 0.02,

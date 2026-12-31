@@ -122,10 +122,12 @@ and keep the rules the product has on purpose. Where the team calls something a 
 or unknown, say so too. The team's words are not a source: cite the signals behind \
 them (`claims` holds only what a signal states; what nobody knows is said in the text, \
 never listed there), and never write "the research", "the team" or "the specialist" in \
-the proposal. Every text of the one page (`because`, `how`, `why`, the answer to \
-the objection…) has room for 400 characters, about 60 words: what is longer is cut \
-off. Write for a busy owner: each part short, exact, and in agreement with \
-every other part.
+the proposal. Signals of source `context_library` are Ally's own guidance: they back \
+how it is done, with their code in the text (FP-0142), and never that anyone has the \
+problem. Every text of the one page (`because`, `how`, `why`, the answer to the \
+objection…) has room for 400 characters, about 60 words: what is longer is cut off. \
+Write for a busy owner: each part short, exact, and in agreement with every other \
+part.
 """
 #: Told to the writer for a second or later version.
 AGAIN_WRITE = """
@@ -391,7 +393,7 @@ class Session:
         inside = [d for d in ("manual", "wiki", "code") if d in desks]
         out = [
             f"research: ask the {d} desk"
-            for d in ("analytics", "web")
+            for d in ("analytics", "web", "library")
             if d in desks and d not in self.asked
         ]
         if inside and not self.asked & set(inside):

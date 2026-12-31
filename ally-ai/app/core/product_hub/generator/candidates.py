@@ -95,6 +95,7 @@ SOURCE_NOUNS: Dict[str, Tuple[str, str]] = {
     "watch_list": ("change outside Ally", "changes outside Ally"),
     "analytics": ("Analytics figure", "Analytics figures"),
     "codebase": ("look at the code or docs", "looks at the code or docs"),
+    "context_library": ("Context Library item", "Context Library items"),
 }
 
 

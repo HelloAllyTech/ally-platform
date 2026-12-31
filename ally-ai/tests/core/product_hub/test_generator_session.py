@@ -27,7 +27,7 @@ KEY = "offline-1"
 #: What has to be heard before a first version.
 FIRST = [
     ("research", {"desk": d, "questions": ["Is it known?"]})
-    for d in ("analytics", "code", "web")
+    for d in ("analytics", "code", "web", "library")
 ] + [
     ("consult", {"specialist": x, "task": "Do it."})
     for x in ("problem", "options", "measure", "premortem")
@@ -58,7 +58,7 @@ async def test_a_session_thinks_writes_and_publishes_what_passed(monkeypatch):
     assert s["outcome"] == "published" and s["versions"] == 1
     assert whats(s)[-3:] == ["write", "evaluate", "publish"]
     assert set(whats(s)[:-3]) == {
-        *(f"research:{d}" for d in ("analytics", "code", "web")),
+        *(f"research:{d}" for d in ("analytics", "code", "web", "library")),
         *(f"skill:{x}" for x in ("problem", "options", "measure", "experience")),
     }
     [d] = p.drafts
@@ -291,3 +291,20 @@ async def test_the_owner_reads_the_one_doubt_first():
     assert s["outcome"] == "published" and "repair" in whats(s)
     said = p.drafts[0].one_page.critic.open[0]
     assert said == "The evaluator is not sure of the cause. cause was read."
+
+
+@pytest.mark.asyncio
+async def test_the_context_library_backs_the_how_and_only_a_session_reads_it():
+    from app.core.product_hub.generator.research_skills import SKILLS
+    from app.core.product_hub.generator.signals import CONTEXT_SOURCES, LIBRARY_TOOL
+
+    assert SKILLS["library"].tools == (LIBRARY_TOOL,)
+    assert "context_library" in CONTEXT_SOURCES
+    _, model, gw, s, _ = await hold()
+    assert "research:library" in whats(s)
+    assert any(c["tool"] == LIBRARY_TOOL for c in gw.calls)
+    assert not any(LIBRARY_TOOL in x and "submit_answers" not in x for x in model.log)
+    # Without the tool (an older ally-be, or switched off) nobody waits for it.
+    some = [t for t in tool_defs() if t["name"] != LIBRARY_TOOL]
+    _, _, _, s, _ = await hold(over={"tools": some})
+    assert s["outcome"] == "published" and "research:library" not in whats(s)

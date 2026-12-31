@@ -843,6 +843,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           'org_usage',
           'analytics',
           'codebase',
+          'context_library',
           'ai_costs',
           'unused_code',
           'watch_list',
@@ -865,6 +866,7 @@ describe('Hub agent generator (chunk 13g)', () => {
           GENERATOR_TOOLS.ANALYTICS,
           GENERATOR_TOOLS.ASK_ANALYTICS,
           GENERATOR_TOOLS.CODEBASE,
+          GENERATOR_TOOLS.CONTEXT_LIBRARY,
           GENERATOR_TOOLS.RENEW_TOKEN,
           GENERATOR_TOOLS.SUBMIT,
         ].join(',')}`,
@@ -1512,6 +1514,60 @@ describe('Hub agent generator (chunk 13g)', () => {
         codebase: false,
       };
       await expect(code('weekly')).rejects.toMatchObject({
+        reason: 'source_off',
+      });
+    });
+
+    it('searches the Context Library, and never reads a failed search as an empty one', async () => {
+      const w = await started();
+      const tool = w.tool(GENERATOR_TOOLS.CONTEXT_LIBRARY);
+      const ctx = w.ctxOf(w.runId, 'x');
+      const search = (queries: unknown) => tool.run({ queries }, ctx);
+      w.research.run.mockResolvedValue({
+        ok: true,
+        items: [
+          {
+            sourceRef: 'context:FP-0001',
+            title: 'Context Library FP-0001: Made up',
+            text: 'A made-up principle.',
+          },
+        ],
+      });
+      expect(
+        await search(['feedback after practice a@b.com', 'skipping']),
+      ).toMatchObject({
+        ok: true,
+        source: 'context_library',
+        items: [{ sourceRef: 'context:FP-0001', text: 'A made-up principle.' }],
+      });
+      expect(w.store.runs[0].seenRefs).toContain('context:FP-0001');
+      const calls = w.research.run.mock.calls as any[][];
+      const [name, input] = calls[calls.length - 1];
+      expect(name).toBe('context_library_search');
+      expect(input.queries).toHaveLength(2);
+      expect(JSON.stringify(input)).not.toContain('a@b.com');
+
+      await expect(search([])).rejects.toMatchObject({
+        reason: 'queries_required',
+      });
+      w.research.run.mockResolvedValueOnce({ ok: false, error: 'down' });
+      await expect(search(['x'])).rejects.toMatchObject({
+        reason: 'context_library_failed',
+      });
+      w.research.run.mockRejectedValueOnce(new Error('down'));
+      await expect(search(['x'])).rejects.toMatchObject({
+        reason: 'context_library_failed',
+      });
+      for (let n = 3; n < GENERATOR_LIMITS.CONTEXT_SEARCHES_PER_RUN; n++)
+        await search(['x']);
+      await expect(search(['x'])).rejects.toMatchObject({
+        reason: 'context_library_search_limit',
+      });
+      (w.store.runs[0].settings as any).sources = {
+        ...HUB_AGENT_DEFAULTS.sources,
+        context_library: false,
+      };
+      await expect(search(['x'])).rejects.toMatchObject({
         reason: 'source_off',
       });
     });

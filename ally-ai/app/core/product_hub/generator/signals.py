@@ -39,6 +39,7 @@ TOOL_SOURCES = {
     "hub_gen_analytics": "analytics",
     "hub_gen_ask_analytics": "analytics",
     "hub_gen_codebase": "codebase",
+    "hub_gen_context_library": "context_library",
     "opportunities_search": "opportunities",
 }
 #: Tools whose results are context, never evidence of a user's problem: an
@@ -52,9 +53,12 @@ SIZING_SOURCES = {"analytics"}
 #: What Ally already has (`lookup.py`): a draft may cite it, but it counts for nothing
 #: toward the bar and never reopens a rejected theme (ally-be's gate: the same).
 #: `watch_list`: what someone outside Ally did, which shows no need of Ally's users.
-CONTEXT_SOURCES = {"codebase", "watch_list"}
+#: `context_library`: how to do something well, by Ally's own guidance.
+CONTEXT_SOURCES = {"codebase", "context_library", "watch_list"}
 #: Read by `lookup.py` just before a draft, never by the theme researcher.
 LOOKUP_TOOL = "hub_gen_codebase"
+#: Read by a PRD session's desk only (`desks.py`): it holds no problems to find.
+LIBRARY_TOOL = "hub_gen_context_library"
 #: Never offered to a model, whatever the token allows.
 NEVER_MODEL_TOOLS = {"submit_drafts", "renew_token", "hub_gen_renew_token"}
 #: The token-renewal tool G3 offers (tokens last 15 minutes).

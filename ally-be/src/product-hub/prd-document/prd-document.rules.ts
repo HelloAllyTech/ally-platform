@@ -414,6 +414,18 @@ export function parseAnalyticsRef(ref: string): {
 /** The admin Context Library, where an item opens by its code (`?chunk=FP-0142`). */
 export const CONTEXT_LIBRARY_HREF = '/context-library';
 
+/** Chunk 10r: a Context Library item (`context:<CODE>`), opened in the admin Context Library by its code. */
+export function contextSource(ref: string): DocSource {
+  const label = contextLabel(ref);
+  const code = label ? label.split(' · ')[1] : '';
+  return {
+    key: `context:${code || ref}`,
+    kind: 'finding',
+    label: label ?? 'Context Library',
+    href: code ? `${CONTEXT_LIBRARY_HREF}?chunk=${code}` : null,
+  };
+}
+
 /** The strategy page, where a statement can be read. */
 export const STRATEGY_HREF = '/roadmap/strategy';
 
@@ -518,17 +530,7 @@ export function sourceOf(
       href: a.href,
     };
   }
-  if (lower.startsWith('context:')) {
-    // Chunk 10r: a Context Library item, opened in the admin Context Library by its code.
-    const label = contextLabel(ref);
-    const code = label ? label.split(' · ')[1] : '';
-    return {
-      key: `context:${code || ref}`,
-      kind: 'finding',
-      label: label ?? 'Context Library',
-      href: code ? `${CONTEXT_LIBRARY_HREF}?chunk=${code}` : null,
-    };
-  }
+  if (lower.startsWith('context:')) return contextSource(ref);
   if (lower.startsWith('web:')) {
     const url = ref.slice(4).trim();
     let host = '';

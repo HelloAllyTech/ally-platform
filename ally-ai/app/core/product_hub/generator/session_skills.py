@@ -47,9 +47,9 @@ know which of the possible causes is the real one, or that nobody can know yet.
 what exists. Then size it, cut the first slice, walk through it as the person who will \
 use it, choose the number it moves, and look for what would make it fail. What one \
 specialist finds may send you back to a desk. Before the first version you need: the \
-analytics desk, the web desk (how others solve it, what studies say), one desk that \
-knows our product, and the problem, options, measure and experience (or premortem) \
-specialists.
+analytics desk, the web desk (how others solve it, what studies say), the library desk \
+(Ally's own guidance), one desk that knows our product, and the problem, options, \
+measure and experience (or premortem) specialists.
 4. Give the writer a clear direction: the problem in one sentence, the cause, the \
 choice and why, the first slice, the number, and what to leave out. A defect \
 in what exists is not a proposal: leave it to Bug Hunter, and propose what people \
@@ -427,6 +427,9 @@ facts. That this way will work needs a good reason, a fair look at the alternati
 and a first slice that shows whether it does, which is a 4. "Not shown to be the best \
 way" or "other causes are not ruled out" is a 3 only when you can name the other \
 cause or way, the facts favour it, and the first slice would not tell them apart.
+- A signal of source `context_library` is Ally's own guidance. It can back how \
+something is done, never that people have the problem. A proposal that goes against \
+one the facts show, without saying why, has a weaker solution.
 - `wouldPassAs`: look for the part that would earn 4s alone. A proposal often ties a \
 sound part to one whose cause, reach or number nobody has shown; then the sound one \
 goes alone, and the rest waits. Name a real part of this proposal, never a wish for \
@@ -497,8 +500,9 @@ they see when it fails again, what they still can't do.
 2. The cause. Do the facts show it, and does this work remove it? \
 When the cause is one of several and nobody can know yet, the right first step is the \
 cheapest one that people already gain from and that tells which it is.
-3. The way. Is there a simpler one that gives most of the gain: repair, show, connect \
-or change what exists? Leave out any part that nobody would miss.
+3. The way. Does it go against Ally's own guidance (`context_library`)? Is there a \
+simpler one that gives most of the gain: repair, show, connect or change what exists? \
+Leave out any part that nobody would miss.
 4. The ties. Is something proven tied to something guessed? The proven part goes alone.
 5. The number. Does this work itself move it, for the people named?
 6. The worth. Do the facts show enough people, often enough, for this effort?

@@ -34,6 +34,7 @@ import {
   STRATEGY_LINK,
   type StrategyLinkPort,
 } from '../interview/strategy-link.service';
+import { contextQueries } from '../interview/research-sources';
 import { HubResearchSources } from '../interview/research-sources.service';
 import { waitedLongEnough } from '../needs-you/needs-you.rules';
 import { type BatchNote, NotesService } from '../notes/notes.service';
@@ -337,6 +338,7 @@ export class HubGeneratorService
   private readonly webSearches = new Map<string, number>();
   /** GitHub searches made per run, in this process. */
   private readonly codeSearches = new Map<string, number>();
+  private readonly librarySearches = new Map<string, number>();
   /** Questions each run has asked the Analytics Agent. */
   private readonly analyticsQuestions = new Map<string, number>();
 
@@ -661,6 +663,7 @@ export class HubGeneratorService
       });
       this.webSearches.delete(run.id);
       this.codeSearches.delete(run.id);
+      this.librarySearches.delete(run.id);
       this.analyticsQuestions.delete(run.id);
     }
   }
@@ -1599,6 +1602,9 @@ export class HubGeneratorService
         this.askAnalytics(i, c),
       ),
       read(GENERATOR_TOOLS.CODEBASE, 'codebase', (i, c) => this.codebase(i, c)),
+      read(GENERATOR_TOOLS.CONTEXT_LIBRARY, 'context_library', (i, c) =>
+        this.contextLibrary(i, c),
+      ),
       {
         name: GENERATOR_TOOLS.RENEW_TOKEN,
         kind: 'read',
@@ -1841,6 +1847,47 @@ export class HubGeneratorService
     return out.items;
   }
 
+  /**
+   * Ally's own guidance, through the interview's search: the platform's collections only, never an
+   * organisation's. A search that failed is a refusal, never an empty answer.
+   */
+  private async contextLibrary(
+    i: Record<string, unknown>,
+    c: AgentGatewayCallContext,
+  ): Promise<SourceItem[]> {
+    const queries = contextQueries(i)
+      .map((q) => text(fenceScrub(q), 200))
+      .filter(Boolean);
+    if (!queries.length) throw new AgentGatewayRefusal('queries_required');
+    if (!this.research)
+      throw new AgentGatewayRefusal('context_library_unavailable');
+    const used = this.librarySearches.get(c.runId) ?? 0;
+    if (used >= L.CONTEXT_SEARCHES_PER_RUN)
+      throw new AgentGatewayRefusal('context_library_search_limit');
+    this.librarySearches.set(c.runId, used + 1);
+    const out = await this.research
+      .run('context_library_search', { queries }, c.runId)
+      .catch(
+        (e): Record<string, unknown> => ({
+          ok: false,
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      );
+    if (!out.ok) {
+      this.logger.warn(
+        `[PRODUCT_HUB_GENERATOR] run=${c.runId} context library failed: ${String(out.error)}`,
+      );
+      throw new AgentGatewayRefusal('context_library_failed');
+    }
+    const now = new Date().toISOString();
+    return ((out.items ?? []) as Record<string, unknown>[]).map((x) => ({
+      sourceRef: String(x.sourceRef),
+      title: text(x.title, 200),
+      text: text(x.text, 1200),
+      seenAt: now,
+    }));
+  }
+
   private async webSearch(
     i: Record<string, unknown>,
     c: AgentGatewayCallContext,
@@ -2033,6 +2080,7 @@ export class HubGeneratorService
     await this.saveLessons(input, ctx, new Date(run.startedAt));
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
+    this.librarySearches.delete(run.id);
     this.analyticsQuestions.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length} held=${aside.held.length} stopped=${aside.stopped.length}`,
@@ -2181,6 +2229,7 @@ export class HubGeneratorService
     await this.saveLessons(input, ctx, new Date(run.startedAt));
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
+    this.librarySearches.delete(run.id);
     this.analyticsQuestions.delete(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,

@@ -523,7 +523,7 @@ class RuleModel(BaseChatModel):
             return _ai(
                 calls=[
                     {"name": "research", "args": {"desk": d, **ask}}
-                    for d in ("analytics", "code", "web")
+                    for d in ("analytics", "code", "web", "library")
                 ]
                 + [
                     {"name": "consult", "args": {"specialist": x, "task": "Do it."}}

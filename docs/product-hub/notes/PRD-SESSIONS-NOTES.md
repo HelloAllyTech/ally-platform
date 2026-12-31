@@ -9,7 +9,7 @@
 |---|---|
 | `session.py` | the session: its case file, the orchestrator's six tools, the budget, how it ends, its log |
 | `session_skills.py` | what the orchestrator, the seven specialists and the evaluator are told; the marks and the bar |
-| `research_skills.py`, `desks.py` | the five research desks: what each is told, and how one is run |
+| `research_skills.py`, `desks.py` | the six research desks: what each is told, and how one is run |
 | `todays_number.py` | one question to the Analytics Agent about the number a PRD bets on |
 | `drafter.py` (`draft_one`, `write`) | starts the session, and writes a version when the orchestrator asks |
 | `reviewer.py` (`look_at`) | the reviewer's and the critic's checks on one version, with no rewrite |
@@ -35,8 +35,8 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   a judge says only whether they are: one that reads it all again finds others for ever. Loose words
   ("frequent") and the second reader's doubts go into the same repair, but keep nothing back. One that only lacks a
   source is advice: in a trial the judge found three of those in every version.
-- **The groundwork** (`to_do_first`). A first version waits until analytics, web and one of manual, wiki or code
-  were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
+- **The groundwork** (`to_do_first`). A first version waits until analytics, web, the Context Library and one of manual,
+  wiki or code were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
   twice at most.
 - **The order of thinking** (`in_order`). Asked in one turn, the specialists still build on each other: the desks,
   the problem, the options, then the rest.
@@ -68,6 +68,15 @@ It holds Hub content: never copy it into the repo, the wiki or a PR.
 To improve one skill, change its text in `session_skills.py` or `research_skills.py` alone, then compare the
 marks and the logs of the sessions before and after. The desks and specialists are told in code, not in the
 Skills Store: their text and the answer's shape change together.
+
+## The Context Library as a source (12-31)
+The `library` desk asks `hub_gen_context_library`: Ally's own guidance on product, UX and learning design. It goes
+through the interview's search (`HubResearchSources`, use case `product_hub`), so only the platform's collections
+are read, never an organisation's. At most 4 searches a run, each of up to 4 short queries.
+- Its source is `context_library`, a context source like `codebase`: a PRD may cite an item (`context:<CODE>`, which
+  opens it), and it counts for nothing toward the evidence that people have a problem.
+- Only a session's desk sees the tool; the theme researcher doesn't. Settings > Hub agent has a switch, on by default.
+- Release ally-ai before ally-be: an ally-ai that doesn't know the tool would offer it to the theme researcher.
 
 ## What the first sessions taught (12-31)
 Thirteen sessions, two PRDs. What the logs showed, and what changed:

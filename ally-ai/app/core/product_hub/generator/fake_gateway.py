@@ -37,6 +37,7 @@ TOOL_DESCRIPTIONS = {
     "hub_gen_pm_findings": "Search the product PM Agent's findings.",
     "hub_gen_web_search": "Search the web (Gemini grounded on Google Search).",
     "hub_gen_codebase": "Look up what Ally already has: product, code, wiki.",
+    "hub_gen_context_library": "Search Ally's Context Library: guidance.",
     "hub_gen_analytics": "Look up Ally's own figures: usage, language quality, cost.",
     "hub_gen_ask_analytics": "Ask the Analytics Agent one question about totals.",
 }
@@ -50,6 +51,7 @@ TOOL_SOURCE = {
     "hub_gen_analytics": "analytics",
     "hub_gen_ask_analytics": "analytics",
     "hub_gen_codebase": "codebase",
+    "hub_gen_context_library": "context_library",
 }
 #: `hub_gen_analytics` names the figures it wants instead of searching.
 FIGURES_SCHEMA = {

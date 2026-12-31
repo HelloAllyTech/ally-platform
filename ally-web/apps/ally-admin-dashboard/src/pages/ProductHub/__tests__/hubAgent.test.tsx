@@ -679,7 +679,7 @@ describe("Hub agent (chunk 13g)", () => {
     openAgent({ minPerDay: 5, maxPerDay: 20 });
     expect(screen.getByText("5 to 20 a day")).toBeTruthy();
     expect(screen.getByText("Every day at 09:00, up to $30 a month")).toBeTruthy();
-    expect(screen.getByText("18 of 18 sources")).toBeTruthy();
+    expect(screen.getByText("19 of 19 sources")).toBeTruthy();
     expect(screen.getByText("Models on their defaults")).toBeTruthy();
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });
