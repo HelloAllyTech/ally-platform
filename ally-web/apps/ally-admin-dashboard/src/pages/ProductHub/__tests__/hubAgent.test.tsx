@@ -734,7 +734,7 @@ describe("Hub agent (chunk 13g)", () => {
     needs.day = { limit: 10, asked: 10, waiting: 3 };
     rerender(<TodayShort key="b" />);
     expect(screen.getByTestId("hub-questions-wait").textContent).toBe(
-      "3 more questions wait for another day. You get at most 10 a day, the most useful first.",
+      "3 more questions wait for another day. You get about 10 a day, the most useful first.",
     );
     needs.day = null;
   });
