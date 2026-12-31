@@ -1,13 +1,12 @@
 import React, { useState } from "react";
 
-import { Link } from "react-router-dom";
-
 import { Button } from "@ally-ui-mono/design-system";
 import { useDuplicateChatbotMutation } from "@api";
 import { ROUTES } from "@constants";
 
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
 import { Group } from "../fields";
+import { RouteLink } from "../RouteLink";
 
 /** Settings → Duplicate chatbot: a private draft copy you own (ally-be `POST :id/duplicate`). */
 export const DuplicateChatbot: React.FC<{ botId: string; canEdit: boolean }> = ({
@@ -38,10 +37,8 @@ export const DuplicateChatbot: React.FC<{ botId: string; canEdit: boolean }> = (
         </Button>
       </div>
       {copyId && (
-        <p className="ally-small" role="status">
-          <Link className="ally-link" to={`${ROUTES.WHATSAPP_BOT}/${copyId}`}>
-            {C.duplicate.done}
-          </Link>
+        <p className="ds-type-body-compact text-ds-muted" role="status">
+          <RouteLink to={`${ROUTES.WHATSAPP_BOT}/${copyId}`}>{C.duplicate.done}</RouteLink>
         </p>
       )}
       {problem && (

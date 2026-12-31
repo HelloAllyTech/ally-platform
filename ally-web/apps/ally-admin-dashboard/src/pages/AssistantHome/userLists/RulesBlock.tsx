@@ -81,7 +81,7 @@ export const RulesBlock: React.FC<{
           })}
         </ul>
       ) : (
-        <p className="ally-small">{t().rules.none}</p>
+        <p className="ds-type-body-compact text-ds-muted">{t().rules.none}</p>
       )}
       {error && (
         <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">

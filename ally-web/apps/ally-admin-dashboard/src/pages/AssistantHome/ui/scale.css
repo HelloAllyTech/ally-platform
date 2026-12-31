@@ -342,7 +342,7 @@
 .ally-remove .ally-heading {
   margin: 0;
 }
-.ally-remove .ally-small {
+.ally-remove p {
   margin: 0;
   color: var(--ds-muted);
 }

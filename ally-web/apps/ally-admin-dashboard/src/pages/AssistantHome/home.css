@@ -1502,7 +1502,7 @@ button.ally-home__part:focus-visible,
   gap: 16px;
 }
 .ally-rules__group {
-  padding: 0;
+  margin: -20px;
   overflow: hidden;
 }
 .ally-rules__head {
@@ -1685,8 +1685,13 @@ button.ally-home__part:focus-visible,
 }
 
 /* A group whose only content is hidden (e.g. the status row while the NEXT card guides) draws no empty box. */
-.ally-home__group:not(:has(> :not([hidden]))) {
+.ally-home__group:not(:has(> :not([hidden]))),
+div:has(> .ally-home__group:only-child:not(:has(> :not([hidden])))) {
   display: none;
+}
+/* A collapsible group runs edge to edge inside its Card's padding. */
+.ally-home__group.ally-collapsible {
+  margin: -20px;
 }
 
 /*
