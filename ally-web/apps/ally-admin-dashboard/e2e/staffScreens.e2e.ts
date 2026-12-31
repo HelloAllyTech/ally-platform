@@ -24,6 +24,19 @@ const open = async (page: Page, screen: string, testId: string) => {
   await page.route("**/api/v1/**", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
+  // The shared library lists documents, counts and organisations; an empty library is enough.
+  const json = (body: unknown) => ({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(body),
+  });
+  await page.route("**/api/v1/knowledge-base/documents*", route =>
+    route.fulfill(json({ documents: [], count: 0 })),
+  );
+  await page.route("**/api/v1/knowledge-base/stats*", route =>
+    route.fulfill(json({ byStatus: {}, totalChunks: 0, indexedChunks: 0 })),
+  );
+  await page.route("**/api/v1/tenants*", route => route.fulfill(json({ data: [], count: 0 })));
   await mockAssistantHome(page);
   await page.goto(`/dev/staff-screens/${BOT_ID}?screen=${screen}`);
   await expect(page.getByTestId(testId)).toBeVisible();
