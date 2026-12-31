@@ -40,6 +40,7 @@ import {
   ContactRound,
   BookOpenCheck,
   Drama,
+  Clapperboard,
   GraduationCap,
   LayoutTemplate,
   LibraryBig,
@@ -383,6 +384,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // safety, defaults, support).
       case SIDEBAR_ITEMS.ASSISTANTS_ADMIN:
         return <ShieldCheck size={20} strokeWidth={1.5} aria-hidden />;
+      // Ally Storypot's staff page.
+      case SIDEBAR_ITEMS.STORYPOT_ADMIN:
+        return <Clapperboard size={20} strokeWidth={1.5} aria-hidden />;
       // A graduation cap: the home for courses, roleplays and learners. Not Roleplays' Book.
       case SIDEBAR_ITEMS.LEARNING:
         return <GraduationCap size={20} strokeWidth={1.5} aria-hidden />;

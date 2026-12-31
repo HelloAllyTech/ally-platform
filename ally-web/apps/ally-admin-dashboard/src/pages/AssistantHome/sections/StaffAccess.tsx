@@ -87,7 +87,7 @@ export const StaffAccessPanel: React.FC<{ botId: string }> = ({ botId }) => {
             options={c.durations.map(d => ({ value: String(d.hours), label: d.label }))}
             onValueChange={value => setHours(Number(value))}
           />
-          <label htmlFor={reasonId} className="ally-sr-only">
+          <label htmlFor={reasonId} className="sr-only">
             {c.reasonLabel}
           </label>
           <Input

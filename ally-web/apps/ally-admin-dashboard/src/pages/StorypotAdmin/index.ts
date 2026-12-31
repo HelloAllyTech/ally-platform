@@ -1,0 +1,1 @@
+export { StorypotAdmin } from "./StorypotAdmin";

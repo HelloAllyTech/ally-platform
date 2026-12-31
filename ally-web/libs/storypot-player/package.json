@@ -1,0 +1,17 @@
+{
+  "name": "@ally-ui-mono/storypot-player",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Ally Storypot: draws a storyboard at any given time. The preview and the final video both use it, so they always match. No React, no network, no AI.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  }
+}

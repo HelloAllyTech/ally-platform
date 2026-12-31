@@ -75,7 +75,7 @@ export const TurnOnButton: React.FC<{ botId: string }> = ({ botId }) => {
   return (
     <span className="ally-home__turn-on" data-testid="header-turn-on">
       {t.ask && (
-        <span className="ally-small" role="alert">
+        <span className="ds-type-body-compact text-ds-muted" role="alert">
           {t.ask.message}
         </span>
       )}

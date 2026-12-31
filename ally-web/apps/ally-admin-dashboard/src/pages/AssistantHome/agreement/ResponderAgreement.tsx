@@ -49,7 +49,9 @@ export const ResponderAgreementPanel: React.FC<{
       >
         {data.text || t.fallbackText}
       </pre>
-      <p className="ally-small">{fill(t.version, { version: data.currentVersion })}</p>
+      <p className="ds-type-body-compact text-ds-muted">
+        {fill(t.version, { version: data.currentVersion })}
+      </p>
       <ListError error={error} />
       <div className="ally-btn-row">
         <Button variant="primary" type="button" disabled={saving} onClick={() => void agree()}>

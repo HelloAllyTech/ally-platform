@@ -204,7 +204,7 @@ const Notes: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }
 
   return (
     <div className="ally-field">
-      <label htmlFor={id} className="ally-sr-only">
+      <label htmlFor={id} className="sr-only">
         {t.notes}
       </label>
       <Textarea

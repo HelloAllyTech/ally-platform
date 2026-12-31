@@ -50,7 +50,7 @@ export const PracticeFields: React.FC<{
 
   return (
     <fieldset className="ally-ws__session-row ally-ws__practice" data-testid={`practice-${n}`}>
-      <legend className="ally-sr-only">{SESSION_COPY.kinds.practice}</legend>
+      <legend className="sr-only">{SESSION_COPY.kinds.practice}</legend>
       {off && <p className="ally-small ally-ws__hint">{P.off}</p>}
 
       <Field label={P.name} hint={fill(P.nameHint, { n: PRACTICE_LIMITS.nameChars })}>

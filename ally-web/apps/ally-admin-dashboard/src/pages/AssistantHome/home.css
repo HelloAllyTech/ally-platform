@@ -113,7 +113,7 @@
   min-width: 0;
 }
 .ally-home__section-head h2 {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   margin: 0;
 }
 .ally-home__section-head h2:focus {
@@ -400,7 +400,7 @@
   margin-bottom: 16px;
 }
 .ally-home__panel-title {
-  font-size: 22px;
+  font-size: var(--ds-text-h3);
   margin: 0;
 }
 .ally-home__try .ally-phone {
@@ -560,7 +560,7 @@
 
 /* The live scorecard on the Overview (chunk Q2a). */
 .ally-score__headline {
-  font-size: 18px;
+  font-size: var(--ds-text-body);
 }
 .ally-score__headline .ally-link {
   font: inherit;
@@ -1601,7 +1601,7 @@ button.ally-home__part:focus-visible,
   margin: 0;
 }
 .ally-rules__sheet-title {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   font-weight: 400;
   margin: 0 0 8px;
 }

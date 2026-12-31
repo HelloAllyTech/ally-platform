@@ -43,7 +43,8 @@ export const ChangeHistory: React.FC<{
   const [error, setError] = useState<string | null>(null);
 
   if (isLoading) return <ListSkeleton rows={3} />;
-  if (!entries.length) return <p className="ally-small">{t.historyEmpty}</p>;
+  if (!entries.length)
+    return <p className="ds-type-body-compact text-ds-muted">{t.historyEmpty}</p>;
 
   // The newest entry for each field is the one Undo puts back; older ones are Restore.
   const newest = new Map<string, string>();
@@ -90,10 +91,13 @@ export const ChangeHistory: React.FC<{
                     : when(entry.at)}
                 </span>
                 {entry.fields.map(f => (
-                  <p key={f.field} className="ally-small ally-history__diff">
+                  <p
+                    key={f.field}
+                    className="ds-type-body-compact text-ds-muted ally-history__diff"
+                  >
                     <span className="ally-history__before">{show(f.before, f.field)}</span>
                     <span aria-hidden="true"> → </span>
-                    <span className="ally-sr-only">{COPY.change.after}: </span>
+                    <span className="sr-only">{COPY.change.after}: </span>
                     <span>{show(f.after, f.field)}</span>
                   </p>
                 ))}

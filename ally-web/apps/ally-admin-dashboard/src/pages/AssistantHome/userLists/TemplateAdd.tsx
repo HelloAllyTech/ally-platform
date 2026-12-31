@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Card } from "@ally-ui-mono/design-system";
 import { useGetAssistantTemplatesQuery, useInstallTemplateMutation } from "@api";
 import type { Chatbot, TemplateInstallResult } from "@types";
 
@@ -33,7 +34,7 @@ export const TemplateAdd: React.FC<{
     );
   }
   return (
-    <div className="ally-card" data-testid="template-add">
+    <Card data-testid="template-add">
       <TemplateSetup
         catalogue={catalogue.data}
         loading={catalogue.isLoading}
@@ -52,6 +53,6 @@ export const TemplateAdd: React.FC<{
           }
         }}
       />
-    </div>
+    </Card>
   );
 };

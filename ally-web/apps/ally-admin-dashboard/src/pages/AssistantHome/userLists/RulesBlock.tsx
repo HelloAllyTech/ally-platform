@@ -145,7 +145,7 @@ const NotCounting: React.FC<{
       {field && (
         <fieldset className="ally-field">
           <legend className="ally-field__label">{r.is}</legend>
-          <div className="ally-chips">
+          <div className="ally-lists__chips">
             {(field.options.values ?? []).map(v => {
               const on = value?.not_in?.includes(v) ?? false;
               return (
@@ -333,7 +333,7 @@ const RuleEditor: React.FC<{
           </Field>
           <fieldset className="ally-field">
             <legend className="ally-field__label">{r.form.startsAs}</legend>
-            <div className="ally-chips">
+            <div className="ally-lists__chips">
               {statusValues.map(v => (
                 <ToggleChip
                   key={v}
@@ -360,7 +360,7 @@ const RuleEditor: React.FC<{
                 <tr key={from}>
                   <th scope="row">{human(from)}</th>
                   <td>
-                    <div className="ally-chips">
+                    <div className="ally-lists__chips">
                       {statusValues
                         .filter(to => to !== from)
                         .map(to => {
