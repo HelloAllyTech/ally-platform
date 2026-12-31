@@ -1,6 +1,6 @@
 /*
- * The Good Bots "Ask for a change" panel. Tokens only (`--ally-*`): the panel sits inside
- * `.ally-v2.ally-gb`, so it wears the same ivory, clay and Newsreader as the screen around it.
+ * The Good Bots "Ask for a change" panel. Tokens only (`--ds-*`): the panel wears the
+ * look of the screen around it (ivory, clay and Newsreader on a Good Bots screen).
  */
 .ally-copilot {
   display: flex;
@@ -60,41 +60,6 @@
   grid-area: field;
   width: 100%;
 }
-/*
- * Send is a minimal arrow inside the message box, bottom right (a square while it is stopping a
- * reply). The words stay on the button for screen readers; only the icon shows.
- */
-.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send {
-  position: relative;
-  grid-area: field;
-  align-self: end;
-  justify-self: end;
-  z-index: 1;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
-  margin: 0 8px 8px 0;
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
-  font-size: 0;
-}
-.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  background-color: var(--ds-surface);
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
-    center / contain no-repeat;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 19V5M5 12l7-7 7 7'/></svg>")
-    center / contain no-repeat;
-}
-.ally-copilot .ally-chat__attach .ally-btn.ally-chat__send.ally-btn--danger::before {
-  inset: 9px;
-  -webkit-mask: none;
-  mask: none;
-}
 /* Room under the typing for the icons, and on the right for the arrow. */
 .ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
   padding-right: 48px;
@@ -113,31 +78,6 @@
   margin: 0 0 8px 8px;
   padding: 0;
   background: transparent;
-}
-.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child {
-  position: relative;
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
-  font-size: 0;
-  border-radius: var(--ally-radius-sm);
-}
-.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  background-color: var(--ds-muted);
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
-    center / contain no-repeat;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2'/></svg>")
-    center / contain no-repeat;
-}
-.ally-copilot .ally-chat__attach-row .ally-btn.ally-chat__btn:first-child:hover::before {
-  background-color: var(--ds-ink);
 }
 /* Room under the typing for the icon. */
 .ally-copilot .ally-chat__attach .ally-input.ally-chat__field {
@@ -337,7 +277,7 @@
 .ally-copilot__used-chip > summary {
   padding: 2px 8px;
   border: 1px solid var(--ds-line-strong);
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-surface);
   cursor: pointer;
   list-style: none;
@@ -371,10 +311,10 @@
   margin: 0;
   padding: 8px 12px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-surface);
   color: var(--ds-ink-2);
-  font: 400 14px/1.5 var(--ally-font-ui);
+  font: 400 14px/1.5 var(--ds-font-serif);
   white-space: normal;
   overflow-wrap: anywhere;
 }

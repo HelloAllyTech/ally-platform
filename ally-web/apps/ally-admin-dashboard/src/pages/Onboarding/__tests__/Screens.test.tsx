@@ -437,8 +437,10 @@ describe("What should your assistant do?", () => {
 
 describe("Building", () => {
   it("ticks every step once it's done", () => {
-    render(<BuildingScreen done />);
-    expect(screen.getAllByText("✓")).toHaveLength(COPY.building.steps.length);
+    const { container } = render(<BuildingScreen done />);
+    expect(container.querySelectorAll('[data-ds="step-tick"]')).toHaveLength(
+      COPY.building.steps.length,
+    );
   });
 });
 

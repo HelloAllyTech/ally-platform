@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 
 import { X } from "lucide-react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Progress } from "@ally-ui-mono/design-system";
 
 export interface StepFrameLabels {
   saved: string;
@@ -71,10 +71,10 @@ export const StepFrame: React.FC<{
     <div data-look="good-bots" className="ally-v2 ally-gb ally-frame">
       <div className="ally-frame__top">
         <div className="ally-frame__bar">
-          <div className="ally-frame__brand">
+          <div className="ally-frame__brand ds-type-body-compact">
             {breadcrumb && <span className="ally-frame__crumb">/ {breadcrumb}</span>}
           </div>
-          <div className="ally-frame__right">
+          <div className="ally-frame__right ds-type-body-compact">
             {canGoBack && onBack && (
               <Button variant="ghost" onClick={onBack}>
                 <span aria-hidden="true">‹</span> {labels.back}
@@ -92,19 +92,7 @@ export const StepFrame: React.FC<{
             )}
           </div>
         </div>
-        <div
-          className="ally-progress"
-          role="progressbar"
-          aria-label={labels.progressLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-        >
-          <div
-            className="ally-progress__bar"
-            style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-          />
-        </div>
+        <Progress value={progress} label={labels.progressLabel} />
       </div>
       <main className="ally-frame__main">
         <div
@@ -118,7 +106,7 @@ export const StepFrame: React.FC<{
           {below}
         </div>
       </main>
-      <footer className="ally-frame__foot">
+      <footer className="ally-frame__foot ds-type-body-compact">
         <span aria-live="polite">{labels.step}</span>
         <span>{labels.progressSaved}</span>
       </footer>

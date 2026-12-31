@@ -1029,14 +1029,17 @@
   gap: 4px 12px;
 }
 .ally-checkup__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.ally-checkup__chips .ally-chip {
+.ally-checkup__chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ds-space-1);
 }
 .ally-checkup__chips button[data-variant] {
   color: var(--ds-muted);
@@ -1700,7 +1703,7 @@ button.ally-home__part:focus-visible,
 }
 .ally-home__body--shell > .ally-home-menu:not(.ally-home-menu--phone) {
   position: sticky;
-  top: calc(var(--ally-sticky-top, 0px) + 96px);
+  top: 96px;
   align-self: start;
   max-height: calc(100vh - 120px);
   overflow-y: auto;

@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Dropdown, Field, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Dropdown,
+  Field,
+  Input,
+  RadioGroup,
+  Tag,
+} from "@ally-ui-mono/design-system";
 
 import { HOME, fill } from "../copy";
 
@@ -30,10 +38,10 @@ const ChipsInput: React.FC<{
   return (
     <Field label={label} hint={hint}>
       {value.length > 0 && (
-        <ul className="ally-chips ally-checkup__chips" aria-label={label}>
+        <ul className="ally-checkup__chips" aria-label={label}>
           {value.map(line => (
-            <li key={line} className="ally-chip ally-chip--outline">
-              <span>{line}</span>
+            <li key={line} className="ally-checkup__chip">
+              <Tag>{line}</Tag>
               {!disabled && !fixed.includes(line) && (
                 <Button
                   variant="ghost"
@@ -138,7 +146,7 @@ export const CheckupCaseEditor: React.FC<{
         />
       </Field>
       <fieldset className="ally-field" disabled={safety}>
-        <legend className="ally-field__label">{t.editor.happen}</legend>
+        <legend className="ally-field__label ds-type-label">{t.editor.happen}</legend>
         <RadioGroup
           label={t.editor.happen}
           disabled={safety}
@@ -167,7 +175,9 @@ export const CheckupCaseEditor: React.FC<{
           disabled={safety}
           onCheckedChange={mustPass => set({ mustPass })}
         />
-        <span className="ally-field__hint">{safety ? t.locked : t.editor.mustPassHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">
+          {safety ? t.locked : t.editor.mustPassHint}
+        </span>
       </div>
       <Field label={t.editor.language}>
         <Dropdown
