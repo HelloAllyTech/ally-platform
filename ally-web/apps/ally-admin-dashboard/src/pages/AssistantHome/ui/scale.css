@@ -361,18 +361,18 @@
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-note,
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-list__title,
 :where(.ally-home, .ally-inbox, .ally-list-page) .ally-home__subhead {
-  font-size: 16px;
+  font-size: var(--ds-text-body);
 }
 .ally-home .ally-small,
 .ally-inbox .ally-small,
 .ally-list-page .ally-small {
-  font-size: 14px;
+  font-size: var(--ds-text-body-compact);
 }
 
 /* UX2 (§7): an empty state is read, not skimmed past: body size, muted (not faint), and room for
    its one action. */
 .ally-home .ally-empty {
-  font-size: 16px;
+  font-size: var(--ds-text-body);
   color: var(--ds-muted);
 }
 .ally-home div.ally-empty {
