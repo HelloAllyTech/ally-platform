@@ -22,7 +22,6 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 40px 24px;
   text-align: center;
   animation: ally-rise 550ms var(--ds-ease-liquid) both;
 }
@@ -197,7 +196,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px;
 }
 .ally-lists__toolbar {
   display: flex;
@@ -224,7 +222,7 @@
 }
 .ally-lists__table-wrap {
   overflow-x: auto;
-  margin: 0 -18px;
+  margin: 0 -20px;
 }
 .ally-lists__table {
   width: 100%;
@@ -949,9 +947,6 @@ li.ally-lists__card .ally-lists__by-assistant {
   .ally-lists__tabs {
     flex: 1 1 100%;
   }
-  .ally-lists__entries {
-    padding: 14px;
-  }
   .ally-lists__search {
     flex: 1 1 100%;
     max-width: none;
@@ -1046,7 +1041,6 @@ li.ally-lists__card .ally-lists__by-assistant {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px 20px;
 }
 .ally-tools__card .ally-home__group-title,
 .ally-tools__choices .ally-home__group-title {

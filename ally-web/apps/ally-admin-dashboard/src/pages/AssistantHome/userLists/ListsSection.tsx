@@ -231,18 +231,20 @@ const EmptyLists: React.FC<{
   onScratch: () => void;
   onTemplate?: () => void;
 }> = ({ canEdit, onReadyMade, onScratch, onTemplate }) => (
-  <div className="ally-card ally-lists__empty" data-testid="lists-empty">
-    <div className="ally-lists__empty-art" aria-hidden="true">
-      <span />
-      <span />
-      <span />
+  <Card data-testid="lists-empty">
+    <div className="ally-lists__empty">
+      <div className="ally-lists__empty-art" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <h3 className="ally-lists__empty-title">{t().empty.title}</h3>
+      <p className="ally-lists__empty-body">{t().empty.body}</p>
+      {canEdit && (
+        <StartChoices onReadyMade={onReadyMade} onScratch={onScratch} onTemplate={onTemplate} />
+      )}
     </div>
-    <h3 className="ally-lists__empty-title">{t().empty.title}</h3>
-    <p className="ally-lists__empty-body">{t().empty.body}</p>
-    {canEdit && (
-      <StartChoices onReadyMade={onReadyMade} onScratch={onScratch} onTemplate={onTemplate} />
-    )}
-  </div>
+  </Card>
 );
 
 /** The assistant's own tools (chunk 8a), shown before the owner's lists. */
@@ -351,22 +353,24 @@ export const BuiltInPanel: React.FC<{
       data-testid={`tool-${name}`}
     >
       {tool === "@pages" && (
-        <div className="ally-card ally-tools__card">
-          <h3 className="ally-home__group-title">{t().tools.pages}</h3>
-          <p className="ally-small">{t().tools.pagesBody}</p>
-          {how && documentCount !== null && (
-            <p className="ally-body">
-              {documentCount === 1
-                ? t().tools.documentsCountOne
-                : fill(t().tools.documentsCount, { n: documentCount })}
-            </p>
-          )}
-          <div>
-            <Button variant="secondary" type="button" onClick={() => go("knowledge", "knows")}>
-              {t().tools.pagesManage}
-            </Button>
+        <Card>
+          <div className="ally-tools__card">
+            <h3 className="ally-home__group-title">{t().tools.pages}</h3>
+            <p className="ally-small">{t().tools.pagesBody}</p>
+            {how && documentCount !== null && (
+              <p className="ally-body">
+                {documentCount === 1
+                  ? t().tools.documentsCountOne
+                  : fill(t().tools.documentsCount, { n: documentCount })}
+              </p>
+            )}
+            <div>
+              <Button variant="secondary" type="button" onClick={() => go("knowledge", "knows")}>
+                {t().tools.pagesManage}
+              </Button>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
       {tool === "@memory" && (
         <>
@@ -379,18 +383,20 @@ export const BuiltInPanel: React.FC<{
         </>
       )}
       {tool === "@handover" && (
-        <div className="ally-card ally-tools__card">
-          <h3 className="ally-home__group-title">{t().tools.handover}</h3>
-          <p className="ally-small">{t().tools.handoverBody}</p>
-          <HandOverAbility botId={bot.id} canManage={canManage} />
-          {!standalone && (
-            <div>
-              <Button variant="secondary" type="button" onClick={() => go("settings")}>
-                {t().tools.handoverChange}
-              </Button>
-            </div>
-          )}
-        </div>
+        <Card>
+          <div className="ally-tools__card">
+            <h3 className="ally-home__group-title">{t().tools.handover}</h3>
+            <p className="ally-small">{t().tools.handoverBody}</p>
+            <HandOverAbility botId={bot.id} canManage={canManage} />
+            {!standalone && (
+              <div>
+                <Button variant="secondary" type="button" onClick={() => go("settings")}>
+                  {t().tools.handoverChange}
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
       )}
     </div>
   );
