@@ -523,9 +523,9 @@ export const BuildScreen: React.FC<{
         className={`ally-build__head${surface === "create" ? " ally-build__head--create" : ""}`}
       >
         {surface === "create" ? (
-          <h2 className="ally-heading">{SPLIT_COPY.build.title}</h2>
+          <h2 className="ds-type-h4 ally-flush">{SPLIT_COPY.build.title}</h2>
         ) : (
-          <h2 className="ally-heading">{chatbotName}</h2>
+          <h2 className="ds-type-h4 ally-flush">{chatbotName}</h2>
         )}
         {!start && !example && (
           <div className="ally-build__modes" role="group" aria-label={B.modes.label}>

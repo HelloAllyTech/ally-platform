@@ -31,9 +31,7 @@ export const BuildingScreen: React.FC<{
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <Orb size={44} working={!done} />
-        <h1 className="ally-display" style={{ fontSize: "clamp(30px, 4vw, 44px)" }}>
-          {COPY.building.title}
-        </h1>
+        <h1 className="ds-type-h1 ally-flush">{COPY.building.title}</h1>
       </div>
       <BuildSteps steps={[...COPY.building.steps]} done={ticked} />
       {done && confirmation && <AssistantLine>{confirmation}</AssistantLine>}

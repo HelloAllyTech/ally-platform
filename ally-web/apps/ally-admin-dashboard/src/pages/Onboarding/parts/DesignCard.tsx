@@ -69,7 +69,7 @@ export const DesignCard: React.FC<{
           </p>
         )}
         <div>
-          <span className="ally-label">{labels.will}</span>
+          <span className="ds-type-label text-ds-muted">{labels.will}</span>
           <ul className="ally-design__will ds-type-body-compact">
             {will.map(item => (
               <li key={item}>{item}</li>
@@ -78,7 +78,7 @@ export const DesignCard: React.FC<{
         </div>
         {wont.length > 0 && (
           <div>
-            <span className="ally-label">{labels.wont}</span>
+            <span className="ds-type-label text-ds-muted">{labels.wont}</span>
             <ul className="ally-design__wont ds-type-body-compact">
               {wont.map(item => (
                 <li key={item}>{item}</li>

@@ -35,14 +35,14 @@ const Figure: React.FC<{ label: string; value: string; hint?: string; testId: st
   testId,
 }) => (
   <div data-testid={testId} style={{ minWidth: 140 }}>
-    <p className="ally-small" style={{ margin: 0 }}>
+    <p className="ds-type-caption text-ds-muted" style={{ margin: 0 }}>
       {label}
     </p>
-    <p className="ally-display" style={{ margin: 0 }}>
+    <p className="ds-type-h1 ally-flush" style={{ margin: 0 }}>
       {value}
     </p>
     {hint && (
-      <p className="ally-small" style={{ margin: 0 }}>
+      <p className="ds-type-caption text-ds-muted" style={{ margin: 0 }}>
         {hint}
       </p>
     )}
@@ -115,18 +115,18 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
   const none = byTask.length === 0 && byChatbot.length === 0 && byDay.length === 0;
   return (
     <Card title={C.spend.title} testId={testId}>
-      <p className="ally-small" data-testid="credits-ally-pays">
+      <p className="ds-type-caption text-ds-muted" data-testid="credits-ally-pays">
         {C.spend.allyPays}
       </p>
       {none ? (
-        <p className="ally-small" data-testid="credits-spend-empty">
+        <p className="ds-type-caption text-ds-muted" data-testid="credits-spend-empty">
           {C.spend.empty}
         </p>
       ) : (
         <>
           {byTask.length > 0 && (
             <div data-testid="credits-spend-task">
-              <h3 className="ally-small">{C.spend.byTask}</h3>
+              <h3 className="ds-type-caption text-ds-muted">{C.spend.byTask}</h3>
               <ColumnChart
                 title={C.spend.byTask}
                 hideTitle
@@ -140,7 +140,7 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
           )}
           {byChatbot.length > 0 && (
             <div data-testid="credits-spend-chatbot">
-              <h3 className="ally-small">{C.spend.byChatbot}</h3>
+              <h3 className="ds-type-caption text-ds-muted">{C.spend.byChatbot}</h3>
               <ColumnChart
                 title={C.spend.byChatbot}
                 hideTitle
@@ -154,7 +154,7 @@ export const SpendCharts: React.FC<{ view: CreditAccountView; testId?: string }>
           )}
           {byDay.length > 0 && (
             <div data-testid="credits-spend-day">
-              <h3 className="ally-small">{C.spend.byDay}</h3>
+              <h3 className="ds-type-caption text-ds-muted">{C.spend.byDay}</h3>
               <ColumnChart
                 title={C.spend.byDay}
                 hideTitle
@@ -179,7 +179,7 @@ export const GrantHistory: React.FC<{
 }> = ({ grants, title = C.grants.title, action }) => (
   <Card title={title} testId="credits-grants">
     {grants.length === 0 ? (
-      <p className="ally-small">{C.grants.none}</p>
+      <p className="ds-type-caption text-ds-muted">{C.grants.none}</p>
     ) : (
       <table className="ally-table" style={{ width: "100%" }}>
         <thead>
@@ -224,7 +224,7 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
   };
   if (isSuccess) {
     return (
-      <p className="ally-small" role="status" data-testid="credits-request-sent">
+      <p className="ds-type-caption text-ds-muted" role="status" data-testid="credits-request-sent">
         {C.request.sent}
       </p>
     );
@@ -353,7 +353,11 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
           )}
         </div>
         {/* UX3 (U21): how the free balance is worked out, so the figures visibly add up. */}
-        <p className="ally-small" data-testid="credits-sum" style={{ margin: "12px 0 0" }}>
+        <p
+          className="ds-type-caption text-ds-muted"
+          data-testid="credits-sum"
+          style={{ margin: "12px 0 0" }}
+        >
           {fill(C.totals.sum, {
             granted: money(credits.grantedUsd),
             setAside: money(credits.setAsideUsd),
@@ -366,7 +370,7 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
 
       {credits.pausedJobs.length > 0 && (
         <Card title={C.paused.title} testId="credits-paused">
-          <p className="ally-small" style={{ margin: 0 }}>
+          <p className="ds-type-caption text-ds-muted" style={{ margin: 0 }}>
             {C.paused.body}
           </p>
           <ul>
@@ -383,7 +387,7 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
 
       <Card title={C.budgets.title} testId="credits-budgets">
         {credits.budgets.length === 0 ? (
-          <p className="ally-small">{C.budgets.none}</p>
+          <p className="ds-type-caption text-ds-muted">{C.budgets.none}</p>
         ) : (
           <table className="ally-table" style={{ width: "100%" }}>
             <thead>
@@ -403,7 +407,7 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
                     {b.archived ? ` (${C.budgets.archived})` : ""}
                     {sharingLine(b.sharing) && (
                       <span
-                        className="ally-small"
+                        className="ds-type-caption text-ds-muted"
                         style={{ display: "block", margin: 0 }}
                         data-testid="credits-budget-sharing"
                       >
@@ -420,7 +424,7 @@ export const MyCreditsBody: React.FC<{ credits: MyCreditsView }> = ({ credits })
                   <td>
                     {!b.archived && (
                       <Link
-                        className="ally-small"
+                        className="ds-type-caption text-ds-muted"
                         to={`${ROUTES.CHATBOT_DETAIL.replace(":botId", b.chatbotId)}?section=settings`}
                       >
                         {C.budgets.open}
@@ -447,9 +451,9 @@ export const MyCreditsPanel: React.FC = () => {
   const notPayer = (error as { status?: number } | undefined)?.status === 403;
   return (
     <>
-      {isLoading && <p className="ally-small">{C.loading}</p>}
+      {isLoading && <p className="ds-type-caption text-ds-muted">{C.loading}</p>}
       {notPayer && (
-        <p className="ally-small" data-testid="credits-not-payer">
+        <p className="ds-type-caption text-ds-muted" data-testid="credits-not-payer">
           {C.notAPayer}
         </p>
       )}
@@ -470,8 +474,8 @@ export const MyCredits: React.FC = () => (
   <div data-look="good-bots" className="ally-v2 ally-list-page" data-testid="my-credits-page">
     <header className="ally-list-page__head">
       <div className="ally-list-page__title">
-        <h1 className="ally-display">{C.title}</h1>
-        <p className="ally-small">{C.intro}</p>
+        <h1 className="ds-type-h1 ally-flush">{C.title}</h1>
+        <p className="ds-type-caption text-ds-muted">{C.intro}</p>
       </div>
     </header>
     <MyCreditsPanel />

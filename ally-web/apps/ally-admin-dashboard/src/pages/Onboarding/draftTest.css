@@ -374,7 +374,7 @@
   text-align: left;
   cursor: pointer;
 }
-.ally-dt__likely-toggle .ally-small {
+.ally-dt__likely-toggle .ds-type-caption {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
@@ -557,7 +557,7 @@
   margin: 0;
   color: var(--ds-ink);
 }
-.ally-dt__empty .ally-small {
+.ally-dt__empty .ds-type-caption {
   margin: 0;
   line-height: 1.5;
 }

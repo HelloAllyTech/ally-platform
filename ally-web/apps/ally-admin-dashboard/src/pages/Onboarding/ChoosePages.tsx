@@ -74,7 +74,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
   return (
     <Card data-testid="choose-pages">
       <div className="ally-pages">
-        <h2 className="ally-heading">{t.title}</h2>
+        <h2 className="ds-type-h4 ally-flush">{t.title}</h2>
         <p className="ds-type-caption text-ds-muted">{t.note}</p>
         <div className="ally-pages__shortcuts">
           <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
@@ -92,7 +92,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
             const allIn = urls.every(url => !leftOut.has(url));
             return (
               <fieldset key={group.section || "home"} className="ally-pages__group">
-                <legend className="ally-label">
+                <legend className="ds-type-label text-ds-muted">
                   {group.section ? (
                     <label>
                       <ChoiceInput

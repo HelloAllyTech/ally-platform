@@ -58,8 +58,8 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
       {!embedded && (
         <header className="ally-list-page__head">
           <div className="ally-list-page__title">
-            <h1 className="ally-display">{c.title}</h1>
-            <p className="ally-small">{c.subtitle}</p>
+            <h1 className="ds-type-h1 ally-flush">{c.title}</h1>
+            <p className="ds-type-caption text-ds-muted">{c.subtitle}</p>
           </div>
         </header>
       )}
@@ -87,14 +87,14 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
         </Button>
       </form>
       <div className="ally-list-page__body" aria-live="polite">
-        {isFetching && <p className="ally-small">{c.loading}</p>}
+        {isFetching && <p className="ds-type-caption text-ds-muted">{c.loading}</p>}
         {!isFetching && isError && (
           <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {c.failed}
           </p>
         )}
         {!isFetching && !isError && data && data.length === 0 && (
-          <p className="ally-small">{c.empty}</p>
+          <p className="ds-type-caption text-ds-muted">{c.empty}</p>
         )}
         {!isFetching && !isError && data && data.length > 0 && (
           <ul className="ally-list" aria-label={c.title} data-testid="chatbot-support-results">
@@ -103,9 +103,11 @@ export const ChatbotSupportSearch: React.FC<{ embedded?: boolean }> = ({ embedde
                 <div className="ally-list__main">
                   <span className="ally-list__title">
                     {hit.name}
-                    {hit.archived && <span className="ally-small"> · {c.archived}</span>}
+                    {hit.archived && (
+                      <span className="ds-type-caption text-ds-muted"> · {c.archived}</span>
+                    )}
                   </span>
-                  <span className="ally-small">
+                  <span className="ds-type-caption text-ds-muted">
                     {hit.owners.length
                       ? fill(c.owners, {
                           names: hit.owners.map(o => `${o.name} (${o.email})`).join(", "),

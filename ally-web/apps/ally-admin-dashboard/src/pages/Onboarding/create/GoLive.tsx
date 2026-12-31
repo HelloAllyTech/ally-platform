@@ -486,7 +486,7 @@ export const GoLiveSection: React.FC<{
         // UX2 (P12): one calm message, not three. Who can use it, what it costs (nothing), and how
         // changes reach people from now on.
         <div className="ally-build__live ally-on" role="status" data-testid="golive-on">
-          <p className="ds-type-body text-ds-ink-2 ally-on__lead ds-type-body">
+          <p className="ds-type-body text-ds-ink-2 ally-on__lead">
             <span className="ally-on__tick" aria-hidden="true">
               ✓
             </span>
