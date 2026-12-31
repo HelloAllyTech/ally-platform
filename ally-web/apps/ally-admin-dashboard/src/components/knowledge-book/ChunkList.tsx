@@ -55,7 +55,7 @@ export const ChunkList: React.FC<{
   if (query.isError) {
     return (
       <div className="ally-kb__state" role="alert">
-        <p className="ally-error">{BOOK.chapter.chunksFailed}</p>
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{BOOK.chapter.chunksFailed}</p>
         <Button variant="secondary" type="button" onClick={query.refetch}>
           {BOOK.retry}
         </Button>

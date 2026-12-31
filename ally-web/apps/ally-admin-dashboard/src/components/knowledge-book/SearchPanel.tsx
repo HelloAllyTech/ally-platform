@@ -150,7 +150,7 @@ export const SearchPanel: React.FC<{
         <ListSkeleton rows={3} />
       ) : q && result.isError ? (
         <div role="alert" className="ally-kb__state">
-          <p className="ally-error">{BOOK.search.failed}</p>
+          <p className="ally-error-gap ds-type-caption text-ds-danger">{BOOK.search.failed}</p>
           <Button variant="secondary" type="button" onClick={result.refetch}>
             {BOOK.retry}
           </Button>

@@ -204,7 +204,7 @@ export const ExactAnswersScreen: React.FC<SectionScreenProps> = ({
   if (!config.data || !field) {
     return (
       <section className="ally-ea" role="alert">
-        <p className="ally-error">{STATES.loadFailed}</p>
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{STATES.loadFailed}</p>
         <Button variant="secondary" onClick={() => void config.refetch()}>
           {STATES.tryAgain}
         </Button>
