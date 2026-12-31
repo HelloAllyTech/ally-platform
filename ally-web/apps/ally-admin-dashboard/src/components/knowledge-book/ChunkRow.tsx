@@ -191,7 +191,7 @@ export const ChunkRow: React.FC<{
         )}
 
         {chunk.indexing === "waiting" && chunk.origin !== "system" && mode !== "edit" && (
-          <p className="ally-small" role="status">
+          <p className="ds-type-body-compact text-ds-muted" role="status">
             {chunk.origin === "edited" ? BOOK.chunk.waitingNote : BOOK.chunk.waitingNoteNew}
           </p>
         )}

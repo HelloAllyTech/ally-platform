@@ -406,11 +406,16 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           onChange={id => void send(IV.change(labelOf(state, id)), { interview: { revisit: id } })}
         />
         {!state.unlocked && (
-          <p className="ally-small ally-iv__locked" data-testid="interview-locked">
+          <p
+            className="ds-type-body-compact text-ds-muted ally-iv__locked"
+            data-testid="interview-locked"
+          >
             {IV.afterEssentials}
           </p>
         )}
-        {state.todo.length > 0 && <p className="ally-small">{IV.todo(state.todo.length)}</p>}
+        {state.todo.length > 0 && (
+          <p className="ds-type-body-compact text-ds-muted">{IV.todo(state.todo.length)}</p>
+        )}
       </header>
 
       {state.unlocked && !state.emergency && !summary && !readySeen && (
@@ -508,11 +513,13 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               <span />
             </span>
             <span className="sr-only">{IV.thinkingSr}</span>
-            {slow && <span className="ally-small">{IV.thinkingSlow}</span>}
+            {slow && <span className="ds-type-body-compact text-ds-muted">{IV.thinkingSlow}</span>}
           </p>
         )}
 
-        {!pending && !isStreaming && thread.isLoading && <p className="ally-small">{IV.loading}</p>}
+        {!pending && !isStreaming && thread.isLoading && (
+          <p className="ds-type-body-compact text-ds-muted">{IV.loading}</p>
+        )}
 
         {cards.map(({ card, messageId }) => (
           <div key={card.id} className="ally-iv__draft" data-testid="interview-draft-card">
@@ -749,7 +756,9 @@ const AnswerBox: React.FC<{
       <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ds-type-h3 ally-iv__question">
         {question.prompt}
       </h2>
-      {question.rationale && <p className="ally-small">{question.rationale}</p>}
+      {question.rationale && (
+        <p className="ds-type-body-compact text-ds-muted">{question.rationale}</p>
+      )}
       {!hideAnswer && (
         <>
           {options.length > 0 && (
@@ -770,7 +779,9 @@ const AnswerBox: React.FC<{
               ))}
             </div>
           )}
-          {picked?.description && <p className="ally-small">{picked.description}</p>}
+          {picked?.description && (
+            <p className="ds-type-body-compact text-ds-muted">{picked.description}</p>
+          )}
           <Textarea
             ref={boxRef}
             id={boxId}
@@ -921,7 +932,7 @@ const KnowledgeAdder: React.FC<{
         </form>
       )}
       {busy && (
-        <p className="ally-small" role="status">
+        <p className="ds-type-body-compact text-ds-muted" role="status">
           {K.adding}
         </p>
       )}

@@ -37,7 +37,7 @@ export const OpenPart: React.FC<OpenPartProps> = ({
     data-part={partId}
   >
     <header className="ally-part__head">
-      <h2 id={`ally-part-title-${partId}`} className="ally-heading ally-part__title">
+      <h2 id={`ally-part-title-${partId}`} className="ds-type-h4 ally-part__title">
         {title}
       </h2>
       {lede && <div className="ally-part__lede">{lede}</div>}

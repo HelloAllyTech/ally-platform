@@ -22,7 +22,11 @@ export const WorkingIndicator: React.FC<{ chatbotId: string }> = ({ chatbotId })
     d => !d.archived && d.status !== "indexed" && d.status !== "failed" && d.status !== "ready",
   );
   return (
-    <p className="ally-small ally-ws__working" role="status" aria-live="polite">
+    <p
+      className="ds-type-body-compact text-ds-muted ally-ws__working"
+      role="status"
+      aria-live="polite"
+    >
       {running.length > 0 && (
         <>
           <span className="ally-ws__working-dot" aria-hidden="true" />
