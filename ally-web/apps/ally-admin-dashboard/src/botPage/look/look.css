@@ -189,7 +189,9 @@
   display: flex;
   flex: none;
 }
-.bp-welcome-audio__play button {
+/* Stronger than the admin's Good Bots look, which would draw it in ink inside the builder preview. */
+.bp-root .bp-welcome-audio__play button[data-variant],
+.bp-root .bp-welcome-audio__play button[data-variant]:hover:not(:disabled) {
   background: var(--brand-accent);
   color: var(--brand-on-accent);
 }
