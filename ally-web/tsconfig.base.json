@@ -21,6 +21,7 @@
     "paths": {
       "@ally-ui-mono/design-system": ["./libs/design-system/src"],
       "@ally-ui-mono/design-system/*": ["./libs/design-system/src/*"],
+      "@ally-ui-mono/storypot-player": ["./libs/storypot-player/src"],
       "@analytics/*": ["./libs/shared/src/analytics/*"]
     }
   }

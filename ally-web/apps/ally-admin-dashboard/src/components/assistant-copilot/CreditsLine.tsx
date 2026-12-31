@@ -1,5 +1,6 @@
 import React from "react";
 
+import { Link } from "@ally-ui-mono/design-system";
 import { ROUTES, en } from "@constants";
 import type { WhyBlocked } from "@types";
 
@@ -61,9 +62,7 @@ export const CreditsLine: React.FC<{ message: CreditsTurn; sorted: boolean }> = 
         action && (
           <>
             {" "}
-            <a className="ally-link" href={`${ROUTES.WHATSAPP_BOT}?tab=credits`}>
-              {action}
-            </a>
+            <Link href={`${ROUTES.WHATSAPP_BOT}?tab=credits`}>{action}</Link>
           </>
         )
       )}

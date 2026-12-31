@@ -114,4 +114,12 @@ export const ENDPOINTS = {
   // person in distress's own words: every call passes redactBody=true.
   HELPLINE_RISK: 'api/v1/helpline/risk',
   HELPLINE_TURN: 'api/v1/helpline/turn',
+  // ── Ally Storypot's script and storyboard agent ───────────────────────────
+  // Jobs answer 200 and report `meta.failed` with a reason, like the helpline's.
+  STORYPOT_STATUS: 'api/v1/storypot/status',
+  STORYPOT_PLAN_SCENES: 'api/v1/storypot/plan-scenes',
+  STORYPOT_CHECK: 'api/v1/storypot/check',
+  STORYPOT_SHARE_CAPTIONS: 'api/v1/storypot/share-captions',
+  STORYPOT_WRITE_SCRIPT: 'api/v1/storypot/write-script',
+  STORYPOT_CHAT_CHANGE: 'api/v1/storypot/chat-change',
 } as const;

@@ -271,6 +271,15 @@ export enum LlmTask {
   // are deliberately absent from TASK_AREA (non-learner spend).
   HELPLINE_RISK_CLASSIFY = 'helpline_risk_classify',
   HELPLINE_COPILOT_TURN = 'helpline_copilot_turn',
+  // Ally Storypot (src/storypot): scene plans for an organisation's own script,
+  // made by ally-ai under this same string. Organisations making videos, not a
+  // learner practising, so absent from TASK_AREA (non-learner spend).
+  STORYPOT_PLAN_SCENES = 'storypot_plan_scenes',
+  STORYPOT_VOICE = 'storypot_voice',
+  STORYPOT_CHECK = 'storypot_check',
+  STORYPOT_SHARE_CAPTIONS = 'storypot_share_captions',
+  STORYPOT_WRITE_SCRIPT = 'storypot_write_script',
+  STORYPOT_CHAT_CHANGE = 'storypot_chat_change',
   // AF1: the builder Copilot's new core (ally-ai copilot_graph), behind MANAGER_ENABLED.
   COPILOT_GRAPH_CLASSIFY = 'copilot_graph_classify',
   COPILOT_GRAPH_PLAN = 'copilot_graph_plan',

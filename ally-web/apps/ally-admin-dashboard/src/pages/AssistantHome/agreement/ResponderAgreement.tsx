@@ -42,11 +42,16 @@ export const ResponderAgreementPanel: React.FC<{
   return (
     <div className="ally-home__stack" data-testid="responder-agreement">
       <h2 className="ally-heading">{t.title}</h2>
-      <p className="ally-body">{t.intro}</p>
-      <pre className="ally-body" style={{ whiteSpace: "pre-wrap", font: "inherit" }}>
+      <p className="ds-type-body text-ds-ink-2">{t.intro}</p>
+      <pre
+        className="ds-type-body text-ds-ink-2"
+        style={{ whiteSpace: "pre-wrap", font: "inherit" }}
+      >
         {data.text || t.fallbackText}
       </pre>
-      <p className="ally-small">{fill(t.version, { version: data.currentVersion })}</p>
+      <p className="ds-type-body-compact text-ds-muted">
+        {fill(t.version, { version: data.currentVersion })}
+      </p>
       <ListError error={error} />
       <div className="ally-btn-row">
         <Button variant="primary" type="button" disabled={saving} onClick={() => void agree()}>

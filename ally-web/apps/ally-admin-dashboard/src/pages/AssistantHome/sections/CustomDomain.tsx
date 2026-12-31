@@ -150,7 +150,11 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
               </Button>
             </div>
           )}
-          <p className="ally-body" role="status" data-testid="custom-domain-status">
+          <p
+            className="ds-type-body text-ds-ink-2"
+            role="status"
+            data-testid="custom-domain-status"
+          >
             {summary}
           </p>
           {domain.checkedAt && (
@@ -159,7 +163,7 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
             </p>
           )}
           {error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
             </p>
           )}
@@ -194,7 +198,7 @@ export const CustomDomain: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
   return (
     <Group title={t.title} hint={t.hint} testId="custom-domain">
       {isError && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {t.errors.failed}
         </p>
       )}
@@ -227,7 +231,7 @@ export const CustomDomain: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
             </Button>
           </div>
           {error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
             </p>
           )}

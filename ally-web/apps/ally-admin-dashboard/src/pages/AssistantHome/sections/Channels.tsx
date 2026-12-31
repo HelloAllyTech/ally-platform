@@ -80,7 +80,7 @@ const Reach: React.FC<SectionProps> = props => {
       {/* MD1: a care-team assistant has no web address, bubble or WhatsApp: it says so instead. */}
       {careTeam && (
         <Group title={MD1.internalOnly.title} testId="care-team-internal-only">
-          <p className="ally-body">{MD1.internalOnly.body}</p>
+          <p className="ds-type-body text-ds-ink-2">{MD1.internalOnly.body}</p>
         </Group>
       )}
       {/* CP1: the page in four tabs (Link and QR with the custom domain, Look, Before the chat,

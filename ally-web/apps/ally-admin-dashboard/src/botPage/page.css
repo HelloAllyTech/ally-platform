@@ -206,19 +206,6 @@ body {
   justify-content: space-between;
   gap: 8px;
 }
-.bp-progress-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.bp-progress-row .ally-progress {
-  flex: 1;
-  height: 4px;
-  border-radius: var(--ally-radius-pill);
-}
-.bp-progress-row .ally-progress__bar {
-  background: var(--brand-accent);
-}
 .bp-choice {
   display: flex;
   align-items: center;

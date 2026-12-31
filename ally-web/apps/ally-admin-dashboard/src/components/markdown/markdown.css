@@ -7,7 +7,7 @@
 .ally-md__h3 {
   margin: 16px 0 8px;
   font-weight: 600;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-md__h1 {
 }
@@ -20,7 +20,7 @@
 .ally-md__p,
 .ally-md__li {
   line-height: 1.625;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-md__p {
   margin: 0 0 8px;
@@ -45,23 +45,23 @@
 .ally-md__hr {
   margin: 12px 0;
   border: 0;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-md__strong {
   font-weight: 600;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-md__em {
   font-style: italic;
 }
 .ally-md__link {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   text-decoration: underline;
 }
 .ally-md__code,
 .ally-md__pre {
   background: var(--ally-surface-2);
-  font-family: var(--ally-font-label);
+  font-family: var(--ds-font-serif);
 }
 .ally-md__code {
   padding: 2px 4px;
@@ -92,8 +92,8 @@
   word-break: normal;
   vertical-align: top;
   padding: 4px 8px;
-  border: 1px solid var(--ally-line);
-  color: var(--ally-ink);
+  border: 1px solid var(--ds-line);
+  color: var(--ds-ink);
   text-align: start;
 }
 .ally-md__th {
@@ -104,25 +104,25 @@
   align-items: center;
   margin: 0 2px;
   padding: 1px 4px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   background: var(--ally-accent-soft);
-  color: var(--ally-accent);
-  font-family: var(--ally-font-label);
+  color: var(--ds-accent);
+  font-family: var(--ds-font-serif);
   line-height: 1rem;
   text-decoration: none;
   vertical-align: baseline;
 }
 .ally-md__citation:hover {
-  border-color: var(--ally-accent);
+  border-color: var(--ds-accent);
 }
 .ally-md__citation:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 
 .ally-md__note {
   margin-bottom: 8px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-md__chart {
   display: flex;

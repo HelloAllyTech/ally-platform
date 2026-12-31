@@ -139,7 +139,6 @@ export const TextInput: React.FC<
   const value = asText(copy.field(name).value);
   const common = {
     id,
-    className: "ally-input",
     value,
     disabled,
     maxLength,

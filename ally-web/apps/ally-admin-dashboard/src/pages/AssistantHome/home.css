@@ -22,7 +22,7 @@
   margin: 12px 0 0;
   padding: 10px 14px;
   border-radius: 0;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   color: var(--ds-ink-2);
 }
 .ally-home__archived p {
@@ -38,7 +38,7 @@
   color: var(--ds-warning);
 }
 .ally-home__status--draft {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   color: var(--ds-muted);
 }
 .ally-home__saving {
@@ -178,7 +178,7 @@
 .ally-home__stat {
   padding: 12px 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
 }
 .ally-home__stat dd {
@@ -251,7 +251,7 @@
   justify-content: space-between;
   padding: 10px 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
 }
 .ally-home__rule-actions {
@@ -262,7 +262,7 @@
 .ally-home__original {
   margin: 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--ally-line-strong);
+  border-left: 3px solid var(--ds-line-strong);
   color: var(--ds-muted);
 }
 .ally-home__question {
@@ -341,7 +341,7 @@
 }
 .ally-home__choice.is-on {
   border-color: var(--ds-accent);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
 }
 .ally-home__choice input {
   margin-top: 4px;
@@ -501,7 +501,7 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 .ally-change__proposal {
   display: flex;
@@ -658,7 +658,7 @@
   min-width: 0;
   padding: 10px 12px;
   border-radius: 0;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   font: 13px/1.5 var(--ds-font-mono);
   overflow-wrap: anywhere;
 }
@@ -702,7 +702,7 @@
   max-width: 620px;
   padding: 10px 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
 }
 .ally-help__body p {
@@ -721,7 +721,7 @@
   display: block;
   height: 320px;
   border-radius: 0;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 .ally-skeleton--card {
   width: 100%;
@@ -761,7 +761,7 @@
   height: 36px;
 }
 .ally-home__skeleton-card {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 
 /* #6: on a phone, Try it is the chat itself in the sheet, not a phone drawn inside a phone. */
@@ -869,7 +869,7 @@
   height: 28px;
   flex: none;
   border-radius: var(--ds-radius-full);
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-checkup__step--done {
@@ -887,7 +887,7 @@
 .ally-checkup__step--now .ally-checkup__step-mark {
   border-color: var(--ds-accent);
   color: var(--ds-accent);
-  outline: 4px solid var(--ally-accent-soft);
+  outline: 4px solid var(--ds-accent-soft);
 }
 .ally-checkup__how {
   margin: 0;
@@ -961,7 +961,7 @@
   color: var(--ds-danger);
 }
 .ally-checkup__result--none {
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   color: var(--ds-muted);
 }
 .ally-checkup__case-body {
@@ -999,7 +999,7 @@
   width: 10px;
   height: 10px;
   border-radius: var(--ds-radius-full);
-  background: var(--ally-line-strong);
+  background: var(--ds-line-strong);
 }
 .ally-checkup__dot--passed {
   background: var(--ds-success);
@@ -1094,7 +1094,7 @@
   height: 26px;
   flex: none;
   border-radius: var(--ds-radius-full);
-  background: var(--ally-sunken);
+  background: var(--ds-line);
   font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-how__locked {
@@ -1111,7 +1111,7 @@
   overflow: auto;
   padding: 12px 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
   font: 400 13px/1.55 var(--ds-font-serif);
   white-space: pre-wrap;
@@ -1123,7 +1123,7 @@
 .ally-how__mine {
   background:
     linear-gradient(var(--ds-accent), var(--ds-accent)) left / 2px 100% no-repeat,
-    var(--ally-accent-soft);
+    var(--ds-accent-soft);
   color: inherit;
   border-radius: 0;
 }
@@ -1253,7 +1253,7 @@
   background: var(--ds-danger);
 }
 .ally-numbers__swatch--other {
-  background: var(--ally-line-strong);
+  background: var(--ds-line-strong);
 }
 .ally-numbers__docs li {
   display: grid;
@@ -1261,7 +1261,7 @@
   align-items: center;
   gap: 10px;
 }
-.ally-numbers__docs .ally-body {
+.ally-numbers__docs .ally-numbers__doc-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1325,7 +1325,7 @@
   padding: 4px;
   margin-bottom: 16px;
   border-radius: 0;
-  background: var(--ally-sunken);
+  background: var(--ds-line);
 }
 button.ally-home__part,
 .ally-home__parts > button {
@@ -1368,7 +1368,7 @@ button.ally-home__part:focus-visible,
   min-width: 0;
   padding: 14px;
   border-radius: 0;
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
   border: 1px solid var(--ds-line);
   overflow-wrap: anywhere;
 }

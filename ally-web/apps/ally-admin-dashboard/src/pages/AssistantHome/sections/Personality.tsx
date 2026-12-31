@@ -60,7 +60,9 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
         <div className="ally-field">
           <span className="ally-field__label">{t.tone}</span>
           {readOnly ? (
-            <p className="ally-body">{TONES.find(x => x.id === toneOf(tone.value))?.label}</p>
+            <p className="ds-type-body text-ds-ink-2">
+              {TONES.find(x => x.id === toneOf(tone.value))?.label}
+            </p>
           ) : (
             <Tabs
               variant="segmented"
@@ -71,7 +73,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
             />
           )}
           {tone.error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {tone.error}
             </p>
           )}
@@ -79,7 +81,9 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
         <div className="ally-field">
           <span className="ally-field__label">{t.languages}</span>
           {readOnly ? (
-            <p className="ally-body">{LANGUAGES.find(x => x.id === language.value)?.label}</p>
+            <p className="ds-type-body text-ds-ink-2">
+              {LANGUAGES.find(x => x.id === language.value)?.label}
+            </p>
           ) : (
             <Tabs
               variant="segmented"
@@ -90,7 +94,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
             />
           )}
           {language.error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {language.error}
             </p>
           )}

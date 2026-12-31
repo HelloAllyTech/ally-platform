@@ -49,7 +49,7 @@ export const LowBudgetNotice: React.FC<{ budgets: LowBudget[]; freeUsd: number }
         return (
           <p
             key={b.chatbotId}
-            className="ally-body"
+            className="ds-type-body text-ds-ink-2"
             data-testid="low-budget-line"
             data-state={b.state}
           >

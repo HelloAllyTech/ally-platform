@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { ApiEndpoints, HttpMethod, LOCAL_STORAGE_KEYS, TAG_TYPES, en } from "@constants";
 import { RefreshResponse } from "@types";
 
-import { loginPathWithNext } from "../utils/loginRedirect";
+import { hasOwnSignIn, loginPathWithNext } from "../utils/loginRedirect";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -35,6 +35,8 @@ export const handleLogout = () => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const { pathname, search, hash } = window.location;
   const inApp = base && pathname.startsWith(base) ? pathname.slice(base.length) || "/" : pathname;
+  // Ally Storypot is already showing its own sign-in screen at this address: stay on it.
+  if (hasOwnSignIn(inApp)) return;
   window.location.href = base + loginPathWithNext(inApp, search, hash);
 };
 
@@ -243,6 +245,8 @@ export const baseAPI = createApi({
     TAG_TYPES.COURSE_CHAT_SETTINGS,
     TAG_TYPES.BLOGS,
     TAG_TYPES.LANDING_PAGES,
+    TAG_TYPES.STORYPOT,
+    TAG_TYPES.STORYPOT_ADMIN,
     TAG_TYPES.BLOG_REVIEW,
     TAG_TYPES.PRODUCT_UPDATES,
     TAG_TYPES.CRM_CONTACTS,

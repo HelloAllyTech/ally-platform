@@ -216,7 +216,7 @@ export const QuickReplies: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               )
             }
           >
-            <p className="ally-body ally-home__reply-text">{reply.responseText}</p>
+            <p className="ds-type-body ally-home__reply-text">{reply.responseText}</p>
             {reply.required && (
               <p className="ally-small">{isLocked(reply) ? L.locked : t.safety}</p>
             )}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, OptionCard, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
+import { Button, Card, OptionCard, Skeleton, TabStrip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotDocumentsQuery,
   useGetHowItWorksQuery,
@@ -355,7 +355,7 @@ export const BuiltInPanel: React.FC<{
           <h3 className="ally-home__group-title">{t().tools.pages}</h3>
           <p className="ally-small">{t().tools.pagesBody}</p>
           {how && documentCount !== null && (
-            <p className="ally-body">
+            <p className="ds-type-body text-ds-ink-2">
               {documentCount === 1
                 ? t().tools.documentsCountOne
                 : fill(t().tools.documentsCount, { n: documentCount })}
@@ -515,7 +515,7 @@ const ListsSkeleton: React.FC = () => (
       <Skeleton />
       <Skeleton />
     </div>
-    <div className="ally-card">
+    <Card>
       {[0, 1, 2, 3, 4].map(i => (
         <div key={i} className="ally-lists__skeleton-row">
           <Skeleton />
@@ -523,6 +523,6 @@ const ListsSkeleton: React.FC = () => (
           <Skeleton />
         </div>
       ))}
-    </div>
+    </Card>
   </div>
 );

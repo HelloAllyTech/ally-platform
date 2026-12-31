@@ -1286,6 +1286,70 @@ export const ApiEndpoints = {
   CUSTOM_LOGINS: {
     CREATE: "/v1/custom-logins/users",
   },
+  /** Ally Storypot: the organisation's routes, then Ally staff's. */
+  STORYPOT: {
+    ACCESS: "/v1/storypot/access",
+    ME: "/v1/storypot/me",
+    INGREDIENTS: "/v1/storypot/ingredients",
+    INGREDIENT: (id: string) => `/v1/storypot/ingredients/${id}`,
+    INGREDIENT_FILE: (id: string) => `/v1/storypot/ingredients/${id}/file`,
+    INGREDIENT_RELEASE: (id: string) => `/v1/storypot/ingredients/${id}/release`,
+    INGREDIENT_UPLOAD: "/v1/storypot/ingredients/upload",
+    VIDEOS: "/v1/storypot/videos",
+    VIDEO: (id: string) => `/v1/storypot/videos/${id}`,
+    VIDEO_SCRIPT_FILE: "/v1/storypot/videos/script-file",
+    VIDEO_WRITE: "/v1/storypot/videos/write",
+    VIDEO_START_OPTIONS: "/v1/storypot/videos/start-options",
+    VIDEO_STORYBOARD: (id: string) => `/v1/storypot/videos/${id}/storyboard`,
+    VIDEO_UNDO: (id: string) => `/v1/storypot/videos/${id}/undo`,
+    VIDEO_CHAT: (id: string) => `/v1/storypot/videos/${id}/chat`,
+    VIDEO_RESTORE: (id: string, version: number) =>
+      `/v1/storypot/videos/${id}/versions/${version}/restore`,
+    VIDEO_CHECKS: (id: string) => `/v1/storypot/videos/${id}/checks`,
+    VIDEO_CLAIM_CONFIRM: (id: string, claimId: string) =>
+      `/v1/storypot/videos/${id}/claims/${claimId}/confirm`,
+    VIDEO_ASK_CHANGES: (id: string) => `/v1/storypot/videos/${id}/ask-changes`,
+    VIDEO_APPROVE: (id: string) => `/v1/storypot/videos/${id}/approve`,
+    VIDEO_VOICE: (id: string) => `/v1/storypot/videos/${id}/voice`,
+    VIDEO_VOICE_FILE: (id: string, clipId: string) =>
+      `/v1/storypot/videos/${id}/voice/${clipId}/file`,
+    VIDEO_FINAL: (id: string) => `/v1/storypot/videos/${id}/final`,
+    VIDEO_FINAL_FILE: (id: string) => `/v1/storypot/videos/${id}/final/file`,
+    VIDEO_SUGGESTION: (id: string, suggestionId: string, answer: "accept" | "decline") =>
+      `/v1/storypot/videos/${id}/suggestions/${suggestionId}/${answer}`,
+    THEME: "/v1/storypot/ingredients/theme",
+    WEBSITE_READ: "/v1/storypot/website/read",
+    WEBSITE_READ_ONE: (id: string) => `/v1/storypot/website/read/${id}`,
+    TEAM: "/v1/storypot/team",
+    TEAM_INVITE: "/v1/storypot/team/invite",
+    TEAM_MEMBER: (id: string) => `/v1/storypot/team/${id}`,
+    TEAM_RESEND: (id: string) => `/v1/storypot/team/${id}/resend`,
+    CREDITS: "/v1/storypot/credits",
+    ACCOUNTS: "/v1/storypot/accounts",
+    ACCOUNT: (id: string) => `/v1/storypot/accounts/${id}`,
+    ACCOUNT_CONNECT: "/v1/storypot/accounts/connect",
+    ACCOUNT_COMPLETE: "/v1/storypot/accounts/complete",
+    ACCOUNT_PRETEND: "/v1/storypot/accounts/pretend",
+    VIDEO_SHARES: (id: string) => `/v1/storypot/videos/${id}/shares`,
+    VIDEO_SHARE_CAPTIONS: (id: string) => `/v1/storypot/videos/${id}/share-captions`,
+    SHARE_CANCEL: (shareId: string) => `/v1/storypot/shares/${shareId}/cancel`,
+    SHARE_POST_RETRY: (postId: string) => `/v1/storypot/share-posts/${postId}/retry`,
+    SHARE_POST_RESOLVE: (postId: string) => `/v1/storypot/share-posts/${postId}/resolve`,
+    ADMIN_FAILED_POSTS: "/v1/admin/storypot/failed-posts",
+    ADMIN_ORGANISATIONS: "/v1/admin/storypot/organisations",
+    ADMIN_ORGANISATION: (tenantId: string) => `/v1/admin/storypot/organisations/${tenantId}`,
+    ADMIN_ORGANISATION_CREDITS: (tenantId: string) =>
+      `/v1/admin/storypot/organisations/${tenantId}/credits`,
+    ADMIN_OPEN_CONTENT: (tenantId: string) =>
+      `/v1/admin/storypot/organisations/${tenantId}/open-content`,
+    ADMIN_RESEND_OWNER: (tenantId: string, memberId: string) =>
+      `/v1/admin/storypot/organisations/${tenantId}/owners/${memberId}/resend`,
+    ADMIN_CREDITS: "/v1/admin/storypot/credits",
+    ADMIN_ACCESS_LOG: "/v1/admin/storypot/access-log",
+    ADMIN_FAILED_JOBS: "/v1/admin/storypot/failed-jobs",
+    ADMIN_SETTINGS: "/v1/admin/storypot/settings",
+    ADMIN_SETTING: (key: string) => `/v1/admin/storypot/settings/${key}`,
+  },
   /** Organisation → Partner sign-on (platform admins only). ally-be docs/partner-sso.md. */
   PARTNER_SSO: {
     TENANT: (tenantId: string) => `/v1/admin/partner-sso/tenants/${tenantId}`,
@@ -1945,6 +2009,16 @@ export const ROUTES = {
   ASSISTANT_DEFAULTS: "/admin/assistants-defaults",
   /** Ally staff's one home for running the Assistants product (`/assistants-admin/<section>`). */
   ASSISTANTS_ADMIN: "/assistants-admin",
+  /** Ally Storypot: an organisation's own area. No admin sidebar; its own sign-in and header. */
+  STORYPOT: "/storypot",
+  STORYPOT_INGREDIENTS: "/storypot/ingredients",
+  STORYPOT_NEW: "/storypot/new",
+  STORYPOT_VIDEOS: "/storypot/videos",
+  STORYPOT_TEAM: "/storypot/team",
+  STORYPOT_CREDITS: "/storypot/credits",
+  STORYPOT_ACCOUNTS: "/storypot/accounts",
+  /** Ally staff's Storypot page (`/storypot-admin/<section>`). */
+  STORYPOT_ADMIN: "/storypot-admin",
   /** One home for building and running courses and roleplays (`/learning/<section>`). */
   LEARNING: "/learning",
   CHATBOT_NEW_SESSION: (draftId: string) => `/assistants/new/${draftId}`,
@@ -2205,6 +2279,9 @@ export const TAG_TYPES = {
   BLOGS: "blogs",
   // Landing pages. Also registered in baseApi.ts's `tagTypes`.
   LANDING_PAGES: "landingPages",
+  // Ally Storypot. Also registered in baseApi.ts's `tagTypes`.
+  STORYPOT: "storypot",
+  STORYPOT_ADMIN: "storypotAdmin",
   // Review link and suggestions for one blog post. Also registered in baseApi.ts's `tagTypes`.
   BLOG_REVIEW: "blogReview",
   // Product updates. Also registered in baseApi.ts's `tagTypes`.

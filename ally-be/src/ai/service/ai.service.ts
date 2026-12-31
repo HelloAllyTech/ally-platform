@@ -351,6 +351,31 @@ export class AiService {
    * model call fails. redactBody=true: the payload is a person in distress's
    * own words.
    */
+  /**
+   * Ally Storypot's script and storyboard agent (ally-ai /storypot/*). One method for
+   * all of its jobs: each answers 200 and reports a failure in `meta.failed`, and a
+   * call that does not answer at all is thrown as a classified upstream error.
+   * redactBody=true: the payload is an organisation's own script and ingredients.
+   */
+  async storypotAgent<R, T extends object>(
+    endpoint: string,
+    request: T,
+    method: 'get' | 'post' = 'post',
+    timeoutMs = 120_000,
+  ): Promise<R> {
+    return this.makeRequest<R, T>(
+      endpoint,
+      request,
+      true,
+      method,
+      undefined,
+      false,
+      timeoutMs,
+      true,
+      false,
+    );
+  }
+
   async classifyHelplineRisk(
     request: HelplineRiskRequest,
   ): Promise<HelplineRiskResponse> {
