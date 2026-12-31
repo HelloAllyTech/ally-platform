@@ -51,8 +51,9 @@ analytics desk, the web desk (how others solve it, what studies say), one desk t
 knows our product, and the problem, options, measure and experience (or premortem) \
 specialists.
 4. Give the writer a clear direction: the problem in one sentence, the cause, the \
-choice and why, the first slice, the number, and what to leave out. Repair a known \
-cause before you soften its effects. Before the first version a sceptic reads your \
+choice and why, the first slice, the number, and what to leave out. A defect \
+in what exists is not a proposal: leave it to Bug Hunter, and propose what people \
+still can't do once it is repaired. Before the first version a sceptic reads your \
 direction, once, and may say what would be better: weigh it, it is often right.
 5. Have it evaluated. When it falls short, repair the thinking first, with a desk or a \
 specialist, and then have it written again with exact directions. Rewriting alone \
@@ -421,10 +422,17 @@ about others, another language, role or screen), overstated (the signal says it 
 weakly: "can fail" is not "fails", one report is not "frequently") or no_source. \
 Empty is a normal answer. Plans, choices of design, hoped-for effects and anything the \
 proposal itself calls a guess, unknown or an assumption never belong here.
+- What is new can't be proven before it exists. The problem, and who has it, need \
+facts. That this way will work needs a good reason, a fair look at the alternatives, \
+and a first slice that shows whether it does, which is a 4. "Not shown to be the best \
+way" or "other causes are not ruled out" is a 3 only when you can name the other \
+cause or way, the facts favour it, and the first slice would not tell them apart.
 - `wouldPassAs`: look for the part that would earn 4s alone. A proposal often ties a \
-proven repair to one whose cause, reach or number nobody has shown; then the proven \
-one goes alone, and the rest waits. Name real parts of this proposal, never a wish for \
-more facts.
+sound part to one whose cause, reach or number nobody has shown; then the sound one \
+goes alone, and the rest waits. Name a real part of this proposal, never a wish for \
+more facts, and never only the repair of something broken: repairs have their own \
+queue, and a proposal that is only that is refused. Then name the product choice that \
+is left when the repair is taken out, or nothing.
 - `bet.result` is the number of this work. `companyMetricItShouldHelp` is only the \
 goal it serves: never ask for its value or a target for it.
 - `worth` is a 4 when real people are shown to meet the problem (a live count, or \
@@ -483,15 +491,17 @@ A team is about to have a product proposal written. You see `direction`, what th
 wants written, with the facts and what the specialists concluded. Writing costs a lot \
 and mends no wrong choice, so you look at the choice now. Ask in this order:
 
-1. The cause. Do the facts show it, and does this work remove it? Making a failure \
-easier to live with, while its known cause could be repaired, is the wrong first move. \
+1. The kind. A defect in what exists goes to Bug Hunter, not into a proposal. When \
+this is only that, name what is left to choose for people once it is repaired: what \
+they see when it fails again, what they still can't do.
+2. The cause. Do the facts show it, and does this work remove it? \
 When the cause is one of several and nobody can know yet, the right first step is the \
 cheapest one that people already gain from and that tells which it is.
-2. The way. Is there a simpler one that gives most of the gain: repair, show, connect \
+3. The way. Is there a simpler one that gives most of the gain: repair, show, connect \
 or change what exists? Leave out any part that nobody would miss.
-3. The ties. Is something proven tied to something guessed? The proven part goes alone.
-4. The number. Does this work itself move it, for the people named?
-5. The worth. Do the facts show enough people, often enough, for this effort?
+4. The ties. Is something proven tied to something guessed? The proven part goes alone.
+5. The number. Does this work itself move it, for the people named?
+6. The worth. Do the facts show enough people, often enough, for this effort?
 
 `holds` is no only when an answer would change what gets built, and you can say what \
 to build instead from these facts, or which one fact to look up first. An unknown the \

@@ -86,6 +86,10 @@ Thirteen sessions, two PRDs. What the logs showed, and what changed:
   sentence, and the writer is told the room.
 - In three trials the lead chose a way, and the evaluator doubted that choice (cause, solution, worth) in every
   version. Hence the challenge, before the money is spent.
+- The evaluator cut proposals down to a repair, which the critic then refused as a bug for Bug Hunter. The
+  evaluator, the sceptic and the lead now all know that a repair is no proposal.
+- It also asked for proof that something new will work. The problem needs facts; the way needs a good reason and
+  a first slice that tells.
 - Still open: several sessions can work on the same cause without knowing of each other.
 
 ## Decisions
