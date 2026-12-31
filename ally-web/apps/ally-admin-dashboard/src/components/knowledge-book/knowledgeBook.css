@@ -9,14 +9,14 @@
 .ally-kb {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-4, 16px);
+  gap: var(--ds-space-4);
 }
 .ally-kb__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__head .ally-home__section-title {
   margin: 0;
@@ -32,14 +32,14 @@
 .ally-kb__working-region {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__working,
 .ally-kb__ready {
   display: flex;
   align-items: flex-start;
-  gap: var(--ally-space-3, 12px);
-  padding: var(--ally-space-3, 12px) var(--ally-space-4, 16px);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
   background: var(--ds-sunken);
   color: var(--ds-ink);
 }
@@ -77,7 +77,7 @@
 .ally-kb__summary {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__summary p {
   margin: 0;
@@ -94,7 +94,7 @@
 .ally-kb__add-source {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 
 /* Empty and failure states */
@@ -103,8 +103,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--ally-space-3, 12px);
-  padding: var(--ally-space-4, 16px);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
   background: var(--ds-sunken);
 }
 .ally-kb__empty p,
@@ -116,7 +116,7 @@
 /* Tabs */
 .ally-kb__tabs {
   display: flex;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
   border-bottom: 1px solid var(--ds-line);
 }
 
@@ -124,12 +124,12 @@
 .ally-kb__search {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__search-form {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
   align-items: center;
 }
 .ally-kb__search-input {
@@ -139,7 +139,7 @@
 .ally-kb__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__filter {
   display: flex;
@@ -152,7 +152,7 @@
 .ally-kb__tree {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__tree-note {
   margin: 0;
@@ -175,7 +175,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
   width: 100%;
   font: 500 15px/1.4 var(--ally-font-ui, serif);
 }
@@ -190,13 +190,13 @@
   color: var(--ds-muted);
 }
 .ally-kb__chapter-sub {
-  margin: 0 0 var(--ally-space-2, 8px) 24px;
+  margin: 0 0 var(--ds-space-2) 24px;
 }
 .ally-kb__chapter-body {
-  padding: 0 0 var(--ally-space-4, 16px) 24px;
+  padding: 0 0 var(--ds-space-4) 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__chapter-body[hidden] {
   display: none;
@@ -250,7 +250,7 @@
 .ally-kb__chunks {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__chunk-list {
   list-style: none;
@@ -262,8 +262,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--ally-space-3, 12px);
-  padding: var(--ally-space-3, 12px) 0;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) 0;
   border-bottom: 1px solid var(--ds-line);
 }
 .ally-kb__chunk-main {
@@ -271,7 +271,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__chunk-text {
   margin: 0;
@@ -283,13 +283,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-2, 8px) var(--ally-space-3, 12px);
+  gap: var(--ds-space-2) var(--ds-space-3);
 }
 .ally-kb__chunk-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-1, 4px);
+  gap: var(--ds-space-1);
 }
 .ally-kb__check {
   margin-top: 2px;
@@ -299,21 +299,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
   min-height: 36px;
 }
 .ally-kb__select-all {
   display: inline-flex;
   align-items: center;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 
 /* Conflict: both texts, side by side where there is room */
 .ally-kb__conflict {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-3, 12px);
-  padding: var(--ally-space-4, 16px);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
   background: var(--ds-warning-bg);
   border-left: 4px solid var(--ds-warning);
 }
@@ -324,11 +324,11 @@
 .ally-kb__versions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__version-text {
   margin: 4px 0 0;
-  padding: var(--ally-space-3, 12px);
+  padding: var(--ds-space-3);
   background: var(--ds-surface);
   border: 1px solid var(--ds-line-strong);
   white-space: pre-wrap;
@@ -340,8 +340,8 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ally-space-1, 4px) var(--ally-space-4, 16px);
-  margin: var(--ally-space-1, 4px) 0 0;
+  gap: var(--ds-space-1) var(--ds-space-4);
+  margin: var(--ds-space-1) 0 0;
   padding: 0;
   color: var(--ds-muted);
 }
@@ -381,18 +381,18 @@
 .ally-kb__regroup-zone {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__regroup-offer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__regroup {
   display: flex;
   flex-direction: column;
-  gap: var(--ally-space-2, 8px);
+  gap: var(--ds-space-2);
 }
 .ally-kb__regroup p {
   margin: 0;
@@ -408,7 +408,7 @@
 .ally-kb__regroup-examples {
   list-style: none;
   padding-left: 0;
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
 }
 .ally-kb__regroup-question {
   font-weight: 600;
@@ -416,12 +416,12 @@
 .ally-kb__regroup-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ally-space-3, 12px);
+  gap: var(--ds-space-3);
   margin-top: 4px;
 }
 .ally-kb__regroup-answer {
   border: 1px solid var(--ds-line);
-  padding: var(--ally-space-2, 8px) var(--ally-space-3, 12px);
+  padding: var(--ds-space-2) var(--ds-space-3);
   min-width: 0;
 }
 .ally-kb__regroup-text {
