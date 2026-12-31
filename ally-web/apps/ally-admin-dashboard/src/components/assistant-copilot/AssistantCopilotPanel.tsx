@@ -212,7 +212,7 @@ const ChangeCard: React.FC<{
   const target = onOpenSetting ? settingTargetOf(change) : null;
   return (
     <div
-      className="ally-copilot__card"
+      className="ds-type-body-compact ally-copilot__card"
       data-testid="copilot-change"
       role="group"
       aria-label={change.summary}
@@ -391,7 +391,7 @@ export const ConfirmCard: React.FC<{
   const headingId = `copilot-confirm-${card.id}`;
   return (
     <div
-      className="ally-copilot__card ally-copilot__card--confirm"
+      className="ds-type-body-compact ally-copilot__card ally-copilot__card--confirm"
       role="group"
       aria-labelledby={headingId}
       data-testid="copilot-confirm"
@@ -982,7 +982,7 @@ const AssistantCopilotThreadView: React.FC<
 
   return (
     <section
-      className="ally-copilot"
+      className="ds-type-body-compact ally-copilot"
       data-look="good-bots"
       aria-label={S.title}
       data-testid="assistant-copilot"
@@ -1067,7 +1067,7 @@ const AssistantCopilotThreadView: React.FC<
         {messages.map((message, index) => (
           <div key={message.id} className="ally-copilot__turn">
             {message.role === "user" && (
-              <p className="ally-copilot__who">{message.author ?? S.you}</p>
+              <p className="ds-type-caption ally-copilot__who">{message.author ?? S.you}</p>
             )}
             {message.deleted ? (
               <p className="ally-copilot__deleted">{S.deleted}</p>
@@ -1127,7 +1127,11 @@ const AssistantCopilotThreadView: React.FC<
         />
 
         {catchUp && (
-          <div className="ally-copilot__card" role="region" aria-label={S.catchUp.heading}>
+          <div
+            className="ds-type-body-compact ally-copilot__card"
+            role="region"
+            aria-label={S.catchUp.heading}
+          >
             <p className="ally-copilot__strong">{S.catchUp.heading}</p>
             <ul className="ally-copilot__bullets">
               {catchUp.lines.map((line, index) => (

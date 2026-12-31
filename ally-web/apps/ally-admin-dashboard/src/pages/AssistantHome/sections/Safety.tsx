@@ -84,7 +84,9 @@ export const PackChoices: React.FC<{
   if (!open) {
     return (
       <Button
+        type="button"
         variant="link"
+        size="sm"
         data-testid="pack-not-right"
         onClick={() => {
           setChoice(currentId);

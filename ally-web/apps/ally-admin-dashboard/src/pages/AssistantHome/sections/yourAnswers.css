@@ -8,8 +8,8 @@
   gap: 12px;
 }
 .ally-answers__item {
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -24,18 +24,18 @@
   display: block;
   margin: 0;
   padding: 8px 12px;
-  background: var(--ally-surface-2);
-  border-left: 3px solid var(--ally-line-strong);
+  background: var(--ds-sunken);
+  border-left: 3px solid var(--ds-line-strong);
   quotes: none;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   align-self: stretch;
 }
 .ally-answers__became {
   margin: 0;
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 .ally-answers__became--warn {
-  color: var(--ally-warn);
+  color: var(--ds-warning);
 }
 .ally-answers .ally-answers__link {
   height: auto;
@@ -53,9 +53,9 @@
 .ally-answers__preview {
   justify-items: stretch;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-xs, 12px);
-  background: var(--ally-surface-2, var(--ally-surface));
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
+  background: var(--ds-sunken);
 }
 .ally-answers__rows-head {
   margin: 0;
@@ -70,7 +70,7 @@
   overflow-y: auto;
 }
 .ally-answers__guessed {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-answers__rows-actions {
   display: flex;
@@ -93,7 +93,7 @@
 /* An editor's How it answers with no setup answers: why, and the way to Fine-tune. */
 .ally-answers__empty {
   margin: 0 0 4px;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-answers__empty-actions {
   display: flex;

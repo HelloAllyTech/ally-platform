@@ -122,22 +122,33 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
       )}
       <div className="ally-learned__meta">
         <SourceChip label={source.label} href={source.href} />
-        {!editing && fact.correction && (
-          <Button variant="link" onClick={() => setShowOriginal(s => !s)}>
-            {showOriginal ? t.hideOriginal : t.showOriginal}
-          </Button>
-        )}
-        {!editing && canEdit && (
-          <Button
-            variant="link"
-            onClick={() => {
-              setValue(fact.text);
-              setNote(null);
-              setEditing(true);
-            }}
-          >
-            {t.correct}
-          </Button>
+        {!editing && (fact.correction || canEdit) && (
+          <span className="ally-learned__actions">
+            {!editing && fact.correction && (
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={() => setShowOriginal(s => !s)}
+              >
+                {showOriginal ? t.hideOriginal : t.showOriginal}
+              </Button>
+            )}
+            {!editing && canEdit && (
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={() => {
+                  setValue(fact.text);
+                  setNote(null);
+                  setEditing(true);
+                }}
+              >
+                {t.correct}
+              </Button>
+            )}
+          </span>
         )}
       </div>
       {note && (

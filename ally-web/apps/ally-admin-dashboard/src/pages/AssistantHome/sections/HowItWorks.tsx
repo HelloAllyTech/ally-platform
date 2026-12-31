@@ -75,12 +75,18 @@ const Layer: React.FC<{
       {control}
       <div className="ally-btn-row">
         {exact && (
-          <Button variant="link" size="sm" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            aria-expanded={open}
+            onClick={() => setOpen(o => !o)}
+          >
             {open ? t.hideText : t.showText}
           </Button>
         )}
         {go && sectionName && (
-          <Button variant="link" size="sm" onClick={go}>
+          <Button type="button" variant="link" size="sm" onClick={go}>
             {fill(t.editIn, { section: sectionName })}
           </Button>
         )}
@@ -168,7 +174,7 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
         {head}
         <p className="ally-note ally-note--warn" role="alert">
           {t.unavailable}{" "}
-          <Button variant="link" onClick={() => void refetch()}>
+          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>
             {HOME.lists.retry}
           </Button>
         </p>

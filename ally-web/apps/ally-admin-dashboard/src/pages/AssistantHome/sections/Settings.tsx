@@ -129,7 +129,13 @@ const EngineSettings: React.FC<Pick<SectionProps, "bot" | "tryIt">> = ({ bot, tr
   return (
     <Group title={s.engineTitle} hint={s.engineHint} testId="settings-engine">
       <div>
-        <Button variant="link" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+        >
           {open ? s.engineHide : s.engineShow}
         </Button>
       </div>
@@ -204,7 +210,7 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       {canManage && (
         <Group title={s.archiveTitle} testId="settings-remove">
           <div>
-            <Button variant="danger" size="sm" onClick={() => setRemoving(true)}>
+            <Button type="button" variant="danger" size="sm" onClick={() => setRemoving(true)}>
               {HOME.overview.remove}
             </Button>
             {removing && (

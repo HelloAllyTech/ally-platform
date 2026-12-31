@@ -311,7 +311,7 @@ export const WhatsAppAudience: React.FC<{
 export const LoadFailed: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <div className="ally-note ally-note--warn" role="alert">
     <span>{t.loadFailed}</span>{" "}
-    <Button variant="link" onClick={onRetry}>
+    <Button type="button" variant="link" size="sm" onClick={onRetry}>
       {t.retry}
     </Button>
   </div>

@@ -1,10 +1,6 @@
 {
   "components/v2/core/core.css": 7,
   "components/good-bots/good-bots.css": 8,
-  "pages/AssistantHome/look/LookPreview.tsx": 4,
-  "pages/AssistantHome/look/LookTab.tsx": 4,
-  "pages/AssistantHome/look/look.css": 21,
-  "pages/AssistantHome/sections/whatsapp/waSetup.css": 20,
   "pages/AssistantHome/ui/team.css": 1,
   "pages/Onboarding/flow/flow.css": 1
 }

@@ -133,6 +133,7 @@ export const OverviewSection: React.FC<
           </p>
           {live && (
             <Button
+              type="button"
               variant="link"
               size="sm"
               onClick={() => go("channels", undefined, nobody ? "who-can-use-it" : "share-link")}
@@ -216,6 +217,7 @@ export const OverviewSection: React.FC<
       {isStaff && (
         <Group testId="overview-numbers">
           <Button
+            type="button"
             variant="link"
             size="sm"
             aria-expanded={allNumbers}

@@ -18,7 +18,7 @@ export const CopilotNotices: React.FC<{
     {[...refusals, ...openScreens].map((notice, index) => (
       <div
         key={`${notice.reason ?? notice.screen ?? "notice"}-${index}`}
-        className="ally-copilot__card"
+        className="ds-type-body-compact ally-copilot__card"
         role="note"
         data-testid="copilot-notice"
       >

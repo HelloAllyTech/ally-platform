@@ -121,7 +121,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
         />
         {/* "Your instructions" live in How it works now, with everything else it follows (20d-2). */}
         <div>
-          <Button variant="link" onClick={() => go("settings")}>
+          <Button type="button" variant="link" size="sm" onClick={() => go("settings")}>
             {HOME.seeAll}
           </Button>
         </div>

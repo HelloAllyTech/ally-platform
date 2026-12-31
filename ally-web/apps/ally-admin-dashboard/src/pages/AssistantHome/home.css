@@ -1874,3 +1874,9 @@ button.ally-home__part:focus-visible,
 .ally-home__cap-row > input {
   width: 10rem;
 }
+
+/* A text link in the assistant home is text, not a button: the library's 44px phone height would
+   stretch the row it sits in. */
+.ally-home button[data-variant="link"] {
+  min-height: 0;
+}

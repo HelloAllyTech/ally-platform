@@ -359,7 +359,7 @@ describe("BuilderHome", () => {
     };
     renderHome("/assistants?view=drafts");
     expect(screen.getByText("Policy helper")).toBeTruthy();
-    fireEvent.click(screen.getByText("Policy helper"));
+    fireEvent.click(screen.getByRole("button", { name: "Policy helper" }));
     expect(screen.getByTestId("where").textContent).toBe("/assistants/bot-1");
   });
 
