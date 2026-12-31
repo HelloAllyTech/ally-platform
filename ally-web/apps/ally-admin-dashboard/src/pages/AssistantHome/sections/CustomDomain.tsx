@@ -150,7 +150,11 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
               </Button>
             </div>
           )}
-          <p className="ally-body" role="status" data-testid="custom-domain-status">
+          <p
+            className="ds-type-body text-ds-ink-2"
+            role="status"
+            data-testid="custom-domain-status"
+          >
             {summary}
           </p>
           {domain.checkedAt && (

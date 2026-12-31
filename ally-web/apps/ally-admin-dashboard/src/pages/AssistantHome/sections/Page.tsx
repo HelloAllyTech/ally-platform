@@ -236,7 +236,7 @@ export const PageStatusGroups: React.FC<SectionProps> = ({ bot, home, canEdit, g
         <div className="ally-home__row">
           <div>
             {/* UX3 (U18): while paused, quote exactly what people see. */}
-            <p className="ally-body ally-home__strong">
+            <p className="ds-type-body text-ds-ink-2 ally-home__strong">
               {bot.status === ChatbotStatus.PAUSED ? UX3_COPY.paused.page : on ? t.on : t.off}
             </p>
             <p className="ally-small" data-testid="page-status-note">

@@ -29,11 +29,6 @@
   margin: 0;
   color: var(--ally-ink);
 }
-.ally-body {
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--ally-ink-2);
-}
 .ally-small {
   font-size: 13px;
   line-height: 1.45;

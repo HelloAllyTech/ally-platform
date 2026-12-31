@@ -232,7 +232,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         </p>
       )}
       {data && data.length === 0 && (
-        <p className="ally-body" data-testid="access-empty">
+        <p className="ds-type-body text-ds-ink-2" data-testid="access-empty">
           {pageAccess === "public" ? TF1_COPY.access.emptyWhilePublic : C.list.empty}
         </p>
       )}

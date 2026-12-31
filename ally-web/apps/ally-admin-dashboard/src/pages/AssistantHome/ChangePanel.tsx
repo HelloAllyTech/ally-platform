@@ -158,7 +158,9 @@ export const ChangePanel: React.FC<{
             {proposal?.refused && <AssistantLine>{proposal.message}</AssistantLine>}
             {proposal && !proposal.refused && (
               <section className="ally-card ally-change__proposal" data-testid="change-proposal">
-                {proposal.message && <p className="ally-body">{proposal.message}</p>}
+                {proposal.message && (
+                  <p className="ds-type-body text-ds-ink-2">{proposal.message}</p>
+                )}
                 {proposal.changes.length > 0 && (
                   <>
                     <h3 className="ally-heading">{t.proposal}</h3>
@@ -231,7 +233,9 @@ export const ChangePanel: React.FC<{
               </ul>
               {confirming && (
                 <div className="ally-card ally-change__confirm" role="group">
-                  <p className="ally-body">{fill(t.undoConfirm, { change: confirming.summary })}</p>
+                  <p className="ds-type-body text-ds-ink-2">
+                    {fill(t.undoConfirm, { change: confirming.summary })}
+                  </p>
                   <div className="ally-btn-row">
                     <Button
                       variant="primary"

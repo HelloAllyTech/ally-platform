@@ -249,7 +249,9 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
               <ul className="ally-numbers__docs">
                 {used.map(row => (
                   <li key={row.documentId}>
-                    <span className="ally-body">{row.title}</span>
+                    <span className="ally-numbers__doc-title ds-type-body text-ds-ink-2">
+                      {row.title}
+                    </span>
                     <span
                       className="ally-numbers__bar ally-numbers__bar--single"
                       aria-hidden="true"

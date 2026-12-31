@@ -87,7 +87,7 @@ const CaseCard: React.FC<{
     >
       <div className="ally-checkup__case-top">
         <div className="ally-checkup__case-main">
-          <p className="ally-body ally-checkup__question">“{item.question}”</p>
+          <p className="ds-type-body text-ds-ink-2 ally-checkup__question">“{item.question}”</p>
           <p className="ally-checkup__tags">
             <ResultPill result={result} />
             <span className="ally-badge ally-badge--muted">{t.badges[item.badge]}</span>
