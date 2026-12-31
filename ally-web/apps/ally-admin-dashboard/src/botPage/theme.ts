@@ -20,7 +20,7 @@ export function surfaceProps(
 }
 
 /** The look's font variables: the owner's choice of typeface, set inline by `lookProps`. */
-const OWNER_FONT_VARS = ["--ally-font-ui", "--ally-font-display", "--brand-heading"] as const;
+const OWNER_FONT_VARS = ["--bp-font-ui", "--bp-font-display", "--brand-heading"] as const;
 
 /**
  * `surfaceProps` for a visitor surface previewed inside a builder screen: the owner's colours and

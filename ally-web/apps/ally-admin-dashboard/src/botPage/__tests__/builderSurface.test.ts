@@ -11,9 +11,9 @@ describe("builderSurfaceProps", () => {
     const owner = surfaceProps(branding).style as Record<string, unknown>;
     const builder = builderSurfaceProps(branding).style as Record<string, unknown>;
     // The page itself sets the owner's font inline...
-    expect(owner["--ally-font-ui"]).toBeTruthy();
+    expect(owner["--bp-font-ui"]).toBeTruthy();
     // ...and the builder's preview of it does not.
-    for (const name of ["--ally-font-ui", "--ally-font-display", "--brand-heading"]) {
+    for (const name of ["--bp-font-ui", "--bp-font-display", "--brand-heading"]) {
       expect(name in builder).toBe(false);
     }
     expect(builder["--brand-bg"]).toBe(owner["--brand-bg"]);
@@ -23,8 +23,6 @@ describe("builderSurfaceProps", () => {
 
   it("does not change the page's own props", () => {
     builderSurfaceProps(branding);
-    expect(
-      (surfaceProps(branding).style as Record<string, unknown>)["--ally-font-ui"],
-    ).toBeTruthy();
+    expect((surfaceProps(branding).style as Record<string, unknown>)["--bp-font-ui"]).toBeTruthy();
   });
 });

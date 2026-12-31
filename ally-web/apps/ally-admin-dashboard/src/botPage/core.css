@@ -17,24 +17,22 @@
 
 :root,
 .brand-surface {
-  --ally-font-display: "Instrument Serif", Georgia, serif;
-  --ally-font-ui:
+  --bp-font-display: "Instrument Serif", Georgia, serif;
+  --bp-font-ui:
     "Geist", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
-  --ally-font-label: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ally-font-friendly: "Nunito", "Geist", system-ui, sans-serif;
-  /* Code, URLs and IDs: the one place a Good Bots screen is not serif, so it can be read exactly. */
-  --ally-font-mono: var(--ds-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* `--ally-radius-xs` has no value of its own here: each use carries its own fallback. `initial`
+  --bp-font-label: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bp-font-friendly: "Nunito", "Geist", system-ui, sans-serif;
+  --bp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* `--bp-radius-xs` has no value of its own here: each use carries its own fallback. `initial`
      resets it, so a visitor preview nested in a Good Bots screen does not inherit the 0. */
-  --ally-radius-xs: initial;
-  --ally-radius-sm: 12px;
-  --ally-radius-md: 16px;
-  --ally-radius-lg: 20px;
-  --ally-radius-xl: 32px;
-  --ally-shadow-hover: 0 10px 30px rgba(23, 23, 28, 0.08);
-  --ally-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
-  --ally-shadow-phone: 0 30px 60px rgba(23, 23, 28, 0.18);
+  --bp-radius-xs: initial;
+  --bp-radius-sm: 12px;
+  --bp-radius-md: 16px;
+  --bp-radius-lg: 20px;
+  --bp-radius-xl: 32px;
+  --bp-shadow-hover: 0 10px 30px rgba(23, 23, 28, 0.08);
+  --bp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --bp-shadow-phone: 0 30px 60px rgba(23, 23, 28, 0.18);
 }
 
 /*
@@ -44,39 +42,39 @@
  * its own element it wins over this block when nested inside an admin preview.
  */
 :root {
-  --ally-font-serif: var(--ds-font-serif, Georgia, serif);
-  --ally-font-display: var(--ally-font-serif);
-  --ally-font-ui: var(--ally-font-serif);
-  --ally-font-label: var(--ally-font-serif);
-  --ally-radius-sm: 0;
-  --ally-radius-md: 0;
-  --ally-radius-lg: 0;
-  --ally-radius-xl: 0;
-  --ally-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.3);
-  --ally-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.3);
-  --ally-bg: #ffffff;
-  --ally-surface: #ffffff;
-  --ally-surface-2: #f4f4f4;
-  --ally-sunken: #e8e8e8;
-  --ally-line: #e0e0e0;
-  --ally-line-strong: #c6c6c6;
-  --ally-ink: #161616;
-  --ally-ink-2: #393939;
-  --ally-muted: #525252;
-  --ally-faint: #5e5e5e;
-  --ally-accent: #0f62fe;
-  --ally-accent-soft: rgba(15, 98, 254, 0.08);
-  --ally-on-accent: #ffffff;
-  --ally-good: #198038;
-  --ally-good-bg: #defbe6;
-  --ally-warn: #8a3800;
-  --ally-warn-bg: #fff2e8;
-  --ally-info: #0043ce;
-  --ally-info-bg: #edf5ff;
-  --ally-danger: #da1e28;
-  --ally-on-danger: #ffffff;
-  --ally-scrim: rgba(20, 20, 19, 0.3);
-  --ally-radius-pill: 999px;
+  --bp-font-serif: var(--ds-font-serif, Georgia, serif);
+  --bp-font-display: var(--bp-font-serif);
+  --bp-font-ui: var(--bp-font-serif);
+  --bp-font-label: var(--bp-font-serif);
+  --bp-radius-sm: 0;
+  --bp-radius-md: 0;
+  --bp-radius-lg: 0;
+  --bp-radius-xl: 0;
+  --bp-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --bp-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --bp-bg: #ffffff;
+  --bp-surface: #ffffff;
+  --bp-surface-2: #f4f4f4;
+  --bp-sunken: #e8e8e8;
+  --bp-line: #e0e0e0;
+  --bp-line-strong: #c6c6c6;
+  --bp-ink: #161616;
+  --bp-ink-2: #393939;
+  --bp-muted: #525252;
+  --bp-faint: #5e5e5e;
+  --bp-ui-accent: #0f62fe;
+  --bp-ui-accent-soft: rgba(15, 98, 254, 0.08);
+  --bp-ui-on-accent: #ffffff;
+  --bp-good: #198038;
+  --bp-good-bg: #defbe6;
+  --bp-warn: #8a3800;
+  --bp-warn-bg: #fff2e8;
+  --bp-info: #0043ce;
+  --bp-info-bg: #edf5ff;
+  --bp-danger: #da1e28;
+  --bp-on-danger: #ffffff;
+  --bp-scrim: rgba(20, 20, 19, 0.3);
+  --bp-radius-pill: 999px;
 }
 
 /*
@@ -93,25 +91,25 @@
   --brand-ink: #17171c;
   --brand-muted: #5f5e66;
   --brand-line: #e6e3dc;
-  --brand-heading: var(--ally-font-display);
-  --ally-bg: var(--brand-bg);
-  --ally-surface: var(--brand-surface);
-  --ally-surface-2: var(--brand-bg);
-  --ally-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
-  --ally-line: var(--brand-line);
-  --ally-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
-  --ally-ink: var(--brand-ink);
-  --ally-ink-2: var(--brand-ink);
-  --ally-muted: var(--brand-muted);
-  --ally-faint: var(--brand-muted);
-  --ally-accent: var(--brand-accent);
-  --ally-accent-soft: var(--brand-accent-soft);
-  --ally-on-accent: var(--brand-on-accent);
-  --ally-danger: #a33a1f;
-  --ally-on-danger: #ffffff;
-  --ally-scrim: rgba(20, 20, 19, 0.3);
-  --ally-radius-pill: 999px;
-  font-family: var(--ally-font-ui);
+  --brand-heading: var(--bp-font-display);
+  --bp-bg: var(--brand-bg);
+  --bp-surface: var(--brand-surface);
+  --bp-surface-2: var(--brand-bg);
+  --bp-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
+  --bp-line: var(--brand-line);
+  --bp-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
+  --bp-ink: var(--brand-ink);
+  --bp-ink-2: var(--brand-ink);
+  --bp-muted: var(--brand-muted);
+  --bp-faint: var(--brand-muted);
+  --bp-ui-accent: var(--brand-accent);
+  --bp-ui-accent-soft: var(--brand-accent-soft);
+  --bp-ui-on-accent: var(--brand-on-accent);
+  --bp-danger: #a33a1f;
+  --bp-on-danger: #ffffff;
+  --bp-scrim: rgba(20, 20, 19, 0.3);
+  --bp-radius-pill: 999px;
+  font-family: var(--bp-font-ui);
   color: var(--brand-ink);
   background: var(--brand-bg);
   -webkit-font-smoothing: antialiased;
@@ -119,18 +117,18 @@
 
 /* A visitor surface previewed inside a builder screen wears the builder's typeface, not the owner's. */
 .brand-surface.brand-surface--in-builder {
-  --ally-font-display: var(--ally-font-serif);
-  --ally-font-ui: var(--ally-font-serif);
-  --ally-font-label: var(--ally-font-serif);
-  font-family: var(--ally-font-ui);
+  --bp-font-display: var(--bp-font-serif);
+  --bp-font-ui: var(--bp-font-serif);
+  --bp-font-label: var(--bp-font-serif);
+  font-family: var(--bp-font-ui);
 }
 
 .brand-surface[data-heading="modern"] {
-  --brand-heading: var(--ally-font-ui);
+  --brand-heading: var(--bp-font-ui);
 }
 
 .brand-surface[data-heading="friendly"] {
-  --brand-heading: var(--ally-font-friendly);
+  --brand-heading: var(--bp-font-friendly);
 }
 
 .brand-surface[data-theme="dark"] {
@@ -159,7 +157,7 @@
    Hindi page keeps the owner's font. */
 .brand-surface:not(.bp-root) :lang(hi),
 .brand-surface:not(.bp-root):lang(hi) {
-  font-family: "Noto Sans Devanagari", var(--ally-font-ui);
+  font-family: "Noto Sans Devanagari", var(--bp-font-ui);
 }
 
 /* ── Motion (DESIGN.md §3) ─────────────────────────────────────────────── */
@@ -202,11 +200,11 @@
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 var(--ally-accent-soft);
+    box-shadow: 0 0 0 0 var(--bp-ui-accent-soft);
   }
   50% {
     transform: scale(1.07);
-    box-shadow: 0 0 18px 4px var(--ally-accent-soft);
+    box-shadow: 0 0 18px 4px var(--bp-ui-accent-soft);
   }
 }
 
@@ -232,16 +230,16 @@
 }
 
 .ally-rise {
-  animation: ally-rise 550ms var(--ally-ease) both;
-  animation-delay: calc(var(--ally-i, 0) * 60ms);
+  animation: ally-rise 550ms var(--bp-ease) both;
+  animation-delay: calc(var(--bp-i, 0) * 60ms);
 }
 
 .ally-slide {
-  animation: ally-slide 450ms var(--ally-ease) both;
+  animation: ally-slide 450ms var(--bp-ease) both;
 }
 
 .ally-pop {
-  animation: ally-pop 400ms var(--ally-ease) both;
+  animation: ally-pop 400ms var(--bp-ease) both;
 }
 
 .ally-breathe {
@@ -253,7 +251,7 @@
 }
 
 .ally-press {
-  transition: transform 120ms var(--ally-ease);
+  transition: transform 120ms var(--bp-ease);
 }
 
 .ally-press:active:not(:disabled) {
@@ -288,12 +286,12 @@
 
 /* ── Type ── */
 .ally-display {
-  font-family: var(--brand-heading, var(--ally-font-display));
+  font-family: var(--brand-heading, var(--bp-font-display));
   font-weight: 400;
   font-size: clamp(34px, 5vw, 52px);
   line-height: 1.05;
   letter-spacing: -0.01em;
-  color: var(--ally-ink);
+  color: var(--bp-ink);
   margin: 0;
 }
 
@@ -310,7 +308,7 @@
 .ally-body {
   font-size: 16px;
   line-height: 1.55;
-  color: var(--ally-ink-2);
+  color: var(--bp-ink-2);
 }
 
 .ally-sr-only {
@@ -334,10 +332,10 @@
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  border-radius: var(--ally-radius-xs, 5px);
-  background: var(--ally-sunken);
-  font: 500 12px/1 var(--ally-font-label);
-  color: var(--ally-ink-2);
+  border-radius: var(--bp-radius-xs, 5px);
+  background: var(--bp-sunken);
+  font: 500 12px/1 var(--bp-font-label);
+  color: var(--bp-ink-2);
 }
 
 /* ── Chip ── */
@@ -366,7 +364,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ally-spinner {
     animation: none;
-    border-top-color: var(--ally-line-strong);
+    border-top-color: var(--bp-line-strong);
   }
 }
 

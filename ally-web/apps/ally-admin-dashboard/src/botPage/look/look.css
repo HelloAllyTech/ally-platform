@@ -20,7 +20,7 @@
 .bp-root {
   background: var(--brand-bg);
   color: var(--brand-ink);
-  font-family: var(--ally-font-ui);
+  font-family: var(--bp-font-ui);
 }
 .bp-root :focus-visible {
   outline: 3px solid var(--bp-focus, var(--bp-focus-default));
@@ -124,7 +124,7 @@
   overflow: hidden;
   background: var(--brand-tint);
   color: var(--brand-tint-ink);
-  font: 700 11px/1 var(--ally-font-ui);
+  font: 700 11px/1 var(--bp-font-ui);
 }
 .bp-avatar img {
   width: 100%;
@@ -314,7 +314,7 @@
 }
 .bp-root .bp-notice {
   background: var(--brand-tint);
-  font-family: var(--ally-font-ui);
+  font-family: var(--bp-font-ui);
 }
 .bp-root .bp-heading,
 .bp-root .ally-display {
