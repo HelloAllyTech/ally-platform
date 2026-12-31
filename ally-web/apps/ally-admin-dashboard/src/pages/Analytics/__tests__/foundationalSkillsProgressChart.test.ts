@@ -93,7 +93,7 @@ const behaviour = (
 });
 
 describe("helping skills progress transforms", () => {
-  it("keeps every axis label within Carbon's 14-character budget", () => {
+  it("keeps every axis label within the legacy system's 14-character budget", () => {
     for (const label of [
       ...Object.values(SKILL_SHORT),
       ...LEVEL_LABELS,
@@ -181,7 +181,7 @@ describe("helping skills progress transforms", () => {
       [skill("verbal"), skill("harm", { learnersWithOpportunity: 28, learnersWithTwoPlus: 13 })],
       74,
     );
-    // Carbon draws the first horizontal category at the bottom: verbal (40 with 2+) first, harm last = on top.
+    // Legacy draws the first horizontal category at the bottom: verbal (40 with 2+) first, harm last = on top.
     expect([...new Set(series.map(p => p.key))]).toEqual(["Verbal", "Harm & safety"]);
     expect(series.slice(3).map(p => [p.group, p.value])).toEqual([
       [OPPORTUNITY_LABELS.two, 13],

@@ -62,11 +62,6 @@ export const silentForbiddenReads = (): string[] => [
   // UX2 (§9): the sign-in screen says why in its own words; two toasts for one error otherwise.
   ApiEndpoints.AUTH.GENERATE_OTP,
   ApiEndpoints.AUTH.VERIFY_OTP,
-  // The daily email's pick page: a pair sent to someone else is a 403 the page explains.
-  ApiEndpoints.ROADMAP_PAIRS.PICK_SUFFIX,
-  ApiEndpoints.ROADMAP_PAIRS.SKIP_SUFFIX,
-  // The board's own error state says it; a second toast for the same 403 is noise.
-  ApiEndpoints.ROADMAP_PAIRS.NEXT,
   // FX21 TA-11: every builder's header asks whether to show Demos; a refusal just hides it.
   "/v1/demos/access",
 ];
@@ -183,7 +178,6 @@ export const baseAPI = createApi({
     TAG_TYPES.PARTNER_SSO,
     TAG_TYPES.NOTIFICATIONS,
     TAG_TYPES.GOOD_BOTS_DEMOS,
-    TAG_TYPES.ROADMAP_PAIR_NEXT,
     TAG_TYPES.ASSISTANT_COPILOT_THREAD,
     TAG_TYPES.ASSISTANT_MISTAKES,
     TAG_TYPES.ASSISTANT_COPILOT_CHECK,
@@ -248,6 +242,7 @@ export const baseAPI = createApi({
     TAG_TYPES.TRACKS_V2,
     TAG_TYPES.COMPONENT_LIBRARY,
     TAG_TYPES.COURSE_DISCUSSION,
+    TAG_TYPES.COURSE_CHAT_SETTINGS,
     TAG_TYPES.BLOGS,
     TAG_TYPES.LANDING_PAGES,
     TAG_TYPES.STORYPOT,
@@ -273,7 +268,6 @@ export const baseAPI = createApi({
     TAG_TYPES.PRODUCT_ROADMAP_COMMENTS,
     TAG_TYPES.PRODUCT_ROADMAP_VOTERS,
     TAG_TYPES.PRODUCT_ROADMAP_INTERVIEWS,
-    TAG_TYPES.PRODUCT_ROADMAP_IDEA_DRAFTS,
     TAG_TYPES.PRODUCT_ROADMAP_SAVED_VIEWS,
     TAG_TYPES.ROADMAP_V2_ROLES,
     TAG_TYPES.ROADMAP_V2_RELEASE,
@@ -390,13 +384,6 @@ export const baseAPI = createApi({
     TAG_TYPES.PRODUCT_MANUAL_STATE,
     TAG_TYPES.PRODUCT_MANUAL_CONVERSATIONS,
     TAG_TYPES.PRODUCT_MANUAL_ADMIN,
-    TAG_TYPES.HANDBOOK_OVERVIEW,
-    TAG_TYPES.HANDBOOK_SOURCES,
-    TAG_TYPES.HANDBOOK_RUN,
-    TAG_TYPES.HANDBOOK_VERSIONS,
-    TAG_TYPES.HANDBOOK_OUTLINE,
-    TAG_TYPES.HANDBOOK_FLAGS,
-    TAG_TYPES.HANDBOOK_SETTINGS,
     TAG_TYPES.ROLEPLAY_LAB_ROLEPLAYS,
     TAG_TYPES.ROLEPLAY_LAB_RUNS,
     TAG_TYPES.ALLY_MCP_KEYS,

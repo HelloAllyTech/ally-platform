@@ -12,7 +12,6 @@ import {
   Field,
   InlineMessage,
   Input,
-  LoadingRegion,
   Menu,
   PageHeader,
   Select,
@@ -119,8 +118,10 @@ export const StorypotTeam: React.FC = () => {
                 </Button>
               }
             />
+          ) : isLoading ? (
+            <Skeleton lines={5} />
           ) : (
-            <LoadingRegion loading={isLoading} skeleton={<Skeleton lines={5} />}>
+            <>
               <ul className="flex flex-col gap-ds-2">
                 {(team ?? []).map(member => (
                   <li key={member.id}>
@@ -188,7 +189,7 @@ export const StorypotTeam: React.FC = () => {
                   </li>
                 ))}
               </ul>
-            </LoadingRegion>
+            </>
           )}
           <p className="ds-type-body-compact text-ds-muted">{COPY.note}</p>
         </section>

@@ -23,6 +23,15 @@ import { ProductHubNotesController } from './controller/product-hub-notes.contro
 import { HubBetResultsService } from './outcomes/bet-result.service';
 import { BET_RESULT_STORE, BetResultStore } from './outcomes/bet-result.store';
 import { HubOutcomesService } from './outcomes/outcomes.service';
+import { HubPrdQuestionsService } from './prd-questions/prd-questions.service';
+import {
+  PRD_QUESTION_STORE,
+  PrdQuestionStore,
+} from './prd-questions/prd-questions.store';
+import {
+  LlmPrdQuestionWriter,
+  PRD_QUESTION_WRITER,
+} from './prd-questions/prd-question-writer';
 import { HubReleaseAskService } from './outcomes/release-ask.service';
 import {
   RELEASE_ASK_STORE,
@@ -131,7 +140,7 @@ import {
   OLD_ROADMAP_LINK,
   OldRoadmapLink,
 } from './opportunities/old-roadmap-link';
-import { ProductRoadmapModule } from 'src/product-roadmap/product-roadmap.module';
+import { ProductOpportunitiesModule } from 'src/product-opportunities/product-opportunities.module';
 import {
   OPPORTUNITY_STORE,
   OpportunityStore,
@@ -299,7 +308,7 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-23: the Hub agent asks the Analytics Agent totals-only questions.
     AnalyticsAgentModule,
     // Chunk 10d: an imported Opportunity reads its old Roadmap item through the old read model.
-    ProductRoadmapModule,
+    ProductOpportunitiesModule,
     // hub-qa 12-11: the Hub agent's Manual reads follow the Manual's Roadmap-role rule.
     ProductPlanningModule,
   ],
@@ -403,6 +412,10 @@ import { GeminiPrdWriter, PRD_WRITER } from './prd-document/prd-writer';
     // 12-30: "Is it live?", once a PRD's code has merged.
     { provide: RELEASE_ASK_STORE, useClass: ReleaseAskStore },
     HubReleaseAskService,
+    // 12-30: at least five questions whose answers make the next PRDs better.
+    { provide: PRD_QUESTION_STORE, useClass: PrdQuestionStore },
+    { provide: PRD_QUESTION_WRITER, useClass: LlmPrdQuestionWriter },
+    HubPrdQuestionsService,
     { provide: HUB_AGENT_AI, useClass: HubAgentAiClient },
     FrontDoorService,
     { provide: DRAFT_NOTES_STORE, useClass: DraftNotesStore },

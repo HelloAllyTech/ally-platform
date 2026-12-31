@@ -12,7 +12,7 @@
   margin: 0 auto;
   padding: 32px 20px 64px;
   box-sizing: border-box;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   overflow-wrap: anywhere;
 }
 /* The start (two choices side by side) keeps its wider page. */
@@ -35,7 +35,7 @@
 .ally-iv__stage {
   margin: 0;
   font: 600 15px/1.4 var(--ally-font-ui);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-iv__locked {
   margin: 0;
@@ -58,23 +58,23 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-pill);
   background: transparent;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font: 400 13px/1.2 var(--ally-font-ui);
   white-space: normal;
 }
 .ally-iv__step--done {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   border-color: var(--ally-line-strong);
 }
 button.ally-iv__step--done:hover:not(:disabled) {
   background: var(--ally-sunken);
 }
 .ally-iv__step--current {
-  color: var(--ally-ink);
-  border-color: var(--ally-ink);
+  color: var(--ds-ink);
+  border-color: var(--ds-ink);
   font-weight: 600;
 }
 
@@ -87,7 +87,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
 .ally-iv__reply {
   margin: 0;
   font: 400 16px/1.55 var(--ally-font-ui);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   white-space: pre-wrap;
 }
 .ally-iv__problem {
@@ -124,18 +124,17 @@ button.ally-iv__step--done:hover:not(:disabled) {
 .ally-iv__question {
   margin: 0 0 4px;
   font: 500 26px/1.3 var(--ally-font-display);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-iv__question:focus {
   outline: none;
 }
 .ally-iv__question:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 4px;
 }
 @media (max-width: 671px) {
   .ally-iv__question {
-    font-size: 22px;
   }
 }
 .ally-iv__chips .ally-chip {
@@ -155,9 +154,8 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__hint {
   margin: 0;
-  font-size: 12px;
   line-height: 1.4;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 @media (pointer: coarse) {
   .ally-iv__hint {
@@ -202,13 +200,12 @@ button.ally-iv__step--done:hover:not(:disabled) {
 }
 .ally-iv__copilot-toggle {
   min-height: 32px;
-  font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 
 /* The knowledge essential's three ways in: part of the question's card, under a rule. */
 .ally-iv__knowledge {
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
   padding-top: 16px;
 }
 .ally-iv__card > .ally-iv__knowledge:first-child {
@@ -255,7 +252,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   gap: 8px;
 }
 .ally-iv__answer {
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
@@ -268,7 +265,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--ally-line-strong);
-  background: var(--ally-layer, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-iv__passage-text {
   white-space: pre-wrap;
@@ -290,7 +287,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   width: 6px;
   height: 6px;
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-ink-2);
+  background: var(--ds-ink-2);
   animation: ally-iv-dot 1.2s infinite ease-in-out;
 }
 .ally-iv__dots span:nth-child(2) {
@@ -340,11 +337,11 @@ button.ally-iv__step--done:hover:not(:disabled) {
   padding: 20px;
   text-align: left;
   white-space: normal;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 .ally-iv__choices .ally-iv__choice:hover:not(:disabled) {
-  border-color: var(--ally-accent);
+  border-color: var(--ds-accent);
 }
 .ally-iv__choice-title {
   display: block;
@@ -370,7 +367,7 @@ button.ally-iv__step--done:hover:not(:disabled) {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   min-height: calc(100vh - 160px);
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-iv-open__pane {
   display: flex;
@@ -379,12 +376,12 @@ button.ally-iv__step--done:hover:not(:disabled) {
   padding: 20px;
 }
 .ally-iv-open__pane--preview {
-  border-right: 1px solid var(--ally-line);
+  border-right: 1px solid var(--ds-line);
 }
 .ally-iv-open__head {
   margin: 0;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   font: 400 16px/1.4 var(--ally-font-ui);
 }
 .ally-iv-open__head strong {
@@ -402,8 +399,8 @@ button.ally-iv__step--done:hover:not(:disabled) {
   align-items: flex-start;
   max-width: 720px;
   padding: 20px;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 .ally-iv-open__ask {
   margin: 0;

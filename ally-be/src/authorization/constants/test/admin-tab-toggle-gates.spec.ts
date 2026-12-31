@@ -12,9 +12,9 @@ import { LearnController } from 'src/learn/controller/learn.controller';
 import { PromptsController } from 'src/prompt/controller/prompts.controller';
 import { SkillExperimentController } from 'src/skill-experiment/controller/skill-experiment.controller';
 import { BuilderEvalController } from 'src/builder/eval/controller/builder-eval.controller';
-import { RoadmapOpportunityController } from 'src/product-roadmap/controller/roadmap-opportunity.controller';
-import { RoadmapAdminController } from 'src/product-roadmap/controller/roadmap-admin.controller';
-import { RoadmapCollaborationController } from 'src/product-roadmap/controller/roadmap-collaboration.controller';
+import { RoadmapOpportunityController } from 'src/product-opportunities/controller/roadmap-opportunity.controller';
+import { RoadmapDictationController } from 'src/product-opportunities/draft/roadmap-dictation.controller';
+import { RoadmapAdminController } from 'src/product-opportunities/controller/roadmap-admin.controller';
 import { ManualController } from 'src/product-manual/controller/manual.controller';
 import { UserController } from 'src/user/controller/user.controller';
 import { AuthorizationController } from 'src/authorization/controller/authorization.controller';
@@ -196,16 +196,14 @@ const SURFACES: {
   {
     key: FeatureToggleKey.PRODUCT_ROADMAP,
     controller: RoadmapOpportunityController,
-    gated: [
-      'facets',
-      'budget',
-      'breadth',
-      'findOne',
-      'findBrief',
-      'suggestTitle',
-      'setAllocation',
-    ],
+    gated: ['findOne'],
     open: { createBugReport: 'Report a bug — helpline and mobile apps' },
+  },
+  {
+    key: FeatureToggleKey.PRODUCT_ROADMAP,
+    controller: RoadmapDictationController,
+    gated: ['dictate'],
+    open: {},
   },
   {
     key: FeatureToggleKey.PRODUCT_ROADMAP,
@@ -223,18 +221,6 @@ const SURFACES: {
     open: {
       listGoals: 'Analytics → Suggestions',
     },
-  },
-  {
-    key: FeatureToggleKey.PRODUCT_ROADMAP,
-    controller: RoadmapCollaborationController,
-    gated: [
-      'listViews',
-      'getTabOrder',
-      'createView',
-      'updateView',
-      'removeView',
-    ],
-    open: {},
   },
   // Product Manual: the reader. Nothing else calls these routes.
   {

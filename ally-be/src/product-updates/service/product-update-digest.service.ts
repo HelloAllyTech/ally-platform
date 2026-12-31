@@ -6,7 +6,6 @@ import dayjs, {
   BUSINESS_TIMEZONE,
   toBusinessDateString,
 } from 'src/common/util/date.util';
-import { RoadmapPairService } from 'src/product-roadmap/service/roadmap-pair.service';
 import { AppConfigService } from 'src/config/config.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { RedisService } from 'src/redis/service/redis.service';
@@ -18,6 +17,10 @@ import { ProductUpdateSourceRepository } from '../repository/product-update-sour
 import { ProductUpdateRepository } from '../repository/product-update.repository';
 import { ProductUpdateLivenessService } from './product-update-liveness.service';
 import { ProductUpdateRecipientsService } from './product-update-recipients.service';
+import {
+  DigestStaffMember,
+  ProductUpdateStaffService,
+} from './product-update-staff.service';
 
 /** Only updates this recent are reported; anything older (a backfill) is marked announced silently. */
 const REPORT_WINDOW_MS = 36 * 60 * 60 * 1000;
@@ -110,7 +113,7 @@ export class ProductUpdateDigestService {
     private readonly configService: AppConfigService,
     private readonly redisService: RedisService,
     private readonly recipients: ProductUpdateRecipientsService,
-    private readonly pairs: RoadmapPairService,
+    private readonly staff: ProductUpdateStaffService,
   ) {}
 
   /**
@@ -154,9 +157,9 @@ export class ProductUpdateDigestService {
    */
   async digestRecipients(): Promise<DigestRecipient[]> {
     const listed = await this.recipients.effective();
-    let staff: Awaited<ReturnType<RoadmapPairService['eligibleStaff']>> = [];
+    let staff: DigestStaffMember[] = [];
     try {
-      staff = await this.pairs.eligibleStaff();
+      staff = await this.staff.eligibleStaff();
     } catch (error) {
       this.logger.error(
         `[PRODUCT-UPDATES] Staff who can vote on the roadmap could not be read; sending to the list only: ${

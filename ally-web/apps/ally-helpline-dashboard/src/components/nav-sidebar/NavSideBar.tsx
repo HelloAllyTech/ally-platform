@@ -441,7 +441,7 @@ const NavSideBar: FC<NavSideBarProps> = ({ activeTab, onTabChange, isOpen, onClo
      *
      * No tooltip: the Learn tab is already wrapped in AppTooltip, and
      * NavbarWrapper's `overflow-y-hidden` computes overflow-x to `auto`, making
-     * it a clipping ancestor on both axes for the non-portaled Carbon tooltip —
+     * it a clipping ancestor on both axes for the non-portaled legacy tooltip —
      * the failure already documented further down this file. The meaning lives
      * in the pill's aria-label instead.
      */

@@ -52,7 +52,6 @@ npm run test:docker
 ```bash
 npm run test:docker:admin        # Test ally-admin-dashboard
 npm run test:docker:helpline     # Test ally-helpline-dashboard
-npm run test:docker:ui-shared    # Test ui-shared library
 ```
 
 ### Watch Mode (Fast Development)
@@ -83,15 +82,14 @@ npm run test:docker:clean
 
 ### NPM Scripts
 
-| Command                         | Description                                   |
-| ------------------------------- | --------------------------------------------- |
-| `npm run test:docker`           | Run all tests in isolated containers          |
-| `npm run test:docker:admin`     | Run only admin dashboard tests                |
-| `npm run test:docker:helpline`  | Run only helpline dashboard tests             |
-| `npm run test:docker:ui-shared` | Run only ui-shared library tests              |
-| `npm run test:docker:watch`     | Run tests in watch mode (uses dev containers) |
-| `npm run test:docker:coverage`  | Generate coverage reports                     |
-| `npm run test:docker:clean`     | Clean up test containers and volumes          |
+| Command                        | Description                                   |
+| ------------------------------ | --------------------------------------------- |
+| `npm run test:docker`          | Run all tests in isolated containers          |
+| `npm run test:docker:admin`    | Run only admin dashboard tests                |
+| `npm run test:docker:helpline` | Run only helpline dashboard tests             |
+| `npm run test:docker:watch`    | Run tests in watch mode (uses dev containers) |
+| `npm run test:docker:coverage` | Generate coverage reports                     |
+| `npm run test:docker:clean`    | Clean up test containers and volumes          |
 
 ### Direct Script Usage
 
@@ -104,7 +102,6 @@ Available commands:
 - `all` - Run all tests
 - `admin` - Run admin tests
 - `helpline` - Run helpline tests
-- `ui-shared` - Run ui-shared tests
 - `watch` - Watch mode for fast iteration
 - `coverage` - Generate coverage reports
 - `clean` - Clean up resources

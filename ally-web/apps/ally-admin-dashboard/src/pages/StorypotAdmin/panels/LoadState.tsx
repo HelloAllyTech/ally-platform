@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Button, EmptyState, LoadingRegion, Skeleton } from "@ally-ui-mono/design-system";
+import { Button, EmptyState, Skeleton } from "@ally-ui-mono/design-system";
 
 import { STAFF_COPY } from "../copy";
 
@@ -20,8 +20,8 @@ export const LoadState: React.FC<{
         </Button>
       }
     />
+  ) : loading ? (
+    <Skeleton lines={6} />
   ) : (
-    <LoadingRegion loading={loading} skeleton={<Skeleton lines={6} />}>
-      {children}
-    </LoadingRegion>
+    <>{children}</>
   );

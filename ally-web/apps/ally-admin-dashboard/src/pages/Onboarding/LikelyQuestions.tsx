@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Orb, RowButton } from "@ally-ui-mono/design-system";
 import { useRunLikelyBotDraftMutation } from "@api";
 import type { LikelyQuestion, LikelyResult } from "@api";
-import { Button, Orb } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
 
@@ -71,9 +71,9 @@ export const LikelyQuestions: React.FC<{
       <div className="ally-dt__fix-head">
         <strong className="ally-small">{T_LIKELY.heading}</strong>
         {state !== "running" && (
-          <button type="button" className="ally-dt__link" onClick={() => onClose()}>
+          <Button variant="link" onClick={() => onClose()}>
             {T_LIKELY.close}
-          </button>
+          </Button>
         )}
       </div>
       {state === "running" && (
@@ -134,16 +134,14 @@ export const LikelyResultsList: React.FC<{
                 >
                   {good ? "✓" : "⚠"}
                 </span>
-                <button
-                  type="button"
-                  className="ally-dt__likely-toggle"
+                <RowButton
                   aria-expanded={open}
                   aria-label={`${open ? T_LIKELY.hide : T_LIKELY.show}: ${row.question}`}
                   onClick={() => setOpenRow(open ? null : n)}
                 >
                   <strong>{row.question}</strong>
                   {!open && <span className="ally-small">{oneLine(row.reply)}</span>}
-                </button>
+                </RowButton>
               </div>
               {open && (
                 <div className="ally-dt__likely-body">

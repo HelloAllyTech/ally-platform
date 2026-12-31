@@ -207,7 +207,7 @@ after, never dropped.
 
 ## Frontend (ally-web admin dashboard)
 
-The admin dashboard's page lives in the `pages/Roadmap/manual/` folder of `ally-web`. Carbon + IBM Plex
+The admin dashboard's page lives in the `pages/ProductManual/` folder of `ally-web`. Carbon + IBM Plex
 Serif (`.ally-v2` tokens), framer-motion through the shared motion helpers (always honouring the reduced-motion
 preference), SSE through the shared chat-stream reader, and one RTK Query slice (`ApiEndpoints.PRODUCT_MANUAL`,
 `TAG_TYPES.PRODUCT_MANUAL*`). The contract above is the only coupling to the backend.

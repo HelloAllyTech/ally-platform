@@ -23,10 +23,6 @@ vi.mock("@api", () => ({
   useSetCohortRestrictionsMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CustomImage: ({ alt }: any) => <img alt={alt} />,
-}));
-
 vi.mock("@assets", () => ({
   BookWhite: () => <svg data-testid="book-icon" />,
 }));

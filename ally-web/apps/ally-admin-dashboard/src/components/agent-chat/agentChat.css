@@ -2,7 +2,7 @@
  * The agent chat feed (messages, question cards, receipts, composer) shared by Builder, Course
  * Copilot, the interviews and the Good Bots copilot. Plain CSS on the design-system tokens
  * (`var(--ally-*)`), so the feed takes the look of whatever screen it sits in: the Good Bots clay
- * and serif on a bot's builder, the Carbon defaults on the staff consoles. No colour, radius,
+ * and serif on a bot's builder, the legacy defaults on the staff consoles. No colour, radius,
  * shadow or font of its own, and never a `.ally-v2` of its own (a nested one would reset the
  * Good Bots tokens).
  */
@@ -141,7 +141,6 @@
 .ally-btn.ally-chat__btn {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 13px;
 }
 
 /* ── Question card ── */
@@ -170,7 +169,7 @@
 }
 .ally-chat__prompt:focus-visible,
 .ally-chat__answered-text:focus-visible,
-.ally-chat__option:focus-visible {
+.ally-chat__body > button[data-option-id]:focus-visible {
   outline: 2px solid var(--ally-accent);
   outline-offset: 2px;
 }
@@ -228,10 +227,11 @@
 }
 
 /* One option of a single-select question: a whole-width row that answers on a click. */
-.ally-chat__option {
+.ally-chat__body > button[data-option-id] {
   display: block;
   box-sizing: border-box;
   width: 100%;
+  min-height: 0;
   padding: 8px 12px;
   border: 1px solid var(--ally-line-strong);
   border-radius: var(--ally-radius-sm);
@@ -240,22 +240,17 @@
   text-align: left;
   cursor: pointer;
 }
-/* An option is also an .ally-btn (inline-flex, centred, no wrap, loaded later): keep it a
-   left-aligned block so a description wraps under its label instead of running off a phone. */
-.ally-btn.ally-chat__option {
-  display: block;
-  white-space: normal;
-  text-align: left;
-}
-.ally-chat__option:hover {
+/* An option is a library OptionCard (a grid, with its own colours): keep it a left-aligned block so
+   a description wraps under its label instead of running off a phone. */
+.ally-chat__body > button[data-option-id]:hover {
   border-color: var(--ally-accent);
   background: var(--ally-accent-soft);
 }
-.ally-chat__option--recommended {
+.ally-chat__body > button[data-option-id][data-recommended] {
   border-color: var(--ally-accent);
   background: var(--ally-accent-soft);
 }
-.ally-chat__option[aria-disabled="true"] {
+.ally-chat__body > button[data-option-id][aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -288,7 +283,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
 }
-.ally-chat__option:focus-visible .ally-chat__option-desc--clamp {
+.ally-chat__body > button[data-option-id]:focus-visible .ally-chat__option-desc--clamp {
   display: block;
   -webkit-line-clamp: unset;
 }
@@ -318,7 +313,6 @@
 .ally-chat__custom .ally-input {
   min-height: 36px;
   padding: 6px 10px;
-  font-size: 14px;
 }
 .ally-chat__confirm {
   display: flex;
@@ -461,8 +455,7 @@
   flex-flow: row wrap;
   gap: 8px;
 }
-.ally-chat__body--chips .ally-chat__option,
-.ally-chat__body--chips .ally-btn.ally-chat__option {
+.ally-chat__body--chips > button[data-option-id] {
   display: inline-flex;
   width: auto;
   max-width: 100%;

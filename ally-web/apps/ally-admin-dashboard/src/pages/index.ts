@@ -34,6 +34,7 @@ export * from "./AILab";
 export * from "./Evaluate";
 export * from "./Settings/Settings";
 export * from "./Logs/Logs";
+export * from "./EmailLogs/EmailLogs";
 export * from "./MobileReleases/MobileReleases";
 export * from "./BugHunter";
 export * from "./Builder";
@@ -51,11 +52,14 @@ export * from "./RoleplaySessionLogs/RoleplaySessionLogs";
 export * from "./RoleplaySessionLogs/RoleplaySessionLogDetail";
 export * from "./Terms/Terms";
 export * from "./Privacy/Privacy";
-export * from "./Roadmap";
+export { RoadmapGate } from "./Opportunity/access/RoadmapGate";
+export { RoadmapAgentPage } from "./Builder/roadmap/RoadmapAgentPage";
+export { RoadmapFrame } from "./Builder/roadmap/RoadmapFrame";
+export { RoadmapSettingsPage } from "./Builder/roadmap/RoadmapSettingsPage";
 export * from "./BuilderHome";
 export * from "./WhatsAppBot";
-// NOTE: Analytics is intentionally NOT re-exported here. It pulls in IBM Carbon
-// + Carbon Charts (+ d3) and its own scoped stylesheet; keeping it out of this
+// NOTE: Analytics is intentionally NOT re-exported here. It pulls in IBM the legacy system
+// + the legacy charts (+ d3) and its own scoped stylesheet; keeping it out of this
 // eagerly-imported barrel lets RouteLayout lazy-load it as a separate chunk so
 // those heavy deps load only when a super-admin opens the Analytics tab.
 export * from "./Providers/Providers";

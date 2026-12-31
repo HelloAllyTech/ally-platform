@@ -34,7 +34,7 @@ vi.mock("@assets", () => ({
   TooltipIcon: () => <svg data-testid="tooltip-icon" />,
 }));
 
-// Carbon components stand in as their essential DOM shape — a real ContentSwitcher's
+// Legacy components stand in as their essential DOM shape — a real ContentSwitcher's
 // exact markup isn't what this test verifies, only that the tab wires the right
 // label/state/handler into it.
 // Real motion timing isn't what a layout test is about.
@@ -59,82 +59,6 @@ vi.mock("framer-motion", () => {
     useReducedMotion: () => false,
   };
 });
-
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  // Matches the real strip's `data-testid={`tab-${id}`}` so a test can address
-  // a page section without going through its label.
-  Tabs: ({ items, activeId, onChange }: any) => (
-    <div data-testid="tabs">
-      {items.map((item: any) => (
-        <button
-          key={item.id}
-          data-testid={`tab-${item.id}`}
-          aria-pressed={activeId === item.id}
-          onClick={() => onChange(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  ),
-  Search: ({ id, labelText, value, onChange, placeholder }: any) => (
-    <input
-      id={id}
-      aria-label={labelText}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-    />
-  ),
-  ContentSwitcher: ({ selectedIndex, onChange, children }: any) => (
-    <div data-testid="mode-switcher" data-selected-index={selectedIndex}>
-      {children.map((child: any, index: number) => (
-        <button key={index} onClick={() => onChange({ index })} disabled={child.props.disabled}>
-          {child.props.text}
-        </button>
-      ))}
-    </div>
-  ),
-  Switch: ({ text }: any) => <span>{text}</span>,
-  Accordion: ({ children }: any) => <div>{children}</div>,
-  AccordionItem: ({ title, children }: any) => (
-    <div>
-      <h3>{title}</h3>
-      {children}
-    </div>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableRow: ({ children, ...rest }: any) => <tr {...rest}>{children}</tr>,
-  TableHeader: ({ children, ...rest }: any) => <th {...rest}>{children}</th>,
-  TableCell: ({ children, ...rest }: any) => <td {...rest}>{children}</td>,
-  Select: ({ id, value, onChange, children, labelText }: any) => (
-    <select id={id} aria-label={labelText} value={value} onChange={onChange}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  Button: ({ children, onClick, disabled, iconDescription }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={iconDescription}>
-      {children}
-    </button>
-  ),
-  OverflowMenu: ({ children, iconDescription }: any) => (
-    <div role="menu" aria-label={iconDescription}>
-      {children}
-    </div>
-  ),
-  OverflowMenuItem: ({ itemText, onClick, disabled }: any) => (
-    <button role="menuitem" onClick={onClick} disabled={disabled}>
-      {itemText}
-    </button>
-  ),
-  TextArea: ({ value, onChange, placeholder }: any) => (
-    <textarea value={value} onChange={onChange} placeholder={placeholder} />
-  ),
-}));
 
 // @components is a large barrel: @constants -> SimulationCreator.ts reads
 // `cellTypes` from it at MODULE-EVAL time (unrelated to this page), and

@@ -6,7 +6,6 @@ import {
   Button,
   EmptyState,
   InlineMessage,
-  LoadingRegion,
   PageHeader,
   RowButton,
   Skeleton,
@@ -76,8 +75,10 @@ export const StorypotIngredients: React.FC = () => {
             </Button>
           }
         />
+      ) : isLoading ? (
+        <Skeleton lines={8} />
       ) : (
-        <LoadingRegion loading={isLoading} skeleton={<Skeleton lines={8} />}>
+        <>
           {data && (
             <div className="flex flex-col gap-ds-6">
               {!canEdit && <InlineMessage tone="info">{COPY.readOnly}</InlineMessage>}
@@ -122,7 +123,7 @@ export const StorypotIngredients: React.FC = () => {
               </div>
             </div>
           )}
-        </LoadingRegion>
+        </>
       )}
     </div>
   );

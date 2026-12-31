@@ -71,25 +71,11 @@ export const fadeUpVariants = (reduced = false, distance = 4) => ({
   exit: reduced ? { opacity: 0 } : { opacity: 0, y: -distance / 2 },
 });
 
-/** Pane content: a crossfade with a 12 px slide in from the right (§4.18 "Select a row"). */
-export const paneVariants = (reduced = false) => ({
-  initial: reduced ? { opacity: 0 } : { opacity: 0, x: 12 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0 },
-});
-
 /** A pill or chip: pops in from 90%, shrinks out. */
 export const popVariants = (reduced = false) => ({
   initial: reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 },
   animate: { opacity: 1, scale: 1 },
   exit: reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 },
-});
-
-/** Quick open: scales from 98% and fades. */
-export const dialogVariants = (reduced = false) => ({
-  initial: reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0 },
 });
 
 // ── the in-app Reduce motion switch ─────────────────────────────────────────────────────────────

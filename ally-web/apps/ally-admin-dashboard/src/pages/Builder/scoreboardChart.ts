@@ -8,7 +8,7 @@ import { BuilderScoreboardBuild, BuilderScoreboardTrendWeek } from "@types";
  */
 
 /**
- * "12 May" — deliberately short. Carbon truncates a LABELS-axis tick past 14
+ * "12 May" — deliberately short. Legacy truncates a LABELS-axis tick past 14
  * characters, and a year would push a lot of these over that line for no
  * reading benefit within one scoreboard window.
  */

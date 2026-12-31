@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 
+import { DateField, Field } from "@ally-ui-mono/design-system";
 import {
   useGetOutboundSendsQuery,
   useGetOutboundSettingsQuery,
   useSaveOutboundSettingsMutation,
   type OutboundSettings,
 } from "@api";
-import { StatusPill, Switch, TimePicker } from "@components/v2";
 
 import { shortDate } from "./shared";
 import { WA_B } from "../../copy/waB";
 import { Group } from "../../fields";
+import { StatusTag } from "../../ui/StatusTag";
+import { SwitchRow } from "../../ui/SwitchRow";
 
 const t = WA_B.automatic;
 const s = WA_B.sends;
@@ -50,21 +52,21 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
   return (
     <>
       <Group title={t.title} hint={t.hint} testId="wa-automatic">
-        <Switch
+        <SwitchRow
           label={t.confirmations}
           hint={t.confirmationsHint}
           checked={settings.confirmations}
           disabled={!canEdit}
           onChange={confirmations => change({ confirmations })}
         />
-        <Switch
+        <SwitchRow
           label={t.reminders}
           hint={t.remindersHint}
           checked={settings.reminders}
           disabled={!canEdit}
           onChange={reminders => change({ reminders })}
         />
-        <Switch
+        <SwitchRow
           label={t.followUps}
           hint={t.followUpsHint}
           checked={settings.callbackFollowUps}
@@ -74,18 +76,26 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
         <h4 className="ally-home__group-title">{t.quietTitle}</h4>
         <p className="ally-field__hint">{t.quietHint}</p>
         <div className="ally-home__row" data-testid="wa-quiet-hours">
-          <TimePicker
-            label={t.quietFrom}
-            value={settings.quietHours.start}
-            disabled={!canEdit}
-            onChange={start => change({ quietHours: { ...settings.quietHours, start } })}
-          />
-          <TimePicker
-            label={t.quietUntil}
-            value={settings.quietHours.end}
-            disabled={!canEdit}
-            onChange={end => change({ quietHours: { ...settings.quietHours, end } })}
-          />
+          <Field label={t.quietFrom}>
+            <DateField
+              kind="time"
+              value={settings.quietHours.start}
+              disabled={!canEdit}
+              onChange={e =>
+                change({ quietHours: { ...settings.quietHours, start: e.target.value } })
+              }
+            />
+          </Field>
+          <Field label={t.quietUntil}>
+            <DateField
+              kind="time"
+              value={settings.quietHours.end}
+              disabled={!canEdit}
+              onChange={e =>
+                change({ quietHours: { ...settings.quietHours, end: e.target.value } })
+              }
+            />
+          </Field>
         </div>
         {error && (
           <p className="ally-error" role="alert">
@@ -107,7 +117,7 @@ export const AutomaticMessages: React.FC<{ botId: string; canEdit: boolean }> = 
                     {s.purpose[row.purpose] ?? row.purpose} ·{" "}
                     {row.contactName ?? WA_B.contacts.noName}
                   </span>{" "}
-                  <StatusPill label={s.status[row.status] ?? row.status} tone={TONE[row.status]} />{" "}
+                  <StatusTag label={s.status[row.status] ?? row.status} tone={TONE[row.status]} />{" "}
                   <span className="ally-small">{shortDate(row.sentAt ?? row.createdAt)}</span>
                   {why && row.status !== "sent" && (
                     <span className="ally-small"> · {s.reasons[why] ?? why}</span>

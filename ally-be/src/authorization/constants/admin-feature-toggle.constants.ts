@@ -82,9 +82,6 @@ export enum FeatureToggleKey {
   PRODUCT_UPDATES = 'product_updates',
   PRODUCT_ROADMAP = 'product_roadmap',
   PRODUCT_MANUAL = 'product_manual',
-  // The Handbook (/admin/book/ai): upload documents, update and publish the public handbook.
-  // Dark by default (no defaultEnabled): an owner switches it on per user.
-  HANDBOOK = 'handbook',
   // Roleplay Lab (/roleplay-lab): play code-authored roleplays by voice and watch their agents
   // work. Dark by default (no defaultEnabled): an owner switches it on per user.
   ROLEPLAY_LAB = 'roleplay_lab',
@@ -115,6 +112,8 @@ export enum FeatureToggleKey {
   SETTINGS = 'settings',
   // Also gates the backend's VIEW_AWS_LOGS permission — one feature, one key.
   LOGS = 'logs',
+  // Every email Ally sent, with its recipient and delivery status.
+  EMAIL_LOGS = 'email_logs',
   AGENT_TEST_CASES = 'agent_test_cases',
   // Also gates the backend's VIEW_MOBILE_RELEASES permission — one feature, one key.
   MOBILE_RELEASES = 'mobile_releases',
@@ -477,6 +476,15 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     platformOnly: true,
   },
   {
+    key: FeatureToggleKey.EMAIL_LOGS,
+    label: 'Email Logs',
+    description:
+      'See every email Ally has sent, who it went to and whether it arrived.',
+    legacyGrants: SDA_ONLY,
+    // Every organization's recipients.
+    platformOnly: true,
+  },
+  {
     key: FeatureToggleKey.AGENT_TEST_CASES,
     label: 'Agent Test Cases',
     description: 'Manage roleplay agent test cases and rubrics.',
@@ -802,13 +810,6 @@ export const FEATURE_TOGGLES: FeatureToggleDefinition[] = [
     label: 'Ally Learning',
     description:
       'One place in the sidebar for courses, roleplays, the character and competency library, and learners. Each section inside still needs its own switch and permission. Off for everyone until switched on.',
-    legacyGrants: SUPER_ADMIN_TIER,
-  },
-  {
-    key: FeatureToggleKey.HANDBOOK,
-    label: 'Handbook',
-    description:
-      'The Handbook tab (Book → AI): add documents, update the public handbook and restore earlier versions. Off for everyone until switched on.',
     legacyGrants: SUPER_ADMIN_TIER,
   },
   {

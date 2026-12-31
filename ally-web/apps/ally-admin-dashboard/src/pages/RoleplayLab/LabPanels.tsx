@@ -10,7 +10,7 @@ import { en } from "@constants";
 
 import { reportView, type CaptionLine, type LabActivity, type ReportView } from "./labProtocol";
 
-// The call screen's pieces live in ui-shared (shared with the helpline); the Lab's own panels
+// The call screen's pieces live in the design system (shared with the helpline); the Lab's own panels
 // below are built from them.
 export { ErrorNote, FocusSkillReport } from "@ally-ui-mono/design-system";
 

@@ -2,9 +2,8 @@ import React from "react";
 
 import { Spinner } from "@ally-ui-mono/design-system";
 import { useGetManualStateQuery } from "@api";
-import { ManualAdminSections } from "@pages/Roadmap/manual/components/AdminDrawer";
+import { ManualAdminSections } from "@pages/ProductManual/components/AdminDrawer";
 
-import "../../../components/v2/core/tokens.css";
 import { liveCopy } from "../copy";
 import { HubLoadFailed } from "../hubLive";
 import { manualCopy } from "../manual/copy";
@@ -36,7 +35,7 @@ export const ManualSettings: React.FC = () => {
     body = (
       <div
         data-testid="hub-manual-settings"
-        className="ally-v2 flex max-w-[44rem] flex-col gap-5 border border-solid border-border-light bg-white p-6"
+        className="flex max-w-[44rem] flex-col gap-5 border border-solid border-border-light bg-white p-6"
       >
         <ManualAdminSections state={state} />
       </div>

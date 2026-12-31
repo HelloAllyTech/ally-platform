@@ -68,7 +68,7 @@ interface EntityTableProps<T extends { id: string }> {
  *
  * Promoted from AI Lab's LabTable rather than copied: it was already generic, and a second copy in
  * the WhatsApp bot tab would have been the largest duplication in that feature. Built on the shared
- * Carbon primitives so it reads like the rest of the admin app without pulling in the full
+ * Legacy primitives so it reads like the rest of the admin app without pulling in the full
  * NotionTable machinery (react-table, resizing, editable cells) that a read-only server-paged list
  * does not need.
  *

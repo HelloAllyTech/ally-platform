@@ -9,7 +9,6 @@ import {
   Dialog,
   EmptyState,
   InlineMessage,
-  LoadingRegion,
   PageHeader,
   Skeleton,
   Tag,
@@ -85,8 +84,10 @@ export const StorypotAccounts: React.FC = () => {
             </Button>
           }
         />
+      ) : isLoading ? (
+        <Skeleton lines={6} />
       ) : (
-        <LoadingRegion loading={isLoading} skeleton={<Skeleton lines={6} />}>
+        <>
           <div className="flex flex-col gap-ds-4">
             <Card>
               <div className="flex flex-col gap-ds-2">
@@ -222,7 +223,7 @@ export const StorypotAccounts: React.FC = () => {
               })}
             </div>
           </div>
-        </LoadingRegion>
+        </>
       )}
 
       <Dialog

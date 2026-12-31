@@ -1,5 +1,18 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { X } from "lucide-react";
+
+import {
+  Button,
+  ChoiceInput,
+  FileInput,
+  Input,
+  Switch,
+  Textarea,
+  ToggleChip,
+  useToast,
+  type FileInputHandle,
+} from "@ally-ui-mono/design-system";
 import {
   useAddMediaFromDocumentMutation,
   useGetMediaDocumentsQuery,
@@ -10,7 +23,6 @@ import {
   useUpdateMediaMutation,
   useUploadMediaMutation,
 } from "@api";
-import { Button, Input, Textarea, Toast } from "@components/v2";
 import type { MediaItemView, MediaKind, MediaPatch, MediaRefusal } from "@types";
 
 import { MEDIA, MEDIA_LANGUAGES, fillMedia } from "../copy/media";
@@ -117,7 +129,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
   const [open, setOpen] = useState<null | "add" | "pick">(null);
   const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null);
   const [examples, setExamples] = useState<Record<string, boolean>>({});
-  const [toast, setToast] = useState<{ id: string } | null>(null);
+  const toast = useToast();
 
   const items = data?.items ?? [];
   const current = editing ? (items.find(i => i.id === editing.id) ?? null) : null;
@@ -127,7 +139,12 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
     try {
       await remove({ id: botId, mediaId: item.id }).unwrap();
       // Undo only while the removal waits for Publish changes (never published: gone at once).
-      if (item.status !== "new") setToast({ id: item.id });
+      if (item.status !== "new") {
+        toast(MEDIA.edit.undoToast, "success", {
+          label: MEDIA.edit.undo,
+          onAction: () => void restore({ id: botId, mediaId: item.id }),
+        });
+      }
     } catch {
       /* the list shows it is still there */
     }
@@ -147,11 +164,11 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
   return (
     <section className="mm-lib" data-testid="media-library" aria-labelledby="part-tab-media">
       {!canEdit && (
-        <p className="mm-info" data-testid="media-viewer-note">
+        <p className="mm-info ds-type-body-compact" data-testid="media-viewer-note">
           {L.viewerNote}
         </p>
       )}
-      <p className="mm-intro">{L.intro}</p>
+      <p className="mm-intro ds-type-body-compact">{L.intro}</p>
 
       {items.length === 0 ? (
         <div className="mm-empty" data-testid="media-empty">
@@ -167,7 +184,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
       ) : (
         <>
           <div className="mm-bar">
-            <div className="mm-storage">
+            <div className="mm-storage ds-type-caption">
               <span id="mm-storage-label">
                 {fillMedia(L.storage, { used: formatSize(data.usedBytes) })}
               </span>
@@ -200,11 +217,11 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                 >
                   <Thumb item={item} />
                   <div className="mm-item__main">
-                    <div className="mm-item__title">
+                    <div className="mm-item__title ds-type-h4">
                       <span>{item.title}</span>
                       <span className={`mm-chip mm-chip--${status}`}>{L.status[status]}</span>
                     </div>
-                    <p className="mm-item__when">
+                    <p className="mm-item__when ds-type-body-compact">
                       <b>{L.sendWhen}</b> {item.sendWhen || "—"}
                     </p>
                     <div className="mm-item__meta">
@@ -222,14 +239,16 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                       ].join(" · ")}
                     </div>
                     {item.mismatchCount > 0 && (
-                      <div className="mm-note" data-testid={`media-mismatch-${item.id}`}>
+                      <div
+                        className="mm-note ds-type-body-compact"
+                        data-testid={`media-mismatch-${item.id}`}
+                      >
                         {item.mismatchCount === 1
                           ? MEDIA.mismatch.once
                           : fillMedia(MEDIA.mismatch.several, { n: item.mismatchCount })}{" "}
                         <Button
-                          variant="bare"
+                          variant="link"
                           type="button"
-                          className="mm-link"
                           aria-expanded={Boolean(shown)}
                           onClick={() => setExamples(e => ({ ...e, [item.id]: !e[item.id] }))}
                         >
@@ -249,30 +268,19 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                     )}
                   </div>
                   <div className="mm-item__side">
-                    <Button
-                      variant="bare"
-                      type="button"
-                      role="switch"
-                      className="mm-switch"
-                      aria-checked={item.active}
-                      aria-label={fillMedia(L.switchLabel, { title: item.title })}
+                    <Switch
+                      label={fillMedia(L.switchLabel, { title: item.title })}
+                      hideLabel
+                      checked={item.active}
                       disabled={!canEdit || item.status === "removed"}
-                      onClick={() =>
-                        void update({
-                          id: botId,
-                          mediaId: item.id,
-                          patch: { active: !item.active },
-                        })
+                      onCheckedChange={active =>
+                        void update({ id: botId, mediaId: item.id, patch: { active } })
                       }
-                    >
-                      <span className="mm-switch__track" aria-hidden="true" />
-                      <span aria-hidden="true">{item.active ? L.on : L.off}</span>
-                    </Button>
+                    />
                     {canEdit && item.status !== "removed" && (
                       <Button
                         variant="secondary"
                         type="button"
-                        className="mm-btn"
                         onClick={() => setEditing({ id: item.id, isNew: false })}
                       >
                         {L.edit}
@@ -283,7 +291,6 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
                       <Button
                         variant="secondary"
                         type="button"
-                        className="mm-btn"
                         onClick={() => void restore({ id: botId, mediaId: item.id })}
                       >
                         {MEDIA.edit.undo}
@@ -295,7 +302,7 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
               );
             })}
           </ul>
-          <p className="mm-footnote">{L.footnote}</p>
+          <p className="mm-footnote ds-type-body-compact">{L.footnote}</p>
         </>
       )}
 
@@ -328,36 +335,16 @@ export const MediaLibrary: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
           onRemove={() => void removeItem(current)}
         />
       )}
-      {toast && (
-        <Toast
-          message={MEDIA.edit.undoToast}
-          actionLabel={MEDIA.edit.undo}
-          onAction={() => void restore({ id: botId, mediaId: toast.id })}
-          onDone={() => setToast(null)}
-        />
-      )}
     </section>
   );
 };
 
 const Actions: React.FC<{ onAdd: () => void; onPick: () => void }> = ({ onAdd, onPick }) => (
   <div className="mm-actions">
-    <Button
-      variant="primary"
-      type="button"
-      className="mm-btn"
-      onClick={onAdd}
-      data-testid="media-add"
-    >
+    <Button variant="primary" type="button" onClick={onAdd} data-testid="media-add">
       {L.add}
     </Button>
-    <Button
-      variant="secondary"
-      type="button"
-      className="mm-btn"
-      onClick={onPick}
-      data-testid="media-pick"
-    >
+    <Button variant="secondary" type="button" onClick={onPick} data-testid="media-pick">
       {L.fromDocs}
     </Button>
   </div>
@@ -378,7 +365,7 @@ const AddDialog: React.FC<{
   const [name, setName] = useState("");
   const [video, setVideo] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<FileInputHandle>(null);
 
   const send = async (file: File | undefined) => {
     if (!file) return;
@@ -399,14 +386,14 @@ const AddDialog: React.FC<{
         <div className="mm-dialog__head">
           <h2>{MEDIA.add.title}</h2>
           <Button
-            variant="bare"
+            variant="ghost"
+            size="sm"
+            iconOnly
             type="button"
-            className="mm-x"
+            icon={<X aria-hidden />}
             aria-label={MEDIA.edit.close}
             onClick={onClose}
-          >
-            ×
-          </Button>
+          />
         </div>
         <div className="mm-dialog__body">
           <div
@@ -422,45 +409,43 @@ const AddDialog: React.FC<{
               void send(event.dataTransfer.files?.[0]);
             }}
           >
-            <strong className="mm-drop__hint">{MEDIA.add.drop}</strong>
+            <strong className="mm-drop__hint ds-type-h4">{MEDIA.add.drop}</strong>
             <span className="mm-drop__hint">{MEDIA.add.or}</span>
             <Button
               variant="primary"
               type="button"
-              className="mm-btn"
               disabled={isLoading}
-              onClick={() => input.current?.click()}
+              onClick={() => input.current?.open()}
             >
               {refused ? MEDIA.add.chooseAgain : MEDIA.add.choose}
             </Button>
-            <Input
+            <FileInput
               ref={input}
-              type="file"
               accept={ACCEPT}
-              hidden
               data-testid="media-file-input"
-              onChange={event => {
-                void send(event.target.files?.[0]);
-                event.target.value = "";
-              }}
+              onFiles={files => void send(files[0])}
             />
           </div>
           {isLoading && (
-            <div className="mm-progress" role="status">
+            <div className="mm-progress ds-type-body-compact" role="status">
               {fillMedia(MEDIA.add.preparing, { name })}
               <div className="mm-progress__track">
                 <div className="mm-progress__fill" />
               </div>
-              {video && <p className="mm-hint">{MEDIA.add.preparingVideo}</p>}
+              {video && <p className="mm-hint ds-type-caption">{MEDIA.add.preparingVideo}</p>}
             </div>
           )}
           {refused && (
-            <div className="mm-refused" role="alert" data-testid="media-refused">
+            <div
+              className="mm-refused ds-type-body-compact"
+              role="alert"
+              data-testid="media-refused"
+            >
               <strong>{refused.heading}</strong>
               {refused.message}
             </div>
           )}
-          <ul className="mm-limits">
+          <ul className="mm-limits ds-type-body-compact">
             {MEDIA.add.limits.map(([kind, limit]) => (
               <li key={kind}>
                 <b>{kind}</b>
@@ -492,24 +477,24 @@ const PickDialog: React.FC<{
         <div className="mm-dialog__head">
           <h2>{MEDIA.pick.title}</h2>
           <Button
-            variant="bare"
+            variant="ghost"
+            size="sm"
+            iconOnly
             type="button"
-            className="mm-x"
+            icon={<X aria-hidden />}
             aria-label={MEDIA.edit.close}
             onClick={onClose}
-          >
-            ×
-          </Button>
+          />
         </div>
         <div className="mm-dialog__body">
-          <p className="mm-hint">{MEDIA.pick.sub}</p>
+          <p className="mm-hint ds-type-caption">{MEDIA.pick.sub}</p>
           <ul className="mm-docs">
             {documents.map(doc => {
               const disabled = doc.alreadyAdded || !doc.isPdf;
               return (
                 <li key={doc.id}>
                   <label className={disabled ? "mm-docs--off" : ""}>
-                    <Input
+                    <ChoiceInput
                       type="radio"
                       name={name}
                       disabled={disabled}
@@ -540,20 +525,19 @@ const PickDialog: React.FC<{
             })}
           </ul>
           {refused && (
-            <div className="mm-refused" role="alert">
+            <div className="mm-refused ds-type-body-compact" role="alert">
               <strong>{refused.heading}</strong>
               {refused.message}
             </div>
           )}
         </div>
         <div className="mm-dialog__foot">
-          <Button variant="secondary" type="button" className="mm-btn" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {MEDIA.pick.cancel}
           </Button>
           <Button
             variant="primary"
             type="button"
-            className="mm-btn"
             disabled={!chosen || isLoading}
             onClick={async () => {
               if (!chosen) return;
@@ -669,7 +653,6 @@ const EditDrawer: React.FC<{
     const error = errors[field];
     const props = {
       id,
-      className: "mm-input",
       value: values[field],
       maxLength: options.max,
       "aria-describedby": `${id}-hint${error ? ` ${id}-error` : ""}`,
@@ -681,21 +664,21 @@ const EditDrawer: React.FC<{
     };
     return (
       <div className="mm-field">
-        <label htmlFor={id}>
+        <label htmlFor={id} className="ds-type-label">
           {label}
-          {options.required && <span className="mm-req"> · {E.required}</span>}
+          {options.required && <span className="mm-req ds-type-caption"> · {E.required}</span>}
         </label>
-        <p className="mm-hint" id={`${id}-hint`}>
+        <p className="mm-hint ds-type-caption" id={`${id}-hint`}>
           {hint}
         </p>
-        {options.multiline ? <Textarea {...props} /> : <Input {...props} className="mm-input" />}
+        {options.multiline ? <Textarea {...props} /> : <Input {...props} />}
         {field === "sendWhen" && (
           <div className="mm-count" aria-hidden="true">
             {values.sendWhen.length} / {options.max}
           </div>
         )}
         {error && (
-          <p className="mm-error" id={`${id}-error`} role="alert">
+          <p className="mm-error ds-type-caption" id={`${id}-error`} role="alert">
             {error}
           </p>
         )}
@@ -709,19 +692,19 @@ const EditDrawer: React.FC<{
         <div className="mm-drawer__head">
           <h2>{isNew ? E.newTitle : E.title}</h2>
           {saved && (
-            <span className="mm-saved" role="status">
+            <span className="mm-saved ds-type-caption" role="status">
               {E.saved}
             </span>
           )}
           <Button
-            variant="bare"
+            variant="ghost"
+            size="sm"
+            iconOnly
             type="button"
-            className="mm-x"
+            icon={<X aria-hidden />}
             aria-label={E.close}
             onClick={onClose}
-          >
-            ×
-          </Button>
+          />
         </div>
         <div className="mm-drawer__body">
           <div className="mm-preview">
@@ -739,52 +722,39 @@ const EditDrawer: React.FC<{
             max: 1024,
           })}
           <div className="mm-field" role="group" aria-labelledby={`${ids}-lang`}>
-            <span className="mm-label" id={`${ids}-lang`}>
+            <span className="mm-label ds-type-label" id={`${ids}-lang`}>
               {E.fields.languages[0]}
             </span>
-            <p className="mm-hint">{E.fields.languages[1]}</p>
+            <p className="mm-hint ds-type-caption">{E.fields.languages[1]}</p>
             <div className="mm-chips">
-              <Button
-                variant="icon"
+              <ToggleChip
+                selected={item.languages.length === 0}
+                outline
                 type="button"
-                aria-pressed={item.languages.length === 0}
                 onClick={() => toggleLanguage(null)}
               >
                 {L.allLanguages}
-              </Button>
+              </ToggleChip>
               {MEDIA_LANGUAGES.map(([code, label]) => (
-                <Button
-                  variant="icon"
+                <ToggleChip
                   key={code}
+                  selected={item.languages.includes(code)}
+                  outline
                   type="button"
-                  aria-pressed={item.languages.includes(code)}
                   onClick={() => toggleLanguage(code)}
                 >
                   {label}
-                </Button>
+                </ToggleChip>
               ))}
             </div>
           </div>
           <div className="mm-field">
-            <span className="mm-label" id={`${ids}-on`}>
-              {E.fields.on[0]}
-            </span>
-            <p className="mm-hint" id={`${ids}-on-hint`}>
-              {E.fields.on[1]}
-            </p>
-            <Button
-              variant="bare"
-              type="button"
-              role="switch"
-              className="mm-switch"
-              aria-checked={item.active}
-              aria-labelledby={`${ids}-on`}
-              aria-describedby={`${ids}-on-hint`}
-              onClick={() => void save({ active: !item.active })}
-            >
-              <span className="mm-switch__track" aria-hidden="true" />
-              <span aria-hidden="true">{item.active ? L.on : L.off}</span>
-            </Button>
+            <Switch
+              label={E.fields.on[0]}
+              checked={item.active}
+              onCheckedChange={active => void save({ active })}
+            />
+            <p className="mm-hint ds-type-caption">{E.fields.on[1]}</p>
           </div>
 
           <form
@@ -801,30 +771,29 @@ const EditDrawer: React.FC<{
               }
             }}
           >
-            <h3>{E.try.title}</h3>
-            <p className="mm-hint">
+            <h3 className="ds-type-h4">{E.try.title}</h3>
+            <p className="mm-hint ds-type-caption">
               {E.try.sub} {E.try.draftNote}
             </p>
             <div className="mm-try__row">
               <Input
-                className="mm-input"
                 aria-label={E.try.sub}
                 placeholder={E.try.placeholder}
                 value={question}
                 onChange={event => setQuestion(event.target.value)}
               />
-              <Button variant="primary" type="submit" className="mm-btn" disabled={trying}>
+              <Button variant="primary" type="submit" disabled={trying}>
                 {E.try.run}
               </Button>
             </div>
             {trying && (
-              <p className="mm-hint" role="status">
+              <p className="mm-hint ds-type-caption" role="status">
                 …
               </p>
             )}
             {result && (
               <div
-                className={`mm-result ${result.attached ? "mm-result--yes" : "mm-result--no"}`}
+                className={`mm-result ds-type-body-compact ${result.attached ? "mm-result--yes" : "mm-result--no"}`}
                 role="status"
                 data-testid="media-try-result"
               >
@@ -835,7 +804,7 @@ const EditDrawer: React.FC<{
                 </div>
                 <p className="mm-result__reply">“{result.reply}”</p>
                 {!result.attached && (
-                  <p className="mm-hint">
+                  <p className="mm-hint ds-type-caption">
                     {result.other ? fillMedia(E.try.other, { other: result.other }) : E.try.noHint}
                   </p>
                 )}
@@ -844,10 +813,10 @@ const EditDrawer: React.FC<{
           </form>
 
           <div className="mm-danger">
-            <Button variant="ghost" type="button" className="mm-btn" onClick={onRemove}>
+            <Button variant="ghost" type="button" onClick={onRemove}>
               {E.remove}
             </Button>
-            <p className="mm-hint">{E.removeNote}</p>
+            <p className="mm-hint ds-type-caption">{E.removeNote}</p>
           </div>
         </div>
       </div>

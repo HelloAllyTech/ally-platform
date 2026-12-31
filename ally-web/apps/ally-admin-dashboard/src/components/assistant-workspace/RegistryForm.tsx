@@ -1,12 +1,12 @@
 import React, { useCallback } from "react";
 
+import { Button, Skeleton, Switch } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantConfigQuery,
   useGetAssistantRulesQuery,
   useSaveAssistantConfigFieldMutation,
   useSetAssistantCostLockMutation,
 } from "@api";
-import { Button, Skeleton, Switch } from "@components/v2";
 import type { AssistantConfigField, AssistantConfigSnapshot } from "@types";
 
 import { WS } from "./copy";
@@ -183,7 +183,7 @@ export const RegistryForm: React.FC<{
           data-group={group}
         >
           <h3
-            className={`ally-ws__section-title${single ? " ally-sr-only" : ""}`}
+            className={`ally-ws__section-title${single ? " sr-only" : ""}`}
             id={`ws-heading-${group}`}
           >
             {label}
@@ -195,7 +195,7 @@ export const RegistryForm: React.FC<{
                 label={F.costLock}
                 checked={snapshot.costLocked}
                 disabled={costLockState.isLoading}
-                onChange={locked => void setCostLock({ chatbotId, locked })}
+                onCheckedChange={locked => void setCostLock({ chatbotId, locked })}
               />
               <Help text={F.costLockHint} />
             </div>

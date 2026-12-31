@@ -1,6 +1,6 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import { BaseWithoutTenantEntity } from 'src/common/entity/base-without-tenant.entity';
-import { RoadmapOpportunityStage } from 'src/product-roadmap/enum/roadmap-opportunity.enum';
+import { RoadmapOpportunityStage } from 'src/product-opportunities/enum/roadmap-opportunity.enum';
 
 import {
   BugFindingDecisionReason,

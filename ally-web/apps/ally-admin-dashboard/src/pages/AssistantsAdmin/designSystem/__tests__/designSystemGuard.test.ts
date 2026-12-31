@@ -13,7 +13,8 @@ import nativeButtons from "./nativeButtonBaseline.json";
  * The ratchet behind docs/good-bots-design/design-system.md.
  *
  * Good Bots screens take every colour, radius, shadow and font from the tokens
- * (`components/v2/core/tokens.css`) and every control from `components/v2`. This test counts the
+ * (the design system's `--ds-*` tokens; the `--ally-*` legacy bridge in
+ * `components/good-bots/legacy` is shrinking) and every control from `@ally-ui-mono/design-system`. This test counts the
  * literals that bypass that, per file, and fails when a file has MORE than its recorded baseline
  * (or a new file has any). Old debt may stay until touched; it can never grow, and fixing it only
  * ever lowers the number: run `UPDATE_DS_BASELINE=1 npx vitest run designSystemGuard` to record it.
@@ -79,8 +80,8 @@ export const countLiterals = (): Record<string, number> => {
 
 /**
  * One system, no second one. These are hard bans, not a ratchet: Good Bots files import no Carbon
- * or Tailwind control, draw no Tailwind utility classes, and use no native form control (the v2
- * `Input`, `Textarea`, `Select`, `Combobox`, `DatePicker` and `TimePicker` are those). Native
+ * or Tailwind control, draw no Tailwind utility classes, and use no native form control (the design system's
+ * `Input`, `Textarea`, `Select`, `Combobox` and `DateField` are those). Native
  * `<button>`s are counted per file and may only go down. Read from the syntax tree, so a mention in
  * a comment or a string is not a use.
  */
@@ -152,14 +153,12 @@ const scopedTsx = (): { rel: string; used: Used }[] =>
     .filter(({ rel }) => rel.endsWith(".tsx") && !rel.endsWith(".test.tsx"))
     .map(({ rel, file }) => ({ rel, used: inspect(rel, readFileSync(file, "utf8")) }));
 
-const isV2 = (rel: string) => rel.startsWith("components/v2/");
-
 describe("Good Bots has one design system", () => {
   it("imports no Carbon or Tailwind control", () => {
     const found = scopedTsx().flatMap(({ rel, used }) =>
       used.imports.filter(m => BANNED_MODULES.has(m)).map(m => `${rel}: ${m}`),
     );
-    expect(found, "Use the matching component from `@components/v2`.").toEqual([]);
+    expect(found, "Use the matching component from `@ally-ui-mono/design-system`.").toEqual([]);
   });
 
   it("draws no Tailwind utility classes", () => {
@@ -171,20 +170,19 @@ describe("Good Bots has one design system", () => {
     );
   });
 
-  it("uses no native input, select or textarea outside components/v2", () => {
+  it("uses no native input, select or textarea", () => {
     const found = scopedTsx().flatMap(({ rel, used }) =>
-      isV2(rel) ? [] : used.tags.filter(t => NATIVE_FIELDS.has(t)).map(t => `${rel}: <${t}>`),
+      used.tags.filter(t => NATIVE_FIELDS.has(t)).map(t => `${rel}: <${t}>`),
     );
     expect(
       found,
-      "Use `Input`, `Textarea`, `Select`, `Combobox`, `DatePicker` or `TimePicker`.",
+      "Use `Input`, `Textarea`, `Select`, `Combobox` or `DateField` from the design system.",
     ).toEqual([]);
   });
 
-  it("adds no native <button> outside components/v2", () => {
+  it("adds no native <button>", () => {
     const counts: Record<string, number> = {};
     for (const { rel, used } of scopedTsx()) {
-      if (isV2(rel)) continue;
       const n = used.tags.filter(t => t === "button").length;
       if (n) counts[rel] = n;
     }
@@ -201,7 +199,7 @@ describe("Good Bots has one design system", () => {
       .map(([file, n]) => `${file}: ${n} native buttons (allowed ${base[file] ?? 0})`);
     expect(
       worse,
-      'Use `<Button>` from `@components/v2` (variant "bare" for a tab, row or menu item the screen draws itself).',
+      "Use `Button`, `RowButton`, `BarButton`, `Tabs` or `OptionCard` from `@ally-ui-mono/design-system`.",
     ).toEqual([]);
   });
 
@@ -238,7 +236,7 @@ describe("Good Bots design-system guard", () => {
       .map(([file, n]) => `${file}: ${n} literals (allowed ${base[file] ?? 0})`);
     expect(
       worse,
-      "Use a token from components/v2/core/tokens.css or a component from components/v2 instead. " +
+      "Use a `--ds-*` token (or, until the legacy bridge is gone, a `--ally-*` one) or a design-system component instead. " +
         "See docs/good-bots-design/design-system.md. If a literal is truly unavoidable, end the " +
         "line with `/* ds-ok: why */`.",
     ).toEqual([]);

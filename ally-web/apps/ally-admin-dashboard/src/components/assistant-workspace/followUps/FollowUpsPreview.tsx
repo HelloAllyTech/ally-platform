@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { DateField, Field, Tabs } from "@ally-ui-mono/design-system";
 import { useGetOutboundSettingsQuery } from "@api";
-import { Segmented, TimePicker } from "@components/v2";
 
 import { FOLLOW_UPS_COPY as C } from "./copy";
 import {
@@ -63,14 +63,22 @@ export const FollowUpsPreview: React.FC<{ chatbotId: string; value: unknown }> =
       ) : (
         <>
           {written.length > 1 && (
-            <Segmented
+            <Tabs
+              variant="segmented"
               label={C.languages}
               value={language}
-              options={written.map(l => ({ id: l, label: C.languageNames[l] }))}
-              onChange={setPicked}
+              items={written.map(l => ({ value: l, label: C.languageNames[l], content: null }))}
+              onValueChange={value => setPicked(value as FollowUpLanguage)}
             />
           )}
-          <TimePicker label={C.example} value={endsAt} step={60} onChange={setEndsAt} />
+          <Field label={C.example}>
+            <DateField
+              kind="time"
+              value={endsAt}
+              step={3600}
+              onChange={event => setEndsAt(event.target.value || endsAt)}
+            />
+          </Field>
 
           <ol className="ally-ws__follow-ups">
             {view.checkIns.map((checkIn, index) => {

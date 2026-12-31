@@ -13,10 +13,6 @@ const { mockQuery, mockUpdate, mockToast } = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: mockToast }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children }: any) => <>{children}</>,
-}));
-
 vi.mock("@assets", () => ({ TooltipIcon: () => <svg /> }));
 
 vi.mock("@components", () => ({

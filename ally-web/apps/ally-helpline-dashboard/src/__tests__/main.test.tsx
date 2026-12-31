@@ -88,7 +88,7 @@ vi.mock("../i18n", () => ({
   default: { language: "en" },
 }));
 
-// A component that mirrors main.tsx's new provider hierarchy (post Carbon
+// A component that mirrors main.tsx's new provider hierarchy (post the legacy system
 // migration): Provider > PersistGate > GoogleOAuthProvider > I18nextProvider >
 // AnalyticsProvider > Suspense > App. The previous StyledEngineProvider /
 // LocalizationProvider (MUI) wrappers have been removed.

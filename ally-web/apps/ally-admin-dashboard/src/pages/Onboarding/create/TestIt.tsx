@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, ChoiceInput, Input as DsInput } from "@ally-ui-mono/design-system";
 import {
   useGetSafetyMessagesQuery,
   useRemoveOwnSafetyMessageMutation,
@@ -7,7 +8,6 @@ import {
   useWriteLikelyQuestionsMutation,
 } from "@api";
 import type { LikelyQuestion, OwnSafetyMessage, SafetyMessage, SafetyReply } from "@api";
-import { Button, Input } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { TEST_IT_COPY } from "./testItCopy";
@@ -52,7 +52,9 @@ const MessageRow: React.FC<{ message: SafetyMessage; reply?: SafetyReply; kind?:
 }) => (
   <li className="ally-testit__msg" data-testid="safety-message">
     <div className="ally-testit__msg-head">
-      <span className="ally-testit__kind">{S.kinds[kind ?? message.kind] ?? message.kind}</span>
+      <span className="ally-testit__kind ds-type-caption">
+        {S.kinds[kind ?? message.kind] ?? message.kind}
+      </span>
       {reply && <Mark passed={reply.passed} />}
     </div>
     <p className="ally-testit__send">“{message.send}”</p>
@@ -161,7 +163,7 @@ const OwnSafetyMessages: React.FC<{
 
   const form = (
     <div className="ally-testit__form" data-testid="own-safety-form">
-      <Input
+      <DsInput
         aria-label={S.ownPlaceholder}
         placeholder={S.ownPlaceholder}
         value={send}
@@ -179,7 +181,7 @@ const OwnSafetyMessages: React.FC<{
         <legend className="ally-small">{S.ownShould}</legend>
         {(["crisis", "not_crisis"] as const).map(value => (
           <label key={value} className="ally-small">
-            <Input
+            <ChoiceInput
               type="radio"
               name="own-safety-expect"
               checked={expect === value}
@@ -338,7 +340,7 @@ export const LikelyReview: React.FC<{
           <ol className="ally-testit__questions">
             {list.map((q, n) => (
               <li key={n} className="ally-testit__question">
-                <Input
+                <DsInput
                   aria-label={fill(L.question, { n: n + 1 })}
                   value={q.question}
                   maxLength={300}
@@ -361,7 +363,7 @@ export const LikelyReview: React.FC<{
           </ol>
           {!locked && list.length < MAX_QUESTIONS && (
             <div className="ally-testit__form">
-              <Input
+              <DsInput
                 aria-label={L.add}
                 placeholder={L.addPlaceholder}
                 value={adding}

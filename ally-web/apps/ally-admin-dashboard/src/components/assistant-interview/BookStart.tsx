@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button as DsButton, ToggleChip } from "@ally-ui-mono/design-system";
 
 import { IV } from "./copy";
 
@@ -17,15 +17,9 @@ const OpenChip: React.FC<{
   testId: string;
   children: React.ReactNode;
 }> = ({ onPick, disabled, testId, children }) => (
-  <Button
-    variant="bare"
-    className="ally-chip ally-press"
-    disabled={disabled}
-    onClick={onPick}
-    data-testid={testId}
-  >
+  <ToggleChip disabled={disabled} onClick={onPick} data-testid={testId}>
     {children}
-  </Button>
+  </ToggleChip>
 );
 
 export const BookStart: React.FC<{
@@ -61,6 +55,7 @@ export const BookStart: React.FC<{
   if (templates?.length && onPickTemplate) {
     return (
       <section
+        data-look="good-bots"
         className="ally-v2 ally-gb ally-iv-open"
         data-testid="book-start"
         aria-labelledby="book-start-h"
@@ -109,15 +104,14 @@ export const BookStart: React.FC<{
               </OpenChip>
             </div>
             {onForms && (
-              <Button
+              <DsButton
                 variant="ghost"
-                className="ally-iv-open__forms"
                 disabled={busy}
                 onClick={onForms}
                 data-testid="book-start-forms"
               >
                 {IV.open.forms}
-              </Button>
+              </DsButton>
             )}
             {problem && (
               <p className="ally-small ally-error" role="alert">
@@ -131,6 +125,7 @@ export const BookStart: React.FC<{
   }
   return (
     <section
+      data-look="good-bots"
       className="ally-v2 ally-gb ally-iv ally-iv--start"
       data-testid="book-start"
       aria-labelledby="book-start-h"
@@ -139,19 +134,17 @@ export const BookStart: React.FC<{
         {IV.start.heading}
       </h2>
       <div className="ally-iv__choices">
-        <Button
+        <DsButton
           variant="secondary"
-          className="ally-iv__choice"
           disabled={busy}
           onClick={() => setView("template")}
           data-testid="book-start-template"
         >
           <span className="ally-iv__choice-title">{IV.start.templateTitle}</span>
           <span className="ally-small">{IV.start.templateBody}</span>
-        </Button>
-        <Button
+        </DsButton>
+        <DsButton
           variant="secondary"
-          className="ally-iv__choice"
           disabled={busy}
           onClick={onScratch}
           data-testid="book-start-scratch"
@@ -160,18 +153,17 @@ export const BookStart: React.FC<{
             {busy ? IV.start.starting : IV.start.scratchTitle}
           </span>
           <span className="ally-small">{IV.start.scratchBody}</span>
-        </Button>
+        </DsButton>
         {onForms && (
-          <Button
+          <DsButton
             variant="secondary"
-            className="ally-iv__choice"
             disabled={busy}
             onClick={onForms}
             data-testid="book-start-forms"
           >
             <span className="ally-iv__choice-title">{IV.start.formsTitle}</span>
             <span className="ally-small">{IV.start.formsBody}</span>
-          </Button>
+          </DsButton>
         )}
       </div>
       {problem && (

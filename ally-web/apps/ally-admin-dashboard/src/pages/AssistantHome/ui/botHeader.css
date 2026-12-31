@@ -7,8 +7,8 @@
   position: sticky;
   top: var(--ally-sticky-top, 0);
   z-index: 5;
-  background: var(--ally-bg);
-  border-bottom: 1px solid var(--ally-line);
+  background: var(--ds-paper);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-bot-header__bar {
   display: flex;
@@ -17,24 +17,23 @@
   min-height: 52px;
   padding: 8px 0 4px;
 }
-.ally-bot-header__crumb {
+.ally-bot-header__crumb.ally-bot-header__crumb {
   flex: none;
   padding-right: 12px;
   margin-right: 0;
-  border-right: 1px solid var(--ally-line);
-  font-size: 14px;
+  border-right: 1px solid var(--ds-line);
   line-height: 1.2;
 }
 .ally-bot-header__back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   text-decoration: none;
   white-space: nowrap;
 }
 .ally-bot-header__back:hover {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   text-decoration: underline;
 }
 /* A chevron drawn, not typed: the arrow glyph would fall outside the one serif. */
@@ -51,7 +50,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font: 400 22px/1.2 var(--ally-font-display);
+  font: 400 22px/1.2 var(--ds-font-serif);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -60,7 +59,6 @@
   flex: 1 1 0;
   min-width: 0;
   margin: 0;
-  font-size: 14px;
 }
 .ally-bot-header__status,
 .ally-bot-header__saving {
@@ -84,7 +82,7 @@
   padding: 0;
   list-style: none;
 }
-.ally-bot-header__tabs .ally-bot-header__tab {
+.ally-bot-header__tabs button {
   display: flex;
   height: auto;
   align-items: center;
@@ -95,21 +93,21 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--ally-ink-2);
-  font: 500 15px/1.3 var(--ally-font-ui);
+  color: var(--ds-ink-2);
+  font: 500 15px/1.3 var(--ds-font-serif);
   white-space: nowrap;
   cursor: pointer;
 }
-.ally-bot-header__tabs .ally-bot-header__tab:hover {
+.ally-bot-header__tabs button:hover {
   background: var(--ally-sunken);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
-.ally-bot-header__tabs .ally-bot-header__tab[aria-current="page"] {
-  border-bottom-color: var(--ally-ink);
-  color: var(--ally-ink);
+.ally-bot-header__tabs button[aria-current="page"] {
+  border-bottom-color: var(--ds-ink);
+  color: var(--ds-ink);
 }
-.ally-bot-header__tabs .ally-bot-header__tab:focus-visible {
-  outline: 2px solid var(--ally-accent);
+.ally-bot-header__tabs button:focus-visible {
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 
@@ -122,7 +120,7 @@
     display: none;
   }
   .ally-bot-header__title {
-    font-size: 20px;
+    font-size: var(--ds-text-h3);
   }
   .ally-bot-header__back {
     min-height: 40px;
@@ -147,21 +145,20 @@
     bottom: 0;
     width: 32px;
     pointer-events: none;
-    background: linear-gradient(to right, transparent, var(--ally-bg));
+    background: linear-gradient(to right, transparent, var(--ds-paper));
   }
-  .ally-bot-header__tabs .ally-bot-header__tab {
+  .ally-bot-header__tabs button {
     /* A 40px chip, so every tab is the same height (the one with a count badge was taller) and a
        thumb can hit it. */
     min-height: 40px;
     margin-bottom: 0;
     padding: 7px 14px;
-    border: 1px solid var(--ally-line);
-    border-radius: var(--ally-radius-xl);
-    font-size: 14px;
+    border: 1px solid var(--ds-line);
+    border-radius: 0;
   }
-  .ally-bot-header__tabs .ally-bot-header__tab[aria-current="page"] {
-    border-color: var(--ally-ink);
-    background: var(--ally-surface);
+  .ally-bot-header__tabs button[aria-current="page"] {
+    border-color: var(--ds-ink);
+    background: var(--ds-surface);
   }
 }
 
@@ -177,11 +174,7 @@
 }
 .ally-bot-header__saving--under {
   min-height: 18px;
-  color: var(--ally-muted);
-  font-size: 13px;
-}
-.ally-bot-header__saving--under .ally-home__saving {
-  font-size: 13px;
+  color: var(--ds-muted);
 }
 .ally-bot-header--actions .ally-bot-header__bar > .ally-bot-header__status {
   margin-left: 4px;
@@ -201,7 +194,8 @@
     width: 100%;
     margin-left: 0;
   }
-  .ally-bot-header__actions > .ally-btn {
+  .ally-bot-header__actions > .ally-btn,
+  .ally-bot-header__actions > button[data-variant] {
     flex: 1 1 0;
   }
 }

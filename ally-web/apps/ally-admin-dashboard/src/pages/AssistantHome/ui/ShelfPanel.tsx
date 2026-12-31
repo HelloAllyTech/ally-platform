@@ -1,13 +1,20 @@
 import React, { useMemo, useState } from "react";
 
 import {
+  Button,
+  Checkbox,
+  Input,
+  InlineMessage,
+  PrimaryAction,
+  RowButton,
+} from "@ally-ui-mono/design-system";
+import {
   useAddShelfPartMutation,
   useGetShelfPartQuery,
   useGetShelfQuery,
   useTakeBackShelfPartMutation,
 } from "@api";
 import type { ShelfClash, ShelfClashChoice, ShelfCard, ShelfPartKind, ShelfPreview } from "@api";
-import { Button, Input, Notice, PrimaryButton } from "@components/v2";
 
 import { SaveYourParts } from "./SaveYourParts";
 import { Sheet } from "./Sheet";
@@ -149,14 +156,11 @@ const ChangeCard: React.FC<{
                 </label>
               )}
               {c.kind === "session" && (
-                <label className="ally-small">
-                  <Input
-                    type="checkbox"
-                    checked={Boolean(picked.session)}
-                    onChange={e => setPicked(p => ({ ...p, session: e.target.checked }))}
-                  />{" "}
-                  {C.card.replaceSession}
-                </label>
+                <Checkbox
+                  label={C.card.replaceSession}
+                  checked={Boolean(picked.session)}
+                  onCheckedChange={checked => setPicked(p => ({ ...p, session: checked }))}
+                />
               )}
               {c.kind === "exact_answer" && <p className="ally-small">{C.card.skipAnswer}</p>}
             </div>
@@ -175,19 +179,21 @@ const ChangeCard: React.FC<{
         </label>
       ))}
       {problems.length > 0 && (
-        <Notice kind="error" title={C.card.problem}>
+        <InlineMessage tone="danger" title={C.card.problem}>
           <ul>
             {problems.map(p => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-        </Notice>
+        </InlineMessage>
       )}
       <div className="ally-shelf__actions">
-        <Button onClick={onBack}>{C.card.back}</Button>
-        <PrimaryButton disabled={adding || blocked} onClick={submit} data-testid="shelf-add">
+        <Button variant="secondary" onClick={onBack}>
+          {C.card.back}
+        </Button>
+        <PrimaryAction disabled={adding || blocked} onClick={submit} data-testid="shelf-add">
           {adding ? C.card.adding : C.card.add}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
     </div>
   );
@@ -232,7 +238,7 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
         ) : (
           <>
             <p className="ally-small">{C.panel.intro}</p>
-            {message && <Notice title={message} onClose={() => setMessage(null)} />}
+            {message && <InlineMessage onClose={() => setMessage(null)}>{message}</InlineMessage>}
             {(data?.waiting ?? []).length > 0 && (
               <section>
                 <h3 className="ally-label">{C.waiting.title}</h3>
@@ -257,7 +263,7 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
                 <ul className="ally-shelf__rows">
                   {data!.updates.map(u => (
                     <li key={u.useId} className="ally-shelf__row">
-                      <Button variant="bare" onClick={() => setOpen(u.partId)}>
+                      <Button variant="link" onClick={() => setOpen(u.partId)}>
                         {u.title} · {fill(C.updates.from, { from: u.from, to: u.to })}
                       </Button>
                       {u.changes && <span className="ally-small">{u.changes}</span>}
@@ -272,17 +278,12 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
                 <h3 className="ally-label">{C.panel.kinds[g.kind]}</h3>
                 <ul className="ally-shelf__rows">
                   {g.parts.map(p => (
-                    <li key={p.id}>
-                      <Button
-                        variant="bare"
-                        className="ally-shelf__part"
-                        onClick={() => setOpen(p.id)}
-                        data-testid={`shelf-part-${p.id}`}
-                      >
+                    <li key={p.id} className="ally-shelf__part-item">
+                      <RowButton onClick={() => setOpen(p.id)} data-testid={`shelf-part-${p.id}`}>
                         <span className="ally-shelf__title">{p.title}</span>
                         <span className="ally-small">{p.description}</span>
                         <Labels card={p} />
-                      </Button>
+                      </RowButton>
                     </li>
                   ))}
                 </ul>
@@ -294,7 +295,9 @@ export const ShelfPanel: React.FC<{ chatbotId: string; onClose: () => void }> = 
             />
           </>
         )}
-        <Button onClick={onClose}>{C.panel.close}</Button>
+        <Button variant="secondary" onClick={onClose}>
+          {C.panel.close}
+        </Button>
       </div>
     </Sheet>
   );

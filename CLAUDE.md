@@ -273,7 +273,7 @@ ansible-playbook -i inventories/development/hosts.yml <playbook>.yml
 |------|-----------|------------|
 | `ally-ai/` | FastAPI, Python 3.12, Poetry, Weaviate. Knowledge answers, crisis check, judges, transcription | 3001 (Docker) |
 | `ally-be/` | NestJS, Node 24, Postgres 14 (host :5477), Redis. Chatbot engine, WhatsApp connector, Skills Store | 8001 |
-| `ally-web/` | Nx: `ally-admin-dashboard`, `ally-helpline-dashboard`, `ui-shared` | 8081 / 8080 |
+| `ally-web/` | Nx: `ally-admin-dashboard`, `ally-helpline-dashboard`, `design-system`, `shared` | 8081 / 8080 |
 | `ally-ai-learn/` | LiveKit voice-training agent (LangGraph) | 8002 (Docker) |
 | `ally-mobile/`, `ally-mobile-flutter/` | Counselor apps | none |
 | `infra/` | Separate repo, gitignored here; `./infra/dev_env.sh` starts the local stack | none |

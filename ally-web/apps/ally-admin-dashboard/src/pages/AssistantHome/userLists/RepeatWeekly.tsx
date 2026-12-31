@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+import { X } from "lucide-react";
+
+import { Button, DateField, Field, Input, Select, ToggleChip } from "@ally-ui-mono/design-system";
 import { listRefusalOf, useRepeatWeeklyMutation } from "@api";
-import { Button, Chip, DatePicker, Input, Select, TimePicker } from "@components/v2";
 import type { Chatbot, ListField, ListRefusal, RepeatWeeklyResult, UserList } from "@types";
 
 import { HOME, fill } from "../copy";
 import { FieldInput } from "./EntryForm";
-import { formatDate, liveFields, lower, noYear, todayIn } from "./format";
+import { liveFields, lower, noYear, todayIn } from "./format";
 
 const t = () => HOME.userLists;
 const STEPS = [15, 20, 30, 45, 60, 90, 120];
@@ -194,7 +196,7 @@ export const RepeatWeekly: React.FC<{
           )}
         </p>
         {preview.first.length > 0 && (
-          <div className="ally-repeat__first">
+          <div className="ally-repeat__first ds-type-body-compact">
             <span className="ally-small">{t().repeat.first}</span>
             <ul>
               {preview.first.map(line => (
@@ -215,42 +217,42 @@ export const RepeatWeekly: React.FC<{
           {t().repeat.weekdays.map((day, index) => {
             const n = index + 1;
             return (
-              <Chip
+              <ToggleChip
                 key={day}
                 selected={days.includes(n)}
-                onToggle={() => setDays(d => (d.includes(n) ? d.filter(x => x !== n) : [...d, n]))}
+                onClick={() => setDays(d => (d.includes(n) ? d.filter(x => x !== n) : [...d, n]))}
               >
                 {day}
-              </Chip>
+              </ToggleChip>
             );
           })}
         </div>
       </fieldset>
       <div className="ally-repeat__row">
-        <TimePicker label={t().repeat.from} value={start} onChange={setStart} />
-        <TimePicker label={t().repeat.until} value={end} onChange={setEnd} />
-        <Select
-          label={t().repeat.every}
-          value={String(every)}
-          options={STEPS.map(n => ({
-            value: String(n),
-            label: n === 60 ? t().repeat.hour : fill(t().repeat.minutes, { n }),
-          }))}
-          onChange={v => setEvery(Number(v))}
-        />
+        <Field label={t().repeat.from}>
+          <DateField kind="time" value={start} onChange={e => setStart(e.target.value)} />
+        </Field>
+        <Field label={t().repeat.until}>
+          <DateField kind="time" value={end} onChange={e => setEnd(e.target.value)} />
+        </Field>
+        <Field label={t().repeat.every}>
+          <Select
+            value={String(every)}
+            options={STEPS.map(n => ({
+              value: String(n),
+              label: n === 60 ? t().repeat.hour : fill(t().repeat.minutes, { n }),
+            }))}
+            onValueChange={v => setEvery(Number(v))}
+          />
+        </Field>
       </div>
-      <DatePicker
-        label={t().repeat.endDate}
-        value={until}
-        onChange={setUntil}
-        labels={t().picker}
-        format={formatDate}
-        today={today}
-      />
+      <Field label={t().repeat.endDate}>
+        <DateField value={until} onValueChange={setUntil} min={today} />
+      </Field>
 
       {details.length > 0 && (
         <fieldset className="ally-repeat__each" data-testid="repeat-each">
-          <legend className="ally-repeat__each-title">{t().repeat.forEach}</legend>
+          <legend className="ally-repeat__each-title ds-type-h4">{t().repeat.forEach}</legend>
           <p className="ally-field__hint">{t().repeat.forEachHint}</p>
           {multi && (
             <EachInput
@@ -334,17 +336,17 @@ const EachInput: React.FC<{
       {choices ? (
         <div className="ally-chips">
           {choices.map(choice => (
-            <Chip
+            <ToggleChip
               key={choice}
               selected={values.includes(choice)}
-              onToggle={() =>
+              onClick={() =>
                 onChange(
                   values.includes(choice) ? values.filter(v => v !== choice) : [...values, choice],
                 )
               }
             >
               {choice}
-            </Chip>
+            </ToggleChip>
           ))}
         </div>
       ) : (
@@ -352,18 +354,18 @@ const EachInput: React.FC<{
           {values.length > 0 && (
             <ul className="ally-repeat__values">
               {values.map(value => (
-                <li key={value} className="ally-repeat__value">
+                <li key={value} className="ally-repeat__value ds-type-body-compact">
                   <span>{value}</span>
                   <Button
-                    variant="bare"
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={<X aria-hidden />}
                     type="button"
-                    className="ally-repeat__value-remove"
                     aria-label={fill(t().repeat.eachRemove, { value })}
                     disabled={disabled}
                     onClick={() => onChange(values.filter(v => v !== value))}
-                  >
-                    ×
-                  </Button>
+                  />
                 </li>
               ))}
             </ul>

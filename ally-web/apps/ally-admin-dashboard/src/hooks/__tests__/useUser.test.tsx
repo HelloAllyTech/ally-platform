@@ -52,17 +52,6 @@ const {
   })),
 }));
 
-// Mock the logger
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
-    debug: vi.fn(),
-  },
-  FEATURE_FLAGS_MAP: {},
-}));
-
 // Mock the baseAPI first
 vi.mock("@api/baseApi", () => ({
   baseAPI: {

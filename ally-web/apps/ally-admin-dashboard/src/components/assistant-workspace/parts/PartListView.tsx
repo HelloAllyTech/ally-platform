@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@components/v2";
+import { Button, ListNav } from "@ally-ui-mono/design-system";
 
 import "./parts.css";
 
@@ -44,27 +44,18 @@ const rowLabel = (row: PartRow): string => {
   return row.id === "lists" || row.id === "sessions" ? fill(name, { n: row.parts.length }) : name;
 };
 
-/**
- * FX21 TA-27: a row's name, said in full: its label, then its state. Set as the button's
- * `aria-label` (and its label as `title`), so a row keeps its name however narrow the column.
- */
-export const rowName = (label: string, mark: PartMark, locked = false): string =>
-  [label, mark === "done" ? C.list.done : mark ? C.list.needs : null, locked ? C.list.locked : null]
-    .filter(Boolean)
-    .join(", ");
-
 const Mark: React.FC<{ mark: PartMark; locked?: boolean }> = ({ mark, locked }) => (
-  <span className="ally-parts__mark" data-mark={mark ?? "none"}>
+  <span className="ds-type-caption ally-parts__mark" data-mark={mark ?? "none"}>
     {mark && (
       <>
         <span aria-hidden="true">{mark === "done" ? "✓" : "!"}</span>
-        <span className="ally-sr-only">{mark === "done" ? C.list.done : C.list.needs}</span>
+        <span className="sr-only">{mark === "done" ? C.list.done : C.list.needs}</span>
       </>
     )}
     {locked && (
       <>
         <span aria-hidden="true">🔒</span>
-        <span className="ally-sr-only">{C.list.locked}</span>
+        <span className="sr-only">{C.list.locked}</span>
       </>
     )}
   </span>
@@ -85,43 +76,27 @@ export const PartList: React.FC<PartListProps> = ({
   const [open, setOpen] = useState(true);
   const shown = !foldable || open;
 
-  const item = (
-    id: PartRowId | BotWidePlace,
-    label: string,
-    mark: PartMark,
-    locked = false,
-    extra = "",
-  ) => (
-    <li key={id}>
-      <Button
-        variant="bare"
-        type="button"
-        className={`ally-parts__row${extra}`}
-        aria-label={rowName(label, mark, locked)}
-        title={label}
-        aria-current={selected === id ? "page" : undefined}
-        data-testid={`part-row-${id}`}
-        data-mark={mark ?? "none"}
-        onClick={() => {
-          onSelect(id);
-          if (foldable) setOpen(false);
-        }}
-      >
-        <span className="ally-parts__label">{label}</span>
-        <Mark mark={mark} locked={locked} />
-      </Button>
-    </li>
-  );
+  // A row says its state in words too (the mark's screen-reader text), so it keeps its full name
+  // however narrow the column (FX21 TA-27).
+  const item = (id: PartRowId | BotWidePlace, label: string, mark: PartMark, locked = false) => ({
+    id,
+    label,
+    mark: <Mark mark={mark} locked={locked} />,
+    testId: `part-row-${id}`,
+  });
+  const choose = (id: string) => {
+    onSelect(id as PartRowId | BotWidePlace);
+    if (foldable) setOpen(false);
+  };
 
   return (
-    <nav className="ally-parts" aria-label={C.list.title} data-testid="part-list">
+    <div className="ally-parts" data-testid="part-list">
       <div className="ally-parts__head">
         <h2 className="ally-heading ally-parts__title">{C.list.title}</h2>
         {foldable ? (
           <Button
-            variant="bare"
-            type="button"
-            className="ally-parts__count"
+            variant="ghost"
+            size="sm"
             aria-expanded={open}
             aria-controls="ally-parts-rows"
             onClick={() => setOpen(o => !o)}
@@ -137,22 +112,25 @@ export const PartList: React.FC<PartListProps> = ({
       </div>
       {shown && (
         <>
-          <ul className="ally-parts__rows" id="ally-parts-rows">
-            {rows.map(r => item(r.id, rowLabel(r), r.mark, r.locked))}
-          </ul>
+          <div id="ally-parts-rows">
+            <ListNav
+              label={C.list.title}
+              current={selected}
+              onSelect={choose}
+              items={rows.map(r => item(r.id, rowLabel(r), r.mark, r.locked))}
+            />
+          </div>
           {shelf && (
             <div className="ally-parts__shelf">
               <Button
-                variant="bare"
-                type="button"
-                className="ally-parts__row ally-parts__row--shelf"
+                variant="ghost"
                 data-testid="part-row-shelf"
                 onClick={() => {
                   shelf.onOpen();
                   if (foldable) setOpen(false);
                 }}
               >
-                <span className="ally-parts__label">{MESH5_COPY.slot.add}</span>
+                {MESH5_COPY.slot.add}
               </Button>
               {shelf.waiting > 0 && (
                 <p className="ally-small ally-parts__waiting" data-testid="part-shelf-waiting">
@@ -161,25 +139,19 @@ export const PartList: React.FC<PartListProps> = ({
               )}
             </div>
           )}
-          <ul className="ally-parts__rows ally-parts__rows--botwide">
-            {item(
-              "settings",
-              C.list.settings,
-              places.settings.mark,
-              false,
-              " ally-parts__row--botwide",
-            )}
-            {preview &&
-              item(
-                "preview",
-                C.list.preview,
-                places.preview.mark,
-                false,
-                " ally-parts__row--botwide",
-              )}
-          </ul>
+          <div className="ally-parts__botwide">
+            <ListNav
+              label={C.list.botWide}
+              current={selected}
+              onSelect={choose}
+              items={[
+                item("settings", C.list.settings, places.settings.mark),
+                ...(preview ? [item("preview", C.list.preview, places.preview.mark)] : []),
+              ]}
+            />
+          </div>
         </>
       )}
-    </nav>
+    </div>
   );
 };

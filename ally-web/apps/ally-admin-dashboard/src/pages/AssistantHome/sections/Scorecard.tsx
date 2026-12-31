@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Checkbox, Textarea } from "@ally-ui-mono/design-system";
 import {
   type Scorecard as ScorecardView,
   type WeekStats,
@@ -9,7 +10,6 @@ import {
   useGetScorecardQuery,
   useMarkFeedbackFineMutation,
 } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY } from "../../Onboarding/copy";
@@ -66,14 +66,11 @@ const AnswerBox: React.FC<{
         value={text}
         onChange={event => setText(event.target.value)}
       />
-      <label className="ally-home__check">
-        <Input
-          type="checkbox"
-          checked={addToCheckup}
-          onChange={event => setAddToCheckup(event.target.checked)}
-        />
-        <span>{HOME.checkupControls.alsoAdd}</span>
-      </label>
+      <Checkbox
+        label={HOME.checkupControls.alsoAdd}
+        checked={addToCheckup}
+        onCheckedChange={checked => setAddToCheckup(checked === true)}
+      />
       <div className="ally-btn-row">
         <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
           {t.save}
@@ -129,9 +126,8 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
                     </Button>
                     {/* RX1 K9: a greeting or a message that was never a question leaves the list. */}
                     <Button
-                      variant="bare"
+                      variant="link"
                       type="button"
-                      className="ally-link"
                       disabled={dismissing.isLoading}
                       onClick={async () => {
                         setError(null);
@@ -408,9 +404,9 @@ const Headline: React.FC<{ view: ScorecardView; onUnknown: () => void }> = ({
   return (
     <p className="ally-body ally-score__headline" data-testid="scorecard-headline">
       {before}
-      <button type="button" className="ally-link" onClick={onUnknown}>
+      <Button type="button" variant="link" size="sm" onClick={onUnknown}>
         {w.declined.toLocaleString("en-IN")}
-      </button>
+      </Button>
       {after}
     </p>
   );

@@ -3,6 +3,15 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useDispatch } from "react-redux";
 
 import {
+  Button as DsButton,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+  Progress,
+  Textarea,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
+import {
   useAddBookChunkMutation,
   useAnswerAssistantCopilotConfirmationMutation,
   useExitAssistantInterviewMutation,
@@ -19,7 +28,6 @@ import {
 } from "@components/agent-chat";
 import { ConfirmCard } from "@components/assistant-copilot/AssistantCopilotPanel";
 import { CopilotNotices } from "@components/assistant-copilot/CopilotNotices";
-import { Button, Chip, Input, ProgressBar, Textarea } from "@components/v2";
 import { en } from "@constants";
 import { useAssistantCopilotStream } from "@hooks/useAssistantCopilotStream";
 import { assistantCopilotActions as copilotActions } from "@reducer/assistantCopilotReducer";
@@ -317,24 +325,24 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const quietActions = pending?.question && topic && (
     <>
       {!pendingIsChoice && next?.dontKnow !== "later" && (
-        <Button
+        <DsButton
           variant="ghost"
           disabled={busy}
           onClick={() => void send(IV.suggest, { settles: pending?.question?.id })}
         >
           {IV.suggest}
-        </Button>
+        </DsButton>
       )}
       {pendingIsChoice && (
-        <Button
+        <DsButton
           variant="ghost"
           disabled={busy}
           onClick={() => void send(IV.youDecide, { settles: pending?.question?.id })}
         >
           {IV.youDecide}
-        </Button>
+        </DsButton>
       )}
-      <Button
+      <DsButton
         variant="ghost"
         disabled={busy}
         onClick={skip}
@@ -342,16 +350,16 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         data-testid="interview-skip"
       >
         {skipLabel}
-      </Button>
+      </DsButton>
       {!isEssential && (
-        <span id="iv-skip-hint" className="ally-sr-only">
+        <span id="iv-skip-hint" className="sr-only">
           {IV.skipHint}
         </span>
       )}
       {state.canFinish && (
-        <Button variant="ghost" disabled={busy} onClick={() => void onFinish()}>
+        <DsButton variant="ghost" disabled={busy} onClick={() => void onFinish()}>
           {IV.finish}
-        </Button>
+        </DsButton>
       )}
     </>
   );
@@ -377,6 +385,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
   return (
     <section
+      data-look="good-bots"
       className="ally-v2 ally-gb ally-iv"
       aria-label={IV.region}
       data-testid="interview-screen"
@@ -385,9 +394,8 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         <p className="ally-iv__stage" data-testid="interview-stage">
           {stageLine}
         </p>
-        <ProgressBar
-          value={state.essentialsDone}
-          max={Math.max(1, state.essentialsTotal)}
+        <Progress
+          value={(state.essentialsDone / Math.max(1, state.essentialsTotal)) * 100}
           label={IV.progressLabel(state.essentialsDone, state.essentialsTotal)}
         />
         <InterviewSteps
@@ -411,10 +419,10 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
             <span className="ally-iv__ready-phone">{IV.readyPhone}</span>
           </p>
           <div className="ally-iv__row">
-            <Button variant="primary" onClick={() => onLeave("test")} data-testid="interview-try">
+            <DsButton variant="primary" onClick={() => onLeave("test")} data-testid="interview-try">
               {IV.tryNow}
-            </Button>
-            <Button
+            </DsButton>
+            <DsButton
               variant="secondary"
               disabled={!next || busy}
               onClick={() => {
@@ -423,11 +431,11 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               }}
             >
               {IV.keepGoing}
-            </Button>
+            </DsButton>
             {state.canFinish && (
-              <Button variant="ghost" onClick={() => void onFinish()} disabled={busy}>
+              <DsButton variant="ghost" onClick={() => void onFinish()} disabled={busy}>
                 {IV.finish}
-              </Button>
+              </DsButton>
             )}
           </div>
         </div>
@@ -437,9 +445,9 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         <div className="ally-card ally-iv__ready" data-testid="interview-summary">
           <p role="status">{summary}</p>
           <div>
-            <Button variant="primary" onClick={() => onLeave("copilot")}>
+            <DsButton variant="primary" onClick={() => onLeave("copilot")}>
               {IV.openForm}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -448,12 +456,12 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         <div className="ally-card ally-iv__exit" data-testid="interview-exit">
           <p role="alert">{creditsOut ? IV.creditsOut : IV.aiDown}</p>
           <div>
-            <Button
+            <DsButton
               variant="primary"
               onClick={() => void openFormEarly(creditsOut ? "credits" : "ai_unavailable")}
             >
               {IV.openForm}
-            </Button>
+            </DsButton>
           </div>
         </div>
       )}
@@ -474,9 +482,9 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
           <div className="ally-iv__problem" role="alert">
             <p className="ally-error">{reply.error}</p>
             <div>
-              <Button variant="secondary" onClick={() => void stream.retry()}>
+              <DsButton variant="secondary" onClick={() => void stream.retry()}>
                 {IV.tryAgain}
-              </Button>
+              </DsButton>
             </div>
           </div>
         )}
@@ -488,7 +496,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               <span />
               <span />
             </span>
-            <span className="ally-sr-only">{IV.thinkingSr}</span>
+            <span className="sr-only">{IV.thinkingSr}</span>
             {slow && <span className="ally-small">{IV.thinkingSlow}</span>}
           </p>
         )}
@@ -554,26 +562,25 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
         {!pending && !isStreaming && next && messages.length > 0 && !lastError && (
           <div>
-            <Button
+            <DsButton
               variant="primary"
               onClick={() => void send(IV.carryOn, { interview: { resume: true } })}
             >
               {IV.continueButton}
-            </Button>
+            </DsButton>
           </div>
         )}
 
         {/* One way to answer at a time: the copilot box opens in place, on request. */}
         <div className="ally-iv__copilot">
-          <Button
-            variant="bare"
-            className="ally-link ally-iv__copilot-toggle"
+          <DsButton
+            variant="link"
             aria-expanded={copilotOpen}
             onClick={() => setCopilotOpen(open => !open)}
             data-testid="interview-ask-copilot"
           >
             {copilotOpen && plainAnswer ? IV.answerHere : IV.askCopilot}
-          </Button>
+          </DsButton>
           {copilotOpen && (
             <ChatComposer
               onSend={text => {
@@ -630,21 +637,19 @@ const InterviewSteps: React.FC<{
           return (
             <li key={e.id}>
               {e.done && filled.has(e.id) && !current ? (
-                <Button
-                  variant="bare"
-                  className={cls}
+                <ToggleChip
+                  outline
                   disabled={disabled}
                   aria-label={IV.change(e.label)}
                   onClick={() => onChange(e.id)}
                 >
-                  <span aria-hidden="true">✓</span>
-                  {e.label}
-                </Button>
+                  <span aria-hidden="true">✓</span> {e.label}
+                </ToggleChip>
               ) : (
                 <span className={cls} aria-current={current ? "step" : undefined}>
                   {e.done && <span aria-hidden="true">✓</span>}
                   {e.label}
-                  {e.done && <span className="ally-sr-only"> ✓</span>}
+                  {e.done && <span className="sr-only"> ✓</span>}
                 </span>
               )}
             </li>
@@ -726,7 +731,7 @@ const AnswerBox: React.FC<{
 
   return (
     <div className="ally-iv__answer-box">
-      <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ally-iv__question">
+      <h2 id={ids.prompt} ref={headingRef} tabIndex={-1} className="ds-type-h3 ally-iv__question">
         {question.prompt}
       </h2>
       {question.rationale && <p className="ally-small">{question.rationale}</p>}
@@ -735,18 +740,18 @@ const AnswerBox: React.FC<{
           {options.length > 0 && (
             <div className="ally-chips ally-iv__chips" role="group" aria-labelledby={ids.prompt}>
               {options.map(option => (
-                <Chip
+                <ToggleChip
                   key={option.id}
                   selected={picked?.id === option.id}
                   disabled={disabled || sending}
-                  onToggle={() => {
+                  onClick={() => {
                     setText(picked?.id === option.id ? "" : option.label);
                     boxRef.current?.focus();
                   }}
                 >
                   {option.label}
                   {option.recommended ? ` · ${Q.recommended}` : ""}
-                </Chip>
+                </ToggleChip>
               ))}
             </div>
           )}
@@ -754,7 +759,6 @@ const AnswerBox: React.FC<{
           <Textarea
             ref={boxRef}
             id={boxId}
-            className="ally-iv__box"
             aria-labelledby={ids.prompt}
             aria-describedby={hintId}
             rows={2}
@@ -769,7 +773,7 @@ const AnswerBox: React.FC<{
               }
             }}
           />
-          <p id={hintId} className="ally-iv__hint">
+          <p id={hintId} className="ds-type-caption ally-iv__hint">
             {Q.enterHint}
           </p>
           {refused && (
@@ -778,14 +782,14 @@ const AnswerBox: React.FC<{
             </p>
           )}
           <div className="ally-iv__row" role="group" aria-label={actionsLabel}>
-            <Button
+            <DsButton
               variant="primary"
               disabled={disabled || sending || !text.trim()}
               onClick={submit}
               data-testid="interview-next"
             >
               {IV.next}
-            </Button>
+            </DsButton>
             {actions}
           </div>
         </>
@@ -808,7 +812,7 @@ const KnowledgeAdder: React.FC<{
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [addChunk] = useAddBookChunkMutation();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -832,19 +836,15 @@ const KnowledgeAdder: React.FC<{
     <div className="ally-iv__knowledge" data-testid="interview-knowledge">
       <h3 className="ally-iv__knowledge-title">{K.heading}</h3>
       <div className="ally-iv__row">
-        <Button variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+        <DsButton variant="secondary" disabled={busy} onClick={() => fileRef.current?.open()}>
           {K.file}
-        </Button>
-        <Input
+        </DsButton>
+        <FileInput
           ref={fileRef}
-          type="file"
           multiple
-          hidden
           accept={SOURCE_ACCEPT}
           data-testid="interview-upload"
-          onChange={event => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
+          onFiles={files => {
             if (!filesOk(files)) {
               setProblem(BUILD_COPY.start.fileLimits);
               return;
@@ -864,7 +864,7 @@ const KnowledgeAdder: React.FC<{
           <label className="ally-field__label" htmlFor="iv-site">
             {K.siteLabel}
           </label>
-          <Input
+          <DsInput
             id="iv-site"
             placeholder={K.sitePlaceholder}
             value={site}
@@ -872,9 +872,9 @@ const KnowledgeAdder: React.FC<{
             onChange={event => setSite(event.target.value)}
           />
         </div>
-        <Button variant="secondary" type="submit" disabled={busy || !site.trim()}>
+        <DsButton variant="secondary" type="submit" disabled={busy || !site.trim()}>
           {K.siteAdd}
-        </Button>
+        </DsButton>
       </form>
       {bookEnabled && (
         <form
@@ -899,9 +899,9 @@ const KnowledgeAdder: React.FC<{
             />
           </div>
           <div>
-            <Button variant="secondary" type="submit" disabled={busy || !text.trim()}>
+            <DsButton variant="secondary" type="submit" disabled={busy || !text.trim()}>
               {K.textAdd}
-            </Button>
+            </DsButton>
           </div>
         </form>
       )}

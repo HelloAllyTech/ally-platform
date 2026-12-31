@@ -4,7 +4,7 @@ import { Menu } from "@icons";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 // Direct paths, not the @components barrel: suites mock these two on their own.
-import { Button, Spinner } from "@ally-ui-mono/design-system";
+import { Button, SkipLink, Spinner } from "@ally-ui-mono/design-system";
 import { AssistantOnlyHeader } from "@components/assistant-only/AssistantOnlyHeader";
 import { ColorModeToggle } from "@components/color-mode-toggle/ColorModeToggle";
 import { CommandPaletteProvider } from "@components/command-palette/CommandPaletteProvider";
@@ -149,12 +149,7 @@ const SignedInShell: React.FC = () => {
         <CommandPaletteProvider>
           <Look>
             <div className="flex h-dvh bg-ds-paper font-ds-serif text-ds-ink">
-              <a
-                href="#admin-main-content"
-                className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[1001] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:shadow"
-              >
-                {en.nav.skipToContent}
-              </a>
+              <SkipLink targetId="admin-main-content">{en.nav.skipToContent}</SkipLink>
               {!hideSidebar && (
                 <Sidebar
                   isMobileOpen={isMobileNavOpen}

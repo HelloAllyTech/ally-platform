@@ -1,6 +1,7 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@constants";
@@ -109,7 +110,7 @@ describe("MESH3 AI and cost block", () => {
     );
   });
 
-  it("FX20 B2: a model the part can't run isn't offered, and the server's reason is shown", () => {
+  it("FX20 B2: a model the part can't run isn't offered, and the server's reason is shown", async () => {
     const message =
       "Can't run this bot's booking and list tools. Pick another model for this part.";
     h.recipe = {
@@ -138,7 +139,9 @@ describe("MESH3 AI and cost block", () => {
     render(<AiAndCostPart chatbotId="b1" partRef="knowledge" partKind="knowledge" />);
     fireEvent.click(screen.getByTestId("ai-and-cost-knowledge-change"));
     const picker = screen.getByTestId("ai-and-cost-knowledge-pick-model");
-    expect(picker.textContent).not.toContain("claude-haiku-5.5");
+    await userEvent.click(within(picker).getByRole("combobox"));
+    expect(await screen.findAllByRole("option")).not.toHaveLength(0);
+    expect(screen.queryByRole("option", { name: /claude-haiku-5.5/ })).toBeNull();
     expect(screen.getByTestId("ai-and-cost-knowledge-cannot-run").textContent).toContain(message);
   });
 

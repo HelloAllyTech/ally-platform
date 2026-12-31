@@ -370,6 +370,9 @@ export function withOldIdeasInTurn<
   return [...rest, ...old.filter((n) => n.waitsForTurn === turn)];
 }
 
+/** The IST day of `at`, YYYY-MM-DD. */
+export const istDateOf = (at: Date): string => istParts(at).date;
+
 /** The UTC instant the IST day of `at` began (the daily minimum's and maximum's window). */
 export function istDayStartOf(at: Date): Date {
   return new Date(
@@ -708,6 +711,8 @@ export interface GateContext {
   laneIds?: Set<string>;
   /** 12-29: the metrics the run was sent: every draft must then carry a one page that holds. */
   metrics?: readonly HubMetric[];
+  /** Each bet must be on the number its own work moves. */
+  directResult?: boolean;
 }
 
 export interface GateOutcome {
@@ -1135,7 +1140,12 @@ export function gateDrafts(rawDrafts: unknown, ctx: GateContext): GateOutcome {
     const read = parseDraft(raw, ctx.case, ctx.typeIds);
     const page =
       typeof read !== 'string' && ctx.metrics?.length
-        ? parseOnePage((raw as { onePage?: unknown }).onePage, ctx.metrics)
+        ? parseOnePage(
+            (raw as { onePage?: unknown }).onePage,
+            ctx.metrics,
+            new Date(),
+            ctx.directResult,
+          )
         : null;
     const parsed =
       typeof read === 'string'

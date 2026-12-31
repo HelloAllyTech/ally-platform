@@ -32,6 +32,22 @@ describe("design system tokens", () => {
     }
   });
 
+  it("exposes each type step's font size as --ds-text-<step>, and no other size", () => {
+    const css: string = generate()["tokens.css"];
+    const steps = tokens.type.groups.flatMap(
+      (g: { styles: { name: string; fontSize: string }[] }) => g.styles,
+    );
+    const vars = [...css.matchAll(/--ds-text-([a-z0-9-]+):\s*([^;]+);/g)];
+    expect(vars.map(v => v[1])).toEqual(steps.map((s: { name: string }) => s.name));
+    for (const step of steps) {
+      expect(css).toContain(`--ds-text-${step.name}: ${step.fontSize};`);
+      // The class and the variable are the same size, from the same token.
+      expect(css).toMatch(
+        new RegExp(`\\.ds-type-${step.name} \\{[^}]*font-size: ${step.fontSize};`),
+      );
+    }
+  });
+
   it("has unique token names across every family", () => {
     const names = ["color", "shadow", "spacing", "radius", "size", "duration", "easing"].flatMap(
       k => tokens[k].tokens.map((x: { name: string }) => x.name),
@@ -106,6 +122,17 @@ describe("design system tokens", () => {
     });
   }
 
+  it("prints with the light values: dark themes only apply outside print", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const blocks = css.match(/@media not print \{[\s\S]*?\n\}\n/g) ?? [];
+    expect(blocks.length).toBeGreaterThanOrEqual(1);
+    expect(blocks[0]).toContain("html.dark");
+    expect(blocks[0]).toContain('[data-theme="dark"]');
+    // Nothing outside those blocks switches to a dark theme.
+    const rest = blocks.reduce((acc, b) => acc.replace(b, ""), css);
+    expect(rest).not.toMatch(/html\.dark|\[data-theme="dark"\]\s*[{,]|\[data-theme="dark"\]\s+\[/);
+  });
+
   it("collapses every duration under prefers-reduced-motion", () => {
     const css = readFileSync(join(GEN, "tokens.css"), "utf8");
     const block = css.slice(css.indexOf("prefers-reduced-motion"));
@@ -120,5 +147,96 @@ describe("components.css", () => {
     // @ts-expect-error: plain ES module, no types
     const { buildComponentsCss } = await import("../../tokens/build-css.mjs");
     expect(readFileSync(join(GEN, "components.css"), "utf8")).toBe(await buildComponentsCss());
+  });
+});
+
+describe("looks and the brand override", () => {
+  const look = tokens.looks.find((l: { name: string }) => l.name === "good-bots");
+  const lookColour = (name: string, theme: "light" | "dark"): string => {
+    const t = look.tokens.find((x: { name: string }) => x.name === name);
+    return t ? t.value[theme] : colour(name, theme);
+  };
+
+  const TEXT_ON: [string, string[]][] = [
+    ["ink", ["paper", "surface", "sunken"]],
+    ["ink-2", ["paper", "surface"]],
+    ["muted", ["paper", "surface", "sunken"]],
+    ["accent", ["paper", "surface", "accent-soft"]],
+    ["accent-text", ["paper", "surface", "accent-soft"]],
+    ["success", ["success-bg", "surface"]],
+    ["warning", ["warning-bg", "surface"]],
+    ["danger", ["danger-bg", "surface"]],
+    ["on-accent", ["accent"]],
+    ["on-danger", ["danger"]],
+  ];
+
+  for (const theme of ["light", "dark"] as const) {
+    it(`the Good Bots look keeps text at WCAG AA 4.5:1 in the ${theme} theme`, () => {
+      const bad = TEXT_ON.flatMap(([fg, bgs]) =>
+        bgs
+          .map(bg => ({ fg, bg, ratio: contrast(lookColour(fg, theme), lookColour(bg, theme)) }))
+          .filter(x => x.ratio < 4.5)
+          .map(x => `${x.fg} on ${x.bg}: ${x.ratio.toFixed(2)}`),
+      );
+      expect(bad).toEqual([]);
+    });
+
+    it(`the Good Bots look's control borders meet 3:1 in the ${theme} theme`, () => {
+      for (const bg of ["paper", "surface"]) {
+        expect(
+          contrast(lookColour("line-strong", theme), lookColour(bg, theme)),
+          bg,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
+
+  it("the Good Bots look keeps controls at the 44px touch target, in either density", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const head = css.slice(
+      css.indexOf('[data-look="good-bots"]'),
+      css.indexOf("--ds-paper", css.indexOf('[data-look="good-bots"]')),
+    );
+    expect(head).toContain('[data-look="good-bots"][data-density="compact"]');
+    expect(css).toMatch(
+      /\[data-look="good-bots"\][^{]*\{[^}]*--ds-control-height: var\(--ds-touch-target\)/,
+    );
+  });
+
+  it("the Good Bots look draws buttons like the old ones: ink primary, outlined danger", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="primary"\][^{]*\{[^}]*background: var\(--ds-ink\);[^}]*color: var\(--ds-surface\)/,
+    );
+    expect(css).toMatch(
+      /\[data-look="good-bots"\] button\[data-variant="danger"\] \{[^}]*background: var\(--ds-surface\);[^}]*color: var\(--ds-danger\)/,
+    );
+  });
+
+  it("a look only overrides tokens that exist", () => {
+    const names = new Set(tokens.color.tokens.map((x: { name: string }) => x.name));
+    for (const x of look.tokens) expect(names.has(x.name), x.name).toBe(true);
+  });
+
+  it("the brand override re-points the library's colours at the page's --brand-* inputs", () => {
+    const css = readFileSync(join(GEN, "tokens.css"), "utf8");
+    const block = css.slice(
+      css.indexOf("[data-brand] {"),
+      css.indexOf("@media not print", css.indexOf("[data-brand] {")),
+    );
+    for (const name of ["paper", "surface", "ink", "muted", "line", "accent", "on-accent"]) {
+      expect(block, name).toMatch(new RegExp(`--ds-${name}: [^;]*var\\(--brand-`));
+    }
+    expect(css).toContain('[data-brand][data-theme="auto"]');
+  });
+
+  it("the brand's own defaults are a readable page", () => {
+    const light = tokens.brand.inputs.light;
+    expect(contrast(light["brand-ink"], light["brand-bg"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light["brand-muted"], light["brand-bg"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light["brand-on-accent"], light["brand-accent"])).toBeGreaterThanOrEqual(4.5);
+    const dark = { ...light, ...tokens.brand.inputs.dark };
+    expect(contrast(dark["brand-ink"], dark["brand-bg"])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark["brand-muted"], dark["brand-surface"])).toBeGreaterThanOrEqual(4.5);
   });
 });

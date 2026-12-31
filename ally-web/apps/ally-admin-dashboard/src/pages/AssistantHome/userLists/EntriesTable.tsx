@@ -1,18 +1,24 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 
 import {
+  Button,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  StretchedButton,
+} from "@ally-ui-mono/design-system";
+import {
   listRefusalOf,
   useDeleteListEntryMutation,
   useGetListEntriesQuery,
   useLazyGetListEntriesQuery,
   useRestoreListEntryMutation,
 } from "@api";
-import { Button, Input, Select, Skeleton, StatusPill } from "@components/v2";
 import type { Chatbot, ListEntry, ListField, ListFilter, ListRefusal, UserList } from "@types";
 
 import { TEMPLATE_COPY } from "../../Templates/copy";
 import { HOME, fill } from "../copy";
-import { Sheet } from "../ui/Sheet";
 import { HomeSavesContext } from "../useHomeField";
 import { EntryForm } from "./EntryForm";
 import {
@@ -27,6 +33,8 @@ import {
 } from "./format";
 import { RepeatWeekly } from "./RepeatWeekly";
 import { PHONE, useMedia } from "./useMedia";
+import { Sheet } from "../ui/Sheet";
+import { StatusTag } from "../ui/StatusTag";
 
 const t = () => HOME.userLists;
 /** How often an open list checks for new entries. */
@@ -194,7 +202,7 @@ export const EntriesTable: React.FC<{
   } else if (!entries.length) {
     body = (
       <div className="ally-lists__nothing" data-testid="entries-empty">
-        <p className="ally-lists__nothing-title">{t().table.emptyTitle}</p>
+        <p className="ally-lists__nothing-title ds-type-h4">{t().table.emptyTitle}</p>
         <p className="ally-small">{dated ? t().table.emptyDated : t().table.emptyBody}</p>
         {canEdit && (
           <div className="ally-btn-row">
@@ -227,7 +235,7 @@ export const EntriesTable: React.FC<{
   } else {
     body = (
       <div className="ally-lists__table-wrap">
-        <table className="ally-lists__table">
+        <table className="ally-lists__table ds-type-body-compact">
           <caption className="sr-only">{list.name}</caption>
           <thead>
             <tr>
@@ -241,9 +249,9 @@ export const EntriesTable: React.FC<{
                 return (
                   <th key={field.key} scope="col" aria-sort={active}>
                     <Button
-                      variant="bare"
+                      variant="ghost"
+                      size="sm"
                       type="button"
-                      className="ally-lists__sort"
                       aria-label={fill(t().table.sortBy, { detail: lower(field.label) })}
                       onClick={() =>
                         setSort(s =>
@@ -283,6 +291,7 @@ export const EntriesTable: React.FC<{
                 <td className="ally-lists__row-actions">
                   <Button
                     variant="ghost"
+                    size="sm"
                     type="button"
                     aria-label={fill(t().table.edit, { title: titleOf(list, entry) })}
                     onClick={() => setEditing({ kind: "edit", entry })}
@@ -291,14 +300,14 @@ export const EntriesTable: React.FC<{
                   </Button>
                   {canEdit && (
                     <Button
-                      variant="icon"
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={<TrashIcon />}
                       type="button"
-                      className="ally-lists__delete"
                       aria-label={fill(t().table.delete, { title: titleOf(list, entry) })}
                       onClick={() => setRemoving(entry)}
-                    >
-                      <TrashIcon />
-                    </Button>
+                    />
                   )}
                 </td>
               </tr>
@@ -424,19 +433,22 @@ const FilterSelect: React.FC<{
   showLabel?: boolean;
 }> = ({ field, value, onChange, showLabel = false }) => {
   const any = fill(t().table.any, { detail: lower(field.label) });
-  return (
+  const select = (
     <Select
-      label={field.label}
-      showLabel={showLabel}
-      compact={!showLabel}
+      {...(showLabel ? {} : { "aria-label": field.label })}
       value={value}
       placeholder={any}
       options={[
         { value: "", label: any },
         ...(field.options.values ?? []).map(v => ({ value: v, label: human(v) })),
       ]}
-      onChange={onChange}
+      onValueChange={onChange}
     />
+  );
+  return showLabel ? (
+    <Field label={field.label}>{select}</Field>
+  ) : (
+    <div className="ally-lists__filter">{select}</div>
   );
 };
 
@@ -451,7 +463,7 @@ export const Value: React.FC<{ list: UserList; field: ListField; entry: ListEntr
   const rule = statusRule(list);
   if (field.type === "select" && rule?.field === field.key) {
     return (
-      <StatusPill label={shown} tone={toneOf(list, field.key, String(entry.data[field.key]))} />
+      <StatusTag label={shown} tone={toneOf(list, field.key, String(entry.data[field.key]))} />
     );
   }
   return (
@@ -469,24 +481,24 @@ const EntryCard: React.FC<{
   const titleKey = list.settings.title_field;
   const rest = fields.filter(f => f.key !== titleKey).slice(0, 3);
   return (
-    <li>
-      <Button variant="bare" type="button" className="ally-lists__card ally-press" onClick={onOpen}>
-        <span className="ally-lists__card-title">{titleOf(list, entry)}</span>
-        {entry.created_by?.kind === "agent" && (
-          <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
-        )}
-        {entry.created_by?.example && <ExampleMark />}
-        <dl className="ally-lists__card-details">
-          {rest.map(field => (
-            <div key={field.key}>
-              <dt>{field.label}</dt>
-              <dd>
-                <Value list={list} field={field} entry={entry} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Button>
+    <li className="ally-lists__card">
+      <StretchedButton onClick={onOpen}>
+        <span className="ally-lists__card-title ds-type-h4">{titleOf(list, entry)}</span>
+      </StretchedButton>
+      {entry.created_by?.kind === "agent" && (
+        <span className="ally-lists__by-assistant">{t().table.byAssistant}</span>
+      )}
+      {entry.created_by?.example && <ExampleMark />}
+      <dl className="ally-lists__card-details ds-type-body-compact">
+        {rest.map(field => (
+          <div key={field.key}>
+            <dt>{field.label}</dt>
+            <dd>
+              <Value list={list} field={field} entry={entry} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </li>
   );
 };
@@ -512,7 +524,7 @@ const RemoveEntry: React.FC<{
           <div className="ally-lists__refusal" role="alert">
             <p>{refusal.message}</p>
             {!!refusal.conflict?.records?.length && (
-              <ul className="ally-lists__refusal-list">
+              <ul className="ally-lists__refusal-list ds-type-body-compact">
                 {refusal.conflict.records.slice(0, 5).map(r => (
                   <li key={r.id}>{r.title}</li>
                 ))}
@@ -563,7 +575,7 @@ const TableSkeleton: React.FC<{ columns: number }> = ({ columns }) => (
     {[0, 1, 2, 3, 4, 5].map(row => (
       <div key={row} className="ally-lists__skeleton-row">
         {Array.from({ length: Math.max(columns, 2) }, (_, i) => (
-          <Skeleton key={i} width={`${18 + ((row + i) % 3) * 6}%`} />
+          <Skeleton key={i} />
         ))}
       </div>
     ))}
@@ -585,7 +597,7 @@ const TrashIcon = () => (
 
 /** A template's neutral example the owner hasn't changed yet (T1): replace it with your own. */
 const ExampleMark: React.FC = () => (
-  <span className="ally-lists__example" data-testid="entry-example">
+  <span className="ally-lists__example ds-type-caption" data-testid="entry-example">
     {TEMPLATE_COPY.example}
   </span>
 );

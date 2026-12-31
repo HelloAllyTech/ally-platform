@@ -286,32 +286,6 @@ carry `ph-no-capture`. Sign-in itself is reported by ally-be's `auth.*` funnel.
 | `HOME_V2_SUPPORT_SHOWN`            | `home_v2_support_shown`            | The Tele-MANAS card was shown. Sends `source` (`header`, `suggestion`, `typed`) — never what was typed                              | `pages/home-v2/HomeV2.tsx` |
 | `HOME_V2_SIGN_IN_STARTED`          | `home_v2_sign_in_started`          | A sign-in began from the page. Sends `auth_method` (`email`, `google`) and, for email, `source` (`typed`, `remembered`)             | `pages/home-v2/HomeV2.tsx` |
 
-### Handbook reader (`/book/:slug`)
-
-The public Handbook, usually signed out, so `user_role` is not sent (these go through `captureEvent`, not
-`useAnalytics`). Every event carries `book_slug` and `signed_in` (boolean). Only ids, counts and coarse
-enums are sent: **never** a search query, a note or highlight, feedback text, or a reading-setting value
-(other than the depth choice). `chapter_id` is the chapter's node id. A search sends only how many results
-it found. The reader's notes and lists carry `ph-no-capture`, so autocapture and session replay skip them.
-Sent from `pages/book/analytics/bookAnalytics.ts`.
-
-| Constant                        | Event Name                      | Description                                                                                                                                 | Fires at                                                                     |
-| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `BOOK_FRONT_DOOR_VIEWED`        | `book_front_door_viewed`        | The front door was shown, once per visit. Sends `returning` (the reader has progress on this device)                                        | `pages/book/views/FrontDoor.tsx`                                             |
-| `BOOK_START_PATH_CLICKED`       | `book_start_path_clicked`       | The Start here / Next on the path button was used. Sends `position` (1-based step on the path)                                              | `pages/book/views/FrontDoor.tsx`                                             |
-| `BOOK_CONTINUE_CLICKED`         | `book_continue_clicked`         | The Continue card was used. Sends `method` (`resume` a half-read chapter, `next` the chapter after the last one read)                       | `pages/book/views/FrontDoor.tsx`                                             |
-| `BOOK_CHAPTER_OPENED`           | `book_chapter_opened`           | A chapter was opened, once per view. Sends `chapter_id`, `level`, `chapter_status` (`new`, `updated`, `read`, `none`)                       | `pages/book/views/ChapterView.tsx`                                           |
-| `BOOK_CHAPTER_COMPLETED`        | `book_chapter_completed`        | A chapter was finished. Sends `chapter_id`, `method` (`auto` reached the end after the minimum time, `manual` Mark as read)                 | `pages/book/views/ChapterView.tsx`                                           |
-| `BOOK_SEARCH_SUBMITTED`         | `book_search_submitted`         | A search settled (2+ characters, once per distinct search). Sends `result_count` only                                                       | `pages/book/components/Search.tsx`                                           |
-| `BOOK_SEARCH_RESULT_CLICKED`    | `book_search_result_clicked`    | A search result was opened. Sends `result_kind` (`title`, `mention`) and `position` (1-based)                                               | `pages/book/components/Search.tsx`, `ContentsNav.tsx`, `views/FrontDoor.tsx` |
-| `BOOK_READING_SETTINGS_CHANGED` | `book_reading_settings_changed` | A reading setting changed. Sends `setting` (`theme`, `size`, `font`, `depth`, `width`, `spacing`, `preset`, `reset`), never the value       | `pages/book/components/ReadingSettings.tsx`                                  |
-| `BOOK_DEPTH_CHANGED`            | `book_depth_changed`            | Depth was switched. Sends `depth` (`essentials`, `full`)                                                                                    | `pages/book/components/ReadingSettings.tsx`                                  |
-| `BOOK_FOCUS_MODE_TOGGLED`       | `book_focus_mode_toggled`       | Focus mode went on or off. Sends `enabled`                                                                                                  | `pages/book/BookApp.tsx`                                                     |
-| `BOOK_CHAPTER_FEEDBACK`         | `book_chapter_feedback`         | Feedback was sent (accepted by the server). Sends `feedback_kind` (`helpful`, `unclear`, `wrong`, `other`) and `chapter_id`, never the text | `pages/book/components/Feedback.tsx`                                         |
-| `BOOK_SIGNIN_NUDGE_SHOWN`       | `book_signin_nudge_shown`       | The once-only note after the third finished chapter was shown                                                                               | `pages/book/views/ChapterView.tsx`                                           |
-| `BOOK_SIGNIN_NUDGE_CLICKED`     | `book_signin_nudge_clicked`     | Its Sign in link was used                                                                                                                   | `pages/book/views/ChapterView.tsx`                                           |
-| `BOOK_UPDATED_BANNER_SEEN`      | `book_updated_banner_seen`      | The "Updated" banner was shown on a chapter the reader had read before. Sends `chapter_id`                                                  | `pages/book/views/ChapterView.tsx`                                           |
-
 ### Course landing page (`/course/:trackId`)
 
 The public share-link page, usually signed out, so `user_role` is often `unknown`. Only the story
@@ -422,17 +396,14 @@ detectors:
 
 ### Admin & Organization
 
-| Constant                         | Event Name                       | Description                                                                                                                       |
-| -------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `UPGRADE_PROMPT_SHOWN`           | `upgrade.prompt_shown`           | An upgrade prompt or paywall is shown to a learner or admin                                                                       | —                                                                       |
-| `UPGRADE_CLICKED`                | `upgrade.clicked`                | Learner or admin clicks an upgrade call-to-action                                                                                 | —                                                                       |
-| `SIDEBAR_INTERACTION`            | `sidebar_interaction`            | Admin pins or unpins the sidebar                                                                                                  | `apps/ally-admin-dashboard/src/components/sidebar/Sidebar.tsx`          |
-| `IDEA_CAPTURE_SESSION_STARTED`   | `idea_capture_session_started`   | Admin opened the Idea Capture overlay from the header mic-and-bulb button (the mic starts with it)                                | `apps/ally-admin-dashboard/src/components/idea-capture/IdeaCapture.tsx` |
-| `IDEA_CAPTURE_DRAFT_SAVED`       | `idea_capture_draft_saved`       | An idea was saved to My drafts, after the save succeeds. Carries `capture_mode` (`voice` if any of it was dictated, else `typed`) | `apps/ally-admin-dashboard/src/components/idea-capture/IdeaCapture.tsx` |
-| `IDEA_CAPTURE_SESSION_ABANDONED` | `idea_capture_session_abandoned` | The overlay was closed with words in it and nothing saved (Discard on the leave prompt). Carries `capture_mode`                   | `apps/ally-admin-dashboard/src/components/idea-capture/IdeaCapture.tsx` |
-| `ADMIN_PAGE_VIEWED`              | `admin_page_viewed`              | Admin opened a screen. Sends `route` (route pattern, no ids), `user_role`, `tenant_tier` (`platform` or `tenant`)                 | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`              |
-| `ADMIN_ACTION`                   | `admin_action`                   | Admin performed a named action on a screen. Sends `screen`, `action`                                                              | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`              |
-| `ADMIN_SEARCH_USED`              | `admin_search_used`              | Admin typed a search/filter query on a screen. Sends `screen` and `query_length` only, never the text                             | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`              |
+| Constant               | Event Name             | Description                                                                                                       |
+| ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `UPGRADE_PROMPT_SHOWN` | `upgrade.prompt_shown` | An upgrade prompt or paywall is shown to a learner or admin                                                       | —                                                              |
+| `UPGRADE_CLICKED`      | `upgrade.clicked`      | Learner or admin clicks an upgrade call-to-action                                                                 | —                                                              |
+| `SIDEBAR_INTERACTION`  | `sidebar_interaction`  | Admin pins or unpins the sidebar                                                                                  | `apps/ally-admin-dashboard/src/components/sidebar/Sidebar.tsx` |
+| `ADMIN_PAGE_VIEWED`    | `admin_page_viewed`    | Admin opened a screen. Sends `route` (route pattern, no ids), `user_role`, `tenant_tier` (`platform` or `tenant`) | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`     |
+| `ADMIN_ACTION`         | `admin_action`         | Admin performed a named action on a screen. Sends `screen`, `action`                                              | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`     |
+| `ADMIN_SEARCH_USED`    | `admin_search_used`    | Admin typed a search/filter query on a screen. Sends `screen` and `query_length` only, never the text             | `apps/ally-admin-dashboard/src/hooks/useAdminAnalytics.ts`     |
 
 The three `idea_capture_*` events measure the save rate of voice-initiated idea captures:
 `idea_capture_draft_saved` over `idea_capture_session_started`, filtered to
@@ -452,10 +423,10 @@ One pair of events times each core job in the plan's time-targets table; `job` t
 The Owner's **Measures** view (`/roadmap/measures`) shows each job's target beside its name and
 points here: the medians are read in PostHog, never queried from the browser.
 
-| Constant                | Event Name              | Description                                                                                                                                         | Fires at                                                                  |
-| ----------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `ROADMAP_JOB_STARTED`   | `roadmap_job_started`   | An attempt at one core job began. Sends `job`, `role` (the Roadmap role) and `item_id` (the idea's code) where there is one                         | `apps/ally-admin-dashboard/src/pages/Roadmap/hooks/useRoadmapJobTimer.ts` |
-| `ROADMAP_JOB_COMPLETED` | `roadmap_job_completed` | That attempt finished. Adds `duration_ms`. An abandoned attempt (never finished, or finished 30 minutes or more after it began) sends no completion | `apps/ally-admin-dashboard/src/pages/Roadmap/hooks/useRoadmapJobTimer.ts` |
+| Constant                | Event Name              | Description                                                                                                                                         | Fires at                                                                      |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `ROADMAP_JOB_STARTED`   | `roadmap_job_started`   | An attempt at one core job began. Sends `job`, `role` (the Roadmap role) and `item_id` (the idea's code) where there is one                         | `apps/ally-admin-dashboard/src/pages/Opportunity/hooks/useRoadmapJobTimer.ts` |
+| `ROADMAP_JOB_COMPLETED` | `roadmap_job_completed` | That attempt finished. Adds `duration_ms`. An abandoned attempt (never finished, or finished 30 minutes or more after it began) sends no completion | `apps/ally-admin-dashboard/src/pages/Opportunity/hooks/useRoadmapJobTimer.ts` |
 
 Where each job starts and ends:
 

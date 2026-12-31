@@ -2,10 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 
-import { Button, Input, type ButtonProps } from "@ally-ui-mono/design-system";
+import { Button, Input, Orb, type ButtonProps } from "@ally-ui-mono/design-system";
 
 // By path: the bot page imports only self-contained modules (see eslint.config.mjs).
-import { Orb } from "../../components/v2/core/Orb";
 import { AssistantAvatar } from "../look/parts";
 import { initials } from "../theme";
 

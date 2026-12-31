@@ -1,7 +1,8 @@
 import React, { useId, useState } from "react";
 
+import { Button, Input, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import { useChangeSafetyPackMutation } from "@api";
-import { Button, ChoiceRows, Input, SafetyCard, Textarea } from "@components/v2";
+import { SafetyCard } from "@components/good-bots";
 import type { HomeSafety } from "@types";
 
 import { COPY, fill } from "../../Onboarding/copy";
@@ -82,9 +83,10 @@ export const PackChoices: React.FC<{
 
   if (!open) {
     return (
-      <button
+      <Button
         type="button"
-        className="ally-link"
+        variant="link"
+        size="sm"
         data-testid="pack-not-right"
         onClick={() => {
           setChoice(currentId);
@@ -92,7 +94,7 @@ export const PackChoices: React.FC<{
         }}
       >
         {t.notRight}
-      </button>
+      </Button>
     );
   }
   return (
@@ -112,23 +114,22 @@ export const PackChoices: React.FC<{
         }
       }}
     >
-      <ChoiceRows
+      <span className="ds-type-label">{t.choose}</span>
+      <RadioGroup
         label={t.choose}
-        showLabel
-        radio
-        value={choice}
-        rows={options.map(option => ({
-          id: option.id,
-          name: `${option.name}${
+        value={choice ?? ""}
+        options={options.map(option => ({
+          value: option.id,
+          label: `${option.name}${
             option.id === currentId
               ? ` · ${t.inUse}`
               : option.lessStrict
                 ? ` · ${t.lessStrict}`
                 : ""
           }`,
-          note: option.summary,
+          description: option.summary,
         }))}
-        onChange={setChoice}
+        onValueChange={setChoice}
       />
       {needsReason && (
         <div>

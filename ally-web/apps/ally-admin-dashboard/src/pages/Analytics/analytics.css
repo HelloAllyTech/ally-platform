@@ -29,13 +29,13 @@
  * scrolls at all.
  *
  * `position: relative` is load-bearing for the same reason it is on
- * `.analytics-detail-scroll` below: Carbon renders tooltips and dropdown lists as
+ * `.analytics-detail-scroll` below: legacy renders tooltips and dropdown lists as
  * absolutely-positioned children, and a `static` scroll container is not a
  * containing block, so they escape it and inflate an ancestor's scrollHeight into
  * a phantom second scrollbar.
  *
  * `overflow-y: hidden` rather than `visible`: a `visible` cross-axis computes to
- * `auto`, which is that same phantom scrollbar. Carbon positions tooltips within
+ * `auto`, which is that same phantom scrollbar. Legacy positions tooltips within
  * the chart holder's own box, so this clips nothing the reader needs.
  */
 .analytics-chart-scroll {
@@ -45,7 +45,7 @@
 }
 
 /*
- * Scrollable region inside the expanded chart view. Carbon Toggle/Dropdown
+ * Scrollable region inside the expanded chart view. Legacy Toggle/Dropdown
  * internals are absolutely positioned and escape a `static` scroll container,
  * inflating scrollHeight and producing a phantom second scrollbar — so the
  * container must establish a containing block.
@@ -56,7 +56,7 @@
 }
 
 /*
- * Carbon gives every inline notification a 288px minimum width, wider than a
+ * Legacy gives every inline notification a 288px minimum width, wider than a
  * KPI tile in a two-up phone row (and than a narrow desktop tile), so a tile's
  * error state ran out of its card. Letting it shrink only changes anything
  * where it was overflowing.

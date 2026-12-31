@@ -9,6 +9,7 @@ import { HubPrivacyFence } from '../privacy/hub-privacy-fence';
 import { GENERATOR_LIMITS } from './generator.constants';
 import type { PackedOpportunity } from './generator.store';
 import type { LessonOutcome } from './agent-lessons.rules';
+import type { OwnerSaid } from '../prd-questions/prd-questions.rules';
 import type { AskKind, LessonFrom } from './ask.constants';
 
 /**
@@ -109,9 +110,17 @@ export interface GenerationRunRequest {
     direction: 'up' | 'down';
     how: string;
     goalId: string | null;
+    /** What today's value is made of, in words; '' when there is nothing to add. */
+    madeOf: string;
   }[];
+  /** With `metrics`: a bet promises the number its own work moves, and only names the metric. */
+  directResult?: boolean;
+  /** With `metrics`: what waits already, so one root cause gets one PRD. */
+  waitingPrds?: { title: string; summary: string }[];
   /** 12-30: with `metrics`, what became of earlier released PRDs, newest first. */
   pastBets?: PastBet[];
+  /** 12-30: what the product owner answered about no one PRD, newest first. */
+  ownerSaid?: OwnerSaid[];
   maxCandidates?: number;
   bucketShares?: { lane: number; emerging: number; wildcard: number };
   sourceWeights?: Record<string, number>;

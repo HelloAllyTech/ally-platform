@@ -38,32 +38,6 @@ vi.mock("../BugFindingDrawer", () => ({
   BugFindingDrawer: ({ id }: { id: string }) => <div data-testid="drawer">{id}</div>,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Search: ({ id, labelText, value, onChange, placeholder }: any) => (
-    <input
-      id={id}
-      aria-label={labelText}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-    />
-  ),
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  // `aria-sort` is the point of several assertions below, so it has to survive
-  // the stand-in.
-  TableHeader: ({ children, ...rest }: any) => <th {...rest}>{children}</th>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableRow: ({ children, ...rest }: any) => <tr {...rest}>{children}</tr>,
-  TableCell: ({ children, ...rest }: any) => <td {...rest}>{children}</td>,
-}));
-
 vi.mock("framer-motion", () => ({
   motion: { span: ({ children, ...props }: any) => <span {...props}>{children}</span> },
   useReducedMotion: () => false,

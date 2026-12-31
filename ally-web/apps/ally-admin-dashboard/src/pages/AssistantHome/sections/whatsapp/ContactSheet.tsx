@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   OUTBOUND_PURPOSES,
   useGetContactQuery,
@@ -7,11 +8,11 @@ import {
   useUpdateContactMutation,
   type OutboundPurpose,
 } from "@api";
-import { Button, Input, Select, Switch, Textarea } from "@components/v2";
 
 import { refusalOf, shortDate } from "./shared";
 import { fill } from "../../copy";
 import { WA_B } from "../../copy/waB";
+import { SwitchRow } from "../../ui/SwitchRow";
 
 const t = WA_B.contact;
 
@@ -150,22 +151,23 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
         <fieldset className="ally-field" data-testid="wa-record-consent">
           <legend>{t.record}</legend>
           {OUTBOUND_PURPOSES.map(p => (
-            <Switch
+            <SwitchRow
               key={p}
               label={WA_B.purposes[p]}
               checked={purposes.includes(p)}
               onChange={on => setPurposes(list => (on ? [...list, p] : list.filter(x => x !== p)))}
             />
           ))}
-          <Select
-            label={t.how}
-            value={how}
-            options={(["form", "owner", "in_chat"] as const).map(value => ({
-              value,
-              label: t.howOptions[value],
-            }))}
-            onChange={value => setHow(value as "form" | "owner" | "in_chat")}
-          />
+          <Field label={t.how}>
+            <Dropdown
+              value={how}
+              options={(["form", "owner", "in_chat"] as const).map(value => ({
+                value,
+                label: t.howOptions[value],
+              }))}
+              onValueChange={value => setHow(value as "form" | "owner" | "in_chat")}
+            />
+          </Field>
           <label className="ally-field">
             <span>{t.statement}</span>
             <span className="ally-field__hint">{t.statementHint}</span>

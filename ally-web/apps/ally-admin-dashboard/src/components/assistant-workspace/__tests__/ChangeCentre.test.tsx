@@ -1,10 +1,15 @@
 import React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChangeCentre } from "../ChangeCentre";
+import { WS } from "../copy";
+
+/** A library tab switches on mouse-down (what Radix listens for), not on click. */
+const pickTab = (name: string | RegExp) =>
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
 
 const { undo, restore, applyAll, discard, row, extraRows } = vi.hoisted(() => {
   const undo = vi.fn(() => ({ unwrap: async () => ({}) }));
@@ -163,9 +168,15 @@ describe("ChangeCentre (story C7)", () => {
 
   it("filters by source", () => {
     render(<ChangeCentre chatbotId="bot" canEdit live={false} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Form" }));
+    // The filter is a group of toggles (it wraps on a phone), not tabs.
+    const filter = screen.getByRole("group", { name: WS.history.filter.label });
+    fireEvent.click(within(filter).getByRole("button", { name: "Form" }));
+    expect(within(filter).getByRole("button", { name: "Form" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getAllByTestId("history-row")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("radio", { name: "Knowledge" }));
+    fireEvent.click(within(filter).getByRole("button", { name: "Knowledge" }));
     expect(screen.getByText("Added 41 passages")).toBeTruthy();
   });
 
@@ -257,7 +268,7 @@ describe("ChangeCentre (story C7)", () => {
   it("a controlled tab reports the switch, so the drawer's title can follow it (P8)", () => {
     const onTab = vi.fn();
     render(<ChangeCentre chatbotId="bot" canEdit live tab="waiting" onTab={onTab} />);
-    fireEvent.click(screen.getByRole("radio", { name: "History" }));
+    pickTab("History");
     expect(onTab).toHaveBeenCalledWith("history");
   });
 
@@ -287,7 +298,7 @@ describe("ChangeCentre (story C7)", () => {
       }));
       const onChanged = vi.fn();
       render(<ChangeCentre chatbotId="bot" canEdit live onChanged={onChanged} />);
-      fireEvent.click(screen.getByRole("radio", { name: "History" }));
+      pickTab("History");
       const button = screen.getByRole("button", {
         name: "Undo: Switched to the reorganised knowledge: 12 chapter(s), was 30",
       });
@@ -355,7 +366,7 @@ describe("ChangeCentre (story C7)", () => {
         <ChangeCentre chatbotId="bot" canEdit live={false} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Copilot · all your bots" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copilot · all your bots" }));
     const rows = screen.getAllByTestId("action-log-row");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain(

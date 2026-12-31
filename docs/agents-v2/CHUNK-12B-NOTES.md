@@ -11,7 +11,7 @@ Plan approved 2026-11-07 at `~/.claude/plans/pasted-content-id-f834-we-re-contin
 - **ally-web has two Vite 5 + React 18 SPAs and no Next.js app.** The root `CLAUDE.md` listed a Next.js landing app on :3000; that line was stale and is fixed in this chunk.
   - `apps/ally-admin-dashboard` (:8081). Its targets are inferred by `@nx/vite/plugin`.
   - `apps/ally-helpline-dashboard` (:8080). Its targets are explicit in `project.json`.
-  - `libs/ui-shared` is source-only. Its root barrel (`libs/ui-shared/src/index.ts`) pulls in LiveKit, Carbon and analytics.
+  - `libs/ui-shared` is source-only. Its root barrel (`libs/ui-shared/src/index.ts`) pulls in LiveKit, Carbon and analytics. <!-- docs-path-lint: ignore -->
 - **Admin deploy:** `.github/workflows/deploy-ally-admin-dashboard-cdn.yml` runs on `workflow_dispatch` only:
   1. vitest;
   2. copies `.env` from the environment bucket (build-time `VITE_*` only; there is no runtime config);

@@ -6,7 +6,6 @@
   "apps/ally-helpline-dashboard/src/components/circular-progress/__tests__/CircularProgress.test.tsx": 4,
   "apps/ally-helpline-dashboard/src/components/custom-circular-progress/__test__/CustomCIrcularProgress.test.tsx": 1,
   "apps/ally-helpline-dashboard/src/components/tag-group/__test__/TagGroup.test.tsx": 18,
-  "apps/ally-helpline-dashboard/src/constants/carbonFieldStyles.ts": 27,
   "apps/ally-helpline-dashboard/src/constants/common.ts": 4,
   "apps/ally-helpline-dashboard/src/constants/rating.ts": 10,
   "apps/ally-helpline-dashboard/src/pages/analytics/statistics/statusStyle.ts": 12,
@@ -17,7 +16,5 @@
   "apps/ally-helpline-dashboard/src/pages/org-branding/__tests__/OrgBranding.test.tsx": 5,
   "apps/ally-helpline-dashboard/src/pages/post-simulation-summary/__tests__/PostSimulationSummary.test.tsx": 1,
   "apps/ally-helpline-dashboard/src/utils/__tests__/brandColour.test.ts": 20,
-  "apps/ally-helpline-dashboard/src/utils/brandColour.ts": 4,
-  "libs/ui-shared/src/lib/artifact-marker/ArtifactMarker.tsx": 1,
-  "libs/ui-shared/src/lib/artifact-marker/artifactSwatches.ts": 41
+  "apps/ally-helpline-dashboard/src/utils/brandColour.ts": 4
 }

@@ -22,7 +22,7 @@ describe("FeedbackForm", () => {
   it("asks for something before saving", async () => {
     render(<FeedbackForm runRef="LAB-001-R12" />);
     await userEvent.click(screen.getByRole("button", { name: "Save feedback" }));
-    // Carbon's text areas carry their own (empty) live regions, so find the message by its words.
+    // The legacy system's text areas carry their own (empty) live regions, so find the message by its words.
     expect(screen.getByText(/Give a rating/)).toHaveAttribute("role", "alert");
     expect(mockAdd).not.toHaveBeenCalled();
   });

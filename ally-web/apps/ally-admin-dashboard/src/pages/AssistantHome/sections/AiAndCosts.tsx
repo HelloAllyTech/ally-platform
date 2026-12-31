@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Checkbox, Dropdown, Field, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import {
   useGetAiCostsQuery,
   useGetOwnKeyQuery,
@@ -8,7 +9,6 @@ import {
 } from "@api";
 import type { AiCosts, AiCostsFull, AiCostsStatus, PrivacyLevel, UsageGroup } from "@api";
 import { useConfirm } from "@components/confirm-dialog";
-import { Button, Input, Select } from "@components/v2";
 
 import { saveAskingBelowSpend } from "../../Credits/belowSpend";
 import { BUDGET_COPY } from "../../Credits/copy";
@@ -193,29 +193,24 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
 
       <form onSubmit={submitLimits} noValidate data-testid="ai-costs-limits">
         {dialog}
-        <label className="ally-field__label" htmlFor={`ai-month-${botId}`}>
-          {C.monthLabel}
-        </label>
-        <Input
-          id={`ai-month-${botId}`}
-          inputMode="decimal"
-          placeholder="$"
-          value={month}
-          onChange={e => setMonth(e.target.value)}
-          data-testid="ai-costs-month"
-        />
-        <p className="ally-field__hint">{C.monthHelp}</p>
-        <label className="ally-field__label" htmlFor={`ai-conv-${botId}`}>
-          {C.conversationLabel}
-        </label>
-        <Input
-          id={`ai-conv-${botId}`}
-          inputMode="decimal"
-          placeholder="$"
-          value={conversation}
-          onChange={e => setConversation(e.target.value)}
-          data-testid="ai-costs-conversation"
-        />
+        <Field label={C.monthLabel} id={`ai-month-${botId}`} hint={C.monthHelp}>
+          <Input
+            inputMode="decimal"
+            placeholder="$"
+            value={month}
+            onChange={e => setMonth(e.target.value)}
+            data-testid="ai-costs-month"
+          />
+        </Field>
+        <Field label={C.conversationLabel} id={`ai-conv-${botId}`}>
+          <Input
+            inputMode="decimal"
+            placeholder="$"
+            value={conversation}
+            onChange={e => setConversation(e.target.value)}
+            data-testid="ai-costs-conversation"
+          />
+        </Field>
         <p className="ally-field__hint" data-testid="ai-costs-conversation-hint">
           {fill(C.conversationHelp, {
             hint: moneyMicros(data.limits.conversation.hintMicros),
@@ -230,33 +225,24 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
       <form onSubmit={submitAi} noValidate data-testid="ai-costs-settings">
         <fieldset>
           <legend className="ally-field__label">{C.privacyLabel}</legend>
-          {PRIVACY.map(level => (
-            <label key={level} style={{ display: "block" }}>
-              <Input
-                type="radio"
-                name={`ai-privacy-${botId}`}
-                checked={privacy === level}
-                onChange={() => setPrivacy(level)}
-                data-testid={`ai-costs-privacy-${level}`}
-              />{" "}
-              {C.privacy[level]}
-            </label>
-          ))}
+          <RadioGroup
+            label={C.privacyLabel}
+            options={PRIVACY.map(level => ({ value: level, label: C.privacy[level] }))}
+            value={privacy}
+            onValueChange={value => setPrivacy(value as PrivacyLevel)}
+          />
           {data.packDefault === "strict" && (
             <p className="ally-field__hint" data-testid="ai-costs-pack-default">
               {C.packDefault}
             </p>
           )}
           {privacy === "open" && data.privacy !== "open" && (
-            <label style={{ display: "block" }}>
-              <Input
-                type="checkbox"
-                checked={accepted}
-                onChange={e => setAccepted(e.target.checked)}
-                data-testid="ai-costs-open-warning"
-              />{" "}
-              {C.openWarning}
-            </label>
+            <Checkbox
+              label={C.openWarning}
+              checked={accepted}
+              onCheckedChange={setAccepted}
+              data-testid="ai-costs-open-warning"
+            />
           )}
         </fieldset>
 
@@ -278,40 +264,30 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
         ) : (
           <fieldset>
             <legend className="ally-field__label">{C.modelsLabel}</legend>
-            <label style={{ display: "block" }}>
-              <Input
-                type="radio"
-                name={`ai-models-${botId}`}
-                checked={mode === "standard"}
-                onChange={() => setMode("standard")}
-                data-testid="ai-costs-models-standard"
-              />{" "}
-              {C.modelsStandard}
-            </label>
-            <label style={{ display: "block" }}>
-              <Input
-                type="radio"
-                name={`ai-models-${botId}`}
-                checked={mode === "own"}
-                onChange={() => setMode("own")}
-                data-testid="ai-costs-models-own"
-              />{" "}
-              {C.modelsOwn}
-            </label>
+            <RadioGroup
+              label={C.modelsLabel}
+              options={[
+                { value: "standard", label: C.modelsStandard },
+                { value: "own", label: C.modelsOwn },
+              ]}
+              value={mode}
+              onValueChange={value => setMode(value as typeof mode)}
+            />
             {mode === "own" && (
               <>
                 <p className="ally-field__hint">{C.modelsOwnHelp}</p>
                 {data.groups.map(({ group }) => (
-                  <Select
-                    key={group}
-                    label={USAGE_GROUP_LABELS[group]}
-                    value={picked[group] ?? ""}
-                    options={modelOptions}
-                    onChange={value =>
-                      setPicked(current => ({ ...current, [group]: value || undefined }))
-                    }
-                    testId={`ai-costs-model-${group}`}
-                  />
+                  <div key={group} data-testid={`ai-costs-model-${group}`}>
+                    <Field label={USAGE_GROUP_LABELS[group]}>
+                      <Dropdown
+                        value={picked[group] ?? ""}
+                        options={modelOptions}
+                        onValueChange={value =>
+                          setPicked(current => ({ ...current, [group]: value || undefined }))
+                        }
+                      />
+                    </Field>
+                  </div>
                 ))}
               </>
             )}

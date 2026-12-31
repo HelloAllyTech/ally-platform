@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import { useCreateBlankBotDraftMutation } from "@api";
-import { Button, Orb } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { BUILD_COPY } from "./create/copy";
@@ -57,7 +57,11 @@ export const OnboardingStart: React.FC<{
   }, [go]);
 
   return (
-    <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="create-start">
+    <div
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-build ally-build--loading"
+      data-testid="create-start"
+    >
       {problem ? (
         <div role="alert">
           <p className="ally-error">{problem}</p>

@@ -5,12 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
-
 /* eslint-disable import/first */
 import { DebriefSessionProgress } from "@types";
 

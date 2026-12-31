@@ -273,6 +273,10 @@ describe('The shelf (12-29)', () => {
     const talk: any[] = [];
     const store = {
       writesSince: jest.fn(async () => o.writes ?? 0),
+      places: jest.fn(async () => o.places ?? 10),
+      askForPlaces: jest.fn(async (_day: string, n: number) => {
+        o.places = n;
+      }),
       backlog: jest.fn(async () => o.backlog ?? 9),
       fellOut: jest.fn(async () => []),
       saveEdit: jest.fn(o.save ?? (async () => true)),
@@ -291,6 +295,7 @@ describe('The shelf (12-29)', () => {
         o.answer ?? (async () => 'Because five people said so.'),
       ),
     };
+    const placeFree = jest.fn();
     const service = new HubShelfService(
       store as never,
       {
@@ -307,8 +312,13 @@ describe('The shelf (12-29)', () => {
       { current: async () => (o.off ? [] : [METRIC]) } as never,
       { hasToggle: async () => true } as never,
       answerer,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { placeFree },
     );
-    return { service, store, answerer };
+    return { service, store, answerer, placeFree };
   };
   const agentRow = (id: string) => ({
     id: `d-${id}`,
@@ -333,47 +343,78 @@ describe('The shelf (12-29)', () => {
     expect(store.backlog).not.toHaveBeenCalled();
   });
 
-  it("shows three at most, people's own first, and never one without a page", async () => {
+  it("shows all that wait, people's own first, and never one without a page", async () => {
+    const ids = Array.from({ length: 12 }, (_, n) => `a${n}`);
     const { service } = world({
-      rows: ['old', 'a', 'b'].map(agentRow).concat(personRow as never),
+      rows: ['old', ...ids].map(agentRow).concat(personRow as never),
       drafts: [
         draftOf('old', { onePage: null }),
-        ...['a', 'b', 'c'].map((x) => draftOf(x)),
+        ...ids.map((x) => draftOf(x)),
       ],
     });
     const s = await service.shelf(2);
     expect(s.items.map((i) => i.title)).toEqual([
       'A person’s',
-      'PRD a',
-      'PRD b',
+      ...ids.map((x) => `PRD ${x}`),
     ]);
-    expect(s).toMatchObject({ on: true, canDecide: false, next: 'full' });
+    expect(s).toMatchObject({ canDecide: false, places: 10, next: 'full' });
   });
 
-  it("a person's takes the next free place, and never pushes off one already shown", async () => {
-    const drafts = ['a', 'b', 'c'].map((x) => draftOf(x));
-    const full = ['a', 'b', 'c'].map(agentRow);
-    const titles = async (rows: unknown[]) =>
-      (await world({ rows, drafts }).service.shelf(OWNER)).items.map(
-        (i) => i.title,
+  it('shows what the critic doubts, after the ones it believes, with the doubt', async () => {
+    const critic = {
+      ...page().critic,
+      open: ['The jump is a guess.'],
+      doubted: true,
+    };
+    const { service } = world({
+      rows: ['weak', 'good'].map(agentRow),
+      drafts: [draftOf('weak', { onePage: page({ critic }) }), draftOf('good')],
+    });
+    expect((await service.shelf(OWNER)).items).toMatchObject([
+      { title: 'PRD good', doubt: null },
+      { title: 'PRD weak', doubt: 'The jump is a guess.' },
+    ]);
+  });
+
+  it('a PRD with an unanswered question needs work, and comes after the ready ones', async () => {
+    const questions = [{ status: 'asked' }, { status: 'answered' }];
+    const { service } = world({
+      rows: ['asks', 'good'].map(agentRow),
+      drafts: [draftOf('asks', { questions } as never), draftOf('good')],
+    });
+    expect((await service.shelf(OWNER)).items).toMatchObject([
+      { title: 'PRD good', ready: true, openQuestions: 0 },
+      { title: 'PRD asks', ready: false, openQuestions: 1 },
+    ]);
+  });
+
+  it('writes five more when asked, at once, and only for the product owner', async () => {
+    const ids = Array.from({ length: 12 }, (_, n) => `a${n}`);
+    const w = world({
+      rows: ids.map(agentRow),
+      drafts: ids.map((x) => draftOf(x)),
+    });
+    expect(
+      await w.service.more(OWNER, new Date('2026-12-30T20:00:00Z')),
+    ).toMatchObject({ places: 17, next: 'soon' });
+    // The day is India's.
+    expect(w.store.askForPlaces).toHaveBeenCalledWith('2026-12-31', 17);
+    expect(w.placeFree).toHaveBeenCalledWith(true);
+    await expect(w.service.more(2)).rejects.toBeInstanceOf(ForbiddenException);
+    for (const o of [{ spent: 100 }, { writes: 60 }]) {
+      const none = world(o);
+      await expect(none.service.more(OWNER)).rejects.toBeInstanceOf(
+        ConflictException,
       );
-    expect(await titles([personRow, ...full])).toEqual([
-      'PRD a',
-      'PRD b',
-      'PRD c',
-    ]);
-    expect(await titles([...full.slice(1), personRow])).toEqual([
-      'A person’s',
-      'PRD b',
-      'PRD c',
-    ]);
+      expect(none.placeFree).not.toHaveBeenCalled();
+    }
   });
 
   it.each([
     [{ running: { trigger: 'candidate' } }, 'writing'],
     [{ running: { trigger: 'schedule' } }, 'looking'],
     [{ spent: 100 }, 'budget_spent'],
-    [{ writes: 12 }, 'day_done'],
+    [{ writes: 60 }, 'day_done'],
     [{ backlog: 0 }, 'looking'],
     [{}, 'soon'],
   ])('says what fills the next place: %j', async (o, next) => {

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import type { BookSource } from "@api";
-import { Button } from "@components/v2";
 
 import { sourceName, sourceState, workingOf } from "./bookState";
 import { BOOK, fill } from "./copy";
@@ -89,9 +89,9 @@ export const WorkingIndicator: React.FC<{
               {onOpenSources && (
                 <>
                   {" "}
-                  <button type="button" className="ally-link" onClick={onOpenSources}>
+                  <Button variant="link" onClick={onOpenSources}>
                     {BOOK.tabs.sources}
-                  </button>
+                  </Button>
                 </>
               )}
             </p>

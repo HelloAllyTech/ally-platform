@@ -12,7 +12,6 @@ import {
   Field,
   InlineMessage,
   Input,
-  LoadingRegion,
   RowButton,
   Skeleton,
   Tag,
@@ -134,9 +133,7 @@ export const StorypotVideo: React.FC = () => {
     return (
       <div className="flex flex-col gap-ds-4">
         {back}
-        <LoadingRegion loading skeleton={<Skeleton lines={8} />}>
-          {null}
-        </LoadingRegion>
+        <Skeleton lines={8} />
       </div>
     );
   }

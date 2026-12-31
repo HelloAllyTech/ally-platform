@@ -3,7 +3,12 @@ import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 
-import { Button, PrimaryButton, Question, useEnterToSubmit } from "@components/v2";
+import {
+  Button as DsButton,
+  PrimaryAction,
+  Question,
+  useEnterToSubmit,
+} from "@ally-ui-mono/design-system";
 
 import { COPY, fill } from "../copy";
 
@@ -86,25 +91,28 @@ export const LiveScreen: React.FC<{
             {published.link}
           </code>
           <div className="ally-btn-row">
-            <PrimaryButton
+            <PrimaryAction
               enterHint={COPY.frame.enterHint}
               onClick={() => void copyLink(published.link)}
             >
               {COPY.share.copyLink}
-            </PrimaryButton>
+            </PrimaryAction>
           </div>
           <div className="ally-btn-row">
-            <Button onClick={downloadQr}>{COPY.share.downloadQr}</Button>
-            <Button
+            <DsButton variant="secondary" onClick={downloadQr}>
+              {COPY.share.downloadQr}
+            </DsButton>
+            <DsButton
+              variant="secondary"
               onClick={() =>
                 window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank")
               }
             >
               {COPY.share.shareWhatsApp}
-            </Button>
-            <Button onClick={() => window.open(published.link, "_blank")}>
+            </DsButton>
+            <DsButton variant="secondary" onClick={() => window.open(published.link, "_blank")}>
               {COPY.share.openPage}
-            </Button>
+            </DsButton>
           </div>
         </div>
       </div>
@@ -116,9 +124,9 @@ export const LiveScreen: React.FC<{
         <p className="ally-body" style={{ margin: 0 }}>
           {COPY.share.nextBody}
         </p>
-        <Button style={{ alignSelf: "flex-start" }} onClick={onConnectWhatsApp}>
-          {COPY.share.nextButton}
-        </Button>
+        <div>
+          <DsButton onClick={onConnectWhatsApp}>{COPY.share.nextButton}</DsButton>
+        </div>
       </div>
     </>
   );

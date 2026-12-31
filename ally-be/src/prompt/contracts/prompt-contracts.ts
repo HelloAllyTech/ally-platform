@@ -1359,6 +1359,26 @@ export const PRODUCT_HUB_SHELF_ANSWER = definePrompt(
   },
 );
 
+/** src/prompts/product_hub/owner_questions.txt */
+export const PRODUCT_HUB_OWNER_QUESTIONS = definePrompt(
+  'product_hub_owner_questions',
+  {
+    how_many: 'required',
+    work: 'required',
+    metrics: 'optional',
+    earlier: 'optional',
+  },
+  {
+    name: 'Product Hub: questions that make PRDs better',
+    description:
+      '12-30: writes the questions kept in Decisions for the product owner. Each is about a PRD that waits, an idea next in line, or the product as a whole, and its answer goes into what the Hub agent writes. Code drops repeats and anything not about the work it was shown.',
+    category: 'Product Hub',
+    runtimes: ['ally-be'],
+    output: 'structured',
+    defaultModel: { provider: 'gemini', model: 'gemini-3-flash-preview' },
+  },
+);
+
 /** src/prompts/product_hub/composer_intent.txt */
 export const PRODUCT_HUB_COMPOSER_INTENT = definePrompt(
   'product_hub_composer_intent',
@@ -3274,6 +3294,47 @@ export const COPILOT_VERIFY_LANGUAGE = definePrompt(
     category: 'Good bot copilot',
     runtimes: ['ally-be'],
     output: 'structured',
+  },
+);
+
+/** src/prompts/course_chat/answer.txt */
+export const COURSE_CHAT_ANSWER = definePrompt(
+  'course_chat_answer',
+  {
+    course_title: 'required',
+    item_title: 'required',
+    item_type: 'required',
+    item_text: 'optional',
+    language: 'required',
+    conversation: 'optional',
+  },
+  {
+    name: 'Chat course answer',
+    description:
+      'Ally answers what a learner types while taking a course as a chat, from the text of the part they are on.',
+    category: 'Courses',
+    runtimes: ['ally-be'],
+  },
+);
+
+/** src/prompts/course_chat/activity.txt */
+export const COURSE_CHAT_ACTIVITY = definePrompt(
+  'course_chat_activity',
+  {
+    course_title: 'required',
+    item_title: 'required',
+    item_text: 'optional',
+    passage: 'optional',
+    question: 'optional',
+    mode: 'required',
+    language: 'required',
+  },
+  {
+    name: 'Chat course activity',
+    description:
+      "Ally's small activities around a reading in a chat course: explain a passage simpler, give an example, ask a question before the reading, ask a check-in question after it and respond to the learner's answer.",
+    category: 'Courses',
+    runtimes: ['ally-be'],
   },
 );
 

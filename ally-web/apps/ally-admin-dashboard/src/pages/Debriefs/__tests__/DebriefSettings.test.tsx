@@ -26,11 +26,6 @@ const h = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
-vi.mock(
-  "@ally-ui-mono/ui-shared",
-  async () =>
-    (await import("../../../components/ally-guide/__tests__/uiSharedFakes")).uiSharedFakes,
-);
 vi.mock("sonner", () => ({
   toast: { error: (m: string) => h.toastError(m), success: (m: string) => h.toastSuccess(m) },
 }));
@@ -176,7 +171,7 @@ describe("Debrief owner settings (v9 FR-60)", () => {
     );
   });
 
-  it("toggles a yes/no setting with a Carbon toggle and saves it", async () => {
+  it("toggles a yes/no setting with a legacy toggle and saves it", async () => {
     render(<SettingsTab />);
     const toggle = screen.getByLabelText("No new serious problems");
     expect(toggle).toHaveAttribute("role", "switch");

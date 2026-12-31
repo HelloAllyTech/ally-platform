@@ -3,7 +3,7 @@ import { ApiEndpoints, HttpMethod, TAG_TYPES } from "@constants";
 import { baseAPI } from "./baseApi";
 
 /**
- * 12-29: the shelf of three one-page PRDs, each a bet on one metric, and the metrics themselves
+ * 12-29: the shelf of one-page PRDs, each a bet on one metric, and the metrics themselves
  * (ally-be `src/product-hub/shelf`). The shelf's own read and its decisions are in
  * `productHubOwnerDecisions`, with everything else a product owner decides.
  */
@@ -20,6 +20,19 @@ export interface HubShelfMetric {
   measuredOn: string | null;
 }
 
+/** The number the work itself moves, which its bet is judged on. */
+export interface HubDirectResult {
+  what: string;
+  unit: string;
+  better: "up" | "down";
+  /** Null: nobody has counted it yet, and `collect` says how we will. */
+  from: number | null;
+  to: number | null;
+  /** The ref of the signal that says `from`. */
+  sourceRef?: string;
+  collect: string;
+}
+
 export interface HubBet {
   build: string;
   who: string;
@@ -32,6 +45,8 @@ export interface HubBet {
   becauseRefs: string[];
   /** How we get a first value, when the metric has none. */
   collect: string;
+  /** 12-30: absent on a person's PRD and on older ones, which promise the metric's own number. */
+  result?: HubDirectResult;
 }
 
 export type HubEffortSize = "small" | "medium" | "large";
@@ -51,6 +66,8 @@ export interface HubOnePage {
     checkable: string;
     /** What it still wanted better after the one rewrite. Absent on an older page. */
     open?: string[];
+    /** It doubts the bet itself. Absent on an older page. */
+    doubted?: boolean;
   } | null;
   /** The metric as it stood when the bet was written. */
   metric: HubShelfMetric;
@@ -116,6 +133,11 @@ export type HubShelfItem =
       effort: HubEffortSize;
       check: HubCheckKind;
       since: string;
+      /** What the critic doubts most. Absent from an older ally-be. */
+      doubt?: string | null;
+      /** False: doubted, or a question about it is open. Absent from an older ally-be. */
+      ready?: boolean;
+      openQuestions?: number;
       sentBackWith: string | null;
       /** Changes with every edit. Absent from an older ally-be. */
       version?: string;

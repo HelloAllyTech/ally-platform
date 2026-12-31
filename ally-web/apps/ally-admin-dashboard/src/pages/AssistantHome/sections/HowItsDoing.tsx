@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import {
   type HomeOverview,
   type OverviewRange,
   type SafeCount,
   useGetHomeOverviewQuery,
 } from "@api";
-import { Button, Segmented } from "@components/v2";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { fill } from "../copy";
@@ -76,11 +76,12 @@ export const HowItsDoing: React.FC<{
   const { data, isError, refetch } = useGetHomeOverviewQuery({ id: botId, range });
 
   const head = (
-    <Segmented
+    <Tabs
+      variant="segmented"
       label={t.period}
-      options={RANGES.map(r => ({ id: r.id, label: r.label }))}
-      value={String(range) as "7" | "30" | "90"}
-      onChange={id => setRange(Number(id) as OverviewRange)}
+      items={RANGES.map(r => ({ value: r.id, label: r.label, content: null }))}
+      value={String(range)}
+      onValueChange={id => setRange(Number(id) as OverviewRange)}
     />
   );
 
@@ -116,7 +117,7 @@ export const HowItsDoing: React.FC<{
       {head}
       {silent ? (
         <div className="ally-empty" data-testid="overview-empty">
-          <p style={{ margin: 0 }}>{onFinish ? UX3_COPY.notOnYet.empty : t.empty}</p>
+          <p>{onFinish ? UX3_COPY.notOnYet.empty : t.empty}</p>
           {onFinish ? (
             <Button variant="secondary" onClick={onFinish}>
               {UX3_COPY.notOnYet.action}

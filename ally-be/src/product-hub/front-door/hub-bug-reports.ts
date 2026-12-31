@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import type { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
-import { RoadmapOpportunityService } from 'src/product-roadmap/service/roadmap-opportunity.service';
+import type { ReporterContextDto } from 'src/product-opportunities/dto/roadmap-opportunity.dto';
+import { RoadmapOpportunityService } from 'src/product-opportunities/service/roadmap-opportunity.service';
 
 /** What filing a bug from Home gives back: the report, its code, and whether Bug Hunter has it. */
 export interface FiledBugReport {

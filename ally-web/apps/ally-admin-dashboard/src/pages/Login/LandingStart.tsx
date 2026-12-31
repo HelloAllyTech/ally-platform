@@ -1,15 +1,13 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { GoodBotsWordmark } from "@components/brand";
-import { Button } from "@components/v2";
 
 import { ExampleChats } from "./ExampleChats";
 import { LANDING } from "./heroCopy";
 import { TemplateGallery } from "./TemplateGallery";
 import { STATIC_TILES } from "../Onboarding/flow/staticTiles";
 
-import "../../components/v2/core/tokens.css";
-import "../Onboarding/flow/flow.css";
 import "./landing.css";
 
 const GALLERY_ID = "templates";
@@ -28,24 +26,20 @@ export const LandingStart: React.FC<{
   const G = LANDING.gallery;
   const [example, setExample] = useState(0);
   return (
-    <div className="ally-v2 ally-gb ally-flow ally-landing" data-testid="assistants-landing">
-      <header className="ally-flow__top ally-landing__top">
+    <div data-look="good-bots" className="ally-landing" data-testid="assistants-landing">
+      <header className="ally-landing__top">
         <GoodBotsWordmark data-testid="assistants-login-wordmark" />
-        <Button
-          variant="bare"
-          type="button"
-          className="ml-auto ally-landing__login"
-          data-testid="landing-login"
-          onClick={onLogIn}
-        >
-          {LANDING.logIn}
-        </Button>
+        <div>
+          <Button variant="secondary" data-testid="landing-login" onClick={onLogIn}>
+            {LANDING.logIn}
+          </Button>
+        </div>
       </header>
 
       <main>
         <section className="ally-landing__hero" data-testid="landing-hero">
           <div className="ally-landing__pitch">
-            <p className="ally-flow__eyebrow">{H.eyebrow}</p>
+            <p className="ds-type-caption ally-landing__eyebrow">{H.eyebrow}</p>
             <h1 className="ally-landing__title" data-testid="landing-headline">
               {LANDING.examples.chats.map((chat, i) => (
                 <span
@@ -69,8 +63,12 @@ export const LandingStart: React.FC<{
                   className="ally-landing__feature"
                   data-testid="landing-feature"
                 >
-                  <strong className="ally-landing__feature-title">{feature.title}</strong>
-                  <span className="ally-landing__feature-line">{feature.line}</span>
+                  <strong className="ds-type-h3 ally-landing__feature-title">
+                    {feature.title}
+                  </strong>
+                  <span className="ds-type-body-compact ally-landing__feature-line">
+                    {feature.line}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -83,10 +81,12 @@ export const LandingStart: React.FC<{
           aria-labelledby={`${GALLERY_ID}-title`}
           data-testid="landing-start"
         >
-          <h2 id={`${GALLERY_ID}-title`} className="ally-landing__h2" tabIndex={-1}>
+          <h2 id={`${GALLERY_ID}-title`} className="ds-type-h1 ally-landing__h2" tabIndex={-1}>
             {G.title}
           </h2>
-          <p className="ally-landing__lede ally-landing__lede--small">{G.lede}</p>
+          <p className="ds-type-body ally-landing__lede ds-type-body ally-landing__lede--small">
+            {G.lede}
+          </p>
           <TemplateGallery tiles={STATIC_TILES} onChoose={onChoose} />
         </section>
       </main>

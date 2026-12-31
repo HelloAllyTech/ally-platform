@@ -1,3 +1,4 @@
+import { asMeasured } from './connectors/quality-judges.connector';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import {
   BadRequestException,
@@ -41,6 +42,8 @@ import { HubBugQuestionsService } from '../bug-questions/bug-questions.service';
 import type { PastBet } from '../outcomes/bet-result.rules';
 import { HubBetResultsService } from '../outcomes/bet-result.service';
 import { HubOutcomesService } from '../outcomes/outcomes.service';
+import { HubPrdQuestionsService } from '../prd-questions/prd-questions.service';
+import type { OwnerSaid } from '../prd-questions/prd-questions.rules';
 import { HubReleaseAskService } from '../outcomes/release-ask.service';
 import { PlanImportService } from '../plans/plan-import.service';
 import { PrdDocumentService } from '../prd-document/prd-document.service';
@@ -95,6 +98,7 @@ import {
   enabledSources,
   dailyMinimumDue,
   dailyNotesDue,
+  istDateOf,
   istDayStartOf,
   askedToday,
   leftOutToday,
@@ -156,7 +160,11 @@ import {
 import type { HubMetric } from '../shelf/metrics.rules';
 import { HubMetricReadingsService } from '../shelf/metric-readings.service';
 import { HubMetricsService } from '../shelf/metrics.service';
-import { draftVersion, keepParts } from '../shelf/one-page.rules';
+import {
+  draftVersion,
+  keepParts,
+  ONE_PAGE_LIMITS,
+} from '../shelf/one-page.rules';
 import { IDEA_PAGE, SHELF } from '../shelf/shelf.constants';
 import { SHELF_STORE, type ShelfStorePort } from '../shelf/shelf.store';
 import { directVendorFor } from 'src/llm/router/openrouter-model';
@@ -384,6 +392,8 @@ export class HubGeneratorService
     @Optional() private readonly watch?: HubWatchListService,
     /** 12-30: metrics Ally reads by itself (absent in older specs). */
     @Optional() private readonly readings?: HubMetricReadingsService,
+    /** 12-30: questions whose answers make the next PRDs better (absent in older specs). */
+    @Optional() private readonly prdQuestions?: HubPrdQuestionsService,
   ) {}
 
   private monthSpent(s: HubAgentSettings, now: Date, shown = false) {
@@ -415,6 +425,7 @@ export class HubGeneratorService
         id: draftQuestionId(q),
         rank: QUESTION_RANK.normal,
         since: q.since,
+        prd: 'asked' as const,
       })),
     );
     scheduledTaskRegistry.register(
@@ -516,6 +527,13 @@ export class HubGeneratorService
           `[PRODUCT_HUB_GENERATOR] "Is it live?" not moved on: ${(e as Error)?.message}`,
         ),
       );
+    await this.prdQuestions
+      ?.advance(now)
+      .catch((e) =>
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] questions for PRDs not kept up: ${(e as Error)?.message}`,
+        ),
+      );
     await this.watch
       ?.advance(s, now)
       .catch((e) =>
@@ -610,7 +628,10 @@ export class HubGeneratorService
   }
 
   /** A run that never called submit_drafts fails; its reservation is released (spend unknown = 0). */
-  /** 12-29: too few researched problems are left to choose from: look once more, at most once a day. */
+  /**
+   * 12-30: too few researched problems are left to choose from: look for more, once a day. Fewer PRDs
+   * is a fine outcome of a day with little to go on.
+   */
   private async lookForMore(
     now: Date,
     s: HubAgentSettings,
@@ -621,9 +642,9 @@ export class HubGeneratorService
       { ...s, autoDraft: true, minPerDay: 1 },
       0,
     );
-    if (!date || (await this.shelf!.backlog()) >= SHELF.BACKLOG_MIN)
+    if ((await this.shelf!.backlog()) >= SHELF.BACKLOG_MIN) return null;
+    if (!date || (await this.store.scheduledRunTaken('daily_min', date)))
       return null;
-    if (await this.store.scheduledRunTaken('daily_min', date)) return null;
     return this.start('daily_min', date, null, s, now);
   }
 
@@ -742,7 +763,7 @@ export class HubGeneratorService
       await this.monthSpent(s, now),
       trigger === 'new_notes' ||
         trigger === 'daily_min' ||
-        // One PRD, not a week's work.
+        // A few PRDs, not a week's work.
         (metrics && trigger === 'candidate')
         ? dailyRunCapUsd(s)
         : undefined,
@@ -758,7 +779,10 @@ export class HubGeneratorService
     if (mode === 'draft_candidates') {
       liked = await this.withEarlierAnswers(liked);
       await this.packLiked(packed, liked);
-      if (metrics) packed.refs.metrics = metrics;
+      if (metrics) {
+        packed.refs.metrics = metrics;
+        packed.refs.directResult = true;
+      }
     }
     // Piece 12: drafts answer the Opportunity case as a manual idea does, and pick a type.
     const kase = this.caseDrafts
@@ -894,7 +918,11 @@ export class HubGeneratorService
           : {}),
         // Someone pressed Run now, or the day is short: look again even when nothing new came in.
         freshLook: trigger === 'manual' || wider,
-        questionLimits: { min: s.questionsMin, max: s.questionsMax },
+        // A PRD with a bet asks only what it truly needs: an open question holds up the decision.
+        questionLimits: {
+          min: metrics && mode === 'draft_candidates' ? 0 : s.questionsMin,
+          max: s.questionsMax,
+        },
         mode,
         goalSpec: packed.goalSpec,
         ...(mode === 'candidates'
@@ -917,7 +945,13 @@ export class HubGeneratorService
               ownerChosen: chosen.some((c) => c.reactedBy !== null),
               ...(metrics
                 ? {
-                    metrics: metrics.map((m) => ({
+                    directResult: true,
+                    waitingPrds: ((await this.store.waitingPrds?.()) ?? [])
+                      .filter((p) => !chosen.some((c) => c.id === p.id))
+                      .map(({ title, summary }) => ({ title, summary })),
+                    metrics: (
+                      (await this.metrics?.forWriting?.(now)) ?? metrics
+                    ).map((m) => ({
                       id: m.id,
                       name: m.name,
                       unit: m.unit,
@@ -926,8 +960,10 @@ export class HubGeneratorService
                       direction: m.direction,
                       how: m.how,
                       goalId: m.goalId,
+                      madeOf: m.madeOf ?? '',
                     })),
                     pastBets: await this.pastBets(),
+                    ownerSaid: await this.ownerSaid(),
                   }
                 : {}),
             }
@@ -973,12 +1009,17 @@ export class HubGeneratorService
     if (!live || (await this.store.runningRun())) return null;
     const shelf = await this.betMetrics();
     const open = await this.store.openDraftCount();
-    // 12-29: one at a time, so each is written knowing the last answer. People's own go first.
+    // 12-30: at most ten wait (more when asked), written a few at a time so a day's worth is
+    // ready in minutes.
     const room = shelf
-      ? (await this.shelf!.writesSince(istDayStartOf(now))) >=
-        SHELF.WRITES_PER_DAY
-        ? 0
-        : Math.min(1, SHELF.PLACES - open - (await this.shelf!.peopleWaiting()))
+      ? Math.min(
+          SHELF.AT_ONCE,
+          SHELF.WRITES_PER_DAY -
+            (await this.shelf!.writesSince(istDayStartOf(now))),
+          (await this.shelf!.places(istDateOf(now))) -
+            open -
+            (await this.shelf!.peopleWaiting()),
+        )
       : Math.min(
           live.maxDrafts,
           live.queueMax - open,
@@ -1102,6 +1143,18 @@ export class HubGeneratorService
     return out;
   }
 
+  /** 12-30: what the product owner told the agent about no one PRD; none when it can't be read. */
+  async ownerSaid(): Promise<OwnerSaid[]> {
+    return (
+      (await this.prdQuestions?.said().catch((e) => {
+        this.logger.warn(
+          `[PRODUCT_HUB_GENERATOR] earlier answers not read: ${(e as Error)?.message}`,
+        );
+        return [];
+      })) ?? []
+    );
+  }
+
   /** 12-25: the lessons a run reads and must not learn again, and what good proposals look like. */
   /** 12-30: results of released PRDs, for the writer and the critic; none when they can't be read. */
   async pastBets(): Promise<PastBet[]> {
@@ -1197,7 +1250,13 @@ export class HubGeneratorService
           : {}),
         ...(answers.has(c.id) ? { answers: answers.get(c.id) } : {}),
         // 12-25: written before it asked: it goes on from there.
-        ...((c.waiting || c.againAt) && Object.keys(c.prd ?? {}).length
+        // One written the way we no longer write them starts again from its evidence, unless the
+        // product owner sent it back: their comment is about that text.
+        ...((c.waiting ||
+          (c.againAt &&
+            (c.againComment ||
+              (c.onePage?.rules ?? 0) >= ONE_PAGE_LIMITS.RULES))) &&
+        Object.keys(c.prd ?? {}).length
           ? {
               draft: {
                 summary: c.summary,
@@ -1214,7 +1273,7 @@ export class HubGeneratorService
           sourceRef: x.sourceRef,
           noteId: x.noteId,
           seenAt: new Date(x.seenAt ?? c.createdAt).toISOString(),
-          quote: x.quote,
+          quote: asMeasured(x.quote),
           authorUserId: x.authorUserId ?? x.noteAuthorUserId ?? null,
           ...(x.notePlan ? { plan: true as const } : {}),
         })),
@@ -1812,7 +1871,9 @@ export class HubGeneratorService
         sources: new Set(r.sources),
       })),
       laneIds: new Set(refs.laneIds ?? []),
-      ...(refs.metrics?.length ? { metrics: refs.metrics } : {}),
+      ...(refs.metrics?.length
+        ? { metrics: refs.metrics, directResult: !!refs.directResult }
+        : {}),
       ...(refs.mode === 'draft_candidates'
         ? {
             candidates: new Map(
@@ -2086,6 +2147,8 @@ export class HubGeneratorService
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );
+    // 12-30: on the shelf, what it found is written up next, not at the next tick.
+    if (written.length) this.placeFree();
     return {
       ok: true,
       accepted: written,
@@ -2116,10 +2179,12 @@ export class HubGeneratorService
           m,
           draft.candidateDraftId,
           draft,
-          // 12-25: what was asked while it waited stays on the page, answered.
+          // 12-25: what was asked while it waited stays on the page, answered. A question nobody
+          // answered was about the text this replaces.
           [
-            ...((await this.store.draft(draft.candidateDraftId))?.questions ??
-              []),
+            ...(
+              (await this.store.draft(draft.candidateDraftId))?.questions ?? []
+            ).filter((q) => q.status !== 'asked'),
             ...questions,
           ],
         ))
@@ -2970,7 +3035,7 @@ export class HubGeneratorService
         sourceRef: s.sourceRef,
         noteId: s.noteId,
         seenAt: s.seenAt,
-        quote: s.quote,
+        quote: asMeasured(s.quote),
         note: s.noteId
           ? { body: s.noteBody ?? null, authorName: s.noteAuthorName ?? null }
           : null,
@@ -3105,20 +3170,26 @@ export class HubGeneratorService
       );
   }
 
-  /** 12-29: the next PRD is written soon after a decision, not at the next tick. */
-  placeFree(): void {
+  /** 12-29: the next PRDs are written soon after a decision, not at the next tick. */
+  placeFree(now = false): void {
     if (!this.shelf) return;
     if (this.nextTimer) clearTimeout(this.nextTimer);
-    this.nextTimer = setTimeout(() => {
-      this.nextTimer = null;
-      void this.fillShelf();
-    }, SHELF.NEXT_SOON_MS);
+    this.nextTimer = setTimeout(
+      () => {
+        this.nextTimer = null;
+        void this.fillShelf();
+      },
+      now ? 0 : SHELF.NEXT_SOON_MS,
+    );
     this.nextTimer.unref?.();
   }
 
   async fillShelf(): Promise<GenerationRunRow | null> {
     try {
-      return (await this.betMetrics()) ? await this.draftLiked() : null;
+      if (!(await this.betMetrics())) return null;
+      const run = await this.draftLiked();
+      const s = run ? null : await this.live();
+      return s ? await this.lookForMore(new Date(), s) : run;
     } catch (e) {
       this.logger.warn(
         `[PRODUCT_HUB_GENERATOR] shelf not filled: ${(e as Error)?.message}`,

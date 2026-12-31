@@ -18,7 +18,7 @@ interface PillProps {
 }
 
 /**
- * A status pill. A styled span rather than Carbon's `<Tag>`: Tag renders a `<button>`, and these sit
+ * A status pill. A styled span rather than the legacy system's `<Tag>`: Tag renders a `<button>`, and these sit
  * inside clickable table rows, where a button in a button is invalid DOM and steals the click.
  * Meaning is always carried by the words, never by the colour alone.
  */

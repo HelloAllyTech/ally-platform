@@ -286,7 +286,7 @@ export const CourseLanding: FC = () => {
   return (
     <div className="flex min-h-full flex-col bg-ds-paper font-primary">
       {renderHeader(true)}
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
+      <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
         {outline.coverImageUrl && (
           <div className="relative mt-4 h-[140px] w-full overflow-hidden rounded-ds-card sm:h-[220px]">
             <Image src={outline.coverImageUrl} alt={outline.title} />
@@ -332,7 +332,7 @@ export const CourseLanding: FC = () => {
         </div>
 
         <CourseOutline sections={outline.sections} />
-      </main>
+      </div>
       {loginDialog}
     </div>
   );

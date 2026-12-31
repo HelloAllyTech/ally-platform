@@ -9,7 +9,7 @@ const read = () =>
     : false;
 
 /**
- * True on a phone-width screen. For the few things CSS can't switch, such as a Carbon input's
+ * True on a phone-width screen. For the few things CSS can't switch, such as a legacy input's
  * `size` prop (a taller, finger-sized field on mobile). Layout itself should use `md:` classes.
  */
 export const useIsMobile = (): boolean => {

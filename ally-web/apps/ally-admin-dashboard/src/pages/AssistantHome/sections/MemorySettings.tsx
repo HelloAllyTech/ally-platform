@@ -1,12 +1,12 @@
 import React from "react";
 
-import { Switch } from "@components/v2";
 import type { AssistantHomeView, MemorySettings as Settings } from "@types";
 
 import { isCareTeam } from "../careTeam";
 import { HOME, fill } from "../copy";
 import { MD1 } from "../copy/md1";
 import { LinesField } from "../fields";
+import { SwitchRow } from "../ui/SwitchRow";
 import { useHomeField, type HomeField } from "../useHomeField";
 
 const t = HOME.memory;
@@ -47,7 +47,7 @@ const MemoryCard: React.FC<{
   const own = ownLines(memory);
   return (
     <section className="ally-card ally-how__memory" id="how-memory" data-testid="how-memory">
-      <Switch
+      <SwitchRow
         label={t.switchLabel}
         hint={t.switchHint}
         checked={memory.value.on}

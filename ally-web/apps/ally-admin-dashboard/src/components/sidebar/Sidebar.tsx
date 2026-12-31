@@ -36,7 +36,6 @@ import {
   Tools,
 } from "@icons";
 import {
-  BookOpenText,
   Compass,
   ContactRound,
   BookOpenCheck,
@@ -47,6 +46,7 @@ import {
   LibraryBig,
   Lightbulb,
   ListTodo,
+  MailCheck,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
@@ -453,10 +453,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // A checklist: the team's shared to-do list.
       case SIDEBAR_ITEMS.STAFF_TODO:
         return <ListTodo size={20} strokeWidth={1.5} aria-hidden />;
-      // An open book with text: the handbook readers follow. Not Context Library's shelved volumes,
-      // which sit beside it in the nav, nor the Book glyph Roleplays use.
-      case SIDEBAR_ITEMS.HANDBOOK:
-        return <BookOpenText size={20} strokeWidth={1.5} aria-hidden />;
       case SIDEBAR_ITEMS.ROADMAP_V2:
         return <Roadmap size={20} />;
       case SIDEBAR_ITEMS.PRODUCT_HUB:
@@ -470,6 +466,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
       // indistinguishable once the sidebar is collapsed to icons.
       case SIDEBAR_ITEMS.LOGS:
         return <Terminal size={20} />;
+      // An envelope with a tick: what was sent, and whether it arrived.
+      case SIDEBAR_ITEMS.EMAIL_LOGS:
+        return <MailCheck size={20} strokeWidth={1.5} aria-hidden />;
       // A phone, not the Terminal glyph Logs uses: this page is about the app's
       // shipped versions and the pipeline that ships them, not raw log output.
       case SIDEBAR_ITEMS.MOBILE_RELEASES:

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button, RadioGroup } from "@ally-ui-mono/design-system";
 import { useApplyTemplateUpgradeMutation, useGetTemplateUpgradeQuery } from "@api";
-import { Button, ChoiceRows } from "@components/v2";
 import type { TemplateUpgradeChange, TemplateUpgradeChoices, TemplateUpgradeResult } from "@types";
 
 import { fill } from "../copy";
@@ -73,26 +73,31 @@ export const TemplateUpgrade: React.FC<{ botId: string; live: boolean }> = ({ bo
               <li key={change.part} data-testid={`upgrade-${change.part}`}>
                 <p className="ally-body ally-home__strong">{change.label}</p>
                 {change.edited ? (
-                  <ChoiceRows
-                    label={c.edited}
-                    showLabel
-                    radio
-                    value={choices[change.part] === "new" ? "new" : "keep"}
-                    rows={[
-                      {
-                        id: "keep",
-                        name: c.keepMine,
-                        note: upgradeValue(change, change.current),
-                      },
-                      { id: "new", name: c.useNew, note: upgradeValue(change, change.next) },
-                    ]}
-                    onChange={value =>
-                      setChoices(now => ({
-                        ...now,
-                        [change.part]: value === "new" ? "new" : "keep",
-                      }))
-                    }
-                  />
+                  <>
+                    <span className="ds-type-label">{c.edited}</span>
+                    <RadioGroup
+                      label={c.edited}
+                      value={choices[change.part] === "new" ? "new" : "keep"}
+                      options={[
+                        {
+                          value: "keep",
+                          label: c.keepMine,
+                          description: upgradeValue(change, change.current),
+                        },
+                        {
+                          value: "new",
+                          label: c.useNew,
+                          description: upgradeValue(change, change.next),
+                        },
+                      ]}
+                      onValueChange={value =>
+                        setChoices(now => ({
+                          ...now,
+                          [change.part]: value === "new" ? "new" : "keep",
+                        }))
+                      }
+                    />
+                  </>
                 ) : (
                   <Before change={change} />
                 )}

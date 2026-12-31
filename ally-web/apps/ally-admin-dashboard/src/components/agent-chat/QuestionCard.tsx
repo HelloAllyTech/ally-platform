@@ -1,9 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import {
+  Button as DsButton,
+  ChoiceInput,
+  Input as DsInput,
+  OptionCard,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import { AgentQuestionEvent, AgentQuestionOption, AgentStructuredAnswer } from "@types";
-
-import { Button, Input, Textarea } from "../v2";
 
 import "./agentChat.css";
 
@@ -97,7 +102,7 @@ const CheckLine: React.FC<{
   onChange: (checked: boolean) => void;
 }> = ({ id, label, checked, disabled, onChange }) => (
   <label className="ally-chat__check" htmlFor={id}>
-    <Input
+    <ChoiceInput
       id={id}
       type="checkbox"
       checked={checked}
@@ -347,7 +352,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const renderCustomEntry = (onAdd: () => void) => (
     <div className="ally-chat__custom">
-      <Input
+      <DsInput
         id={`agent-chat-custom-${question.id}`}
         type="text"
         aria-label={strings.addCustom}
@@ -362,14 +367,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           }
         }}
       />
-      <Button
+      <DsButton
         variant="secondary"
-        className="ally-chat__btn"
         disabled={disabled || answered || !customDraft.trim()}
         onClick={onAdd}
       >
         {strings.add}
-      </Button>
+      </DsButton>
     </div>
   );
 
@@ -403,14 +407,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           ? ` · ${strings.minSelectionsHint(minSelections)}`
           : ""}
       </span>
-      <Button
-        variant="primary"
-        className="ally-chat__btn"
-        disabled={disabled || !canConfirmMulti}
-        onClick={confirmMulti}
-      >
+      <DsButton variant="primary" disabled={disabled || !canConfirmMulti} onClick={confirmMulti}>
         {strings.confirmSelection}
-      </Button>
+      </DsButton>
     </div>
   );
 
@@ -467,14 +466,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {strings.enterHint}
           </p>
           <div className="ally-chat__end">
-            <Button
+            <DsButton
               variant="primary"
-              className="ally-chat__btn"
               disabled={disabled || !freeText.trim()}
               onClick={submitFreeText}
             >
               {strings.submitAnswer}
-            </Button>
+            </DsButton>
           </div>
         </div>
       );
@@ -503,14 +501,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {answersOnClick ? (
             question.allowNone && (
               <div>
-                <Button
-                  variant="ghost"
-                  className="ally-chat__btn"
-                  disabled={disabled}
-                  onClick={submitNone}
-                >
+                <DsButton variant="ghost" disabled={disabled} onClick={submitNone}>
                   {strings.noneOfThese}
-                </Button>
+                </DsButton>
               </div>
             )
           ) : (
@@ -545,10 +538,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {options.map(option => {
               const optionId = ids.option(option.id);
               return (
-                <Button
+                <OptionCard
                   key={option.id}
-                  variant="bare"
                   data-option-id={option.id}
+                  data-recommended={option.recommended || undefined}
                   // Q7: still in the tab order while a reply streams, with the reason.
                   aria-disabled={disabled || undefined}
                   aria-labelledby={`${optionId}-label${option.recommended ? ` ${optionId}-rec` : ""}`}
@@ -558,11 +551,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       .join(" ") || undefined
                   }
                   onClick={() => submitSingle(option)}
-                  className={
-                    option.recommended
-                      ? "ally-chat__option ally-chat__option--recommended"
-                      : "ally-chat__option"
-                  }
                 >
                   <span className="ally-chat__option-head">
                     <span id={`${optionId}-label`} className="ally-chat__option-label">
@@ -590,18 +578,13 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                       {option.description}
                     </span>
                   )}
-                </Button>
+                </OptionCard>
               );
             })}
             {question.allowNone && (
-              <Button
-                variant="ghost"
-                className="ally-chat__btn"
-                disabled={disabled}
-                onClick={submitNone}
-              >
+              <DsButton variant="ghost" disabled={disabled} onClick={submitNone}>
                 {strings.noneOfThese}
-              </Button>
+              </DsButton>
             )}
           </div>
           {question.allowCustom && !answerOutside && renderCustomEntry(submitSingleCustom)}
@@ -702,18 +685,14 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         {!answered && !disabled && (canUseRecommendation || onHelpDecide) && (
           <div className="ally-chat__more">
             {canUseRecommendation && (
-              <Button variant="secondary" className="ally-chat__btn" onClick={submitRecommended}>
+              <DsButton variant="secondary" onClick={submitRecommended}>
                 {strings.useRecommendation}
-              </Button>
+              </DsButton>
             )}
             {onHelpDecide && !(setupStep && options.length > 0) && !guidedStep && (
-              <Button
-                variant="ghost"
-                className="ally-chat__btn"
-                onClick={() => onHelpDecide(question)}
-              >
+              <DsButton variant="ghost" onClick={() => onHelpDecide(question)}>
                 {strings.helpDecide}
-              </Button>
+              </DsButton>
             )}
           </div>
         )}
@@ -723,7 +702,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </p>
         )}
         {disabled && !answered && (
-          <span id={ids.waiting} className="ally-sr-only">
+          <span id={ids.waiting} className="sr-only">
             {strings.waitingForReply}
           </span>
         )}

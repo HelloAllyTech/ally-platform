@@ -31,9 +31,9 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../app.module';
-import { ROADMAP_LIMITS } from '../../product-roadmap/constants/product-roadmap.constants';
-import { retitled } from '../../product-roadmap/item/roadmap-item-query.util';
-import { RoadmapAiService } from '../../product-roadmap/service/roadmap-ai.service';
+import { ROADMAP_LIMITS } from '../../product-opportunities/constants/product-roadmap.constants';
+import { retitled } from '../../product-opportunities/item/roadmap-item-query.util';
+import { RoadmapAiService } from '../../product-opportunities/service/roadmap-ai.service';
 
 const argValue = (name: string, fallback: string): string => {
   const at = process.argv.indexOf(name);

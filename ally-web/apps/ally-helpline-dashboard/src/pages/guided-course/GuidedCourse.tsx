@@ -521,7 +521,7 @@ export const GuidedCourse: FC<{ trackId: string; fixture?: boolean; fixtureVisit
           />
         )}
 
-        <main className="flex min-w-0 flex-1 flex-col" aria-label={t("guide.stage.label")}>
+        <section className="flex min-w-0 flex-1 flex-col" aria-label={t("guide.stage.label")}>
           {inCrisis && feed.crisis ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-[680px] px-4 py-6 sm:px-6">
@@ -619,7 +619,7 @@ export const GuidedCourse: FC<{ trackId: string; fixture?: boolean; fixtureVisit
               )}
             </div>
           </div>
-        </main>
+        </section>
 
         {shelfCard && !inCrisis && (
           <ShelfPanel

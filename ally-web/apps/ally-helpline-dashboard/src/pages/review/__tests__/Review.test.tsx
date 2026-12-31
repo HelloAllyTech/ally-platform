@@ -48,14 +48,6 @@ vi.mock("@api", () => ({
     mockUseGetScribeReviewsQuery(params, options),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  FEATURE_FLAGS_MAP: mockFeatureFlags,
-}));
-
-vi.mock("@ally-ui-mono/ui-shared/index", () => ({
-  FEATURE_FLAGS_MAP: mockFeatureFlags,
-}));
-
 vi.mock("framer-motion", () => ({
   motion: {
     div: ({ children, ...props }: any) => <div {...props}>{children}</div>,

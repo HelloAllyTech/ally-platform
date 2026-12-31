@@ -155,7 +155,7 @@ export const XpLevelReachedCard = () => {
         empty={!isLoading && Boolean(emptyText)}
         emptyText={emptyText}
         controls={
-          // `relative` is load-bearing: Carbon's Dropdown renders its open
+          // `relative` is load-bearing: the legacy system's Dropdown renders its open
           // list as an absolutely-positioned child, which escapes a `static`
           // scroll container and inflates an ancestor's scrollHeight into a
           // phantom second scrollbar — see GoalsXpCard/RoadmapDeliveryCard

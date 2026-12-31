@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, ChoiceInput, Input as DsInput } from "@ally-ui-mono/design-system";
 import {
   useGetAccountLimitsQuery,
   useGetOwnKeyQuery,
@@ -13,7 +14,6 @@ import {
 } from "@api";
 import type { AccountLimits, CapView, OwnKeyStatus, OwnKeyTest, UsageReport } from "@api";
 import { useConfirm } from "@components/confirm-dialog";
-import { Button, Input } from "@components/v2";
 
 import { saveAskingBelowSpend } from "./belowSpend";
 import { BUDGET_COPY, CREDITS_COPY } from "./copy";
@@ -121,9 +121,8 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
         {label}
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <Input
+        <DsInput
           id={id + "-input"}
-          className="!w-40"
           inputMode="decimal"
           placeholder="$"
           value={value}
@@ -276,7 +275,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
         <label className="ally-field__label" htmlFor="own-key-input">
           {K.field}
         </label>
-        <Input
+        <DsInput
           id="own-key-input"
           type="password"
           autoComplete="off"
@@ -319,7 +318,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
       <fieldset style={{ marginTop: 12 }} data-testid="own-key-pay-with">
         <legend className="ally-field__label">{K.payWith}</legend>
         <label style={{ display: "block" }}>
-          <Input
+          <ChoiceInput
             type="radio"
             name="own-key-pay-with"
             checked={status.fundingMode === "ally_credits"}
@@ -329,7 +328,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
           {K.payAlly}
         </label>
         <label style={{ display: "block" }}>
-          <Input
+          <ChoiceInput
             type="radio"
             name="own-key-pay-with"
             checked={status.fundingMode === "own_key"}
@@ -357,7 +356,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
           <legend className="ally-field__label">{K.models}</legend>
           {status.allyModels.map(model => (
             <label key={model} style={{ display: "block" }}>
-              <Input
+              <ChoiceInput
                 type="checkbox"
                 checked={models.includes(model)}
                 onChange={e =>

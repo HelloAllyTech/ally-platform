@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { useParams, useSearchParams } from "react-router-dom";
 
+import { Button, ToastProvider, useToast } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantChecklistQuery,
   useGetAssistantCopilotThreadQuery,
@@ -23,7 +24,6 @@ import {
 import type { ShellPanel, WorkspaceShell } from "@components/assistant-workspace";
 import { copilotRequestFor } from "@components/knowledge-book";
 import type { AskCopilot } from "@components/knowledge-book";
-import { Button, Toast } from "@components/v2";
 import { en } from "@constants";
 import { Chatbot, ChatbotStatus } from "@types";
 import type { AssistantCopilotRequest } from "@types";
@@ -104,6 +104,30 @@ const useMedia = (query: string): boolean => {
   }, [query]);
   return matches;
 };
+
+type UndoChange = { run: () => void; key: number; message?: string };
+
+const FireUndo: React.FC<{ undo: UndoChange | null }> = ({ undo }) => {
+  const toast = useToast();
+  useEffect(() => {
+    if (undo) {
+      toast(undo.message ?? COPY.look.changed, "success", {
+        label: COPY.look.undo,
+        onAction: undo.run,
+      });
+    }
+    // One toast per change: the key says which change this is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [undo?.key]);
+  return null;
+};
+
+/** "Changed · Undo": a library toast with an Undo action, shown for each change a field makes. */
+const UndoToaster: React.FC<{ undo: UndoChange | null }> = ({ undo }) => (
+  <ToastProvider>
+    <FireUndo undo={undo} />
+  </ToastProvider>
+);
 
 /**
  * The assistant home (chunk 20d, screenshot 03-assistant-home): everything about one assistant,
@@ -196,7 +220,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
 
   // The page's one save status and "Changed · Undo" toast, fed by every field.
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [undo, setUndo] = useState<{ run: () => void; key: number; message?: string } | null>(null);
+  const [undo, setUndo] = useState<UndoChange | null>(null);
   const saves = useMemo<HomeSaves>(
     () => ({
       changed: (run, message) => setUndo({ run, key: Date.now(), message }),
@@ -254,7 +278,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   // On a phone the section chips scroll sideways: keep the open one in view.
   useEffect(() => {
     document
-      .querySelector<HTMLElement>('.ally-bot-header__tab[aria-current="page"]')
+      .querySelector<HTMLElement>('.ally-bot-header__tabs button[aria-current="page"]')
       ?.scrollIntoView?.({ inline: "center", block: "nearest" });
   }, [section]);
 
@@ -317,7 +341,11 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
   if (isLoading || home.isLoading) {
     // The header and section at their final size, so nothing moves when they arrive.
     return (
-      <div className="ally-v2 ally-gb ally-home ally-home--loading" aria-busy="true">
+      <div
+        className="ally-v2 ally-gb ally-home ally-home--loading"
+        data-look="good-bots"
+        aria-busy="true"
+      >
         <div className="ally-bot-header ally-bot-header--skeleton">
           <span className="ally-skeleton ally-skeleton--title" />
         </div>
@@ -675,6 +703,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                 // TE1 UI audit (W1): in the shell the page is the window's height under the header;
                 // the menu, the section and the side panel each scroll on their own.
                 className={`ally-v2 ally-gb ally-home${shellOn && !shellPhone ? " ally-home--fill" : ""}`}
+                data-look="good-bots"
                 data-testid="assistant-home"
                 data-section={section}
                 data-part={part ?? undefined}
@@ -704,7 +733,10 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   }
                   saving={
                     <>
-                      <span className="ally-small ally-home__saving" aria-live="polite">
+                      <span
+                        className="ally-small ally-home__saving ds-type-caption"
+                        aria-live="polite"
+                      >
                         {saveState === "saving"
                           ? HOME.saving.saving
                           : saveState === "failed"
@@ -830,15 +862,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   </Sheet>
                 )}
 
-                {undo && (
-                  <Toast
-                    key={undo.key}
-                    message={undo.message ?? COPY.look.changed}
-                    actionLabel={COPY.look.undo}
-                    onAction={undo.run}
-                    onDone={() => setUndo(null)}
-                  />
-                )}
+                <UndoToaster undo={undo} />
               </div>
             </UnsavedChangesContext.Provider>
           </ChatbotContext.Provider>

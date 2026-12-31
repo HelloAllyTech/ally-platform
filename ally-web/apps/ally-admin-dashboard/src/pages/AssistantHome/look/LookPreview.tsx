@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 
+import { INK_BUBBLE, WHITE } from "./brandColours";
 import { BotPagePreview } from "../../../botPage/BotPagePreview";
 import { PRESETS } from "../../../botPage/look/presets";
 import { textOnColour } from "../../../botPage/look/style";
@@ -52,7 +53,7 @@ export const LookPreview: React.FC<{
         welcome: look.welcome,
         look: {
           accent,
-          onAccent: textOnColour(accent) ?? "#FFFFFF",
+          onAccent: textOnColour(accent) ?? WHITE,
           logo: image(props.logoSrc),
           preset: look.preset,
           font: look.font ?? PRESETS[look.preset].font,
@@ -73,6 +74,13 @@ export const LookPreview: React.FC<{
     };
   }, [look, props]);
 
+  // The launcher wears the owner's bubble colour: passed to the stylesheet as custom properties.
+  const bubble = look.bubbleColour === "ink" ? INK_BUBBLE : page.branding.accentColour;
+  const launcherStyle = {
+    "--launcher-bg": bubble,
+    "--launcher-fg": textOnColour(bubble) ?? WHITE,
+  } as React.CSSProperties;
+
   const drawn = (
     <BotPagePreview
       page={page}
@@ -91,13 +99,8 @@ export const LookPreview: React.FC<{
         </div>
         <div className={`cp1-site__panel cp1-site__panel--${look.bubblePosition}`}>{drawn}</div>
         <span
-          className={`cp1-site__launcher cp1-site__launcher--${look.bubblePosition}`}
-          style={{
-            background: look.bubbleColour === "ink" ? "#17171C" : page.branding.accentColour,
-            color:
-              textOnColour(look.bubbleColour === "ink" ? "#17171C" : page.branding.accentColour) ??
-              "#FFFFFF",
-          }}
+          className={`ds-type-label cp1-site__launcher cp1-site__launcher--${look.bubblePosition}`}
+          style={launcherStyle}
         >
           <span className="cp1-site__mark" />
           {look.bubbleLabel}

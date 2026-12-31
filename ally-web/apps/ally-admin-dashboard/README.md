@@ -88,7 +88,6 @@ apps/ally-admin-dashboard/
 │   │   └── svg/               # SVG icons
 │   ├── components/             # Reusable UI components
 │   │   ├── button/            # Custom button component
-│   │   ├── custom-dropdown/   # Dropdown component
 │   │   ├── emoji-picker/      # Emoji picker for simulations
 │   │   ├── event-side-panel/  # Event editing panel
 │   │   ├── file-upload/       # File upload with drag & drop
@@ -270,7 +269,7 @@ The project uses TypeScript path aliases for cleaner imports:
 @routes/*        → src/routes/*
 @store/*         → src/store/*
 @reducer/*       → src/reducer/*
-@ally-ui-mono/ui-shared → libs/ui-shared/src
+@ally-ui-mono/shared    → libs/shared/src
 ```
 
 ## Permissions System

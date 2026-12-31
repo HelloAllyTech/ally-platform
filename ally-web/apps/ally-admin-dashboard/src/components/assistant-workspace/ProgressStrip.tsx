@@ -1,7 +1,7 @@
 import React from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { type GoLiveChecklist, type GoLiveItem, useGetChatbotDocumentsQuery } from "@api";
-import { Button } from "@components/v2";
 
 import { WS } from "./copy";
 
@@ -159,8 +159,8 @@ export const ProgressLine: React.FC<{
   const details = steps.map((id, i) => `${S.steps[id]}: ${S.state[states[i]]}`).join(", ");
   return (
     <Button
-      variant="ghost"
-      className="ally-ws-progress"
+      variant="secondary"
+      size="sm"
       title={S.compact.details(details)}
       onClick={() => onJump(next ?? "goLive")}
       data-testid="progress-line"
@@ -168,7 +168,7 @@ export const ProgressLine: React.FC<{
     >
       {blocks && (
         <span className="ally-ws-progress__dot">
-          <span className="ally-sr-only">{`${S.state.blocks}: `}</span>
+          <span className="sr-only">{`${S.state.blocks}: `}</span>
         </span>
       )}
       <span className="ally-ws-progress__step">{text}</span>

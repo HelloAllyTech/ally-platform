@@ -1,6 +1,7 @@
 import React from "react";
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { pickOption } from "@src/test-utils/dsPick";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -78,10 +79,10 @@ describe("one role each (UX2, P17)", () => {
   it("shows each person at their highest role, and saves a choice as that one role", async () => {
     setMembers.mockReturnValue(ok());
     render(<TeamList botId="bot-1" canManage myUserId={7} />);
-    const meera = screen.getByRole("group", { name: "Roles for Meera" });
+    const meera = screen.getByRole("radiogroup", { name: "Roles for Meera" });
     const radios = within(meera)
       .getAllByRole("radio")
-      .map(box => (box as HTMLInputElement).checked);
+      .map(box => box.getAttribute("aria-checked") === "true");
     // Author, Editor, Responder, Viewer: Editor already includes Responder.
     expect(radios).toEqual([false, true, false, false]);
     // The chosen one's description is shown under it.
@@ -100,7 +101,7 @@ describe("one role each (UX2, P17)", () => {
   it("explains a refused change as the last author", async () => {
     setMembers.mockReturnValue(refused("last_owner"));
     render(<TeamList botId="bot-1" canManage myUserId={8} />);
-    const owner = screen.getByRole("group", { name: "Roles for Shehbaz" });
+    const owner = screen.getByRole("radiogroup", { name: "Roles for Shehbaz" });
     await act(async () => fireEvent.click(within(owner).getByRole("radio", { name: /Editor/ })));
     expect(setMembers).toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -168,8 +169,7 @@ describe("remove, leave and make someone else the author", () => {
     expect(screen.getByTestId("team-transfer")).toHaveTextContent(
       "They'll be able to change everything, including removing you.",
     );
-    fireEvent.click(screen.getByRole("button", { name: /^Who becomes the author/ }));
-    fireEvent.click(screen.getByRole("option", { name: "Meera" }));
+    await pickOption(screen.getByRole("combobox", { name: /^Who becomes the author/ }), "Meera");
     fireEvent.click(screen.getByRole("button", { name: "Make someone else the author" }));
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Make them the author" })),
@@ -190,7 +190,7 @@ describe("invites", () => {
     expect(
       within(form)
         .getAllByRole("radio")
-        .some(r => (r as HTMLInputElement).checked),
+        .some(r => r.getAttribute("aria-checked") === "true"),
     ).toBe(false);
     expect(screen.getByRole("button", { name: "Send invite" })).toBeDisabled();
     fireEvent.click(within(form).getByRole("radio", { name: /Responder/ }));

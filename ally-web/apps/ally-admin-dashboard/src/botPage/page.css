@@ -3,7 +3,7 @@
  * tokens (`.brand-surface`), not the app's Tailwind, so a visitor downloads only what the page
  * draws. Mobile first; the page column is at most 640 px wide.
  */
-@import "../components/v2/core/styles.css";
+@import "./core.css";
 @import "./look/look.css";
 
 html,
@@ -47,7 +47,7 @@ body {
   color: var(--ally-muted);
 }
 .bp-small {
-  font-size: 13px;
+  font-size: var(--bp-text-13px);
   line-height: 1.45;
   color: var(--ally-muted);
 }
@@ -59,7 +59,7 @@ body {
    sat on the box's border. */
 .bp-error {
   margin: 8px 0;
-  font-size: 14px;
+  font-size: var(--bp-text-14px);
   color: var(--ds-danger);
 }
 .bp-heading:focus {
@@ -97,10 +97,10 @@ body {
   bottom: -22px;
   width: 72px;
   height: 72px;
-  border-radius: 20px;
+  border-radius: var(--bp-radius-20);
   /* White in every theme: logos are drawn for white, and the accent reads on it at 4.5:1. */
-  background: #ffffff;
-  box-shadow: 0 10px 30px rgba(23, 23, 28, 0.12);
+  background: var(--bp-white);
+  box-shadow: var(--bp-shadow-card);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -177,14 +177,14 @@ body {
   -webkit-line-clamp: 2;
   overflow: hidden;
   margin: 1px 0 0;
-  font-size: 13px;
+  font-size: var(--bp-text-13px);
   line-height: 1.35;
   color: var(--brand-muted);
 }
 .bp-header__logo {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--bp-radius-12);
   object-fit: contain;
   background: var(--brand-surface);
   flex: none;
@@ -303,7 +303,7 @@ body {
   margin: 0;
   padding: 6px 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--bp-text-12px);
   color: var(--brand-muted);
   background: var(--ally-sunken);
 }
@@ -332,7 +332,7 @@ body {
 }
 /* Amber under 20% left, as decided (TEXTS-CR4). */
 .bp-share__fill--low {
-  background: #d97706;
+  background: var(--bp-amber);
 }
 /* TF1 round 2 (Saathi B-2): "Remove" beside the name the assistant keeps. */
 .bp-link {
@@ -375,11 +375,125 @@ body {
   max-width: 88%;
   margin: 0;
   padding: 14px 18px;
-  border-radius: 24px;
+  border-radius: var(--bp-radius-24);
   font: 400 16px/1.55 var(--ally-font-ui);
   white-space: pre-wrap;
   /* A long unbroken word (a URL, an email) wraps inside the bubble instead of pushing it past the screen. */
   overflow-wrap: anywhere;
+}
+/* An assistant reply's formatting (components/ReplyText.tsx). The bubble keeps the line breaks of
+   plain text; the formatted reply sets its own. */
+.bp-md {
+  white-space: normal;
+}
+.bp-md > :first-child {
+  margin-top: 0;
+}
+.bp-md > :last-child {
+  margin-bottom: 0;
+}
+.bp-md__p {
+  margin: 0 0 0.6em;
+}
+.bp-md__list {
+  margin: 0 0 0.6em;
+  padding-inline-start: 1.4em;
+}
+.bp-md__list li {
+  margin: 0.15em 0;
+}
+.bp-md__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bp-md__code,
+.bp-md__pre {
+  font-family: var(--ally-font-mono, ui-monospace, monospace);
+  background-color: var(--brand-tint, var(--brand-bg));
+  border: 1px solid var(--brand-line);
+}
+.bp-md__code {
+  padding: 0 0.3em;
+  border-radius: var(--bp-radius-6);
+  font-size: 0.9em;
+  /* Inline code breaks inside a long word instead of pushing the bubble wide. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.bp-md__pre {
+  --bp-md-cover: var(--brand-tint, var(--brand-bg));
+  margin: 0 0 0.6em;
+  padding: 10px 12px;
+  border-radius: var(--bp-radius-12);
+  font-size: var(--bp-text-14px);
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.bp-md__pre code {
+  font: inherit;
+}
+/* Something that scrolls sideways inside the bubble (a code block, a table) shows a soft shadow on
+   the edge that has more to see, which goes as it is scrolled to. Painted by the element's own
+   background, so it needs no script: the covers move with the content (local), the shadows stay
+   (scroll). */
+.bp-md__scroll {
+  --bp-md-shade: color-mix(in srgb, var(--brand-ink) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--bp-md-cover) 30%, transparent),
+    linear-gradient(to left, var(--bp-md-cover) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--bp-md-shade), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--bp-md-shade), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    28px 100%,
+    28px 100%,
+    10px 100%,
+    10px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.bp-md__scroll:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+/* A table scrolls sideways inside the bubble rather than squeezing its columns. */
+.bp-md__table-wrap {
+  --bp-md-cover: var(--brand-surface);
+  margin: 0 0 0.6em;
+  overflow-x: auto;
+  background-color: var(--bp-md-cover);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--bp-radius-12);
+}
+.bp-md__table {
+  border-collapse: collapse;
+  font-size: var(--bp-text-14px);
+  line-height: 1.4;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.bp-md__table th,
+.bp-md__table td {
+  min-width: 5.5em;
+  padding: 6px 10px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--brand-line);
+}
+.bp-md__table th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bp-md__table tr:last-child td,
+.bp-md__table thead:last-child th {
+  border-bottom: 0;
 }
 .bp-bubble--assistant {
   background: var(--brand-surface);
@@ -414,11 +528,11 @@ body {
   gap: 6px;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--bp-radius-12);
   border: 1px solid var(--brand-line);
   background: var(--brand-surface);
   color: var(--brand-muted);
-  font-size: 14px;
+  font-size: var(--bp-text-14px);
   text-decoration: none;
 }
 .bp-dots {
@@ -456,7 +570,7 @@ body {
 }
 .bp-start__heading {
   margin: 0 0 8px;
-  font-size: 0.85rem;
+  font-size: var(--bp-text-0_85rem);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--brand-muted);
@@ -476,7 +590,7 @@ body {
   color: inherit;
   background: var(--brand-surface);
   border: 1px solid color-mix(in srgb, var(--brand-accent) 22%, transparent);
-  border-radius: 14px;
+  border-radius: var(--bp-radius-14);
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -486,7 +600,7 @@ body {
 .bp-start__card:hover:not(:disabled),
 .bp-start__card:focus-visible {
   border-color: var(--brand-accent);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-accent) 14%, transparent);
+  box-shadow: var(--bp-shadow-lift) color-mix(in srgb, var(--brand-accent) 14%, transparent);
   transform: translateY(-1px);
 }
 .bp-start__card:disabled {
@@ -498,7 +612,7 @@ body {
   width: 36px;
   height: 36px;
   padding: 7px;
-  border-radius: 10px;
+  border-radius: var(--bp-radius-10);
   color: var(--brand-accent-text, var(--brand-accent));
   background: var(--brand-tint);
 }
@@ -513,7 +627,7 @@ body {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--bp-radius-8);
   background: var(--brand-tint);
 }
 .bp-start__card--photo .bp-start__text {
@@ -530,7 +644,7 @@ body {
   line-height: 1.3;
 }
 .bp-start__sub {
-  font-size: 0.85rem;
+  font-size: var(--bp-text-0_85rem);
   line-height: 1.35;
   color: var(--brand-muted);
 }
@@ -557,13 +671,13 @@ body {
 }
 .bp-suggested__label {
   margin: 0 0 6px;
-  font-size: 0.85rem;
+  font-size: var(--bp-text-0_85rem);
   color: var(--brand-muted);
 }
 .bp-suggested--quiet .ally-chip {
   min-height: 32px;
   padding: 5px 12px;
-  font-size: 0.9rem;
+  font-size: var(--bp-text-0_9rem);
   border-color: var(--brand-line);
 }
 .bp-composer {
@@ -575,13 +689,13 @@ body {
   align-items: center;
   gap: 8px;
   padding: 5px 6px 5px 20px;
-  border-radius: 32px;
+  border-radius: var(--bp-radius-32);
   border: 1px solid var(--brand-line);
   background: var(--brand-surface);
 }
 .bp-composer__box:focus-within {
   border-color: var(--brand-accent);
-  box-shadow: 0 0 0 4px var(--brand-accent-soft);
+  box-shadow: var(--bp-shadow-ring) var(--brand-accent-soft);
 }
 .bp-composer textarea {
   flex: 1;
@@ -620,7 +734,7 @@ body {
   min-height: 16px;
   margin: 2px 8px 0;
   text-align: right;
-  font-size: 12px;
+  font-size: var(--bp-text-12px);
   color: var(--brand-muted);
 }
 .bp-count[data-over="true"] {
@@ -630,7 +744,7 @@ body {
   min-height: 18px;
   margin: 0;
   padding: 0 18px;
-  font-size: 12px;
+  font-size: var(--bp-text-12px);
   color: var(--brand-muted);
   text-align: center;
 }
@@ -642,7 +756,7 @@ body {
   justify-content: center;
   gap: 4px 12px;
   padding: 10px 16px 14px;
-  font-size: 12px;
+  font-size: var(--bp-text-12px);
   color: var(--brand-muted);
 }
 .bp-footer a {
@@ -699,7 +813,7 @@ body {
   color: var(--brand-muted);
 }
 .bp-bubble--person {
-  box-shadow: inset 3px 0 0 var(--brand-accent);
+  box-shadow: var(--bp-shadow-bar) var(--brand-accent);
 }
 .bp-notice {
   align-self: center;
@@ -768,7 +882,7 @@ body {
   gap: 10px;
   min-height: 24px;
   color: var(--brand-muted);
-  font-size: 0.9375rem;
+  font-size: var(--bp-text-0_9375rem);
 }
 .bp-step__mark {
   flex: none;
@@ -795,7 +909,7 @@ body {
   background: none;
   color: var(--brand-muted);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--bp-text-0_8125rem);
   text-align: left;
   cursor: pointer;
 }
@@ -806,7 +920,7 @@ body {
 .bp-done__toggle:focus-visible {
   outline: 2px solid var(--brand-accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--bp-radius-4);
 }
 .bp-done__list {
   display: grid;
@@ -815,7 +929,7 @@ body {
   padding: 0;
   list-style: none;
   color: var(--brand-muted);
-  font-size: 0.8125rem;
+  font-size: var(--bp-text-0_8125rem);
 }
 .bp-done__list li {
   display: flex;
@@ -826,7 +940,7 @@ body {
   margin-top: 8px;
   padding: 12px 14px;
   border: 1px solid var(--brand-line);
-  border-radius: 14px;
+  border-radius: var(--bp-radius-14);
   background: var(--brand-surface);
   color: var(--brand-ink);
   max-width: 340px;
@@ -837,11 +951,11 @@ body {
   gap: 6px;
   margin: 0;
   color: var(--brand-muted);
-  font-size: 0.8125rem;
+  font-size: var(--bp-text-0_8125rem);
 }
 .bp-card__when {
   margin: 4px 0 0;
-  font-size: 1.0625rem;
+  font-size: var(--bp-text-1_0625rem);
   font-weight: 600;
 }
 /* BT1: a card's buttons, Try it's mark, and chips under a reply. */
@@ -856,7 +970,7 @@ body {
 }
 .bp-card__test {
   margin: 8px 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--bp-text-0_8125rem);
   color: var(--brand-muted);
 }
 .bp-choices {
@@ -883,7 +997,7 @@ body {
   display: grid;
   gap: 2px;
   margin: 8px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--bp-text-0_875rem);
 }
 .bp-card__details div {
   display: flex;
@@ -909,9 +1023,9 @@ body {
 .bp-safety {
   margin: 8px 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--brand-border, #e7e5e4);
-  background: var(--brand-surface-2, #fafaf9);
+  border-radius: var(--bp-radius-10);
+  border: 1px solid var(--brand-border, var(--bp-stone-200));
+  background: var(--brand-surface-2, var(--bp-stone-50));
   font: 400 13px/1.45 var(--ally-font-ui);
   color: var(--brand-ink);
 }
@@ -928,7 +1042,7 @@ body {
   /* Pinned to the bottom of the screen; the questions above it keep their buttons close. */
   margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid var(--brand-border, #e7e5e4);
+  border-top: 1px solid var(--brand-border, var(--bp-stone-200));
 }
 
 /* UX2 stop 2: the compact crisis line, with the full block one tap away. */
@@ -970,7 +1084,7 @@ body {
   max-width: 88%;
   margin: 0;
   border: 1px solid var(--brand-line);
-  border-radius: 18px;
+  border-radius: var(--bp-radius-18);
   overflow: hidden;
   background: var(--brand-surface);
   color: var(--brand-ink);
@@ -1011,7 +1125,7 @@ body {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #0e1d1a;
+  background: var(--bp-night-green);
 }
 .bp-media__audio {
   padding: 12px 14px 4px;
@@ -1056,10 +1170,10 @@ body {
   place-items: center;
   width: 40px;
   height: 48px;
-  border-radius: 6px;
-  background: #b3261e;
-  color: #fff;
-  font-size: 11px;
+  border-radius: var(--bp-radius-6);
+  background: var(--bp-alert-red);
+  color: var(--bp-white);
+  font-size: var(--bp-text-11px);
   font-weight: 600;
 }
 .bp-doc__text {
@@ -1069,11 +1183,11 @@ body {
 }
 .bp-doc__name {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--bp-text-15px);
   overflow-wrap: anywhere;
 }
 .bp-doc__meta {
-  font-size: 13px;
+  font-size: var(--bp-text-13px);
   color: var(--brand-muted);
 }
 .bp-doc__open {
@@ -1102,7 +1216,7 @@ body {
   justify-content: center;
   padding: 56px 16px 16px;
   box-sizing: border-box;
-  background: rgba(10, 12, 12, 0.92);
+  background: var(--bp-scrim-lightbox);
   animation: bp-lightbox-in 160ms ease-out;
 }
 .bp-lightbox__img {
@@ -1116,7 +1230,7 @@ body {
 .bp-lightbox__cap {
   max-width: 700px;
   margin: 12px 0 0;
-  color: #fff;
+  color: var(--bp-white);
   text-align: center;
   font: 400 15px/1.5 var(--ally-font-ui, system-ui, sans-serif);
 }
@@ -1129,12 +1243,12 @@ body {
   border: 0;
   border-radius: var(--ally-radius-pill);
   background: transparent;
-  color: #fff;
+  color: var(--bp-white);
   font: 400 28px/1 var(--ally-font-ui, system-ui, sans-serif);
   cursor: pointer;
 }
 .bp-lightbox__close:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--bp-white);
   outline-offset: 2px;
 }
 @keyframes bp-lightbox-in {

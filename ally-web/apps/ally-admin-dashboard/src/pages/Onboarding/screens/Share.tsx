@@ -5,12 +5,12 @@ import { Link } from "react-router-dom";
 import {
   AssistantLine,
   Button,
-  Input,
-  PrimaryButton,
+  ChoiceInput,
+  PrimaryAction,
   Question,
   Textarea,
   useEnterToSubmit,
-} from "@components/v2";
+} from "@ally-ui-mono/design-system";
 import type { TemplateOrigin } from "@types";
 
 import { reasonOf } from "../../AssistantHome/checkupCases";
@@ -102,7 +102,7 @@ export const ShareScreen: React.FC<{
       {line && <AssistantLine>{line}</AssistantLine>}
       <Question title={COPY.share.title}>
         <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="ally-options">
-          <legend className="ally-sr-only">{COPY.share.title}</legend>
+          <legend className="sr-only">{COPY.share.title}</legend>
           {options.map(option => (
             <label
               key={option.id}
@@ -110,7 +110,7 @@ export const ShareScreen: React.FC<{
               data-checked={access === option.id}
               style={option.disabled ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
             >
-              <Input
+              <ChoiceInput
                 type="radio"
                 name="access"
                 checked={access === option.id}
@@ -177,17 +177,17 @@ export const ShareScreen: React.FC<{
             {safety.status === "failed" && (
               <div className="ally-btn-row">
                 {onOpenCheckup && (
-                  <Button disabled={publishing} onClick={onOpenCheckup}>
+                  <Button variant="secondary" disabled={publishing} onClick={onOpenCheckup}>
                     {COPY.share.openCheckup}
                   </Button>
                 )}
                 {onCorrectPack && (
-                  <Button disabled={publishing} onClick={onCorrectPack}>
+                  <Button variant="secondary" disabled={publishing} onClick={onCorrectPack}>
                     {COPY.share.wrongPack}
                   </Button>
                 )}
                 {onCheckAgain && (
-                  <Button disabled={publishing} onClick={onCheckAgain}>
+                  <Button variant="secondary" disabled={publishing} onClick={onCheckAgain}>
                     {COPY.share.checkAgain}
                   </Button>
                 )}
@@ -205,7 +205,7 @@ export const ShareScreen: React.FC<{
                 ))}
               </ul>
             )}
-            <Button disabled={publishing} onClick={mustPass.onConfirm}>
+            <Button variant="secondary" disabled={publishing} onClick={mustPass.onConfirm}>
               {mustPass.belowGate ? COPY.share.publishAnyway : COPY.share.goLiveAnyway}
             </Button>
           </div>
@@ -226,6 +226,7 @@ export const ShareScreen: React.FC<{
                 </Link>
               )}
               <Button
+                variant="secondary"
                 disabled={publishing}
                 onClick={() => {
                   setExamplesOk(true);
@@ -238,9 +239,9 @@ export const ShareScreen: React.FC<{
             </div>
           </div>
         )}
-        <PrimaryButton enterHint={COPY.frame.enterHint} disabled={!ready} onClick={publish}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} disabled={!ready} onClick={publish}>
           {publishing ? COPY.share.publishing : COPY.share.publish}
-        </PrimaryButton>
+        </PrimaryAction>
       </Question>
     </>
   );

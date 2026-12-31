@@ -17,13 +17,6 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableRow: ({ children }: any) => <tr>{children}</tr>,
-  TableCell: ({ children }: any) => <td>{children}</td>,
-}));
-
 vi.mock("@assets", () => ({
   AskAiIcon: () => <svg data-testid="ally-avatar" />,
 }));

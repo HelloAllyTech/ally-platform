@@ -2,14 +2,15 @@ import React from "react";
 
 import { useNavigate, useParams } from "react-router-dom";
 
+import { AssistantLine, Orb } from "@ally-ui-mono/design-system";
 import { useGetTemplateOriginQuery } from "@api";
-import { AssistantLine, Orb, StepFrame, TellMeSomethingElse } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CheckupScreen } from "./CheckupScreen";
 import { COPY } from "./copy";
 import { BuildScreen } from "./create/BuildScreen";
 import { MakeItYoursScreen } from "./MakeItYours";
+import { StepFrame, TellMeSomethingElse } from "./parts";
 import { defaultsConfirmation } from "./purposes";
 import {
   BuildingScreen,
@@ -84,6 +85,7 @@ export const OnboardingView: React.FC<{
   if (!view || !flow) {
     return (
       <div
+        data-look="good-bots"
         className="ally-v2 ally-gb"
         style={{ height: "100%", display: "grid", placeItems: "center" }}
       >

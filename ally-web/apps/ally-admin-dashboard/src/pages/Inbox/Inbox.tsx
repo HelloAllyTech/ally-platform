@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
+import { Button, Dropdown, Orb, RowButton, Tag, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   useGetChatbotsQuery,
   useGetInboxCountsQuery,
@@ -10,7 +11,6 @@ import {
   type InboxItem,
   type InboxView,
 } from "@api";
-import { Button, Orb, Select } from "@components/v2";
 import { useUser } from "@hooks";
 
 import { ChannelIcon } from "./ChannelIcon";
@@ -28,7 +28,6 @@ import { chatbotAccess } from "../AssistantHome/access";
 import { TF1_COPY } from "../AssistantHome/copy/tf1";
 import { useReadOnly } from "../AssistantHome/readOnly";
 
-import "../../components/v2/v2.css";
 import "./inbox.css";
 import "../AssistantHome/ui/scale.css";
 
@@ -52,25 +51,21 @@ const ago = (iso: string) =>
 
 /** The one tag a row shows (FIX-14DEC 9): Safety, else waiting and why, else who is replying. */
 const ItemTag: React.FC<{ item: InboxItem }> = ({ item }) => {
-  if (item.safety) return <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>;
+  if (item.safety) return <Tag tone="warning">{INBOX.safety}</Tag>;
   if (item.state === "needs_person") {
     const reason =
       item.needsPersonReason === "crisis"
         ? TF1_COPY.inbox.crisisReason
         : item.needsPersonReason && INBOX.reasons[item.needsPersonReason];
     return (
-      <span className="ally-badge ally-inbox__needs">
+      <Tag>
         {INBOX.needsPerson}
         {reason ? ` · ${reason}` : ""}
-      </span>
+      </Tag>
     );
   }
   if (item.state === "held") {
-    return (
-      <span className="ally-badge">
-        {fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}
-      </span>
-    );
+    return <Tag>{fill(INBOX.replying, { name: item.heldBy?.name ?? "Someone" })}</Tag>;
   }
   return null;
 };
@@ -154,7 +149,8 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
 
   return (
     <div
-      className="ally-v2 ally-gb ally-inbox"
+      data-look="good-bots"
+      className="ally-inbox"
       data-testid="inbox"
       data-chat-open={selected && currentBot ? "true" : undefined}
     >
@@ -162,15 +158,17 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <header className="ally-inbox__head">
           {/* Inside an assistant's home the section already says "Inbox". */}
           {locked ? (
-            <h2 className="ally-sr-only">{INBOX.nav}</h2>
+            <h2 className="sr-only">{INBOX.nav}</h2>
           ) : (
-            <h1 className="ally-heading">{INBOX.nav}</h1>
+            <h1 className="ds-type-h3">{INBOX.nav}</h1>
           )}
           {!readOnly && (
-            <div className="ally-btn-row">
-              <button
+            <div className="ally-inbox__btn-row">
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 type="button"
-                className="ally-icon-btn ally-inbox__sound"
                 aria-pressed={sound}
                 aria-label={sound ? INBOX.soundTipOn : INBOX.soundTipOff}
                 title={sound ? INBOX.soundTipOn : INBOX.soundTipOff}
@@ -178,27 +176,28 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                   setSound(!sound);
                   setSoundState(!sound);
                 }}
-              >
-                <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-                  <path d="M4 8h3l4-3v10l-4-3H4z" fill="currentColor" />
-                  {sound ? (
-                    <path
-                      d="M13.5 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  ) : (
-                    <path
-                      d="M13 8l4 4M17 8l-4 4"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  )}
-                </svg>
-              </button>
+                icon={
+                  <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
+                    <path d="M4 8h3l4-3v10l-4-3H4z" fill="currentColor" />
+                    {sound ? (
+                      <path
+                        d="M13.5 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        fill="none"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <path
+                        d="M13 8l4 4M17 8l-4 4"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    )}
+                  </svg>
+                }
+              />
               {askNotify && (
                 <Button
                   variant="ghost"
@@ -214,67 +213,59 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <div className="ally-inbox__controls">
           <div className="ally-inbox__filters" role="group" aria-label={INBOX.nav}>
             {VIEWS.map(v => (
-              <button
-                key={v}
-                type="button"
-                className="ally-inbox__tab"
-                aria-pressed={view === v}
-                onClick={() => set("view", v)}
-              >
-                {INBOX.filters[v]}
-                {v === "needs_person" && waiting ? (
-                  <span className="ally-inbox__tab-count"> ({waiting})</span>
-                ) : null}
-                {v === "live" && people && people.live > 0 ? (
-                  <span className="ally-inbox__tab-count"> ({people.live})</span>
-                ) : null}
-              </button>
+              <ToggleChip key={v} selected={view === v} onClick={() => set("view", v)}>
+                <span>
+                  {INBOX.filters[v]}
+                  {v === "needs_person" && waiting ? (
+                    <span className="ally-inbox__tab-count"> ({waiting})</span>
+                  ) : null}
+                  {v === "live" && people && people.live > 0 ? (
+                    <span className="ally-inbox__tab-count"> ({people.live})</span>
+                  ) : null}
+                </span>
+              </ToggleChip>
             ))}
           </div>
           <div className="ally-inbox__selects">
             {/* UX2: where they chat, with how many people on each. It only filters what is shown
                 (a button, so the staff read-only frame leaves it usable). FIX-14DEC 9: a dropdown,
                 not a second row of chips. */}
-            <Select
-              label={INBOX.channelsLabel}
-              showLabel={false}
-              testId="inbox-channel"
-              value={channel ?? ""}
-              options={[undefined, ...CHANNELS].map(c => {
-                const n = people ? (c ? people[c] : people.all) : undefined;
-                const name = c ? INBOX.channels[c] : INBOX.channels.all;
-                return { value: c ?? "", label: n === undefined ? name : `${name} (${n})` };
-              })}
-              onChange={value => set("channel", value || null)}
-            />
-            {!locked && (
-              <Select
-                label={INBOX.allAssistants}
-                showLabel={false}
-                value={chatbotId ?? ""}
-                options={[
-                  { value: "", label: INBOX.allAssistants },
-                  ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
-                ]}
-                onChange={value => set("assistant", value || null)}
+            <div data-testid="inbox-channel">
+              <Dropdown
+                aria-label={INBOX.channelsLabel}
+                value={channel ?? ""}
+                options={[undefined, ...CHANNELS].map(c => {
+                  const n = people ? (c ? people[c] : people.all) : undefined;
+                  const name = c ? INBOX.channels[c] : INBOX.channels.all;
+                  return { value: c ?? "", label: n === undefined ? name : `${name} (${n})` };
+                })}
+                onValueChange={value => set("channel", value || null)}
               />
+            </div>
+            {!locked && (
+              <div>
+                <Dropdown
+                  aria-label={INBOX.allAssistants}
+                  value={chatbotId ?? ""}
+                  options={[
+                    { value: "", label: INBOX.allAssistants },
+                    ...(bots?.chatbots ?? []).map(b => ({ value: b.id, label: b.name })),
+                  ]}
+                  onValueChange={value => set("assistant", value || null)}
+                />
+              </div>
             )}
           </div>
         </div>
         {!isLoading && items.length === 0 && (
-          <div className="ally-empty" data-testid="inbox-empty">
+          <div className="ally-inbox__empty" data-testid="inbox-empty">
             {view === "needs_person" ? (
               <p>
                 {INBOX.nobodyWaiting}
                 {people && people.all > 0 && (
                   <>
                     {" · "}
-                    <Button
-                      type="button"
-                      variant="bare"
-                      className="ally-link ally-inbox__see-all"
-                      onClick={() => set("view", "all")}
-                    >
+                    <Button variant="link" type="button" onClick={() => set("view", "all")}>
                       {people.all === 1 ? INBOX.seeOne : fill(INBOX.seeAll, { n: people.all })}
                     </Button>
                   </>
@@ -288,9 +279,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         <ul className="ally-inbox__list" data-testid="inbox-list">
           {items.map(item => (
             <li key={item.id}>
-              <button
-                type="button"
-                className="ally-inbox__item"
+              <RowButton
                 aria-current={item.id === selected ? "true" : undefined}
                 onClick={() => {
                   const next = new URLSearchParams(params);
@@ -299,34 +288,43 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
                   setParams(next);
                 }}
               >
-                <span className="ally-inbox__item-top">
-                  <span className="ally-inbox__who">
-                    <ChannelIcon chat={item} />
-                    <strong>{item.visitor}</strong>
+                <span className="ally-inbox__item">
+                  <span className="ally-inbox__item-top">
+                    <span className="ally-inbox__who">
+                      <ChannelIcon chat={item} />
+                      <strong>{item.visitor}</strong>
+                    </span>
+                    <span className="ds-type-body-compact ally-inbox__small">
+                      {ago(item.lastMessageAt)}
+                    </span>
                   </span>
-                  <span className="ally-small">{ago(item.lastMessageAt)}</span>
-                </span>
-                <span className="ally-small ally-inbox__preview">{item.preview}</span>
-                <span className="ally-inbox__tags">
-                  {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
+                  <span className="ds-type-body-compact ally-inbox__small ally-inbox__preview">
+                    {item.preview}
+                  </span>
+                  <span className="ally-inbox__tags">
+                    {/* FIX-14DEC 9: one tag, the most urgent: Safety, then waiting (and why), then
                       who is replying. How many chats goes in the grey line. */}
-                  <ItemTag item={item} />
-                  <span className="ally-small">
-                    {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
-                    {(item.chats ?? 1) > 1 && (
-                      <span data-testid="inbox-chats">
-                        {" · "}
-                        {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
+                    <ItemTag item={item} />
+                    <span className="ds-type-body-compact ally-inbox__small">
+                      {locked ? channelLabel(item) : `${item.assistant} · ${channelLabel(item)}`}
+                      {(item.chats ?? 1) > 1 && (
+                        <span data-testid="inbox-chats">
+                          {" · "}
+                          {fill(TF1_COPY.inbox.chats, { n: item.chats ?? 1 })}
+                        </span>
+                      )}
+                    </span>
+                    {item.unread > 0 && (
+                      <span
+                        className="ds-type-caption ally-inbox__unread"
+                        aria-label={`${item.unread} unread`}
+                      >
+                        {item.unread}
                       </span>
                     )}
                   </span>
-                  {item.unread > 0 && (
-                    <span className="ally-inbox__unread" aria-label={`${item.unread} unread`}>
-                      {item.unread}
-                    </span>
-                  )}
                 </span>
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>
@@ -334,13 +332,11 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
       <main className="ally-inbox__main">
         {selected && currentBot ? (
           <>
-            <button
-              type="button"
-              className="ally-link ally-inbox__back"
-              onClick={() => set("conversation", null)}
-            >
-              {INBOX.back}
-            </button>
+            <div className="ally-inbox__back">
+              <Button variant="link" type="button" onClick={() => set("conversation", null)}>
+                {INBOX.back}
+              </Button>
+            </div>
             <ChatView
               chatbotId={currentBot}
               id={selected}
@@ -356,7 +352,7 @@ export const Inbox: React.FC<{ chatbotId?: string; onForbidden?: () => void }> =
         ) : (
           <div className="ally-inbox__nothing">
             <Orb size={40} />
-            <p className="ally-body">{items.length ? INBOX.pickChat : INBOX.empty}</p>
+            <p className="ds-type-body">{items.length ? INBOX.pickChat : INBOX.empty}</p>
           </div>
         )}
       </main>

@@ -41,7 +41,11 @@ export const DECISION_CARD_SOURCES = [
   'hub_outcome',
   /** 12-30: "Is it live?", once its code has merged, asked by the Hub itself (`outcomes/`). */
   'hub_release',
+  /** 12-30: what would make the next PRDs better, asked by the Hub itself (`prd-questions/`). */
+  'hub_prd_question',
   'agents_v2',
+  /** "Can this code go?", asked by the code cleanup routine (`src/code-cleanup/`). */
+  'code_cleanup',
   'other',
 ] as const;
 export type DecisionCardSource = (typeof DECISION_CARD_SOURCES)[number];

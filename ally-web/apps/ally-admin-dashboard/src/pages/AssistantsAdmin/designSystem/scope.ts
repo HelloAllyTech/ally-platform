@@ -7,23 +7,8 @@
  * one it is a single file (for a screen that shares its folder with Ally staff tooling).
  */
 export const GOOD_BOTS_SURFACES: readonly string[] = [
-  "components/v2/",
-  "components/agent-chat/",
-  "components/context-citation/",
-  "components/markdown/",
-  "components/assistant-copilot/",
-  "components/assistant-only/",
-  "components/assistant-workspace/",
-  "components/assistant-interview/",
-  "components/knowledge-book/",
+  "components/good-bots/",
   "pages/AssistantHome/",
-  "pages/AssistantInvite/",
-  "pages/BuilderHome/",
-  "pages/Credits/MyCredits.tsx",
-  "pages/Inbox/",
-  "pages/Login/LandingStart.tsx",
-  "pages/Login/landing.css",
-  "pages/WhatsAppBot/list-page.css",
   "pages/AssistantsAdmin/designSystem/",
   "pages/Onboarding/",
   "botPage/",
@@ -31,6 +16,9 @@ export const GOOD_BOTS_SURFACES: readonly string[] = [
 
 /** The only files allowed to hold raw colours, radii, shadows and font stacks: the tokens. */
 export const TOKEN_FILES: readonly string[] = [
-  "components/v2/core/tokens.css",
-  "components/v2/core/fonts.css",
+  "components/good-bots/legacy/tokens.css",
+  "components/good-bots/legacy/fonts.css",
+  // The public bot page's own copy of the visitor surface's tokens (the v2 core is being retired).
+  "botPage/core.css",
+  "botPage/look/fonts-base.css",
 ];

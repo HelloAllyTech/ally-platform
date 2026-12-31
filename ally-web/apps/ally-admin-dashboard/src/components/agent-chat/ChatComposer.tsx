@@ -1,8 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 
+import { Button, FileInput, type FileInputHandle, Textarea } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
-
-import { Button, Input, Textarea } from "../v2";
 
 import "./agentChat.css";
 
@@ -57,7 +56,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 }) => {
   const [value, setValue] = useState("");
   const [dragging, setDragging] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<FileInputHandle>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const strings = en.agentChat.chat;
   const link = attach && !isStreaming ? attach.linkIn(value) : null;
@@ -87,7 +86,6 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         ref={field}
         id="agent-chat-composer"
         aria-label={strings.messageLabel}
-        className="ally-chat__field"
         rows={1}
         value={value}
         onChange={event => setValue(event.target.value)}
@@ -101,16 +99,11 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         }}
       />
       {isStreaming ? (
-        <Button variant="danger" className="ally-chat__send" onClick={onStop}>
+        <Button variant="danger" onClick={onStop}>
           {strings.stop}
         </Button>
       ) : (
-        <Button
-          variant="primary"
-          className="ally-chat__send"
-          disabled={disabled || !value.trim()}
-          onClick={submit}
-        >
+        <Button variant="primary" disabled={disabled || !value.trim()} onClick={submit}>
           {strings.send}
         </Button>
       )}
@@ -139,17 +132,15 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       <div className="ally-chat__attach-row">
         <Button
           variant="ghost"
-          className="ally-chat__btn"
           disabled={disabled || attach.busy || isStreaming}
           title={attach.strings.fileHelp}
-          onClick={() => fileInput.current?.click()}
+          onClick={() => fileInput.current?.open()}
         >
           {attach.busy ? attach.strings.adding : attach.strings.file}
         </Button>
         {link && (
           <Button
             variant="secondary"
-            className="ally-chat__btn"
             disabled={disabled || attach.busy}
             onClick={() => {
               attach.onLink(link.url);
@@ -161,15 +152,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         )}
         {dragging && <span className="ally-chat__drop">{attach.strings.drop}</span>}
         {/* The file picker itself: hidden, opened by the button above. */}
-        <Input
+        <FileInput
           ref={fileInput}
-          type="file"
-          hidden
           accept={attach.accept}
           aria-label={attach.strings.file}
-          onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
+          onFiles={files => {
+            const [file] = files;
             if (file) attach.onFile(file);
           }}
         />

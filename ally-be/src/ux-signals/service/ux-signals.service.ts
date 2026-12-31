@@ -13,7 +13,7 @@ import { BugHunterBoardService } from 'src/bug-hunter-approvals/service/bug-hunt
 import { PmAgentSignal } from 'src/pm-agent/entity/pm-agent-signal.entity';
 import { PmSignalStatus } from 'src/pm-agent/enum/pm-agent.enum';
 import { UX_SIGNALS_SOURCE } from './ux-signal-writer.service';
-import { RoadmapProductGoalRepository } from 'src/product-roadmap/repository/roadmap-taxonomy.repository';
+import { RoadmapProductGoalRepository } from 'src/product-opportunities/repository/roadmap-taxonomy.repository';
 
 import {
   UX_SIGNAL_CONTEXT_LIMITS,

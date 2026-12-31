@@ -112,7 +112,7 @@ export const StoryLanding: FC<StoryLandingProps> = ({
   const container = "mx-auto w-full max-w-4xl px-4 sm:px-6";
 
   return (
-    <main className="w-full pb-4" data-testid="story-landing">
+    <div className="w-full pb-4" data-testid="story-landing">
       <div className={container}>
         <StoryHero
           outline={outline}
@@ -181,6 +181,6 @@ export const StoryLanding: FC<StoryLandingProps> = ({
           </Button>
         </div>
       )}
-    </main>
+    </div>
   );
 };

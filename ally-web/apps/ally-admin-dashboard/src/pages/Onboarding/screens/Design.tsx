@@ -1,13 +1,9 @@
 import React, { useState } from "react";
 
-import {
-  AssistantLine,
-  DesignCard as DesignCardView,
-  PrimaryButton,
-  Textarea,
-} from "@components/v2";
+import { AssistantLine, PrimaryAction, Textarea } from "@ally-ui-mono/design-system";
 
 import { COPY } from "../copy";
+import { DesignCard as DesignCardView } from "../parts";
 
 import type { DesignCard } from "../types";
 
@@ -89,9 +85,9 @@ const DescribePurpose: React.FC<{ onDescribe: (text: string) => void }> = ({ onD
         onChange={event => setText(event.target.value)}
       />
       <div className="ally-btn-row">
-        <PrimaryButton type="submit" disabled={!text.trim()}>
+        <PrimaryAction type="submit" disabled={!text.trim()}>
           {COPY.gaps.ok}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
     </form>
   );

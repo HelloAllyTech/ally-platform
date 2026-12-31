@@ -2,13 +2,13 @@ import React, { useCallback, useId, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useCheckAssistantInstructionMutation,
   useGetAssistantPromptQuery,
   useGetUserListsQuery,
 } from "@api";
 import type { InstructionLint, PromptSection } from "@api";
-import { Button } from "@components/v2";
 // The routes alone: the `@constants` barrel does module-load-time work (ally-web CLAUDE.md).
 import { ROUTES } from "@constants/common";
 

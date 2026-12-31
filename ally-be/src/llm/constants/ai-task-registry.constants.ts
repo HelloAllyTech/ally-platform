@@ -2971,6 +2971,23 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'product_hub_shelf_answer',
   },
   {
+    id: 'product-hub-owner-questions',
+    task: LlmTask.PRODUCT_HUB_OWNER_QUESTIONS,
+    runtime: LlmRuntime.ALLY_BE,
+    trigger:
+      'Few questions are left in hand for a product owner (Product Hub, 12-30): on the Hub agent tick, or just after they answer one',
+    detail:
+      'One call writes up to twelve questions from the PRDs that wait, the ideas next in line, the metrics and what was ' +
+      'asked before. Code keeps those about that work which were not asked, as cards in Decisions; an answer goes into ' +
+      "the next write-up. Only with the Hub agent on and money left in the month's limit; at most 40 questions a day each.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'gemini',
+    defaultModel: 'gemini-3-flash-preview',
+    configuredBy:
+      "Settings › Agent › Which models it uses: the prompt's own model in Skills Store, else the Hub drafter, else HUB_MODEL_DEFAULTS.drafter (src/product-hub/hub-models.ts)",
+    promptOverride: 'product_hub_owner_questions',
+  },
+  {
     id: 'product-hub-page-check',
     task: LlmTask.PRODUCT_HUB_GENERATOR,
     runtime: LlmRuntime.ALLY_AI,
@@ -3011,8 +3028,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
       '12-29 (one_page.py), once Settings has a metric: one PRD a run, on a page that bets on one metric, read by ' +
       "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than the " +
-      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it says no to is not shown; ' +
-      'what it still wants better goes on the page. ' +
+      'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it doubts is ' +
+      'shown apart, and what it still wants better goes on the page. ' +
+      '12-30: a PRD bets on the number its own work moves (directResult) and only names the metric. In the same call the ' +
+      "critic also says whether a person's note was kept, what the number counts and whether a doubt is only polish, and " +
+      'drops what is only a bug, only a decision for the team, or would be solved by a PRD that waits. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +
@@ -4032,15 +4052,14 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "The duplicate check's confirmation pass, goal-impact assessment " +
       '(the PM Agent runs the duplicate check once per card before filing it, every new recommendation being filed automatically, and its ' +
       "filing is assessed like any other; that spend is the roadmap's, not the PM Agent budget), " +
-      'and interview-note summaries (POST /v1/product-roadmap/ai/summarise). Filing itself moved to the ' +
-      'opportunity copilot (its own row). Goal classification, Claude-prompt generation and the old ' +
+      'and interview-note summaries (POST /v1/product-roadmap/ai/summarise). ' +
+      'Goal classification, Claude-prompt generation and the old ' +
       "board's split/merge guard went with the old Product Roadmap page; the standalone readiness check, " +
       'review and enhance calls were removed earlier with the blank filing form. ' +
       "Goal-impact assessment re-runs when an idea's text changes through Roadmap v2's inline edit " +
       '(PATCH /v1/roadmap/items/:code), and can be caught up in bulk from Strategy settings ' +
       '(POST /v1/product-roadmap/strategy-goals/assess-missing). ' +
-      "Roadmap v2 reuses the duplicate check twice more: a draft page's Similar ideas (GET /v1/roadmap/drafts/:code/similar, " +
-      "debounced by the client after typing stops) and the Owner's triage pane (GET /v1/roadmap/items/:code/similar). " +
+      'Roadmap v2 reuses the duplicate check once more, in the triage pane (GET /v1/roadmap/items/:code/similar). ' +
       'Start planning (POST /v1/roadmap/items/:code/start-planning) runs the duplicate check once per idea, as the Owner who ' +
       "pressed it, to list similar ideas in the planning agent's dated hand-off (PlanHandoffService); a failure leaves the list empty.",
     kind: AiTaskKind.COMPLETION,
@@ -4088,34 +4107,6 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     promptOverride: 'roadmap_suggest_title',
   },
   {
-    id: 'roadmap-opportunity-copilot',
-    task: LlmTask.ROADMAP_OPPORTUNITY_COPILOT,
-    runtime: LlmRuntime.ALLY_BE,
-    trigger:
-      "Someone works an idea up on the Roadmap: Check my idea and every reply on a private draft's page " +
-      '(the old board\'s "New opportunity" conversation went with the old Product Roadmap page)',
-    detail:
-      'A tool loop per turn: up to 8 research passes (the board, user-interview notes, the ' +
-      'Analytics Agent, UX signals, Bug Hunter findings, repo docs, GitHub code and wiki, ' +
-      'First Principles from the Context Library), then a structured turn — question, readiness verdicts, draft and brief. ' +
-      'On the Roadmap v2 draft page the same submit_turn also returns, per met check, the verbatim words that met it, ' +
-      'and a product-goal suggestion — structured output of this call, never a second call. Its draft may also carry an ' +
-      'optional short title, offered with the statement under "What will be submitted" (same call). Each draft turn is priced ' +
-      'into the plan spend ledger at the idea stage ($1 wrap-up cap). One ' +
-      'llm_usage row per pass. Two cached system blocks: a product map (repos, admin ' +
-      'surfaces, the head of each Builder knowledge pack, the wiki and repo-docs index — ' +
-      '~10k tokens, re-rendered at most every 30 min) and the Vision & strategy page, goals ' +
-      'and a board snapshot. Falls back to ROADMAP_COPILOT_FALLBACK_MODEL when the resolved ' +
-      'provider has no key here, its call fails or it never submits. The Analytics Agent it calls records its ' +
-      'own usage.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4',
-    configuredBy: 'ROADMAP_COPILOT_MODEL',
-    configPath: 'roadmapCopilot.model',
-    promptOverride: 'roadmap_opportunity_copilot',
-  },
-  {
     id: 'course-lab-course-builder',
     task: LlmTask.COURSE_LAB_COURSE_BUILDER,
     runtime: LlmRuntime.ALLY_BE,
@@ -4133,6 +4124,47 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     configuredBy: 'COURSE_LAB_BUILDER_MODEL',
     configPath: 'courseLabBuilder.model',
     promptOverride: 'course_lab_course_builder',
+  },
+  {
+    id: 'course-chat-answer',
+    task: LlmTask.COURSE_CHAT_ANSWER,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner types a message while taking a course as a chat (chat courses, on only for the ' +
+      'organisations platform admins list)',
+    detail:
+      'One call per learner message: answers from the learner-safe text of the item they are on ' +
+      '(an article body and takeaways, or journal prompts; a title and description only for ' +
+      'assessed items, so no answer key reaches the model) plus the last few messages on that item. ' +
+      'Plain text out. The course content itself is shown from the course without a model call. ' +
+      'Capped per learner per day.',
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_chat_answer',
+  },
+  {
+    id: 'course-chat-activity',
+    task: LlmTask.COURSE_CHAT_ACTIVITY,
+    runtime: LlmRuntime.ALLY_BE,
+    tier: LlmModelTier.REASONING,
+    trigger:
+      'A learner on a reading in a chat course taps "Explain it simpler", "Give me an example" or ' +
+      '"Check my understanding", answers the check-in, or opens a longer reading for the first time ' +
+      "(Ally's question before the reading)",
+    detail:
+      'One call per activity, readings only: the learner-safe text of the reading (body and ' +
+      'takeaways, never its inline questions), the passage on screen, and for a check-in answer the ' +
+      "question asked and the learner's words. Plain text out, nothing is scored or completed. " +
+      'Questions Ally asks first are made once per learner and reading and capped per day; the ' +
+      "rest count against the learner's daily message cap.",
+    kind: AiTaskKind.COMPLETION,
+    provider: 'openai',
+    defaultModel: 'gpt-5.4-mini',
+    configuredBy: 'LLM_REASONING_MODEL',
+    promptOverride: 'course_chat_activity',
   },
   {
     id: 'ai-lab-run',
@@ -4310,157 +4342,6 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     provider: 'resolved',
     defaultModel: 'gpt-6-luna',
     configuredBy: 'LLM_FAST_MODEL (tier default)',
-  },
-  {
-    id: 'handbook-distil',
-    task: LlmTask.HANDBOOK_DISTIL,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
-    trigger:
-      'Staff add a PDF or EPUB under admin → Book → AI (Handbook); the durable worker reads it into key points',
-    detail:
-      'One call per passage of the document (about 9,000 characters, cut at headings and paragraphs), ' +
-      'JSON out, asking for short paraphrased key points and nothing quoted. Every point then passes ' +
-      'the no-copy guard against its own passage and a filter that drops points referring to "the ' +
-      'author", "this book" and the like; code, not the model, enforces both. The passage is sent to ' +
-      'the model and never stored: not in a row, a log or the usage record (`llm_usage` keeps token ' +
-      'counts and the handbook id only). A reply that will not parse is retried once; a document ' +
-      'where over 30% of passages yield nothing fails as processing_failed. HandbookDistilService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'LLM_FAST_MODEL',
-  },
-  {
-    id: 'handbook-embed',
-    task: LlmTask.HANDBOOK_EMBED,
-    runtime: LlmRuntime.ALLY_BE,
-    trigger:
-      'The worker stores a document’s key points; a Handbook update embeds each new chapter’s brief once (to match later key points to chapters)',
-    detail:
-      'Key points embedded in batches of 96 at 512 dimensions (text-embedding-3-small can return a ' +
-      'shorter vector) and kept as float32 bytea; cosine similarity is a dot product in Node because ' +
-      'pgvector is not installed. HandbookEmbeddingService.',
-    kind: AiTaskKind.EMBEDDING,
-    provider: 'openai',
-    defaultModel: 'text-embedding-3-small',
-    configuredBy: 'HANDBOOK_EMBEDDING_MODEL (code constant)',
-  },
-  {
-    id: 'handbook-outline',
-    task: LlmTask.HANDBOOK_OUTLINE,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
-    trigger:
-      'Staff confirm the first Handbook update under admin → Book → AI, with a spending limit; the durable worker names the chapters',
-    detail:
-      'One call per subsection (4–9 chapters) during the first generation: up to 8 of each chapter’s most central ' +
-      'key points in, a title and a brief (scope + "Not covered here") per chapter out, JSON. Code then enforces ' +
-      'the ≤ 7-word title limit, unique slugs and the "Not covered here" line; a missing title falls back to the key ' +
-      'points’ topic. Skipped on resume for chapters already named, and skipped entirely when the same key points ' +
-      'were already outlined. Prompt and reply are never logged; usage carries the handbook and run ids only. ' +
-      'HandbookOutlineService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'LLM_FAST_MODEL',
-  },
-  {
-    id: 'handbook-order',
-    task: LlmTask.HANDBOOK_ORDER,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.REASONING,
-    trigger:
-      'The same first Handbook update, after chapters are named: one call per section, then one for the order of the sections',
-    detail:
-      'Sees chapter titles, levels and briefs only (no key points): names the section and its subsections, puts ' +
-      'subsections and chapters in learning order and lists prerequisites. Code keeps only orderings that are ' +
-      'permutations and prerequisites that point backwards (so no cycles), and clamps titles. An unusable reply for ' +
-      'the section order keeps the default order (beginner-heavy first). HandbookOutlineService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
-    configuredBy: 'LLM_REASONING_MODEL',
-  },
-  {
-    id: 'handbook-chapter-write',
-    task: LlmTask.HANDBOOK_CHAPTER_WRITE,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.REASONING,
-    trigger:
-      'A Handbook update runs (admin → Book → AI → Update handbook): one call per chapter whose key points, brief or voice changed',
-    detail:
-      'The chapter’s key points (at most 40, the most central), brief, place in the book and the links it may use go ' +
-      'in; JSON with In short, the markdown body, takeaways and glossary comes out. Never sees document text. Code ' +
-      'checks the word band, template, diagrams, links, copying from key points and any reference to a source; ' +
-      'a draft with problems gets one more attempt with the problems listed. A chapter whose input hash is ' +
-      'unchanged is never sent (zero tokens). The spending limit is checked before each chapter, up to 3 in ' +
-      'parallel. Prompt and reply are never logged. HandbookWriterService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
-    configuredBy: 'LLM_REASONING_MODEL',
-  },
-  {
-    id: 'handbook-change-grade',
-    task: LlmTask.HANDBOOK_CHANGE_GRADE,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.FAST,
-    trigger:
-      'A Handbook update rewrites a chapter that already had a version: grades how big the change was',
-    detail:
-      'Old and new In short, headings and takeaways in; small / meaningful / major and a one-line reader-facing ' +
-      '"what changed" out. Drives the reader’s Updated mark (small stays silent); staff can override it. An ' +
-      'unusable reply grades meaningful. Never on a first version (always "new") or a restore (graded in code). ' +
-      'Since P4 it runs only after a full rewrite (or a revision whose own grade is unusable), and never when ' +
-      'less than 5% of the body’s words changed (graded small in code). HandbookWriterService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-4o-mini',
-    configuredBy: 'LLM_FAST_MODEL',
-  },
-  {
-    id: 'handbook-revise',
-    task: LlmTask.HANDBOOK_REVISE,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.REASONING,
-    trigger:
-      'A Handbook update runs (admin → Book → AI → Update handbook): one call per existing chapter that gained or lost ' +
-      'key points (new documents matched to it, a merge or split moved key points)',
-    detail:
-      'The chapter’s current In short, body, takeaways and glossary, its brief and links, and ONLY the added and ' +
-      'removed key points go in (never its unchanged key points, never document text); the revised chapter plus a ' +
-      'small / meaningful / major grade and a one-line "what changed" come out. Code checks it with the same gates ' +
-      'as a full write; a revision that fails a gate, every 5th revision in a row (compaction), a chapter whose ' +
-      'key points came from a removed document, a brief or voice change, or a change touching over half its key ' +
-      'points is written in full instead (handbook-chapter-write). Prompt and reply are never logged. ' +
-      'HandbookWriterService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
-    configuredBy: 'LLM_REASONING_MODEL',
-  },
-  {
-    id: 'handbook-restructure',
-    task: LlmTask.HANDBOOK_RESTRUCTURE,
-    runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.REASONING,
-    trigger:
-      'A Handbook update runs and there is something to restructure: a group of new key points that fits no chapter, ' +
-      'a chapter left with too few key points (often after a document was removed) or an oversized chapter. ' +
-      'At most one call per run; skipped when the same situation was already put to it in an earlier run',
-    detail:
-      'The outline (titles, types, order), each chapter’s brief (cut to 280 characters) and key-point count, and ' +
-      'per group of unplaced key points only a count, a level mix, topic labels and the chapters it sits nearest to ' +
-      'go in (a few thousand tokens; never key-point text). Operations add / split / merge / move / rename / delete ' +
-      'come out; each is checked in code against the outline limits (3 levels, 4–9 children, titles ≤ 7 words, no ' +
-      'prerequisite cycles), at most 10% of nodes per run, moves need a stated reason. Renames, moves and merges ' +
-      'write slug redirects at publish. An unusable reply changes nothing except the merges code must make for ' +
-      'chapters with too few key points. Prompt and reply are never logged. HandbookRestructureService.',
-    kind: AiTaskKind.COMPLETION,
-    provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
-    configuredBy: 'LLM_REASONING_MODEL',
   },
   {
     id: 'knowledge-book-chaptering',
@@ -6456,9 +6337,13 @@ export const AI_TASK_REGISTRY: AiTaskEntry[] = [
  * UNKNOWN is the fallback for an un-mapped sender task — it exists so a usage
  * row is never dropped, and no product action produces it. Anything else added
  * here needs a reason in this comment, not just an entry.
+ *
+ * ROADMAP_OPPORTUNITY_COPILOT went with the old Roadmap (2026-12-30). Nothing
+ * calls it now; the label stays so its past usage rows keep their name.
  */
 export const AI_TASK_REGISTRY_EXEMPT_TASKS: ReadonlySet<LlmTask> = new Set([
   LlmTask.UNKNOWN,
+  LlmTask.ROADMAP_OPPORTUNITY_COPILOT,
 ]);
 
 /**

@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { X } from "lucide-react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 
 import { CrisisInfo } from "./Access";
-import { Textarea } from "../../components/v2/core/Input";
 import { LazyMediaView } from "../components/LazyMedia";
 import { LazyStartCards } from "../components/LazyStartCards";
 import {
@@ -23,6 +22,7 @@ import {
   TextButton,
   TypingDots,
 } from "../components/parts";
+import { ReplyText } from "../components/ReplyText";
 import { fill, type BotPageCopy } from "../copy";
 import { safetyCopy } from "../copy/safety";
 import { doingLine, doneLines, shortWhen } from "../liveSteps";
@@ -342,7 +342,7 @@ export function Chat({
                     <AssistantAvatar branding={branding} />
                     <div className="bp-bubble bp-bubble--assistant">
                       <span className="ally-sr-only">{branding.assistantName}: </span>
-                      {m.text}
+                      <ReplyText text={m.text} />
                     </div>
                   </div>
                 )}
@@ -390,10 +390,10 @@ export function Chat({
             <li className="bp-msg">
               <div className="bp-bubble bp-bubble--assistant">
                 {pending.text ? (
-                  <>
-                    {pending.text}
-                    <span aria-hidden="true" className="ally-caret" />
-                  </>
+                  <ReplyText
+                    text={pending.text}
+                    trailing={<span aria-hidden="true" className="ally-caret" />}
+                  />
                 ) : stepText ? (
                   <StepLine text={stepText} />
                 ) : (

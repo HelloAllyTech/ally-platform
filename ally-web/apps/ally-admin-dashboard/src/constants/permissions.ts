@@ -137,6 +137,7 @@ export const SIDEBAR_ITEMS = {
   AI_LAB: "ai-lab",
   SETTINGS: "settings",
   LOGS: "logs",
+  EMAIL_LOGS: "email-logs",
   MOBILE_RELEASES: "mobile-releases",
   WHATSAPP_BOT: "whatsapp-bot",
   /** Staff only (system:access): what every chatbot inherits. */
@@ -155,8 +156,6 @@ export const SIDEBAR_ITEMS = {
   COURSE_COPILOT: "course-copilot",
   ALLY_GUIDE: "ally-guide",
   COMPONENT_LIBRARY: "component-library",
-  /** The Handbook (`handbook` toggle): staff add documents and manage the public handbook. */
-  HANDBOOK: "handbook",
   /** Roleplay Lab (`roleplay_lab` toggle): play code-authored roleplays and watch their agents. */
   ROLEPLAY_LAB: "roleplay-lab",
   /** Course Lab (`roleplay_lab` toggle): courses written as files, with their checks. */

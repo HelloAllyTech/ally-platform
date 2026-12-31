@@ -2,18 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 
 import {
   Button,
-  Input,
-  LearnedCard as LearnedRow,
+  FileInput,
+  type FileInputHandle,
+  keysHintFor,
   OptionList,
   Orb,
-  PrimaryButton,
+  PrimaryAction,
   Question,
   Textarea,
-  keysHintFor,
   useEnterToSubmit,
-} from "@components/v2";
+} from "@ally-ui-mono/design-system";
 
 import { COPY, fill } from "../copy";
+import { LearnedCard as LearnedRow } from "../parts";
 import { ACCEPTED_FILES } from "../useDraftUpload";
 
 import type { BotDraftView, LearnedFact, LearnedSection, PatchOp } from "../types";
@@ -104,9 +105,9 @@ export const LearnedScreen: React.FC<
         );
       })}
       {canConfirm && (
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onConfirm} disabled={busy}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onConfirm} disabled={busy}>
           {COPY.learned.confirm}
-        </PrimaryButton>
+        </PrimaryAction>
       )}
     </>
   );
@@ -128,7 +129,7 @@ const NothingFound: React.FC<
   const [description, setDescription] = useState("");
   const [stillNothing, setStillNothing] = useState(false);
   const [round, setRound] = useState(0);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   // The builder answers in the chat once it has read what was sent; if the details are still
   // empty then, what was sent had none.
   const sentAt = useRef(0);
@@ -197,9 +198,9 @@ const NothingFound: React.FC<
             autoFocus
           />
           <div className="ally-btn-row">
-            <PrimaryButton type="submit" disabled={description.trim().length < 20 || busy}>
+            <PrimaryAction type="submit" disabled={description.trim().length < 20 || busy}>
               {N.read}
-            </PrimaryButton>
+            </PrimaryAction>
             <Button variant="ghost" onClick={backToChoices}>
               {N.backToChoices}
             </Button>
@@ -232,23 +233,19 @@ const NothingFound: React.FC<
         onChoose={option => {
           if (option.id === "describe") setMode("describe");
           else if (option.id === "upload") {
-            fileRef.current?.click();
+            fileRef.current?.open();
             // The file picker can be cancelled; the list must be usable again either way.
             setRound(r => r + 1);
           } else if (option.id === "otherSite") onStartOver();
           else onSkip();
         }}
       />
-      <Input
+      <FileInput
         ref={fileRef}
-        type="file"
         multiple
         accept={ACCEPTED_FILES}
-        hidden
         data-testid="learned-upload"
-        onChange={async event => {
-          const files = Array.from(event.target.files ?? []);
-          event.target.value = "";
+        onFiles={async files => {
           if (files.length) sent(await onUpload(files));
         }}
       />

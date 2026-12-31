@@ -1268,7 +1268,7 @@ export class DebriefPmAgentService implements OnModuleInit {
   ): Promise<{ id: string; code: string | null; reason: string }[]> {
     try {
       const { RoadmapAiService } =
-        await import('../../product-roadmap/service/roadmap-ai.service');
+        await import('../../product-opportunities/service/roadmap-ai.service');
       const { matches } = await this.moduleRef
         .get(RoadmapAiService, { strict: false })
         .findDuplicates(text, productGoal);
@@ -1351,11 +1351,11 @@ export class DebriefPmAgentService implements OnModuleInit {
       } else {
         const [{ RoadmapOpportunityService }, { landAgentIdeaInReview }] =
           await Promise.all([
-            import('../../product-roadmap/service/roadmap-opportunity.service'),
-            import('../../product-roadmap/util/agent-idea-review.util'),
+            import('../../product-opportunities/service/roadmap-opportunity.service'),
+            import('../../pm-agent/util/agent-idea-review.util'),
           ]);
         const { RoadmapOpportunitySource, RoadmapOpportunityType } =
-          await import('../../product-roadmap/enum/roadmap-opportunity.enum');
+          await import('../../product-opportunities/enum/roadmap-opportunity.enum');
         const created = await this.moduleRef
           .get(RoadmapOpportunityService, { strict: false })
           .create(
@@ -1390,7 +1390,7 @@ export class DebriefPmAgentService implements OnModuleInit {
       }
     } else if (kind === 'defect') {
       const { RoadmapOpportunityService } =
-        await import('../../product-roadmap/service/roadmap-opportunity.service');
+        await import('../../product-opportunities/service/roadmap-opportunity.service');
       const roadmap = this.moduleRef.get(RoadmapOpportunityService, {
         strict: false,
       });

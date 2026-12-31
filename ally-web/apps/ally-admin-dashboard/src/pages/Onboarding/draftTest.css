@@ -111,7 +111,6 @@
 }
 .ally-dt__why summary {
   cursor: pointer;
-  font-size: 13px;
   color: var(--ally-muted);
 }
 .ally-dt__why summary:focus-visible {
@@ -141,10 +140,10 @@
      builder's 20px gutter) and framed with the builder's own border (a literal: inside the stage
      the border tokens are the visitor's). */
   margin: 8px 20px 20px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ds-line);
   overflow: hidden;
 }
-/* The stage wears the builder's typeface (`brand-surface--in-builder`, components/v2/core/tokens.css). */
+/* The stage wears the builder's typeface (`brand-surface--in-builder`, botPage/core.css). */
 /* Builder tooling inside the stage keeps the builder's system, on the stage's own background. */
 /* Doubled class: `.ally-v2` paints its own white, and loads after this file. */
 .ally-v2.ally-dt__builder {
@@ -402,8 +401,8 @@
  * variable. Nothing outside this pane uses it.
  */
 .ally-dt__scroll {
-  --ally-dt-whatsapp: #dcf8c6;
-  --ally-dt-whatsapp-head: #075e54;
+  --ally-dt-whatsapp: var(--ds-artifact-green-tint);
+  --ally-dt-whatsapp-head: var(--ds-artifact-teal-solid);
 }
 .ally-dt__strip {
   padding: 8px 12px;
@@ -412,7 +411,7 @@
 }
 .ally-dt__strip--whatsapp {
   background: var(--ally-dt-whatsapp-head);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .ally-dt__strip--widget {
   border: 1px solid var(--ally-line);
@@ -421,15 +420,15 @@
 }
 .ally-dt__list--whatsapp .ally-dt__msg {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-control);
 }
 .ally-dt__list--whatsapp .ally-dt__msg--user {
   background: var(--ally-dt-whatsapp);
-  color: #111;
+  color: var(--ds-ink);
 }
 .ally-dt__list--whatsapp .ally-dt__msg--assistant {
   background: var(--ally-surface);
-  box-shadow: 0 1px 1px var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-dt__list--widget {
   padding: 10px;
@@ -437,11 +436,11 @@
   border-radius: var(--ally-radius-md);
 }
 .ally-dt__list--widget .ally-dt__msg {
-  border-radius: 16px;
+  border-radius: var(--ds-radius-card);
 }
 .ally-dt__list--widget .ally-dt__msg--user {
   background: var(--ally-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 
 /* The build half's command line and Make it better card. */
@@ -528,8 +527,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px;
-  border: 1px solid var(--ally-line, #e0e0e0);
-  background: var(--ally-sunken, #f4f4f4);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-sunken);
 }
 .ally-dt__compare-col p {
   margin: 0;
@@ -556,8 +555,6 @@
 }
 .ally-dt__empty-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 600;
   color: var(--ally-ink);
 }
 .ally-dt__empty .ally-small {

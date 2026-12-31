@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useId, useRef, useState } from "react
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { Button, TabStrip } from "@ally-ui-mono/design-system";
 import { useGetDemosAccessQuery, useGetFeatureTogglesQuery, useGetMyCreditsQuery } from "@api";
 import { Close } from "@assets";
 import { GoodBotsWordmark } from "@components/brand";
@@ -88,21 +89,12 @@ const CornerMenu: React.FC = () => {
   };
 
   const activeTab: DrawerTab = builder ? tab : "about";
-  const onTabKeyDown = (event: React.KeyboardEvent) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
-    setTab(next);
-    document.getElementById(TAB_IDS[next])?.focus();
-  };
-
   return (
     <>
-      <button
+      <Button
         ref={trigger}
-        type="button"
-        className="ally-topbar__link ally-topbar__icon"
+        variant="ghost"
+        iconOnly
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -112,21 +104,26 @@ const CornerMenu: React.FC = () => {
           setTab("about");
           setOpen(true);
         }}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="ally-topbar__glyph"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </button>
+        icon={
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="ally-topbar__glyph"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        }
+      />
       {open && (
-        <div className="ally-v2 ally-gb ally-scrim" data-testid="corner-menu-overlay">
+        <div
+          data-look="good-bots"
+          className="ally-v2 ally-gb ally-scrim"
+          data-testid="corner-menu-overlay"
+        >
           <div
             className="ally-scrim__backdrop"
             aria-hidden="true"
@@ -139,6 +136,7 @@ const CornerMenu: React.FC = () => {
             aria-modal="true"
             aria-label={t.label}
             data-testid="corner-menu"
+            data-look="good-bots"
             className="ally-v2 ally-gb corner-drawer"
           >
             <div className="corner-drawer__bar">
@@ -152,49 +150,39 @@ const CornerMenu: React.FC = () => {
                 )}
               </h2>
               <div className="corner-drawer__actions">
-                <button
-                  type="button"
-                  onClick={signOut}
-                  data-testid="assistant-only-logout"
-                  className="ally-topbar__link"
-                >
+                <Button variant="ghost" onClick={signOut} data-testid="assistant-only-logout">
                   {en.assistantsShell.logOut}
-                </button>
-                <button
+                </Button>
+                <Button
                   ref={closeButton}
-                  type="button"
-                  className="ally-topbar__link ally-topbar__icon"
+                  variant="ghost"
+                  iconOnly
                   aria-label={t.close}
                   data-testid="corner-menu-close"
                   onClick={() => setOpen(false)}
-                >
-                  <Close className="ally-topbar__glyph ally-topbar__glyph--sm" aria-hidden="true" />
-                </button>
+                  icon={
+                    <Close
+                      className="ally-topbar__glyph ally-topbar__glyph--sm"
+                      aria-hidden="true"
+                    />
+                  }
+                />
               </div>
             </div>
             {builder && (
-              <div
-                role="tablist"
-                aria-label={t.tabsLabel}
-                className="corner-drawer__tabs"
-                onKeyDown={onTabKeyDown}
-              >
-                {TABS.map(id => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    id={TAB_IDS[id]}
-                    aria-selected={tab === id}
-                    aria-controls={PANEL_ID}
-                    tabIndex={tab === id ? 0 : -1}
-                    data-testid={`corner-menu-tab-${id}`}
-                    onClick={() => setTab(id)}
-                    className="corner-drawer__tab"
-                  >
-                    {TAB_LABELS[id]}
-                  </button>
-                ))}
+              <div className="corner-drawer__tabs">
+                <TabStrip
+                  label={t.tabsLabel}
+                  variant="pill"
+                  idPrefix="corner-tab"
+                  value={tab}
+                  onValueChange={id => setTab(id as DrawerTab)}
+                  items={TABS.map(id => ({
+                    value: id,
+                    label: TAB_LABELS[id],
+                    "aria-controls": PANEL_ID,
+                  }))}
+                />
               </div>
             )}
             <div
@@ -206,7 +194,11 @@ const CornerMenu: React.FC = () => {
               {activeTab === "about" ? (
                 <AboutPanel />
               ) : activeTab === "changelog" ? (
-                <div className="ally-v2 ally-gb corner-drawer__plan" data-testid="corner-menu-plan">
+                <div
+                  data-look="good-bots"
+                  className="ds-type-body-compact ally-v2 ally-gb corner-drawer__plan"
+                  data-testid="corner-menu-plan"
+                >
                   <Suspense
                     fallback={<p className="ally-small corner-drawer__loading">{t.loading}</p>}
                   >
@@ -237,7 +229,11 @@ export const AssistantOnlyHeader: React.FC = () => {
   const { data: demosAccess } = useGetDemosAccessQuery();
   const onPlan = pathname === ROUTES.MY_CREDITS;
   return (
-    <header data-testid="assistant-only-header" className="ally-v2 ally-gb ally-topbar">
+    <header
+      data-testid="assistant-only-header"
+      data-look="good-bots"
+      className="ally-v2 ally-gb ally-topbar"
+    >
       {/* The one logo for every builder screen: the screens below draw none of their own. */}
       <Link
         to={ROUTES.WHATSAPP_BOT}

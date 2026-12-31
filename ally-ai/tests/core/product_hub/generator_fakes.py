@@ -211,6 +211,15 @@ class RuleModel(BaseChatModel):
     #: The word it uses for those: "no", or "fix" for what could be better.
     critic_word: str = "no"
     breaks: str = "none"
+    #: A bet on a direct result: what its critic adds (title of a PRD with the same
+    #: cause, and whether it is only a bug; `critic_no` counts keeps_note too).
+    same_cause: Optional[str] = None
+    bug: bool = False
+    #: Its other answers: whether that PRD leaves this one's problem, what the number
+    #: counts, and whether it is only the team's own decision.
+    still_needed: str = "no"
+    counts: str = "own"
+    internal: bool = False
 
     @property
     def _llm_type(self) -> str:
@@ -282,6 +291,33 @@ class RuleModel(BaseChatModel):
                     "answer": self.critic_word if no else "yes",
                     "evidence": f"{k} is weak." if no else f"{k} holds.",
                 }
+            also = _payload(messages).get("alsoWaiting") or []
+            lost = self.critic_no.get("keeps_note", 0) > 0
+            if lost:
+                self.critic_no["keeps_note"] -= 1
+            args.update(
+                keeps_note={
+                    "answer": "fix" if lost else "yes",
+                    "evidence": "The pilot was lost." if lost else "Kept.",
+                },
+                plain_bug={
+                    "answer": "yes" if self.bug else "no",
+                    "evidence": "It crashes.",
+                },
+                same_cause={
+                    "id": next(
+                        (w["id"] for w in also if w["title"] == self.same_cause),
+                        "none",
+                    ),
+                    "still_needed": self.still_needed,
+                    "evidence": "One cause.",
+                },
+                result_counts={"answer": self.counts, "evidence": "It counts opens."},
+                internal={
+                    "answer": "yes" if self.internal else "no",
+                    "evidence": "It is a policy.",
+                },
+            )
             return _ai(calls=[{"name": "submit_critique", "args": args}])
         if "submit_rewrite" in b:
             p = _payload(messages)

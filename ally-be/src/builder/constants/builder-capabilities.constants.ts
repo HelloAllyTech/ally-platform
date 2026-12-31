@@ -559,6 +559,31 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'chat-course',
+    name: 'Chat course (a course taken as a conversation)',
+    whatItIs:
+      'The same course taken as one conversation with Ally instead of the step-by-step player. ' +
+      'The learner app drives it through the ordinary learner course routes, so locking, pass ' +
+      "marks, attempt limits and progress stay the course's own. src/course-chat keeps only the " +
+      "learner's place and what they asked, and answers questions from learner-safe text of the " +
+      'part they are on. Off by default, turned on per organisation and course by platform admins.',
+    reuseWhen:
+      'A request wants a course shown as a chat, a question box about the current course part, ' +
+      'or a per-organisation, per-course switch for a learner course experience. Extend this ' +
+      'rather than adding a second chat player or a second place store.',
+    extendVia:
+      "A new part type: a step component in the learner app's pages/course-chat. What Ally may " +
+      'read to answer: learnerSafeItemText. Who has it: the course_chat global setting.',
+    modules: ['ally-be:src/course-chat'],
+    keywords: [
+      'chat course',
+      'course chat',
+      'conversational course',
+      'course as a conversation',
+      'ask ally',
+    ],
+  },
+  {
     id: 'course-discussions',
     name: 'Course discussions',
     whatItIs: 'Per-lesson discussion threads inside a course.',
@@ -746,7 +771,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'A request concerns filing, prioritising or voting on product work, or planning an ' +
       'idea through PRD, design and outcome.',
     modules: [
-      'ally-be:src/product-roadmap',
+      'ally-be:src/product-opportunities',
       'ally-be:src/public-roadmap',
       'ally-be:src/product-planning',
     ],
@@ -1313,34 +1338,6 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     keywords: ['github', 'workflow', 'pull request', 'release tag'],
   },
   {
-    id: 'handbook',
-    name: 'Handbook (public AI, product and technology guide built from uploaded documents)',
-    whatItIs:
-      'Staff add PDF or EPUB documents; each is read once into short paraphrased key points and the ' +
-      'file is deleted. A public, no-login handbook is then written from all the key points, and ' +
-      'adding documents later only rewrites the chapters they touch. No document name, embedded ' +
-      'title or original text is stored, logged or returned. Dark behind the `handbook` toggle.',
-    reuseWhen:
-      'A request wants to turn a set of documents into a living reader-facing guide, to read an ' +
-      'uploaded PDF or EPUB into paraphrased points without keeping the file or its name, or to ' +
-      'run a durable background job with leases that survives a deploy.',
-    extendVia:
-      'HandbookQueueService (a lease-based job table, FOR UPDATE SKIP LOCKED), ' +
-      'HandbookDistilService (chunk in, paraphrased points out, with the no-copy guard) and ' +
-      'HandbookRunService (a resumable generation run with a spending limit, versions and restore).',
-    modules: ['ally-be:src/handbook'],
-    adminRoute: '/book/ai',
-    keywords: [
-      'handbook',
-      'book',
-      'upload pdf',
-      'epub',
-      'wiki',
-      'guide built from documents',
-      'key points',
-    ],
-  },
-  {
     id: 'product-manual',
     name: 'Product Manual (staff guide to the whole product)',
     whatItIs:
@@ -1407,7 +1404,7 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'StrategyToolsService, behind the data fence.',
     modules: [
       'ally-be:src/strategy-agent',
-      'ally-web:apps/ally-admin-dashboard/src/pages/Roadmap/strategy',
+      'ally-web:apps/ally-admin-dashboard/src/pages/ProductHub/strategy',
     ],
     docs: ['ally-be:DATA_SCHEMA.md'],
     adminRoute: '/roadmap/strategy',
@@ -1473,6 +1470,23 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
     ],
   },
   {
+    id: 'email-logs',
+    name: 'Email logs',
+    whatItIs:
+      'A record of every email Ally sent in the last 90 days with its latest status (sent, ' +
+      'delivered, bounced and so on) and history, searchable in the admin console.',
+    reuseWhen:
+      'Someone wants to know whether an email or sign-in code arrived, why it bounced, or to ' +
+      'report on or act on email delivery.',
+    extendVia:
+      'Sending through SESService.sendEmail logs the email by itself. A new kind of email gets ' +
+      'its readable name in email-log/constants/email-log.constants.ts.',
+    modules: ['ally-be:src/email-log'],
+    docs: ['ally-be:docs/email-delivery-tracking.md'],
+    adminRoute: '/email-logs',
+    keywords: ['email log', 'email delivery', 'bounce', 'otp not received'],
+  },
+  {
     id: 'staff-todo',
     name: "To-do (the team's shared task list)",
     whatItIs:
@@ -1529,7 +1543,8 @@ export const BUILDER_CAPABILITIES: BuilderCapability[] = [
       'ally-ai-learn:app/core/roleplay_lab',
       'ally-ai-learn:app/roleplays',
       'ally-web:apps/ally-admin-dashboard/src/pages/RoleplayLab',
-      'ally-web:libs/ui-shared/src/lib/roleplay-lab-call',
+      'ally-web:libs/design-system/src/components/lab-call',
+      'ally-web:libs/shared/src/lab-call',
       'ally-web:apps/ally-helpline-dashboard/src/pages/lab-roleplay',
       'ally-mobile:lib/features/lab_roleplay',
     ],
@@ -1628,4 +1643,6 @@ export const BUILDER_CAPABILITY_EXEMPT_MODULES: ReadonlySet<string> = new Set([
   // in the catalogue, so Builder plans for other people never reference or build on it.
   // Give it a capability entry at the Hub's cut-over (chunk 10), then drop it from here.
   'product-hub',
+  // Asks through the Hub, so it is as owner-only as the Hub (docs/code-cleanup/README.md).
+  'code-cleanup',
 ]);

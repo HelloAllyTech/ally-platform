@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, Skeleton, Tabs, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   useApplyAssistantWaitingChangesMutation,
   useDiscardAssistantWaitingChangeMutation,
@@ -11,7 +12,6 @@ import {
   useRestoreAssistantChangeMutation,
   useUndoAssistantChangeMutation,
 } from "@api";
-import { Button, Segmented, Skeleton } from "@components/v2";
 import type {
   AssistantChangeHistoryRow,
   AssistantCopilotActionLogEntry,
@@ -176,18 +176,22 @@ export const HistoryTimeline: React.FC<{
 
   return (
     <div className="ally-ws__history" data-testid="history-timeline">
-      <Segmented<Source>
-        label={H.filter.label}
-        value={source}
-        onChange={setSource}
-        options={[
-          { id: "all", label: H.filter.all },
-          { id: "form", label: H.filter.form },
-          { id: "copilot", label: H.filter.copilot },
-          { id: "knowledge", label: H.filter.knowledge },
-          { id: "allBots", label: A.filter },
-        ]}
-      />
+      {/* A filter, not navigation: a group of toggles that wraps, so none is hidden on a phone. */}
+      <div role="group" aria-label={H.filter.label} className="ally-ws__filter">
+        {(
+          [
+            ["all", H.filter.all],
+            ["form", H.filter.form],
+            ["copilot", H.filter.copilot],
+            ["knowledge", H.filter.knowledge],
+            ["allBots", A.filter],
+          ] as [Source, string][]
+        ).map(([id, label]) => (
+          <ToggleChip key={id} selected={source === id} onClick={() => setSource(id)}>
+            {label}
+          </ToggleChip>
+        ))}
+      </div>
       {problem && (
         <p className="ally-error ally-small" role="alert">
           {problem}
@@ -400,13 +404,14 @@ export const ChangeCentre: React.FC<{
   return (
     <div className="ally-ws__centre" data-testid="change-centre">
       {live && (
-        <Segmented<"history" | "waiting">
+        <Tabs
+          variant="segmented"
           label={WS.head.history}
           value={tab}
-          onChange={setTab}
-          options={[
-            { id: "history", label: H.title },
-            { id: "waiting", label: W.title },
+          onValueChange={value => setTab(value as "history" | "waiting")}
+          items={[
+            { value: "history", label: H.title, content: null },
+            { value: "waiting", label: W.title, content: null },
           ]}
         />
       )}

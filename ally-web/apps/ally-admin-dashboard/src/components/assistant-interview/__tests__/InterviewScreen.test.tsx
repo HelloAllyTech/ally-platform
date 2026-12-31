@@ -332,7 +332,7 @@ describe("InterviewScreen", () => {
       }),
     );
     expect(screen.getByTestId("interview-stage")).toHaveTextContent("Step 2 of 5 · Who it serves");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
     fireEvent.click(screen.getByRole("button", { name: IV.change("purpose") }));
     expect(h.sent).toContainEqual({
       text: IV.change("purpose"),

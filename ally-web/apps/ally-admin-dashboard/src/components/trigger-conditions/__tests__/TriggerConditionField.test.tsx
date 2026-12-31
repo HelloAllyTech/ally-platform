@@ -69,12 +69,6 @@ vi.mock("../TriggerConditionDropdown", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  TextArea: ({ labelText, hideLabel, ...props }: any) => (
-    <textarea data-testid="text-area" aria-label={labelText} {...props} />
-  ),
-}));
-
 import { TriggerConditionField } from "../TriggerConditionField";
 
 describe("TriggerConditionField", () => {

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetGoLiveChecklistQuery,
   useGetLastLikelyBotDraftQuery,
   useRunCrisisCheckMutation,
 } from "@api";
 import type { GoLiveLanguageRow, LikelyQuestion, SafetyReply } from "@api";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { isCreditsRequired } from "./logic";
@@ -88,7 +88,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         aria-labelledby="checkup-crisis"
         data-block="safety-test"
       >
-        <h3 className="ally-build__section-title" id="checkup-crisis">
+        <h3 className="ally-build__section-title ds-type-h4" id="checkup-crisis">
           {K.crisisTitle}
         </h3>
         <p className="ally-small">{TEST_IT_COPY.safety.body}</p>
@@ -153,7 +153,7 @@ export const CheckupUpFront: React.FC<{ chatbotId: string; draftId: string; canE
         aria-labelledby="checkup-likely"
         data-block="common-questions"
       >
-        <h3 className="ally-build__section-title" id="checkup-likely">
+        <h3 className="ally-build__section-title ds-type-h4" id="checkup-likely">
           {K.likelyTitle}
         </h3>
         <p className="ally-small">{K.likelyBody}</p>

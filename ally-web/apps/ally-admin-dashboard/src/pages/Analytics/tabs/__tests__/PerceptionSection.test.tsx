@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SelfEfficacyResponse } from "../../perceptionChart";
 import type { QualityDistributionResponse, SatisfactionByOrdinal } from "@types";
 
-// Carbon/d3 capture requestAnimationFrame at import time — hoisted stub, as the
+// The old chart library and d3 capture requestAnimationFrame at import time — hoisted stub, as the
 // sibling chart tests do.
 vi.hoisted(() => {
   if (typeof window !== "undefined") {

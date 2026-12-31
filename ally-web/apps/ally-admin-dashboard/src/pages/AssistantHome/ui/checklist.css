@@ -5,7 +5,7 @@
   gap: 14px;
   padding: 16px 14px;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-check__head {
   display: flex;
@@ -22,36 +22,34 @@
   stroke-width: 3.6;
 }
 .ally-check__ring-track {
-  stroke: var(--ally-line);
+  stroke: var(--ds-line);
 }
 .ally-check__ring-fill {
-  stroke: var(--ally-accent);
+  stroke: var(--ds-accent);
   transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .ally-check__count {
   display: block;
-  font-size: 17px;
 }
 .ally-check__next-line {
   display: block;
   line-height: 1.35;
 }
-.ally-check__stage-title {
+.ally-check__stage-title.ally-check__stage-title {
   display: flex;
   justify-content: space-between;
   margin: 0 0 4px;
-  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-check__items {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.ally-checklist .ally-check__item {
+.ally-checklist .ally-check__items button {
   width: 100%;
   height: auto;
   min-height: 40px;
@@ -64,52 +62,50 @@
   border: 0;
   border-left: 3px solid transparent;
   background: transparent;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   text-align: left;
   white-space: normal;
-  font-size: 15px;
 }
-.ally-checklist .ally-check__item:hover {
-  background: var(--ally-surface);
+.ally-checklist .ally-check__items button:hover {
+  background: var(--ds-surface);
 }
-.ally-checklist .ally-check__item[data-next] {
-  background: var(--ally-surface);
-  border-left-color: var(--ally-accent);
+.ally-checklist .ally-check__items button[data-next] {
+  background: var(--ds-surface);
+  border-left-color: var(--ds-accent);
 }
-.ally-check__icon {
+.ally-check__icon.ally-check__icon {
   width: 20px;
   height: 20px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 12px;
   font-weight: 700;
   margin-top: 1px;
   border: 1.5px solid var(--ally-line-strong);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
-.ally-check__item[data-state="done"] .ally-check__icon {
-  background: var(--ally-good);
-  border-color: var(--ally-good);
+.ally-check__items button[data-state="done"] .ally-check__icon {
+  background: var(--ds-success);
+  border-color: var(--ds-success);
 }
-.ally-check__item[data-state="needs"] .ally-check__icon {
-  background: var(--ally-warn-bg);
-  border-color: var(--ally-warn);
-  color: var(--ally-warn);
+.ally-check__items button[data-state="needs"] .ally-check__icon {
+  background: var(--ds-warning-bg);
+  border-color: var(--ds-warning);
+  color: var(--ds-warning);
 }
 /* UX3: done, with a note: an amber tick (counts as done). */
-.ally-check__item[data-state="noted"] .ally-check__icon {
-  background: var(--ally-warn-bg);
-  border-color: var(--ally-warn);
-  color: var(--ally-warn);
+.ally-check__items button[data-state="noted"] .ally-check__icon {
+  background: var(--ds-warning-bg);
+  border-color: var(--ds-warning);
+  color: var(--ds-warning);
 }
-.ally-check__item[data-state="failed"] .ally-check__icon {
-  background: var(--ally-danger);
-  border-color: var(--ally-danger);
+.ally-check__items button[data-state="failed"] .ally-check__icon {
+  background: var(--ds-danger);
+  border-color: var(--ds-danger);
 }
-.ally-check__item[data-state="busy"] .ally-check__icon {
+.ally-check__items button[data-state="busy"] .ally-check__icon {
   border-color: var(--ally-accent-soft);
-  border-top-color: var(--ally-accent);
+  border-top-color: var(--ds-accent);
   animation: ally-check-spin 1s linear infinite;
 }
 @keyframes ally-check-spin {
@@ -125,52 +121,48 @@
 .ally-check__label {
   line-height: 1.3;
 }
-.ally-check__line {
-  font-size: 13px;
-  color: var(--ally-muted);
+.ally-check__line.ally-check__line {
+  color: var(--ds-muted);
   line-height: 1.35;
 }
-.ally-check__item[data-next] .ally-check__line,
-.ally-check__item[data-state="noted"] .ally-check__line,
-.ally-check__item[data-state="needs"] .ally-check__line {
-  color: var(--ally-warn);
+.ally-check__items button[data-next] .ally-check__line,
+.ally-check__items button[data-state="noted"] .ally-check__line,
+.ally-check__items button[data-state="needs"] .ally-check__line {
+  color: var(--ds-warning);
 }
-.ally-check__item[data-state="failed"] .ally-check__line {
-  color: var(--ally-danger);
+.ally-check__items button[data-state="failed"] .ally-check__line {
+  color: var(--ds-danger);
 }
-.ally-checklist .ally-check__toggle {
-  height: auto;
-  padding: 2px 4px;
+.ally-check__head > button[data-variant="link"],
+.ally-checklist--ready > button[data-variant="link"] {
   margin-left: auto;
-  font-size: 14px;
 }
 .ally-checklist--ready {
   flex-direction: row;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: var(--ally-good-bg);
-  border-color: color-mix(in srgb, var(--ally-good) 35%, transparent);
+  background: var(--ds-success-bg);
+  border-color: color-mix(in srgb, var(--ds-success) 35%, transparent);
 }
 .ally-check__ready-mark {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--ally-good);
-  color: #fff;
+  background: var(--ds-success);
+  color: var(--ds-on-accent);
   display: grid;
   place-items: center;
-  font-size: 13px;
 }
 .ally-check__ready-text {
   font-weight: 600;
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 
 /* The Home section's next step. */
 .ally-check-next {
-  border: 2px solid var(--ally-accent);
-  background: var(--ally-surface);
+  border: 2px solid var(--ds-accent);
+  background: var(--ds-surface);
   padding: 22px 24px;
   margin-bottom: 24px;
   display: flex;
@@ -179,36 +171,34 @@
   gap: 8px;
 }
 .ally-check-next[data-state="failed"] {
-  border-color: var(--ally-danger);
+  border-color: var(--ds-danger);
 }
 .ally-check-next__eyebrow {
   margin: 0;
-  font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-check-next__title {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   font-weight: 500;
   line-height: 1.2;
 }
 .ally-check-next__line {
   margin: 0;
   font-weight: 600;
-  color: var(--ally-warn);
+  color: var(--ds-warning);
 }
-.ally-check-next__why {
+.ally-check-next__why.ally-check-next__why {
   margin: 0 0 6px;
-  font-size: 16px;
   line-height: 1.5;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   max-width: 560px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ally-check__item[data-state="busy"] .ally-check__icon {
+  .ally-check__items button[data-state="busy"] .ally-check__icon {
     animation: none;
   }
   .ally-check__ring-fill {
@@ -227,11 +217,10 @@
 .ally-check__stage-title {
   gap: 8px;
 }
-.ally-checklist .ally-check__item {
+.ally-checklist .ally-check__items button {
   margin: 0;
   justify-items: start;
   justify-content: start;
-  font-family: inherit;
 }
 .ally-check__head {
   align-self: stretch;
@@ -250,23 +239,23 @@
 
 /* UX3 (U8): the block a checklist item opened, highlighted for a moment. */
 .ally-block--found {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 4px;
   transition: outline-color 400ms ease;
 }
 .ally-block--found:focus {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
 }
 
 /* 2 Dec: turning it on from the NEXT card and the header. */
 .ally-turn-on__line {
   margin: 0 0 8px;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-check-next__needs {
   margin: 0 0 12px;
   padding-left: 20px;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-home__turn-on {
   display: inline-flex;
@@ -280,27 +269,26 @@
   position: relative;
   display: inline-flex;
 }
-.ally-check-pill .ally-check-pill__button {
+.ally-check-pill > button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 34px;
   padding: 4px 12px 4px 6px;
-  border: 1px solid var(--ally-line-strong, #c9c5bb);
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface, #fff);
-  font-size: 14px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-surface);
   white-space: nowrap;
   cursor: pointer;
   color: inherit;
   text-decoration: none;
   height: auto;
 }
-.ally-check-pill .ally-check-pill__button:focus-visible {
-  outline: 2px solid var(--ally-focus, #1f4fa3);
+.ally-check-pill > button:focus-visible {
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
-.ally-check-pill__button .ally-check__ring {
+.ally-check-pill > button .ally-check__ring {
   width: 22px;
   height: 22px;
 }
@@ -308,7 +296,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #a6420e;
+  background: var(--ds-warning);
 }
 .ally-check-pill__panel {
   position: absolute;
@@ -318,12 +306,11 @@
   width: 340px;
   max-height: min(80vh, 680px);
   overflow: auto;
-  box-shadow: 0 12px 32px rgba(20, 20, 19, 0.16);
+  outline: 1px solid var(--ds-line-strong);
 }
 .ally-check-pill__done summary {
   cursor: pointer;
   padding: 8px 0 4px;
-  font-size: 13px;
 }
 .ally-check-pill__foot {
   display: flex;
@@ -333,6 +320,6 @@
 /* FX15 F8 (D-18): the pill's list names the next step under its count. */
 .ally-check__next {
   margin: 4px 0 0;
-  font: 500 14px/1.4 var(--ally-font-ui);
-  color: var(--ally-ink);
+  font: 500 14px/1.4 var(--ds-font-serif);
+  color: var(--ds-ink);
 }

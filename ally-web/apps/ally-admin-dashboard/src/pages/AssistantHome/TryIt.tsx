@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantHomeQuery,
   useGetBotImagesQuery,
@@ -9,7 +10,7 @@ import {
 } from "@api";
 import type { WorkingCopyView } from "@api";
 import { UsedChips, improveRequestFor } from "@components/assistant-copilot";
-import { Button, PhonePreview } from "@components/v2";
+import { PhonePreview } from "@components/good-bots";
 import { ApiEndpoints, en } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type {
@@ -446,7 +447,7 @@ export const TryIt: React.FC<{
           <span className="ally-proof__tick" aria-hidden="true">
             ✓
           </span>
-          <p className="ally-proof__text">
+          <p className="ally-proof__text ds-type-body-compact">
             <strong>{proof}</strong> {PROOF_COPY.more}
           </p>
           <Button variant="ghost" type="button" onClick={() => setProof(null)}>

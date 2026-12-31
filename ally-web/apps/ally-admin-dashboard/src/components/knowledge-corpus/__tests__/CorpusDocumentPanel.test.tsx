@@ -115,14 +115,6 @@ vi.mock("@components", () => ({
     ) : null,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  ContentSwitcher: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  Switch: () => null,
-  TextInput: () => null,
-  InlineNotification: ({ title }: { title: string }) => <div role="alert">{title}</div>,
-  FilterableMultiSelect: () => null,
-}));
-
 vi.mock("../DocumentUploadField", () => ({
   DocumentUploadField: () => null,
 }));

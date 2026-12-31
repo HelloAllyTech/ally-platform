@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useCorrectFactMutation,
   useGetAssistantChecklistQuery,
@@ -8,8 +9,8 @@ import {
   useGetChatbotDocumentsQuery,
   useUpdateChatbotDocumentMutation,
 } from "@api";
+import { SourceChip } from "@components/good-bots";
 import { KnowledgeBook, useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { Button, SourceChip, Textarea } from "@components/v2";
 import type { HomeFact } from "@types";
 
 import { COPY } from "../../Onboarding/copy";
@@ -121,23 +122,33 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
       )}
       <div className="ally-learned__meta">
         <SourceChip label={source.label} href={source.href} />
-        {!editing && fact.correction && (
-          <button type="button" className="ally-link" onClick={() => setShowOriginal(s => !s)}>
-            {showOriginal ? t.hideOriginal : t.showOriginal}
-          </button>
-        )}
-        {!editing && canEdit && (
-          <button
-            type="button"
-            className="ally-link"
-            onClick={() => {
-              setValue(fact.text);
-              setNote(null);
-              setEditing(true);
-            }}
-          >
-            {t.correct}
-          </button>
+        {!editing && (fact.correction || canEdit) && (
+          <span className="ally-learned__actions">
+            {!editing && fact.correction && (
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={() => setShowOriginal(s => !s)}
+              >
+                {showOriginal ? t.hideOriginal : t.showOriginal}
+              </Button>
+            )}
+            {!editing && canEdit && (
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={() => {
+                  setValue(fact.text);
+                  setNote(null);
+                  setEditing(true);
+                }}
+              >
+                {t.correct}
+              </Button>
+            )}
+          </span>
         )}
       </div>
       {note && (
@@ -193,7 +204,7 @@ const Notes: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, canEdit }
 
   return (
     <div className="ally-field">
-      <label htmlFor={id} className="ally-sr-only">
+      <label htmlFor={id} className="sr-only">
         {t.notes}
       </label>
       <Textarea

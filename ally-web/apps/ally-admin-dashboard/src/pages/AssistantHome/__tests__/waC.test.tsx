@@ -92,6 +92,10 @@ const marketing = {
   content: { body: "Hi {{1}}, the drive is on {{2}}." },
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.templates = { data: [marketing] };
@@ -200,6 +204,10 @@ describe("WA-C: the preview, the one step before Send", () => {
   });
 
   it("schedules a wall time on the good bot's clock", async () => {
+    // The app schedules the next day once 09:00 has passed on the good bot's clock, so the test
+    // runs at 06:30 IST (01:00 UTC): only Date is faked, so waitFor and timers keep working.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-30T01:00:00Z"));
     api.preview.mockReturnValue(ok(PREVIEW));
     api.send.mockReturnValue(ok(campaign({ status: "scheduled" })));
     render(
@@ -213,20 +221,44 @@ describe("WA-C: the preview, the one step before Send", () => {
     await screen.findByTestId("wa-campaign-will-send");
     fireEvent.click(screen.getByText(WA_C.preview.later));
     expect(screen.getByText("In the good bot's time zone (Asia/Kolkata).")).toBeTruthy();
-    // The v2 pickers: choose today in the calendar, then 09:00 from the time list.
+    // Choose today in the calendar, then 09:00 in the time field.
     const at = within(screen.getByTestId("wa-campaign-at"));
     fireEvent.click(at.getByRole("button", { name: /^Choose a date/ }));
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
-    fireEvent.click(at.getByRole("button", { name: /^Time/ }));
-    fireEvent.click(screen.getByRole("option", { name: "09:00" }));
+    fireEvent.change(at.getByLabelText(/^Time/), { target: { value: "09:00" } });
     fireEvent.click(screen.getByTestId("wa-campaign-send"));
     await waitFor(() =>
       expect(api.send).toHaveBeenCalledWith({
         id: "b1",
         campaignId: "c1",
-        scheduledLocal: `${todayIn("Asia/Kolkata")}T09:00`,
+        // "Today" in the calendar is the browser's date, which differs from Kolkata's for part of each day.
+        scheduledLocal: `${todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}T09:00`,
       }),
     );
+  });
+
+  it("doesn't offer a day that has already passed on the good bot's clock", async () => {
+    // 20:00 UTC on 30 Dec is 01:30 on 31 Dec in Asia/Kolkata: the runner and the good bot are on
+    // different dates, and the calendar follows the good bot's.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-30T20:00:00Z"));
+    api.preview.mockReturnValue(ok(PREVIEW));
+    render(
+      <CampaignPreview
+        botId="b1"
+        campaign={campaign() as never}
+        onBack={() => undefined}
+        onSent={() => undefined}
+      />,
+    );
+    await screen.findByTestId("wa-campaign-will-send");
+    fireEvent.click(screen.getByText(WA_C.preview.later));
+    fireEvent.click(
+      within(screen.getByTestId("wa-campaign-at")).getByRole("button", { name: /^Choose a date/ }),
+    );
+    const day = (iso: string) => document.querySelector<HTMLButtonElement>(`[data-day="${iso}"]`);
+    expect(day("2026-12-30")?.disabled).toBe(true);
+    expect(day("2026-12-31")?.disabled).toBe(false);
   });
 
   it("can't send when the credits don't cover it, or nobody can get it", async () => {

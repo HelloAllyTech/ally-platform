@@ -47,7 +47,7 @@ export interface GoalsXpSeriesDatum {
  * principle cross — exactly the two-tiles-or-one-axis case `comboOpts` is NOT
  * for — so both ride one value axis as ordinary grouped bars.
  *
- * A period with no goal simply has no Goal datum: Carbon draws only the
+ * A period with no goal simply has no Goal datum: legacy draws only the
  * Actual bar for it. That gap is what "no goal set" looks like on the plot;
  * {@link goalsXpNoGoalNote} and the detail table both name it in prose so it
  * reads as a fact rather than a rendering glitch. Symmetrically, an upcoming

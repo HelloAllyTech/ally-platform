@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 
+import { Button, Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 import {
   TEMPLATE_VARIABLE_SOURCES,
   useCreateMessageTemplateMutation,
@@ -11,7 +12,6 @@ import {
   type TemplateVariableMapping,
   type TemplateVariableSource,
 } from "@api";
-import { Button, Input, Select, Textarea } from "@components/v2";
 
 import { refusalOf } from "./shared";
 import { fill } from "../../copy";
@@ -159,16 +159,16 @@ export const TemplateForm: React.FC<{
           </label>
         </>
       )}
-      <Select
-        label={t.category}
-        value={content.category}
-        options={(["UTILITY", "MARKETING"] as TemplateCategory[]).map(value => ({
-          value,
-          label: WA_B.templates.category[value],
-        }))}
-        onChange={value => set({ category: value as TemplateCategory })}
-      />
-      <p className="ally-field__hint">{t.categoryHint}</p>
+      <Field label={t.category} hint={t.categoryHint}>
+        <Dropdown
+          value={content.category}
+          options={(["UTILITY", "MARKETING"] as TemplateCategory[]).map(value => ({
+            value,
+            label: WA_B.templates.category[value],
+          }))}
+          onValueChange={value => set({ category: value as TemplateCategory })}
+        />
+      </Field>
       <label className="ally-field">
         <span>{t.header}</span>
         <Input value={content.header ?? ""} onChange={e => set({ header: e.target.value })} />
@@ -201,32 +201,34 @@ export const TemplateForm: React.FC<{
               }}
             />
           </label>
-          <Select
-            label={`${t.fillPrefix} {{${n}}} ${t.fillSuffix}`}
-            value={choiceOf(variableMap[String(n)])}
-            placeholder={t.none}
-            options={choices}
-            onChange={value => setMapping(n, mappingOf(value, variableMap[String(n)]))}
-          />
-          {typeof variableMap[String(n)] === "object" && (
-            <Select
-              label={t.fallback}
-              value={(variableMap[String(n)] as { fallback?: string }).fallback ?? ""}
-              placeholder={t.noFallback}
-              options={[
-                { value: "", label: t.noFallback },
-                ...sources.map(source => ({ value: source as string, label: t.sources[source] })),
-              ]}
-              onChange={value => {
-                const current = variableMap[String(n)];
-                if (typeof current !== "object") return;
-                const field = { list: current.list, field: current.field };
-                setMapping(
-                  n,
-                  value ? { ...field, fallback: value as TemplateVariableSource } : field,
-                );
-              }}
+          <Field label={`${t.fillPrefix} {{${n}}} ${t.fillSuffix}`}>
+            <Dropdown
+              value={choiceOf(variableMap[String(n)])}
+              placeholder={t.none}
+              options={choices}
+              onValueChange={value => setMapping(n, mappingOf(value, variableMap[String(n)]))}
             />
+          </Field>
+          {typeof variableMap[String(n)] === "object" && (
+            <Field label={t.fallback}>
+              <Dropdown
+                value={(variableMap[String(n)] as { fallback?: string }).fallback ?? ""}
+                placeholder={t.noFallback}
+                options={[
+                  { value: "", label: t.noFallback },
+                  ...sources.map(source => ({ value: source as string, label: t.sources[source] })),
+                ]}
+                onValueChange={value => {
+                  const current = variableMap[String(n)];
+                  if (typeof current !== "object") return;
+                  const field = { list: current.list, field: current.field };
+                  setMapping(
+                    n,
+                    value ? { ...field, fallback: value as TemplateVariableSource } : field,
+                  );
+                }}
+              />
+            </Field>
           )}
         </div>
       ))}

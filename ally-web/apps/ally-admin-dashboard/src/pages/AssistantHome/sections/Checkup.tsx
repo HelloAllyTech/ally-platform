@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useAnswerGapMutation,
   useGetAssistantHomeQuery,
@@ -8,7 +9,7 @@ import {
   useMarkNotOfferedMutation,
   useRunCheckupMutation,
 } from "@api";
-import { Button, GapCard, MeasureCard } from "@components/v2";
+import { GapCard } from "@components/good-bots";
 
 import { Sparkline } from "../../Analytics/chartKit";
 import { COPY, fill } from "../../Onboarding/copy";
@@ -19,6 +20,7 @@ import { dateTime } from "../dates";
 import { Collapsed, Group, SectionHead } from "../fields";
 import { CheckupCases } from "./CheckupCases";
 import { packChangeLine } from "./Safety";
+import { MeasureCard } from "../ui/MeasureCard";
 
 import type { SectionProps } from "./props";
 
@@ -249,7 +251,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
           <section className="ally-card ally-checkup__summary" data-testid="checkup-summary">
             <div className="ally-checkup__ring" aria-hidden="true">
               <strong>{accuracyPct(view.totals)}%</strong>
-              <span>{t.accurate}</span>
+              <span className="ds-type-caption">{t.accurate}</span>
             </div>
             <div>
               <h3 className="ally-heading">{summaryHeading(view, clients)}</h3>
@@ -299,7 +301,6 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
                   meaning={fill(m.meaning, { fallback })}
                   explanation={fill(m.explanation, { gaps: view.totals.gaps })}
                   explain={explain}
-                  tone={key === "safety" ? "good" : "accent"}
                   empty={c.measureEmpty}
                 />
               );

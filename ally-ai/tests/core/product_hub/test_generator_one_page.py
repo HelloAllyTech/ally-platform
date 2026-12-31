@@ -83,13 +83,26 @@ async def test_a_metric_with_no_value_needs_a_way_to_get_one(metrics, ok):
 
 
 @pytest.mark.asyncio
-async def test_the_critic_gets_one_answer_then_drops_it():
-    p, model = await run(RuleModel(critic_no={"believable": 1}), idea())
-    assert len(p.drafts) == 1
+@pytest.mark.parametrize("word", ["no", "fix"])
+async def test_a_bet_the_critic_doubts_gets_one_rewrite_then_shows_with_the_doubt(word):
+    p, model = await run(
+        RuleModel(critic_no={"believable": 1}, critic_word=word), idea()
+    )
     assert "believable is weak." in model.asked["submit_rewrite"][0]
-    p, _ = await run(RuleModel(critic_no={"believable": 9}), idea())
-    assert p.drafts == [] and p.held == []
-    assert reasons(p)[0].startswith("the critic said no: believable is weak.")
+    assert p.drafts[0].one_page.critic.doubted is False
+    p, model = await run(
+        RuleModel(critic_no={"believable": 9}, critic_word=word), idea()
+    )
+    critic = p.drafts[0].one_page.critic
+    assert critic.doubted and critic.open == ["believable is weak."]
+    assert model.log.count("submit_rewrite") == 1
+
+
+@pytest.mark.asyncio
+async def test_what_ally_already_has_is_dropped():
+    p, _ = await run(RuleModel(critic_no={"not_built": 9}), idea())
+    assert p.drafts == []
+    assert reasons(p)[0].startswith("Ally already has this: not_built is weak.")
 
 
 @pytest.mark.asyncio
@@ -109,16 +122,13 @@ async def test_what_the_critic_wants_better_gets_one_try_then_shows():
 
 
 @pytest.mark.asyncio
-async def test_a_bet_the_critic_still_doubts_is_dropped():
-    fakes = RuleModel(critic_no={"believable": 9}, critic_word="fix")
-    p, _ = await run(fakes, idea())
-    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
-    # A rewrite that breaks the bet does not bring the doubted version back.
+async def test_a_rewrite_that_breaks_the_bet_leaves_the_first_version():
     broken = RuleModel(
         critic_no={"believable": 1}, critic_word="fix", better_page={"to": "1"}
     )
     p, _ = await run(broken, idea())
-    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
+    page = p.drafts[0].one_page
+    assert page.bet.to == 45 and page.critic.open == ["believable is weak."]
 
 
 class Down(RuleModel):
@@ -135,20 +145,16 @@ class Down(RuleModel):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("down,after", [("submit_rewrite", 0), ("submit_critique", 1)])
-async def test_a_failed_call_neither_passes_a_doubted_bet_nor_refuses_it(down, after):
+async def test_a_failed_call_after_the_doubt_shows_the_first_version(down, after):
     fakes = Down(critic_no={"believable": 1}, critic_word="fix", down=down, after=after)
     p, _ = await run(fakes, idea())
-    # ally-be tries again what starts this way (`neverJudged`).
-    assert p.drafts == [] and reasons(p)[0].startswith("not reviewed")
+    assert p.drafts[0].one_page.critic.open == ["believable is weak."]
 
 
 @pytest.mark.asyncio
-async def test_a_doubted_bet_is_dropped_when_its_one_rewrite_went_elsewhere():
-    fakes = RuleModel(
-        critic_no={"believable": 9}, critic_word="fix", bare="Nobody said this."
-    )
-    p, _ = await run(fakes, idea())
-    assert p.drafts == [] and "believable is weak." in reasons(p)[0]
+async def test_a_page_no_critic_has_read_is_tried_again_another_day():
+    p, _ = await run(Down(down="submit_critique"), idea())
+    assert p.drafts == [] and reasons(p)[0].startswith("not reviewed")
 
 
 @pytest.mark.asyncio
@@ -205,6 +211,19 @@ async def test_the_writer_and_the_critic_read_what_became_of_earlier_bets():
     # With none, the writer is not told about a record that isn't there.
     _, model = await run(None, idea())
     assert "pastBets" not in model.asked["submit_draft"][0]
+
+
+@pytest.mark.asyncio
+async def test_what_the_product_owner_answered_is_read_by_writer_and_critic():
+    said = {"asked": "Who comes first?", "answer": "Night staff.", "on": "2026-12-30"}
+    _, model = await run(None, idea(), ownerSaid=[said])
+    for step in ("submit_draft", "submit_critique"):
+        assert "Night staff." in model.asked[step][0]
+    assert "never today's number" in model.asked["submit_draft"][0]
+    assert "ask for no other source" in model.asked["submit_critique"][0]
+    _, model = await run(None, idea())
+    for step in ("submit_draft", "submit_critique"):
+        assert "ownerSaid" not in model.asked[step][0]
 
 
 def test_a_metric_that_should_fall_must_fall():

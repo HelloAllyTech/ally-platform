@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Checkbox } from "@ally-ui-mono/design-system";
+import { Button, Checkbox, InlineMessage, Input, PrimaryAction } from "@ally-ui-mono/design-system";
 import {
   useAddPublicBenchmarkMutation,
   useDecideWisdomProposalMutation,
@@ -9,7 +9,6 @@ import {
   useRunWisdomMutation,
 } from "@api";
 import type { PublicBenchmarkInput, WisdomProposal, WisdomScoreRow } from "@api";
-import { Button, Input, Notice, PrimaryButton } from "@components/v2";
 
 import { WISDOM_COPY as T } from "../wisdomCopy";
 
@@ -52,7 +51,8 @@ export const WisdomPanel: React.FC = () => {
     }
   };
 
-  if (error || !data) return error ? <Notice kind="warning" title={T.failed} /> : null;
+  if (error || !data)
+    return error ? <InlineMessage tone="warning">{T.failed}</InlineMessage> : null;
 
   const scores = data.scores.filter(s =>
     detail ? true : s.privacyLevel === ALL && s.language === ALL,
@@ -73,9 +73,14 @@ export const WisdomPanel: React.FC = () => {
         {T.rule(data.rule.minReplies, data.rule.minAccounts, data.windowDays)}
       </p>
       {message && (
-        <Notice kind={message.kind} title={message.text} onClose={() => setMessage(null)} />
+        <InlineMessage
+          tone={message.kind === "error" ? "danger" : "info"}
+          onClose={() => setMessage(null)}
+        >
+          {message.text}
+        </InlineMessage>
       )}
-      <PrimaryButton
+      <PrimaryAction
         disabled={running.isLoading}
         onClick={() =>
           run(async () => {
@@ -85,7 +90,7 @@ export const WisdomPanel: React.FC = () => {
         }
       >
         {T.run}
-      </PrimaryButton>
+      </PrimaryAction>
 
       <h3>{T.proposals}</h3>
       {!data.proposals.length && <p>{T.noProposals}</p>}
@@ -125,13 +130,21 @@ export const WisdomPanel: React.FC = () => {
                 value={notes[p.id] ?? ""}
                 onChange={e => setNotes(n => ({ ...n, [p.id]: e.target.value }))}
               />
-              <PrimaryButton onClick={() => act(p, "approve")}>{T.approve}</PrimaryButton>
-              <Button onClick={() => act(p, "reject")}>{T.reject}</Button>
-              {p.status === "open" && <Button onClick={() => act(p, "snooze")}>{T.snooze}</Button>}
+              <PrimaryAction onClick={() => act(p, "approve")}>{T.approve}</PrimaryAction>
+              <Button variant="secondary" onClick={() => act(p, "reject")}>
+                {T.reject}
+              </Button>
+              {p.status === "open" && (
+                <Button variant="secondary" onClick={() => act(p, "snooze")}>
+                  {T.snooze}
+                </Button>
+              )}
             </div>
           )}
           {p.status === "approved" && (
-            <Button onClick={() => act(p, "rollback")}>{T.rollback}</Button>
+            <Button variant="secondary" onClick={() => act(p, "rollback")}>
+              {T.rollback}
+            </Button>
           )}
           {!!p.decisions.length && (
             <ul aria-label={T.decisions}>
@@ -262,7 +275,9 @@ const Benchmarks: React.FC<{
                 </a>
               </>
             )}{" "}
-            <Button onClick={() => remove(b.id).unwrap().catch(fail)}>{T.remove}</Button>
+            <Button variant="secondary" onClick={() => remove(b.id).unwrap().catch(fail)}>
+              {T.remove}
+            </Button>
           </li>
         ))}
       </ul>
@@ -301,7 +316,7 @@ const Benchmarks: React.FC<{
           value={form.link ?? ""}
           onChange={set("link")}
         />
-        <PrimaryButton
+        <PrimaryAction
           disabled={adding.isLoading || !form.name || !form.onDate || !form.model || !form.jobType}
           onClick={() =>
             add({ ...form, link: form.link || null })
@@ -311,7 +326,7 @@ const Benchmarks: React.FC<{
           }
         >
           {T.addBenchmark}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
     </>
   );

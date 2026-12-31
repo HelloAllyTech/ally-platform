@@ -2,7 +2,7 @@ import React from "react";
 
 import { Link } from "react-router-dom";
 
-import { Button } from "@components/v2";
+import { Button } from "@ally-ui-mono/design-system";
 
 import { fill } from "../copy";
 import { AssistantAvatar, AssistantGreeting } from "./AssistantFace";
@@ -69,7 +69,7 @@ export const BotHeader: React.FC<{
     data-testid="bot-header"
   >
     <div className="ally-bot-header__bar">
-      <nav className="ally-bot-header__crumb" aria-label="Breadcrumb">
+      <nav className="ally-bot-header__crumb ds-type-body-compact" aria-label="Breadcrumb">
         <Link to={backTo} className="ally-link ally-bot-header__back">
           {backLabel}
         </Link>
@@ -84,7 +84,9 @@ export const BotHeader: React.FC<{
       {actions ? (
         <div className="ally-bot-header__name">
           <h1 className="ally-bot-header__title">{name}</h1>
-          <div className="ally-bot-header__saving ally-bot-header__saving--under">{saving}</div>
+          <div className="ally-bot-header__saving ally-bot-header__saving--under ds-type-caption">
+            {saving}
+          </div>
         </div>
       ) : (
         <h1 className="ally-bot-header__title">{name}</h1>
@@ -106,9 +108,8 @@ export const BotHeader: React.FC<{
         {sections.map(id => (
           <li key={id}>
             <Button
-              variant="bare"
+              variant="ghost"
               type="button"
-              className="ally-bot-header__tab"
               aria-current={id === current ? "page" : undefined}
               onClick={() => onGo(id)}
             >

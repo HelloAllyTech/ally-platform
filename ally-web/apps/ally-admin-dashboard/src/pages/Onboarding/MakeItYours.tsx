@@ -1,17 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
-  ColourPicker,
-  ImageSlot,
+  ColorField,
+  InlineMessage,
+  ImagePicker,
   Input,
-  PhonePreview,
-  PrimaryButton,
+  PrimaryAction,
   Question,
-  Segmented,
+  Swatch,
+  TabStrip,
   Textarea,
-  Toast,
   useEnterToSubmit,
-} from "@components/v2";
+  useToast,
+} from "@ally-ui-mono/design-system";
+import { PhonePreview } from "@components/good-bots";
 
 import { BrandPreview } from "./BrandPreview";
 import { COPY, MAKE_LOOK_COPY } from "./copy";
@@ -35,6 +37,13 @@ const fileOf = (url: string | null | undefined) => {
  * screenshot's controls. Uploads and saves are the editor's.
  */
 const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ view, editor }) => {
+  const toast = useToast();
+  const { changed, undo, dismissChanged } = editor;
+  useEffect(() => {
+    if (!changed) return;
+    toast(COPY.look.changed, "success", { label: COPY.look.undo, onAction: undo });
+    dismissChanged();
+  }, [changed, toast, undo, dismissChanged]);
   const brand = editor.brand;
   if (!brand) return null;
   const logo = editor.imageFor("logo");
@@ -45,54 +54,45 @@ const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ 
       ? COPY.make.logoFromSite
       : logo.fileName || COPY.make.logoFromSite;
   const swatches = colourSwatches(view.crawl.brand?.accentColour ?? brand.accent);
+  const accent = brand.accent ?? swatches[0];
   return (
     <>
       <div className="ally-field">
-        <span className="ally-field__label">{COPY.make.images}</span>
-        <div className="ally-make__images">
-          <div className="ally-make__logo">
-            <ImageSlot
-              name={COPY.make.images}
-              labels={{
-                empty: COPY.make.upload,
-                replace: COPY.make.upload,
-                remove: COPY.make.remove,
-              }}
-              src={logo?.urls[256]}
-              alt={logo?.alt}
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
-              height={120}
-              disabled={editor.uploading.logo}
-              progress={editor.uploading.logo ? 60 : null}
-              error={editor.errors.logo}
-              onFile={file => void editor.upload("logo", file)}
-              onRemove={() => editor.remove("logo")}
-            />
-            <span className="ally-small">{logoNote}</span>
-          </div>
-        </div>
+        <ImagePicker
+          title={COPY.make.images}
+          hint={logoNote}
+          buttonLabel={COPY.make.upload}
+          removeLabel={COPY.make.remove}
+          src={logo?.urls[256]}
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          disabled={editor.uploading.logo}
+          onFile={file => void editor.upload("logo", file)}
+          onRemove={() => editor.remove("logo")}
+        />
+        {editor.errors.logo && <InlineMessage tone="danger">{editor.errors.logo}</InlineMessage>}
         <span className="ally-field__hint">{MAKE_LOOK_COPY.imageHint}</span>
       </div>
       <div className="ally-field">
         <span className="ally-field__label">
           {COPY.make.colour} <span className="ally-field__hint">· {COPY.make.colourHint}</span>
         </span>
-        <ColourPicker
-          label={COPY.make.colour}
-          value={brand.accent ?? swatches[0]}
-          swatches={swatches}
-          customLabel={COPY.make.colour}
-          onChange={hex => editor.change({ accent: hex.toUpperCase() })}
-        />
+        <div className="ally-swatches" role="group" aria-label={COPY.make.colour}>
+          {swatches.map(hex => (
+            <Swatch
+              key={hex}
+              color={hex}
+              aria-label={hex}
+              selected={accent.toLowerCase() === hex.toLowerCase()}
+              onClick={() => editor.change({ accent: hex.toUpperCase() })}
+            />
+          ))}
+          <ColorField
+            aria-label={COPY.make.colour}
+            value={accent}
+            onValueChange={hex => editor.change({ accent: hex.toUpperCase() })}
+          />
+        </div>
       </div>
-      {editor.changed && (
-        <Toast
-          message={COPY.look.changed}
-          actionLabel={COPY.look.undo}
-          onAction={editor.undo}
-          onDone={editor.dismissChanged}
-        />
-      )}
     </>
   );
 };
@@ -171,12 +171,14 @@ export const MakeItYoursScreen: React.FC<{
           <span className="ally-field__label" id="make-tone">
             {COPY.make.tone}
           </span>
-          <Segmented
+          <TabStrip
+            variant="pill"
+            size="sm"
             label={COPY.make.tone}
             value={tone}
-            options={TONES.map(t => ({ id: t.id, label: t.label }))}
-            onChange={id => {
-              setTone(id);
+            items={TONES.map(t => ({ value: t.id, label: t.label }))}
+            onValueChange={id => {
+              setTone(id as typeof tone);
               const value = TONES.find(t => t.id === id)!.value;
               if (value !== draft.tone)
                 void onPatch("draft", [{ op: "replace", path: "/tone", value }]);
@@ -194,9 +196,9 @@ export const MakeItYoursScreen: React.FC<{
           />
         </div>
         <AvoidTopics botId={view.chatbotId ?? null} />
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onContinue}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onContinue}>
           {COPY.make.checkup}
-        </PrimaryButton>
+        </PrimaryAction>
       </div>
       {editor && (
         <div className="ally-make__preview">

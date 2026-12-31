@@ -12,15 +12,6 @@ vi.mock("@assets", () => ({
   TooltipIcon: () => <svg data-testid="tooltip-icon" />,
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Tooltip: ({ children, label }: any) => (
-    <span data-testid="tooltip" aria-label={label}>
-      {children}
-    </span>
-  ),
-  FEATURE_FLAGS_MAP: {},
-}));
-
 vi.mock("@components", () => ({
   EmojiPickerComponent: ({ onEmojiClick = () => {}, buttonText = "😀", className = "" }: any) => (
     <button

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
+import { Button, Dropdown, Field, Tabs } from "@ally-ui-mono/design-system";
 import { useGetHowItWorksQuery } from "@api";
-import { Segmented, Select } from "@components/v2";
 import type { HowItWorks, HowLayer } from "@types";
 
 import { TONES, toneOf } from "../../Onboarding/MakeItYours";
@@ -75,19 +75,20 @@ const Layer: React.FC<{
       {control}
       <div className="ally-btn-row">
         {exact && (
-          <button
+          <Button
             type="button"
-            className="ally-link ally-small"
+            variant="link"
+            size="sm"
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
           >
             {open ? t.hideText : t.showText}
-          </button>
+          </Button>
         )}
         {go && sectionName && (
-          <button type="button" className="ally-link ally-small" onClick={go}>
+          <Button type="button" variant="link" size="sm" onClick={go}>
             {fill(t.editIn, { section: sectionName })}
-          </button>
+          </Button>
         )}
       </div>
       {open && exact && <pre className="ally-how__text">{exact}</pre>}
@@ -131,18 +132,15 @@ const TimeZoneSelect: React.FC<{
   disabled: boolean;
   onChange(zone: string): void;
 }> = ({ value, disabled, onChange }) => (
-  <div className="ally-field" data-testid="time-zone">
-    <Select
-      label={t.timeZone}
-      value={value}
-      disabled={disabled}
-      describedBy="how-time-zone-hint"
-      options={zonesWith(value).map(zone => ({ value: zone, label: zoneLabel(zone) }))}
-      onChange={onChange}
-    />
-    <span className="ally-field__hint" id="how-time-zone-hint">
-      {t.timeZoneHint}
-    </span>
+  <div data-testid="time-zone">
+    <Field label={t.timeZone} hint={t.timeZoneHint}>
+      <Dropdown
+        value={value}
+        disabled={disabled}
+        options={zonesWith(value).map(zone => ({ value: zone, label: zoneLabel(zone) }))}
+        onValueChange={onChange}
+      />
+    </Field>
   </div>
 );
 
@@ -176,9 +174,9 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
         {head}
         <p className="ally-note ally-note--warn" role="alert">
           {t.unavailable}{" "}
-          <button type="button" className="ally-link" onClick={() => void refetch()}>
+          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>
             {HOME.lists.retry}
-          </button>
+          </Button>
         </p>
       </>
     );
@@ -214,11 +212,12 @@ export const HowItWorksSection: React.FC<SectionProps> = ({ bot, home, canEdit, 
     tone: readOnly ? (
       <p className="ally-body">{TONES.find(x => x.id === toneOf(tone.value))?.label}</p>
     ) : (
-      <Segmented
+      <Tabs
+        variant="segmented"
         label={HOME.personality.tone}
-        options={TONES.map(x => ({ id: x.id, label: x.label }))}
+        items={TONES.map(x => ({ value: x.id, label: x.label, content: null }))}
         value={toneOf(tone.value)}
-        onChange={id => tone.set(TONES.find(x => x.id === id)!.value, { now: true })}
+        onValueChange={id => tone.set(TONES.find(x => x.id === id)!.value, { now: true })}
       />
     ),
     instructions: (

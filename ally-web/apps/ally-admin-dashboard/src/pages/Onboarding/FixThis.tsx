@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import {
+  Button,
+  ChoiceInput,
+  FileInput,
+  type FileInputHandle,
+  Input as DsInput,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { useAddCheckupCaseMutation } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 
 import { SPLIT_COPY, fill } from "./copy";
 import {
@@ -89,7 +96,7 @@ export const AddFactBox: React.FC<{
         </p>
       )}
       <div>
-        <Button type="submit" variant="secondary" disabled={busy || !answer.trim() || over > 0}>
+        <Button variant="secondary" type="submit" disabled={busy || !answer.trim() || over > 0}>
           {A.add}
         </Button>
       </div>
@@ -115,7 +122,7 @@ export const FixPanel: React.FC<{
   const [tone, setTone] = useState<(typeof TONES)[number]["id"]>("warm");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<FileInputHandle>(null);
   const facts = view.learned?.facts ?? [];
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => close.current?.focus(), []);
@@ -156,14 +163,14 @@ export const FixPanel: React.FC<{
     >
       <div className="ally-dt__fix-head">
         <strong className="ally-small">{F.panel}</strong>
-        <button ref={close} type="button" className="ally-dt__link" onClick={onClose}>
+        <Button ref={close} variant="link" onClick={onClose}>
           {F.close}
-        </button>
+        </Button>
       </div>
       <div role="radiogroup" aria-label={F.choicesLabel} className="ally-dt__choices">
         {options.map(option => (
           <label key={option.id} className="ally-dt__choice">
-            <Input
+            <ChoiceInput
               type="radio"
               name={`fix-choice-${id}`}
               checked={choice === option.id}
@@ -182,7 +189,7 @@ export const FixPanel: React.FC<{
           <div role="radiogroup" aria-label={F.factsLabel} className="ally-dt__choices">
             {near.map(({ fact, index }) => (
               <label key={fact.id} className="ally-dt__choice">
-                <Input
+                <ChoiceInput
                   type="radio"
                   name={`fix-fact-${id}`}
                   checked={factPick === index}
@@ -196,7 +203,7 @@ export const FixPanel: React.FC<{
               </label>
             ))}
             <label className="ally-dt__choice">
-              <Input
+              <ChoiceInput
                 type="radio"
                 name={`fix-fact-${id}`}
                 checked={factPick === "new"}
@@ -230,8 +237,8 @@ export const FixPanel: React.FC<{
               )}
               <div>
                 <Button
-                  type="submit"
                   variant="primary"
+                  type="submit"
                   disabled={busy || !factEdit.trim() || factOver}
                 >
                   {saveLabel}
@@ -257,7 +264,7 @@ export const FixPanel: React.FC<{
           <label className="ally-field__label" htmlFor={`fix-topic-${id}`}>
             {F.avoidLabel}
           </label>
-          <Input
+          <DsInput
             id={`fix-topic-${id}`}
             value={topic}
             maxLength={TOPIC_MAX_CHARS}
@@ -270,7 +277,7 @@ export const FixPanel: React.FC<{
             </p>
           )}
           <div>
-            <Button type="submit" variant="primary" disabled={busy || rulesFull || !topic.trim()}>
+            <Button variant="primary" type="submit" disabled={busy || rulesFull || !topic.trim()}>
               {saveLabel}
             </Button>
           </div>
@@ -288,7 +295,7 @@ export const FixPanel: React.FC<{
           <div role="radiogroup" aria-label={F.toneLabel} className="ally-dt__choices">
             {TONES.map(t => (
               <label key={t.id} className="ally-dt__choice">
-                <Input
+                <ChoiceInput
                   type="radio"
                   name={`fix-tone-${id}`}
                   checked={tone === t.id}
@@ -299,7 +306,7 @@ export const FixPanel: React.FC<{
             ))}
           </div>
           <div>
-            <Button type="submit" variant="primary" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy}>
               {saveLabel}
             </Button>
           </div>
@@ -309,25 +316,21 @@ export const FixPanel: React.FC<{
       {choice === "page" && (
         <div className="ally-dt__fix-body">
           <p className="ally-small">{F.pageHint}</p>
-          <Input
+          <FileInput
             ref={fileRef}
-            type="file"
             multiple
-            hidden
             accept={ACCEPTED_FILES}
             data-testid="fix-page-file"
-            onChange={event => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = "";
+            onFiles={files => {
               if (files.length) void run(() => tools.upload(files));
             }}
           />
           <div>
             <Button
-              type="button"
               variant="secondary"
+              type="button"
               disabled={busy}
-              onClick={() => fileRef.current?.click()}
+              onClick={() => fileRef.current?.open()}
             >
               {F.pageChoose}
             </Button>

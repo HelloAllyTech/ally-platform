@@ -282,15 +282,8 @@ export interface FieldProps {
   maxLength?: number;
   required?: boolean;
   options?: Option[] | UserRoles[];
-}
-
-export interface dropdownWithTagProps {
-  label: string;
-  placeholder: string;
-  options: UserRoles[] | Option[];
-  initialValue: string[];
-  onChange?: (selected: string[]) => void;
-  required: boolean;
+  /** A dropdown's options are still being fetched. */
+  loading?: boolean;
 }
 
 export interface EditUserBody {

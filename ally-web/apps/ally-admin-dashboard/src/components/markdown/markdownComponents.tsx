@@ -12,13 +12,13 @@ import "./markdown.css";
  * suited to chat bubbles and side panels.
  */
 export const sharedMarkdownComponents: Components = {
-  h1: ({ children }) => <h1 className="ally-md__h1">{children}</h1>,
-  h2: ({ children }) => <h2 className="ally-md__h2">{children}</h2>,
-  h3: ({ children }) => <h3 className="ally-md__h3">{children}</h3>,
-  p: ({ children }) => <p className="ally-md__p">{children}</p>,
+  h1: ({ children }) => <h1 className="ds-type-h4 ally-md__h1">{children}</h1>,
+  h2: ({ children }) => <h2 className="ds-type-h4 ally-md__h2">{children}</h2>,
+  h3: ({ children }) => <h3 className="ds-type-label ally-md__h3">{children}</h3>,
+  p: ({ children }) => <p className="ds-type-body-compact ally-md__p">{children}</p>,
   ul: ({ children }) => <ul className="ally-md__list ally-md__list--bullets">{children}</ul>,
   ol: ({ children }) => <ol className="ally-md__list ally-md__list--numbers">{children}</ol>,
-  li: ({ children }) => <li className="ally-md__li">{children}</li>,
+  li: ({ children }) => <li className="ds-type-body-compact ally-md__li">{children}</li>,
   hr: () => <hr className="ally-md__hr" />,
   strong: ({ children }) => <strong className="ally-md__strong">{children}</strong>,
   em: ({ children }) => <em className="ally-md__em">{children}</em>,
@@ -27,18 +27,18 @@ export const sharedMarkdownComponents: Components = {
       {children}
     </a>
   ),
-  code: ({ children }) => <code className="ally-md__code">{children}</code>,
+  code: ({ children }) => <code className="ds-type-caption ally-md__code">{children}</code>,
   pre: ({ children }) => {
     const code = Children.toArray(children).find(isValidElement);
     const props = code?.props as { className?: string; children?: unknown } | undefined;
     if (props?.className?.includes("language-mermaid")) {
       return <MermaidBlock chart={String(props.children ?? "").trim()} />;
     }
-    return <pre className="ally-md__pre">{children}</pre>;
+    return <pre className="ds-type-caption ally-md__pre">{children}</pre>;
   },
   table: ({ children }) => (
     <div className="ally-md__table-wrap">
-      <table className="ally-md__table">{children}</table>
+      <table className="ds-type-body-compact ally-md__table">{children}</table>
     </div>
   ),
   th: ({ children }) => <th className="ally-md__th">{children}</th>,

@@ -2,7 +2,7 @@
  * Roadmap v2, P4 and P5 shapes: the build brief (D18, §4.5b), the Roadmap role radio (§3.2), the
  * weekly digest preference (§5.7b), the release plan behind the release dialog (P5, §5.5), and the
  * roadmap fields on Builder's settings (P0). Source of truth: ally-be's P4 controllers and DTOs
- * (`product-roadmap/item/roadmap-build.dto.ts`, `roadmap-people.controller.ts`,
+ * (`product-opportunities/item/roadmap-build.dto.ts`, `roadmap-people.controller.ts`,
  * `roadmap-item-build.service.ts`) and P5's `roadmap-release.controller.ts`.
  */
 import type { RoadmapRole } from "./roadmapV2";
@@ -37,73 +37,6 @@ export interface RoadmapRoleEntry {
   restricted: boolean;
   /** What the three toggles say: the radio's value. */
   setting: RoadmapGrantableRole;
-}
-
-/** The services the release policy plans and releases (mobile ships through the stores). */
-export type RoadmapReleaseService = "be" | "ai" | "learn" | "frontend";
-
-export const ROADMAP_RELEASE_SERVICES: RoadmapReleaseService[] = ["be", "ai", "learn", "frontend"];
-
-/** One commit a release would ship. */
-export interface RoadmapReleaseCommit {
-  sha: string;
-  title: string;
-  authorLogin: string | null;
-  committedAt: string;
-  prNumber: number | null;
-  /** A pull request's merge commit; its changes are the branch commits beside it. */
-  merge: boolean;
-  /** One of its files matched a held path. */
-  held: boolean;
-}
-
-/** Why a release is held: which file of which commit matched which rule. */
-export interface RoadmapHeldReason {
-  sha: string;
-  file: string;
-  rule: string;
-}
-
-export type RoadmapReleaseDecision =
-  | "release"
-  | "held"
-  | "paused"
-  | "debouncing"
-  | "outside_window"
-  | "waiting_backend"
-  | "nothing"
-  | "unknown";
-
-/** `GET /v1/roadmap/release/plan?service=` (P5's ReleasePlanView). */
-export interface RoadmapReleasePlan {
-  service: RoadmapReleaseService;
-  /** Which dashboards a frontend release ships in; null for a backend. */
-  apps: string | null;
-  baseTag: string | null;
-  baseRef: string | null;
-  headSha: string | null;
-  /** Echo it back on Release: refused (409) if more landed since. */
-  serviceHeadSha: string | null;
-  /** The tag a release would take now. */
-  nextTag: string | null;
-  commits: RoadmapReleaseCommit[];
-  heldReasons: RoadmapHeldReason[];
-  held: boolean;
-  opportunityIds: string[];
-  /** Set when GitHub would not list the whole range: then nothing can be released. */
-  unknown: string | null;
-  decision: { decision: RoadmapReleaseDecision; reason: string | null; readyAt: string | null };
-  mode: string;
-  breaker: { pausedAt: string | null; reason: string | null };
-  canRelease: boolean;
-}
-
-/** `POST /v1/roadmap/release` → 202. */
-export interface RoadmapReleaseResult {
-  service: string;
-  tag: string;
-  dispatchedAt: string;
-  apps: string | null;
 }
 
 /** `POST /v1/roadmap/release/resume`. */

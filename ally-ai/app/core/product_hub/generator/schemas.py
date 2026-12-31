@@ -191,6 +191,15 @@ class MetricIn(_Camel):
     #: What it counts and where the number comes from.
     how: str = ""
     goal_id: Optional[str] = None
+    #: What today's value is made of, in words: who is counted, and how each stands.
+    made_of: str = ""
+
+
+class WaitingPrdIn(_Camel):
+    """A PRD already in front of the product owner."""
+
+    title: str
+    summary: str = ""
 
 
 class PastBetIn(_Camel):
@@ -204,6 +213,14 @@ class PastBetIn(_Camel):
     result: str = "cant_tell"
     #: What its builder said.
     report: str = ""
+
+
+class OwnerSaidIn(_Camel):
+    """12-30: what the product owner answered, about no one PRD."""
+
+    asked: str
+    answer: str
+    on: str = ""
 
 
 class BucketShares(_Camel):
@@ -407,6 +424,13 @@ class GeneratorRunRequest(_Camel):
     metrics: List[MetricIn] = Field(default_factory=list)
     #: 12-30 (additive): newest first; only with `metrics`.
     past_bets: List[PastBetIn] = Field(default_factory=list)
+    #: 12-30 (additive): newest first, read by every write-up.
+    owner_said: List[OwnerSaidIn] = Field(default_factory=list)
+    #: Additive, only with `metrics`: a bet promises the number its own work moves, and
+    #: only names the company metric. Off (an older ally-be): it promises the metric's.
+    direct_result: bool = False
+    #: Additive: what already waits, so one root cause gets one PRD.
+    waiting_prds: List[WaitingPrdIn] = Field(default_factory=list)
     bucket_shares: BucketShares = Field(default_factory=BucketShares)
     #: How much one signal of each source counts when ranking (missing = 1.0).
     source_weights: Dict[str, float] = Field(default_factory=dict)
@@ -481,6 +505,19 @@ class MiniPrdOut(_Camel):
     not_included: List[str] = Field(default_factory=list)
 
 
+class DirectResultOut(_Camel):
+    """The number the work itself moves (`GeneratorRunRequest.direct_result`)."""
+
+    what: str
+    unit: str = ""
+    from_: Optional[float] = Field(default=None, alias="from")
+    to: Optional[float] = None
+    better: Literal["up", "down"]
+    #: The signal that says today's number.
+    source_ref: str = ""
+    collect: str = ""
+
+
 class BetOut(_Camel):
     build: str
     who: str
@@ -491,6 +528,7 @@ class BetOut(_Camel):
     because: str
     because_refs: List[str] = Field(default_factory=list)
     collect: str = ""
+    result: Optional[DirectResultOut] = None
 
 
 class ObjectionOut(_Camel):
@@ -519,6 +557,8 @@ class CriticOut(_Camel):
     checkable: str = ""
     #: What it still wanted better after the one rewrite: the product owner sees it.
     open: List[str] = Field(default_factory=list)
+    #: It doubts the bet itself, so the PRD is shown after the ones it believes.
+    doubted: bool = False
 
 
 class OnePageOut(_Camel):

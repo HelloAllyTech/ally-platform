@@ -8,6 +8,8 @@ import { BUILDER_HOME, CREATE_MIN_WIDTH } from "./copy";
 import { manageBotsPath } from "./paths";
 import { useMedia } from "../AssistantHome/userLists/useMedia";
 
+import "./builderHome.css";
+
 /**
  * Wraps the create screen (stage 2): below 1280px it renders an "open on a laptop" message and
  * mounts nothing, so no blank chatbot is created that cannot be built. A bookmark or a typed
@@ -20,13 +22,13 @@ export const CreateGate: React.FC<{ children: React.ReactNode }> = ({ children }
   if (wide || copilotStatus.data?.enabled) return <>{children}</>;
   if (copilotStatus.isLoading) return null;
   return (
-    <div className="ally-v2 ally-gb ally-list-page" data-testid="create-narrow">
-      <div className="ally-card ally-list-page__choice" role="status">
+    <div className="ally-gb ally-list-page" data-look="good-bots" data-testid="create-narrow">
+      <div className="bh-card ally-list-page__choice" role="status">
         <div>
-          <h1 className="ally-heading">{BUILDER_HOME.narrow.title}</h1>
-          <p className="ally-small">{BUILDER_HOME.narrow.body}</p>
+          <h1 className="ds-type-h4 bh-heading">{BUILDER_HOME.narrow.title}</h1>
+          <p className="ds-type-body-compact bh-small">{BUILDER_HOME.narrow.body}</p>
         </div>
-        <Link to={manageBotsPath()} className="ally-link">
+        <Link to={manageBotsPath()} className="bh-link">
           {BUILDER_HOME.create.openLink}
         </Link>
       </div>

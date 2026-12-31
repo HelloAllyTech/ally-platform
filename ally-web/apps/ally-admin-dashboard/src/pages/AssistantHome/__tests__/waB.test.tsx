@@ -1,6 +1,7 @@
 import React from "react";
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { WA_B } from "../copy/waB";
 import { sectionFromUrl } from "../sections";
@@ -205,8 +206,8 @@ describe("WA-B: WhatsApp templates", () => {
       target: { value: "Hi {{1}}, see you at {{2}} tomorrow" },
     });
     const detail = screen.getByTestId("wa-detail-2");
-    fireEvent.click(within(detail).getByRole("button"));
-    fireEvent.click(screen.getByRole("option", { name: "Volunteer shifts → Place" }));
+    await userEvent.click(within(detail).getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "Volunteer shifts → Place" }));
     expect(within(detail).getByText(WA_B.templateForm.fallback)).toBeTruthy();
     fireEvent.submit(screen.getByTestId("wa-template-form"));
     await waitFor(() =>

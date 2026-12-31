@@ -3,7 +3,6 @@ import React from "react";
 import {
   Button,
   EmptyState,
-  LoadingRegion,
   PageHeader,
   Skeleton,
   StatTile,
@@ -63,8 +62,10 @@ export const StorypotCredits: React.FC = () => {
             </Button>
           }
         />
+      ) : isLoading ? (
+        <Skeleton lines={6} />
       ) : (
-        <LoadingRegion loading={isLoading} skeleton={<Skeleton lines={6} />}>
+        <>
           {data && (
             <div className="flex flex-col gap-ds-6">
               <div className="grid gap-ds-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -97,7 +98,7 @@ export const StorypotCredits: React.FC = () => {
               </section>
             </div>
           )}
-        </LoadingRegion>
+        </>
       )}
     </div>
   );

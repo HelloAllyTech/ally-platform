@@ -78,15 +78,11 @@ import { TrackEnrollment } from '../../track/entity/track-enrollment.entity';
 import { TrackItemProgress } from '../../track/entity/track-item-progress.entity';
 import { TrackQuizAttempt } from '../../track/entity/track-quiz-attempt.entity';
 import { TrackJournalEntry } from '../../track/entity/track-journal-entry.entity';
-import { RoadmapOpportunity } from '../../product-roadmap/entity/roadmap-opportunity.entity';
-import { RoadmapAllocation } from '../../product-roadmap/entity/roadmap-allocation.entity';
-import { RoadmapOpportunityComment } from '../../product-roadmap/entity/roadmap-opportunity-comment.entity';
-import { RoadmapInterviewNote } from '../../product-roadmap/entity/roadmap-interview-note.entity';
-import { RoadmapSavedView } from '../../product-roadmap/entity/roadmap-saved-view.entity';
-import { RoadmapUserTabOrder } from '../../product-roadmap/entity/roadmap-user-tab-order.entity';
-import { RoadmapProductGoal } from '../../product-roadmap/entity/roadmap-product-goal.entity';
-import { RoadmapOpportunityOwner } from '../../product-roadmap/entity/roadmap-opportunity-owner.entity';
-import { RoadmapVoteGrant } from '../../product-roadmap/entity/roadmap-vote-grant.entity';
+import { RoadmapOpportunity } from '../../product-opportunities/entity/roadmap-opportunity.entity';
+import { RoadmapAllocation } from '../../product-opportunities/entity/roadmap-allocation.entity';
+import { RoadmapOpportunityComment } from '../../product-opportunities/entity/roadmap-opportunity-comment.entity';
+import { RoadmapInterviewNote } from '../../product-opportunities/entity/roadmap-interview-note.entity';
+import { RoadmapProductGoal } from '../../product-opportunities/entity/roadmap-product-goal.entity';
 import { LabSkill } from '../../lab/entity/lab-skill.entity';
 import { LabVariable } from '../../lab/entity/lab-variable.entity';
 import { LabValue } from '../../lab/entity/lab-value.entity';
@@ -150,14 +146,10 @@ export const SEED_ENTITIES = [
   ChatCustomFieldValue,
   Preference,
   RoadmapProductGoal,
-  RoadmapOpportunityOwner,
   RoadmapOpportunity,
   RoadmapAllocation,
   RoadmapOpportunityComment,
   RoadmapInterviewNote,
-  RoadmapSavedView,
-  RoadmapUserTabOrder,
-  RoadmapVoteGrant,
   LabSkill,
   LabVariable,
   LabValue,

@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
 
+import {
+  Button,
+  ChoiceInput,
+  PrimaryAction,
+  ToggleChip,
+  useToast,
+} from "@ally-ui-mono/design-system";
 import { useChoosePagesMutation, useGetFoundPagesQuery, useUndoPagesMutation } from "@api";
-import { Button, Chip, Input, PrimaryButton, Toast } from "@components/v2";
 
 import { COPY, fill } from "./copy";
 import { SHORTCUTS, choiceFrom, leftOutBy, pagesIn } from "./pageChoice";
@@ -22,7 +28,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
   const [choose, choosing] = useChoosePagesMutation();
   const [undo] = useUndoPagesMutation();
   const [leftOut, setLeftOut] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState<{ message: string; eventId: string | null } | null>(null);
+  const toast = useToast();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,10 +56,15 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
     setError(null);
     try {
       const result = await choose({ id: draftId, ...choiceFrom(found.data, leftOut) }).unwrap();
-      setSaved({
-        message: result.removed ? fill(t.forgot, { n: result.removed }) : t.saved,
-        eventId: result.eventId,
-      });
+      const { eventId } = result;
+      toast(
+        result.removed ? fill(t.forgot, { n: result.removed }) : t.saved,
+        "success",
+        eventId
+          ? { label: t.undo, onAction: () => void undo({ id: draftId, eventId }) }
+          : undefined,
+      );
+      onClose();
     } catch {
       setError(COPY.problems.generic);
     }
@@ -64,8 +75,8 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
       <h2 className="ally-heading">{t.title}</h2>
       <p className="ally-small">{t.note}</p>
       <div className="ally-pages__shortcuts">
-        <Chip onToggle={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</Chip>
-        <Chip onToggle={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</Chip>
+        <ToggleChip onClick={() => shortcut(SHORTCUTS.blog)}>{t.leaveOutBlog}</ToggleChip>
+        <ToggleChip onClick={() => shortcut(SHORTCUTS.careers)}>{t.leaveOutCareers}</ToggleChip>
       </div>
       {found.isLoading && <p className="ally-small">{COPY.working.thinking}</p>}
       {found.isError && <p className="ally-error">{COPY.problems.generic}</p>}
@@ -78,7 +89,11 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
               <legend className="ally-label">
                 {group.section ? (
                   <label>
-                    <Input type="checkbox" checked={allIn} onChange={() => toggle(urls, allIn)} />{" "}
+                    <ChoiceInput
+                      type="checkbox"
+                      checked={allIn}
+                      onChange={() => toggle(urls, allIn)}
+                    />{" "}
                     {fill(t.all, { section: group.section })}
                   </label>
                 ) : (
@@ -89,7 +104,7 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
                 {group.pages.map(page => (
                   <li key={page.url}>
                     <label>
-                      <Input
+                      <ChoiceInput
                         type="checkbox"
                         checked={!group.section || !leftOut.has(page.url)}
                         disabled={!group.section}
@@ -111,26 +126,13 @@ export const ChoosePages: React.FC<{ draftId: string; onClose: () => void }> = (
         </p>
       )}
       <div className="ally-btn-row">
-        <PrimaryButton onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
+        <PrimaryAction onClick={() => void save()} disabled={!found.data || choosing.isLoading}>
           {t.save}
-        </PrimaryButton>
+        </PrimaryAction>
         <Button variant="ghost" onClick={onClose}>
           {t.readEverything}
         </Button>
       </div>
-      {saved && (
-        <Toast
-          message={saved.message}
-          actionLabel={saved.eventId ? t.undo : undefined}
-          onAction={
-            saved.eventId ? () => void undo({ id: draftId, eventId: saved.eventId! }) : undefined
-          }
-          onDone={() => {
-            setSaved(null);
-            onClose();
-          }}
-        />
-      )}
     </section>
   );
 };

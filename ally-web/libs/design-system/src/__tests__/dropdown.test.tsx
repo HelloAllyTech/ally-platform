@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Dropdown } from "../index";
+import { Dropdown, Field } from "../index";
 
 const few = [
   { value: "en", label: "English" },
@@ -99,4 +99,80 @@ describe("Dropdown", () => {
     await userEvent.click(screen.getByRole("option", { name: /Kannada/ }));
     expect(onValueChange).toHaveBeenCalledWith("kn");
   });
+});
+
+describe("Dropdown with nothing to pick", () => {
+  it("a plain list with no options says so when opened", async () => {
+    render(<Dropdown aria-label="Role" options={[]} onValueChange={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Role" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+  });
+
+  it("takes its own words and a loading state", async () => {
+    const { rerender } = render(
+      <Dropdown aria-label="Org" options={[]} onValueChange={() => {}} emptyText="Nothing here" />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Org" }));
+    expect(await screen.findByText("Nothing here")).toBeInTheDocument();
+    rerender(<Dropdown aria-label="Org" options={[]} onValueChange={() => {}} loading />);
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
+  });
+
+  it("a searchable list with no options says No options, not No matches", async () => {
+    render(
+      <Dropdown
+        aria-label="Place"
+        options={[]}
+        onValueChange={() => {}}
+        onQueryChange={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Place" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("combobox", { name: "Place" }), "x");
+    expect(await screen.findByText("No matches")).toBeInTheDocument();
+  });
+
+  it("a multi select with no options says so", async () => {
+    const { MultiCombobox } = await import("../index");
+    render(<MultiCombobox aria-label="Orgs" options={[]} values={[]} onValuesChange={() => {}} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Orgs" }));
+    expect(await screen.findByText("No options")).toBeInTheDocument();
+  });
+
+  for (const [kind, options] of [
+    ["listbox", few],
+    ["searchable list", many],
+  ] as const) {
+    it(`the ${kind} takes its hint and error association from the surrounding Field`, () => {
+      render(
+        <Field label="Language" error="Pick one">
+          <Dropdown options={options} onValueChange={() => {}} />
+        </Field>,
+      );
+      const control = screen.getByRole("combobox", { name: /Language/ });
+      expect(control).toHaveAttribute("aria-invalid", "true");
+      const described = control.getAttribute("aria-describedby");
+      expect(described).toBeTruthy();
+      expect(document.getElementById(described as string)).toHaveTextContent("Pick one");
+    });
+
+    it(`the ${kind} accepts aria-describedby and aria-invalid directly`, () => {
+      render(
+        <>
+          <p id="why">Used for reminders</p>
+          <Dropdown
+            aria-label="Language"
+            aria-describedby="why"
+            aria-invalid
+            options={options}
+            onValueChange={() => {}}
+          />
+        </>,
+      );
+      const control = screen.getByRole("combobox", { name: "Language" });
+      expect(control).toHaveAttribute("aria-describedby", "why");
+      expect(control).toHaveAttribute("aria-invalid", "true");
+    });
+  }
 });

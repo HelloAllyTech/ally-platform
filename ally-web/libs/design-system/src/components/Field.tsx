@@ -53,7 +53,7 @@ export function Field({
   const msgId = `${id}-msg`;
   const message = error ?? hint;
   const labelEl = (
-    <label htmlFor={id} className="ds-type-label text-ds-ink">
+    <label htmlFor={id} data-ds="field-label" className="ds-type-label text-ds-ink">
       {label}
       {required && (
         <span aria-hidden className="text-ds-danger">
@@ -121,10 +121,12 @@ export type InputProps = NoStyle<InputHTMLAttributes<HTMLInputElement>> & {
   /** One big centred box for a single character of a code (a one-time passcode): a row of these
    *  makes the code field. */
   code?: boolean;
+  /** Code, IDs, URLs and the like: the monospace face, so it can be read exactly. */
+  mono?: boolean;
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) => {
-  const { bare = false, code = false, ...props } = stripStyle(rawProps);
+  const { bare = false, code = false, mono = false, ...props } = stripStyle(rawProps);
   const f = useField();
   return (
     <input
@@ -143,8 +145,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>((rawProps, ref) =>
               "disabled:cursor-not-allowed disabled:opacity-60",
             )
           : bare
-            ? cx(BARE, "h-ds-control")
-            : cx(CONTROL, "h-ds-control", border(Boolean(f?.invalid)))
+            ? cx(BARE, "h-ds-control", mono && "font-ds-mono")
+            : cx(CONTROL, "h-ds-control", mono && "font-ds-mono", border(Boolean(f?.invalid)))
       }
     />
   );

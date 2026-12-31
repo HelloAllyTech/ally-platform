@@ -2,9 +2,15 @@ import React, { useState } from "react";
 
 import { ArrowLeft } from "lucide-react";
 
+import {
+  Button,
+  ChoiceInput,
+  Input as DsInput,
+  RowButton,
+  Textarea,
+} from "@ally-ui-mono/design-system";
 import { useGetBotTemplatesQuery } from "@api";
 import type { BotTemplateCard, BotTemplateField } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 
 import { BUILD_COPY } from "./copy";
 import { useReportStage } from "./CreateProgress";
@@ -28,7 +34,12 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {[true, false].map(v => (
           <label key={String(v)} className="ally-build__choice">
-            <Input type="radio" name={id} checked={value === v} onChange={() => onChange(v)} />
+            <ChoiceInput
+              type="radio"
+              name={id}
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
             <span>{v ? T.yes : T.no}</span>
           </label>
         ))}
@@ -43,7 +54,7 @@ const FieldInput: React.FC<{
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {field.choices.map(choice => (
           <label key={choice} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="checkbox"
               checked={picked.includes(choice)}
               onChange={() =>
@@ -72,7 +83,7 @@ const FieldInput: React.FC<{
           onChange={e => onChange(e.target.value)}
         />
       ) : (
-        <Input
+        <DsInput
           id={id}
           value={typeof value === "string" ? value : ""}
           onChange={e => onChange(e.target.value)}
@@ -113,12 +124,12 @@ export const TemplateCatalog: React.FC<{
           if (!lacking) onApply(chosen, answers);
         }}
       >
-        <Button variant="ghost" className="ally-create__back" onClick={() => setChosen(null)}>
+        <Button variant="ghost" onClick={() => setChosen(null)}>
           <ArrowLeft size={16} aria-hidden="true" />
           {T.back}
         </Button>
         <h2 className="ally-create__title">{chosen.name}</h2>
-        <p className="ally-create__lede">{chosen.oneLiner}</p>
+        <p className="ally-create__lede ds-type-body">{chosen.oneLiner}</p>
         <AboutTemplateButton
           name={chosen.name}
           about={chosen.about}
@@ -144,7 +155,7 @@ export const TemplateCatalog: React.FC<{
           </p>
         )}
         <div className="ally-create__actions">
-          <Button type="submit" variant="primary" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? T.applying : T.apply}
           </Button>
         </div>
@@ -154,7 +165,7 @@ export const TemplateCatalog: React.FC<{
 
   return (
     <div className="ally-build__templates ally-create" data-testid="template-catalog">
-      <Button variant="ghost" className="ally-create__back" onClick={onBack}>
+      <Button variant="ghost" onClick={onBack}>
         <ArrowLeft size={16} aria-hidden="true" />
         {BUILD_COPY.start.back}
       </Button>
@@ -163,17 +174,15 @@ export const TemplateCatalog: React.FC<{
       {catalogue.isError && (
         <p className="ally-error" role="alert">
           {T.failed}{" "}
-          <button type="button" className="ally-link" onClick={() => void catalogue.refetch()}>
+          <Button variant="link" onClick={() => void catalogue.refetch()}>
             {BUILD_COPY.retry}
-          </button>
+          </Button>
         </p>
       )}
       <ul className="ally-build__cards">
         {(catalogue.data?.templates ?? []).map(t => (
           <li key={t.id}>
-            <button
-              type="button"
-              className="ally-option ally-press"
+            <RowButton
               data-testid={`template-${t.id}`}
               onClick={() => {
                 setChosen(t);
@@ -191,7 +200,7 @@ export const TemplateCatalog: React.FC<{
                 )}
               </span>
               <span aria-hidden="true">→</span>
-            </button>
+            </RowButton>
             <AboutTemplateButton
               name={t.name}
               about={t.about}

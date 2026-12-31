@@ -2,7 +2,7 @@
 title: Dead Code Tracking
 tags: [contributing, quality, cleanup, ci]
 summary: How Ally finds unused code in the Python and TypeScript repos, why new dead code fails a PR, and what to do when the tool is wrong.
-last_reconciled: 2026-12-09
+last_reconciled: 2026-12-30
 ---
 
 # Dead Code Tracking
@@ -34,7 +34,7 @@ python3 scripts/dead_code.py --publish                 # what the weekly job run
 `knip` runs from each repo's own `knip.json` (never `npx -y`; the script runs `npx --no-install knip`). Raw knip on these repos reports hundreds of false positives, because most of what loads code is not an `import`. The configs fix that at the source:
 
 - **ally-be**: entry points are `src/main.ts`, TypeORM's `data-source.ts`, every migration, entity (`*/entity/*.entity.ts`, loaded by glob), seed, backfill and `scripts/` file (run by name from `package.json`), the chatbot `basics` CLI, and `*.e2e-spec.ts`. Specs are entries too, so an export used only by a test counts as used.
-- **ally-web**: the admin dashboard has no `package.json`, so knip does not see it as a workspace. It is folded into the root workspace with its own entries (`main.tsx`, the widget loader, the bot page's `botPage/main.tsx`, Playwright `e2e/`, `*.config.*`) and its `@src`/`@components`/... path aliases are repeated in `paths`. The helpline app and `ui-shared` are real workspaces.
+- **ally-web**: the admin dashboard has no `package.json`, so knip does not see it as a workspace. It is folded into the root workspace with its own entries (`main.tsx`, the widget loader, the bot page's `botPage/main.tsx`, Playwright `e2e/`, `*.config.*`) and its `@src`/`@components`/... path aliases are repeated in `paths`. The helpline app and the libraries are real workspaces.
 - **Both**: `ignoreExportsUsedInFile` (an export used only inside its own file needs the `export` removed, not the code deleted), and in ally-web barrel (`index.ts`) re-exports are not reported (a re-export line is not dead code; an unused barrel *file* still is). Unused-dependency, unlisted and unresolved reports are switched off.
 
 False-positive patterns seen while tuning: code loaded by glob or by name (migrations, entities, `ts-node` scripts, CLIs documented as `npx ts-node ...`), a Vite app with a second HTML entry, path aliases that only the app's own tsconfig defines, vitest setup files, and generated contracts. A symbol that only appears as a key in a `vi.mock(...)` factory is *not* a use; knip is right to flag it.
@@ -58,4 +58,4 @@ A finding is a candidate, not a verdict. Dynamic dispatch (`getattr`, decorators
 
 Findings are grouped per module for publishing: an ally-be module (`ally-be/src/<module>`), an ally-web feature folder (`group_depth` per repo in the config). Moving a dead file or symbol changes its id, so it shows as new once; re-baseline in the same PR if you move known dead code.
 
-Static analysis cannot see which endpoints or features real users hit. Pairing this with production usage data is the next step for deciding what is safe to remove.
+Static analysis cannot see which endpoints or features real users hit. The monthly [code cleanup routine](https://github.com/HelloAllyTech/ally-platform/blob/master/docs/code-cleanup/README.md) pairs this scan with production usage, asks the owner about each find, and opens the removal pull requests.

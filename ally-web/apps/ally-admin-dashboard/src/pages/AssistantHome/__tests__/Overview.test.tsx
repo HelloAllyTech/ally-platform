@@ -249,9 +249,9 @@ describe("how it's doing", () => {
   it("asks for the range chosen", () => {
     view();
     expect(h.overview).toHaveBeenLastCalledWith({ id: "bot-1", range: 30 });
-    fireEvent.click(screen.getByRole("radio", { name: o.last90 }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: o.last90 }));
     expect(h.overview).toHaveBeenLastCalledWith({ id: "bot-1", range: 90 });
-    fireEvent.click(screen.getByRole("radio", { name: o.last7 }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: o.last7 }));
     expect(h.overview).toHaveBeenLastCalledWith({ id: "bot-1", range: 7 });
   });
 

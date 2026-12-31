@@ -1,7 +1,9 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 
+import { History } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { Button as DsButton } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantCopilotThreadQuery,
   useGetAssistantWaitingChangesQuery,
@@ -23,7 +25,6 @@ import type {
   WorkspaceScreenId,
   WorkspaceShell,
 } from "@components/assistant-workspace";
-import { Button } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { BuildBreadcrumb } from "./BuildBreadcrumb";
@@ -171,65 +172,56 @@ export const BuildShell: React.FC<{
         <ProgressLine chatbotId={chatbotId} live={live} checklist={checklist} onJump={jump} />
         <div className="ally-build-shell__actions">
           {live && (
-            <Button
+            <DsButton
               variant="ghost"
               aria-pressed={changes === "waiting"}
               onClick={() => setChanges(c => (c === "waiting" ? null : "waiting"))}
               data-testid="open-waiting"
             >
               {WS.head.waiting(waiting)}
-            </Button>
+            </DsButton>
           )}
           {split ? (
             // FX15 F8 (D-16, D-7, N11): two columns, never three. Settings opens in the Copilot's
             // place; the same button brings the Copilot back.
-            <Button
+            <DsButton
               variant="secondary"
               aria-expanded={form}
               onClick={() => setForm(open => !open)}
               data-testid="header-form"
             >
               {form ? WS.shell.toggle.backToCopilot : WS.shell.toggle.showSettings}
-            </Button>
+            </DsButton>
           ) : (
             <>
-              <Button
+              <DsButton
                 variant={panel === "try" ? "primary" : "secondary"}
                 aria-pressed={panel === "try"}
                 onClick={() => toggle("try")}
                 data-testid="header-try"
               >
                 {WS.shell.tryIt}
-              </Button>
-              <Button
+              </DsButton>
+              <DsButton
                 variant={panel === "copilot" ? "primary" : "secondary"}
                 aria-pressed={panel === "copilot"}
                 onClick={() => toggle("copilot")}
                 data-testid="header-copilot"
               >
                 {WS.panes.copilot}
-              </Button>
+              </DsButton>
             </>
           )}
-          <Button
-            variant="icon"
+          <DsButton
+            variant="ghost"
+            iconOnly
             aria-pressed={changes === "history"}
             aria-label={WS.head.history}
             title={WS.head.history}
             onClick={() => setChanges(c => (c === "history" ? null : "history"))}
             data-testid="open-history"
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path
-                d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Button>
+            icon={<History aria-hidden />}
+          />
         </div>
       </header>
       <div className="ally-build-shell__body">

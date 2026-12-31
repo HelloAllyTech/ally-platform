@@ -89,44 +89,22 @@ vi.mock("@pages", () => ({
   RoleplaySessionLogDetail: () => <div>RoleplaySessionLogDetailPage</div>,
   Settings: () => <div>SettingsPage</div>,
   Logs: () => <div>LogsPage</div>,
+  EmailLogs: () => <div>EmailLogsPage</div>,
   MobileReleases: () => <div>MobileReleasesPage</div>,
   BuilderHome: () => <div>BuilderHomePage</div>,
   Terms: () => <div>TermsPage</div>,
   Privacy: () => <div>PrivacyPage</div>,
   AILab: () => <div>AILabPage</div>,
-  ProductRoadmap: () => <div>ProductRoadmapPage</div>,
   RoadmapGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  RoadmapQueuePage: () => <div>RoadmapQueuePage</div>,
-  ProductUpdatesRoute: () => <div>ProductUpdatesPage</div>,
-  RoadmapIdeaPage: () => <div>RoadmapIdeaPage</div>,
-  RoadmapDraftsPage: () => <div>RoadmapDraftsPage</div>,
-  RoadmapVotingPage: () => <div>RoadmapVotingPage</div>,
-  RoadmapNewIdeaPage: () => <div>RoadmapNewIdeaPage</div>,
-  RoadmapPickPage: () => <div>RoadmapPickPage</div>,
   RoadmapFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  // Pass-through: the redirect's own mapping is covered in pages/Roadmap/__tests__.
-  RoadmapLegacyRedirect: ({ children }: { children: React.ReactNode }) => {
-    privateLayoutCalls.mounts.push("redirect");
-    return <>{children}</>;
-  },
   RoadmapAgentPage: () => <div>RoadmapAgentPage</div>,
   RoadmapSettingsPage: () => <div>RoadmapSettingsPage</div>,
-  RoadmapMeasuresPage: () => <div>RoadmapMeasuresPage</div>,
-  RoadmapBugsPage: () => <div>RoadmapBugsPage</div>,
-  RoadmapBugsRoute: () => <div>RoadmapBugsPage</div>,
-  UserInterviewsPage: () => <div>UserInterviewsPage</div>,
-  UserInterviewsRoute: () => <div>UserInterviewsPage</div>,
   EvaluateLogin: () => <div>EvaluateLoginPage</div>,
   EvaluateRecords: () => <div>EvaluateRecordsPage</div>,
   EvaluateRecordDetail: () => <div>EvaluateRecordDetailPage</div>,
   BugHunter: () => <div>BugHunterPage</div>,
   Builder: () => <div>BuilderPage</div>,
   PmAgentFeed: () => <div>PmAgentFeedPage</div>,
-  RoadmapSuggestedPage: () => <div>RoadmapSuggestedPage</div>,
-  // The route wrapper that sends a Product Hub holder to the Hub (2026-12-20); same stand-in.
-  OldIdeaRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  RoadmapHomeRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  RoadmapSuggestedRoute: () => <div>RoadmapSuggestedPage</div>,
   Contacts: () => <div>ContactsPage</div>,
   BuilderRoom: () => <div>BuilderRoomPage</div>,
   BuilderSession: () => <div>BuilderSessionPage</div>,
@@ -144,6 +122,23 @@ vi.mock("@pages", () => ({
 
 // Onboarding pulls in the QR-code library; the router only needs the two entry components.
 // The old-page-to-Ally-Learning forward reads the signed-in user; its own tests cover it.
+// Pass-through: the redirects' own mapping is covered in pages/Opportunity/oldLinks/__tests__.
+vi.mock("../../pages/Opportunity/oldLinks/RoadmapLegacyRedirect", () => ({
+  RoadmapLegacyRedirect: ({ children }: { children: React.ReactNode }) => {
+    privateLayoutCalls.mounts.push("redirect");
+    return <>{children}</>;
+  },
+}));
+vi.mock("../../pages/Opportunity/oldLinks/OldRoadmapRoutes", () => ({
+  OldManualRedirect: () => <div>OldManualRedirect</div>,
+  ProductUpdatesRoute: () => <div>ProductUpdatesPage</div>,
+  OldRoadmapRedirect: ({ to, keepQuery }: { to: string; keepQuery?: boolean }) => (
+    <div>{`Redirect to ${to}${keepQuery ? " keeping the query" : ""}`}</div>
+  ),
+}));
+vi.mock("../../pages/Opportunity/oldLinks/OldIdeaRoute", () => ({
+  OldIdeaRoute: () => <div>OldIdeaRoute</div>,
+}));
 vi.mock("../../pages/Learning/OrLearning", () => ({
   OrLearning: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -161,12 +156,8 @@ vi.mock("../../pages/Onboarding", () => ({
   NewAssistantSession: () => <div>NewAssistantSessionPage</div>,
 }));
 
-// The Handbook is lazy-loaded; its own suite covers the screen.
 vi.mock("../../pages/ProductHub/ProductHub", () => ({
   ProductHub: () => <div>ProductHubPage</div>,
-}));
-vi.mock("../../pages/Handbook/Handbook", () => ({
-  Handbook: () => <div>HandbookPage</div>,
 }));
 // To-do is lazy-loaded too; its own suite covers the screen.
 vi.mock("../../pages/StaffTodo/StaffTodo", () => ({
@@ -270,11 +261,13 @@ describe("RouteLayout", () => {
     expect(gate?.fullBleed).toBe(true);
   });
 
-  it("renders the PM Agent inside the Roadmap as Suggested drafts, gated on the pm_agent and Roadmap toggles", () => {
+  it("sends Suggested drafts to the Hub's PM Agent, gated on the pm_agent and Roadmap toggles", () => {
     privateLayoutCalls.props.length = 0;
     window.history.pushState({}, "", ROUTES.ROADMAP_SUGGESTED);
     render(<RouteLayout />);
-    expect(screen.getByText("RoadmapSuggestedPage")).toBeInTheDocument();
+    expect(
+      screen.getByText("Redirect to /product-hub/pm-agent keeping the query"),
+    ).toBeInTheDocument();
     const gate = privateLayoutCalls.props.at(-1) as {
       requiredFeature?: string;
       alsoRequiredFeatures?: string[];
@@ -286,7 +279,9 @@ describe("RouteLayout", () => {
   it("sends the old /pm-agent address to Suggested drafts and keeps the query", () => {
     window.history.pushState({}, "", `${ROUTES.PM_AGENT}?view=tracking`);
     render(<RouteLayout />);
-    expect(screen.getByText("RoadmapSuggestedPage")).toBeInTheDocument();
+    expect(
+      screen.getByText("Redirect to /product-hub/pm-agent keeping the query"),
+    ).toBeInTheDocument();
     expect(window.location.pathname).toBe(ROUTES.ROADMAP_SUGGESTED);
     expect(window.location.search).toBe("?view=tracking");
   });
@@ -315,16 +310,6 @@ describe("RouteLayout", () => {
     render(<RouteLayout />);
     expect(await screen.findByText("StaffTodoPage")).toBeInTheDocument();
     expect(privateLayoutCalls.props.at(-1)?.requiredFeature).toBe(FeatureToggleKey.STAFF_TODO);
-  });
-
-  it("renders the Handbook at /book/ai, gated on the handbook toggle alone", async () => {
-    privateLayoutCalls.props.length = 0;
-    window.history.pushState({}, "", ROUTES.HANDBOOK);
-    render(<RouteLayout />);
-    expect(await screen.findByText("HandbookPage")).toBeInTheDocument();
-    const gate = privateLayoutCalls.props.at(-1);
-    expect(gate?.requiredFeature).toBe(FeatureToggleKey.HANDBOOK);
-    expect(gate?.requiredPermissions).toBeUndefined();
   });
 
   it.each([
@@ -603,21 +588,21 @@ describe("RouteLayout", () => {
     expect(screen.getByText("LiveSimulationPreviewPage")).toBeInTheDocument();
   });
 
-  it("opens a card from the daily email's pairs full screen, gated on the vote permission alone", () => {
+  it("sends a card from an old daily email to the Hub, gated on the vote permission alone", () => {
     privateLayoutCalls.props.length = 0;
     window.history.pushState({}, "", ROUTES.ROADMAP_PICK("pick-1", "opp-2"));
     render(<RouteLayout />);
-    expect(screen.getByText("RoadmapPickPage")).toBeInTheDocument();
+    expect(screen.getByText("Redirect to /product-hub/roadmap")).toBeInTheDocument();
     const gate = privateLayoutCalls.props.at(-1);
     expect(gate?.requiredPermissions).toEqual([Permissions.VOTE_PRODUCT_ROADMAP]);
     expect(gate?.requiredFeature).toBeUndefined();
   });
 
-  it("opens Voting inside the Roadmap frame, for people who can vote and have Roadmap access", () => {
+  it("sends Voting to the Hub, for people who can vote and have Roadmap access", () => {
     privateLayoutCalls.props.length = 0;
     window.history.pushState({}, "", ROUTES.ROADMAP_VOTING);
     render(<RouteLayout />);
-    expect(screen.getByText("RoadmapVotingPage")).toBeInTheDocument();
+    expect(screen.getByText("Redirect to /product-hub/roadmap")).toBeInTheDocument();
     const gate = privateLayoutCalls.props.at(-1);
     expect(gate?.requiredPermissions).toEqual([Permissions.VOTE_PRODUCT_ROADMAP]);
     expect(gate?.requiredFeature).toBe(FeatureToggleKey.PRODUCT_ROADMAP);

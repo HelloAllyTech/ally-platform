@@ -1,3 +1,4 @@
+import { spread } from '../ranking/ranking.rules';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, withOnePage } from '../shelf/one-page.rules';
 import type { LessonOutcome } from './agent-lessons.rules';
@@ -108,6 +109,8 @@ export interface GenerationInputRefs {
   laneIds?: string[];
   /** 12-29: the metrics sent, as they stood then. */
   metrics?: HubMetric[];
+  /** The run was asked for bets on the number their own work moves. */
+  directResult?: boolean;
   /** Piece 9: a candidate run's 👍 candidates: candidate id → theme key. */
   candidates?: Record<string, string>;
   /** 12-25: those the agent picked itself: the evidence bar still holds for them. */
@@ -465,6 +468,8 @@ export interface GeneratorStorePort {
   ): Promise<T | null>;
   /** asking → with_owner, and its `agent` row in the owners' Decisions, in one transaction. */
   sendToOwners(draftId: string): Promise<boolean>;
+  /** The agent's PRDs that wait or are about to, so one root cause gets one (absent in older specs). */
+  waitingPrds?(): Promise<{ id: string; title: string; summary: string }[]>;
   /** Packer reads. */
   opportunities(limit: number): Promise<PackedOpportunity[]>;
   /** Settings' roles, and who does each job. */
@@ -1075,17 +1080,31 @@ export class GeneratorStore implements GeneratorStorePort {
 
   async pickStrongest(limit: number): Promise<number> {
     if (limit <= 0) return 0;
+    const free: { id: string; score: number; lane: string | null }[] =
+      await this.db.query(
+        `SELECT g."id", COALESCE((g."rank"->>'score')::float, 0) AS "score", g."rank"->>'lane' AS "lane"
+           FROM "product_hub_generated_drafts" g
+          WHERE g."state" = 'candidate' AND g."reaction" IS NULL
+          ORDER BY (g."rank"->>'score')::float DESC NULLS LAST,
+                   COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
+          LIMIT 200`,
+      );
+    const taken: { lane: string | null }[] = await this.db.query(
+      `SELECT "rank"->>'lane' AS "lane" FROM "product_hub_generated_drafts"
+        WHERE "state" IN ('asking', 'with_owner') OR ("state" = 'candidate' AND "reaction" = 'up')`,
+    );
+    const picked = spread(
+      free,
+      taken.map((t) => t.lane),
+      limit,
+    );
+    if (!picked.length) return 0;
     const out = await this.db.query(
       `UPDATE "product_hub_generated_drafts"
           SET "reaction" = 'up', "reactedBy" = NULL, "reactedAt" = now(), "updatedAt" = now()
-        WHERE "reaction" IS NULL AND "id" IN (
-          SELECT g."id" FROM "product_hub_generated_drafts" g
-           WHERE g."state" = 'candidate' AND g."reaction" IS NULL
-           ORDER BY (g."rank"->>'score')::float DESC NULLS LAST,
-                    COALESCE((g."card"->>'score')::float, 0) DESC, g."createdAt" DESC
-           LIMIT $1)
+        WHERE "reaction" IS NULL AND "state" = 'candidate' AND "id" = ANY($1::uuid[])
         RETURNING "id"`,
-      [limit],
+      [picked.map((p) => p.id)],
     );
     return returnedRows(out).length;
   }
@@ -1504,6 +1523,14 @@ export class GeneratorStore implements GeneratorStorePort {
         );
       return out;
     });
+  }
+
+  waitingPrds(): Promise<{ id: string; title: string; summary: string }[]> {
+    return this.db.query(
+      `SELECT "id", "title", "summary" FROM "product_hub_generated_drafts"
+        WHERE "state" IN ('asking', 'with_owner') AND "onePage" IS NOT NULL
+        ORDER BY "createdAt" DESC LIMIT 50`,
+    );
   }
 
   async sendToOwners(draftId: string): Promise<boolean> {

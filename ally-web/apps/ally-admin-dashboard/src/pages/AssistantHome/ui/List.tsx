@@ -1,6 +1,8 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@components/v2";
+import { X } from "lucide-react";
+
+import { Button, Input } from "@ally-ui-mono/design-system";
 
 /**
  * The home's list pattern (chunk 20d-2): one row per entry with its words on the left and its
@@ -45,24 +47,16 @@ export const RemoveButton: React.FC<{
   onClick: () => void;
   disabled?: boolean;
 }> = ({ label, onClick, disabled }) => (
-  <button
-    type="button"
-    className="ally-icon-btn"
+  <Button
+    variant="ghost"
+    size="sm"
+    iconOnly
+    icon={<X aria-hidden />}
     aria-label={label}
     title={label}
     onClick={onClick}
     disabled={disabled}
-  >
-    <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-      <path
-        d="M5 5l10 10M15 5L5 15"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
-  </button>
+  />
 );
 
 /** An input and "Add" on one line; Enter adds too. Returns to empty once added. */
@@ -89,7 +83,7 @@ export const AddRow: React.FC<{
   };
   return (
     <div className="ally-add-row">
-      <label htmlFor={id} className="ally-sr-only">
+      <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <Input

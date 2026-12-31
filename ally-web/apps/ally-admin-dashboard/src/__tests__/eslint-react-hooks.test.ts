@@ -5,7 +5,7 @@ import { ESLint } from "eslint";
 import { describe, it, expect, beforeAll } from "vitest";
 
 // The workspace ESLint config is shared by all three React apps and by
-// libs/ui-shared, so react-hooks has to be registered there — not per app.
+// the libraries, so react-hooks has to be registered there — not per app.
 // This suite lints throwaway snippets through the real root config to prove
 // the two hook rules actually run.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -28,6 +28,9 @@ describe("root eslint config: react-hooks rules", () => {
     eslint = new ESLint({ cwd: repoRoot, overrideConfigFile: configPath });
   });
 
+  // Being the first real lintText() call in the file, this one pays ESLint's one-time
+  // flat-config/plugin-resolution cost (the other two tests reuse the already-loaded engine).
+  // Under the full monorepo suite's parallel load that cost alone exceeded the default 5000ms.
   it("enforces react-hooks/rules-of-hooks", async () => {
     const messages = await lint(
       [
@@ -45,11 +48,7 @@ describe("root eslint config: react-hooks rules", () => {
     );
 
     expect(messages.map(m => m.ruleId)).toContain("react-hooks/rules-of-hooks");
-  }, // Being the first real lintText() call in the file, this one pays
-  // ESLint's one-time flat-config/plugin-resolution cost (the other two
-  // tests reuse the already-loaded engine). Under the full monorepo
-  // suite's parallel load that cost alone exceeded the default 5000ms.
-  30000);
+  }, 30000);
 
   it("enforces react-hooks/exhaustive-deps", async () => {
     const messages = await lint(

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAnswerLaterMutation,
   useAddAnswerRowsMutation,
@@ -7,7 +8,6 @@ import {
   usePreviewAnswerRowsMutation,
 } from "@api";
 import type { AnswerBecame, AnswerRowsPreview, AssistantAnswer } from "@api";
-import { Button, Textarea } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { ANSWERS_COPY as C } from "../copy/answers";
@@ -148,12 +148,12 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
     <div className="ally-answers__rows ally-answers__preview" data-testid="answer-rows-preview">
       {n ? (
         <>
-          <p className="ally-answers__rows-head">
+          <p className="ds-type-body ally-answers__rows-head">
             {n === 1
               ? fill(R.foundOne, { list: shown.listName })
               : fill(R.found, { n, list: shown.listName })}
           </p>
-          <ul className="ally-answers__rows-list">
+          <ul className="ds-type-body ally-answers__rows-list">
             {shown.rows.map((row, i) => (
               <li key={i}>
                 {rowLine(row.values)}
@@ -163,7 +163,9 @@ const RowsOffer: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
           </ul>
         </>
       ) : (
-        <p className="ally-answers__rows-head">{fill(R.none, { list: shown.listName })}</p>
+        <p className="ds-type-body ally-answers__rows-head">
+          {fill(R.none, { list: shown.listName })}
+        </p>
       )}
       {shown.refused > 0 && <p className="ally-small">{fill(R.refused, { n: shown.refused })}</p>}
       {shown.leftover && <p className="ally-small">{fill(R.leftover, { text: shown.leftover })}</p>}
@@ -197,12 +199,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   const id = `answer-${answer.key}`;
   if (!open) {
     return (
-      <Button
-        variant="bare"
-        type="button"
-        className="ally-link ally-answers__link"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="link" type="button" onClick={() => setOpen(true)}>
         {C.answerNow}
       </Button>
     );
@@ -220,7 +217,7 @@ const AnswerNow: React.FC<{ botId: string; answer: AssistantAnswer }> = ({ botId
   };
   return (
     <form className="ally-answers__later" onSubmit={e => void submit(e)}>
-      <label className="ally-sr-only" htmlFor={id}>
+      <label className="sr-only" htmlFor={id}>
         {answer.ask}
       </label>
       <Textarea
@@ -279,29 +276,27 @@ export const YourAnswers: React.FC<{
           const notTurned = a.became.find(b => b.kind === "not_turned");
           return (
             <li key={a.key} className="ally-answers__item" data-testid="your-answer">
-              <p className="ally-answers__ask">{a.ask}</p>
+              <p className="ds-type-body ally-answers__ask">{a.ask}</p>
               {text ? (
-                <q className="ally-answers__text">{text}</q>
+                <q className="ds-type-body ally-answers__text">{text}</q>
               ) : (
                 <p className="ally-small">{C.skipped}</p>
               )}
               {a.became
                 .filter(b => b.kind !== "not_turned")
                 .map(b => (
-                  <p key={b.kind + ("list" in b ? b.list : "")} className="ally-answers__became">
+                  <p
+                    key={b.kind + ("list" in b ? b.list : "")}
+                    className="ds-type-body-compact ally-answers__became"
+                  >
                     {becameLine(b)}
                   </p>
                 ))}
               {notTurned && (
-                <p className="ally-answers__became ally-answers__became--warn">
+                <p className="ds-type-body-compact ally-answers__became ally-answers__became--warn">
                   {becameLine(notTurned)}{" "}
                   {canEdit && (
-                    <Button
-                      variant="bare"
-                      type="button"
-                      className="ally-link ally-answers__link"
-                      onClick={() => go("knowledge", "lists")}
-                    >
+                    <Button variant="link" type="button" onClick={() => go("knowledge", "lists")}>
                       {C.became.addNow}
                     </Button>
                   )}
@@ -310,12 +305,7 @@ export const YourAnswers: React.FC<{
               {canEdit && a.rows && <RowsOffer botId={botId} answer={a} />}
               {canEdit && !text && writtenHere(a) && <AnswerNow botId={botId} answer={a} />}
               {canEdit && !notTurned && (text || !writtenHere(a)) && (
-                <Button
-                  variant="bare"
-                  type="button"
-                  className="ally-link ally-answers__link"
-                  onClick={() => go(place.section, place.part)}
-                >
+                <Button variant="link" type="button" onClick={() => go(place.section, place.part)}>
                   {text ? C.change : C.answerNow}
                 </Button>
               )}

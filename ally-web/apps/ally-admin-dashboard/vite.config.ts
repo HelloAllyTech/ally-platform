@@ -100,9 +100,9 @@ export default defineConfig(() => ({
     botPageRoutes(),
     widgetBundle(),
   ],
-  // Carbon v11 ships SCSS that triggers many Dart-Sass deprecation warnings.
+  // Legacy v11 ships SCSS that triggers many Dart-Sass deprecation warnings.
   // quietDeps silences node_modules noise; silenceDeprecations keeps the
-  // remaining (expected) Carbon warnings from failing the build.
+  // remaining (expected) legacy warnings from failing the build.
   css: {
     preprocessorOptions: {
       scss: {
@@ -214,7 +214,6 @@ export default defineConfig(() => ({
         "../../libs/design-system/src/fonts.css",
       ),
       "@ally-ui-mono/design-system": path.resolve(projectRoot, "../../libs/design-system/src"),
-      "@ally-ui-mono/ui-shared": path.resolve(projectRoot, "../../libs/ui-shared/src"),
       "@analytics": path.resolve(projectRoot, "../../libs/shared/src/analytics"),
       "@analytics/*": path.resolve(projectRoot, "../../libs/shared/src/analytics/*"),
       // Add any other aliases from tsconfig.base.json here

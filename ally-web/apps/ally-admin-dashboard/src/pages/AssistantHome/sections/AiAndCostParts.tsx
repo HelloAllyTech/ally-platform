@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { Button, Dropdown, Field } from "@ally-ui-mono/design-system";
 import {
   useGetPlatformSwitchesQuery,
   useGetRecipeQuery,
@@ -7,7 +8,6 @@ import {
   useStartRereadMutation,
 } from "@api";
 import type { RecipeView, RereadJob } from "@api";
-import { Button, Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";
@@ -148,13 +148,18 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
       {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
       {!data.readOnly && !pending && !failed && (
         <>
-          <Select
-            label={fill(E.offer, { model })}
-            value={model}
-            onChange={value => setModel(value)}
-            options={EMBEDDING_MODELS.filter(m => m !== current).map(m => ({ value: m, label: m }))}
-            testId="knowledge-reading-model"
-          />
+          <div data-testid="knowledge-reading-model">
+            <Field label={fill(E.offer, { model })}>
+              <Dropdown
+                value={model}
+                onValueChange={value => setModel(value)}
+                options={EMBEDDING_MODELS.filter(m => m !== current).map(m => ({
+                  value: m,
+                  label: m,
+                }))}
+              />
+            </Field>
+          </div>
           {estimate && !estimate.allowed && estimate.reason && (
             <p className="ally-field__hint" data-testid="knowledge-reading-blocked">
               {E.errors[estimate.reason] ?? estimate.reason}

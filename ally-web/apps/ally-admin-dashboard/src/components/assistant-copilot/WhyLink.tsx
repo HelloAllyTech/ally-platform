@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 
+import { Button, Spinner } from "@ally-ui-mono/design-system";
 import { useLazyGetAssistantCopilotExplainQuery } from "@api";
-import { Button, Loading } from "@components/v2";
 import { en } from "@constants";
 
 import "./copilot.css";
@@ -47,7 +47,7 @@ export const WhyLink: React.FC<WhyLinkProps> = ({ chatbotId, field, lever, topic
       {open && (
         <div id={panelId} className="ally-copilot__why-body">
           {isFetching ? (
-            <Loading label={S.loading} />
+            <Spinner label={S.loading} showLabel />
           ) : isError ? (
             <p>{S.failed}</p>
           ) : data?.explain ? (

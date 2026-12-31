@@ -20,24 +20,6 @@ vi.mock("@components/action-confirmation-popup", () => ({
     ) : null,
 }));
 
-// Carbon's own contracts (focus traps, portals) are not what is under test here.
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button type="button" onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  ComposedModal: ({ open, children }: any) => (open ? <div role="dialog">{children}</div> : null),
-  ModalBody: ({ children }: any) => <div>{children}</div>,
-  NumberInput: ({ id, label, value }: any) => (
-    <label htmlFor={id}>
-      {label}
-      <input id={id} defaultValue={value} />
-    </label>
-  ),
-}));
-
 // jsdom cannot drag, so the drag contexts are wrapped to hand the test each one's
 // `onDragEnd` — the handler is where the reorder logic lives. Contexts register in
 // render order: the section list first, then one per section for its items.

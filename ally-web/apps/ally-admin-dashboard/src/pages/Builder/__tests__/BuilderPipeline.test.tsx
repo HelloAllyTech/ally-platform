@@ -8,33 +8,6 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
-  CarbonDropdown: ({ items, selectedItem, onChange, titleText }: any) => (
-    <select
-      aria-label={titleText}
-      value={selectedItem?.id}
-      onChange={event =>
-        onChange({ selectedItem: items.find((i: any) => String(i.id) === event.target.value) })
-      }
-    >
-      {items.map((item: any) => (
-        <option key={item.id} value={item.id}>
-          {item.label}
-        </option>
-      ))}
-    </select>
-  ),
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableCell: ({ children }: any) => <td>{children}</td>,
-  TableHead: ({ children }: any) => <thead>{children}</thead>,
-  TableHeader: ({ children }: any) => <th>{children}</th>,
-  TableRow: ({ children }: any) => <tr>{children}</tr>,
-  Tag: ({ children, type }: any) => <span data-tag-type={type}>{children}</span>,
-}));
-
 // `src/utils/index.ts` pulls in loggerWithRedux, which builds the real store,
 // which wants the real `@api`. Stubbed here — as the sibling Builder page tests
 // do — so the module graph under test stays the page itself.

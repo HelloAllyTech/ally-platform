@@ -2,13 +2,13 @@ import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import {
   useGetAssistantChecklistQuery,
   useGetScorecardQuery,
   useReadSourceAgainMutation,
   useSetChatbotStatusMutation,
 } from "@api";
-import { Button } from "@components/v2";
 import { Permissions } from "@constants";
 import { useUser } from "@hooks";
 import { ChatbotStatus } from "@types";
@@ -132,13 +132,14 @@ export const OverviewSection: React.FC<
                 : t.draft}
           </p>
           {live && (
-            <button
+            <Button
               type="button"
-              className="ally-link ally-small"
+              variant="link"
+              size="sm"
               onClick={() => go("channels", undefined, nobody ? "who-can-use-it" : "share-link")}
             >
               {la.link}
-            </button>
+            </Button>
           )}
           {canEdit && (
             <Button
@@ -215,15 +216,16 @@ export const OverviewSection: React.FC<
       {/* Latency, languages and document use: Ally staff only. */}
       {isStaff && (
         <Group testId="overview-numbers">
-          <button
+          <Button
             type="button"
-            className="ally-link ally-small"
+            variant="link"
+            size="sm"
             aria-expanded={allNumbers}
             aria-controls="all-numbers"
             onClick={() => setAllNumbers(open => !open)}
           >
             {allNumbers ? HOME.allNumbers.hide : t.seeAllNumbers}
-          </button>
+          </Button>
           {/* Loads only once opened. */}
           <div id="all-numbers">{allNumbers && <AllNumbers botId={bot.id} />}</div>
         </Group>

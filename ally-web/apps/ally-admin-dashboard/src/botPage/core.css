@@ -1,0 +1,521 @@
+/*
+ * The public bot page's core styles: the visitor surface's tokens (`.brand-surface`), motion and the
+ * handful of classes the page draws itself (heading, body text, buttons, chips, progress, key cap,
+ * caret), on plain CSS so a visitor downloads only what the page uses. Ported from the old
+ * `components/good-bots/legacy` (which is being retired); the owner's brand arrives as inline variables
+ * (`look/style.ts`).
+ */
+@import "./look/fonts-base.css";
+
+/*
+ * Agents v2 design tokens (docs/agents-v2/DESIGN.md §2–3). Scoped to two classes so the old
+ * dashboard never sees them: `.ally-v2` (Ally's own screens: onboarding, assistant home, Look and
+ * feel) and `.brand-surface` (visitor screens: the bot page, later the landing page). Nothing is set
+ * on :root. Plain CSS with no Tailwind, so the bot page can use it without compiling the app's
+ * Tailwind.
+ */
+
+:root,
+.brand-surface {
+  --ally-font-display: "Instrument Serif", Georgia, serif;
+  --ally-font-ui:
+    "Geist", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+  --ally-font-label: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ally-font-friendly: "Nunito", "Geist", system-ui, sans-serif;
+  /* Code, URLs and IDs: the one place a Good Bots screen is not serif, so it can be read exactly. */
+  --ally-font-mono: var(--ds-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --ally-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* `--ally-radius-xs` has no value of its own here: each use carries its own fallback. `initial`
+     resets it, so a visitor preview nested in a Good Bots screen does not inherit the 0. */
+  --ally-radius-xs: initial;
+  --ally-radius-sm: 12px;
+  --ally-radius-md: 16px;
+  --ally-radius-lg: 20px;
+  --ally-radius-xl: 32px;
+  --ally-shadow-hover: 0 10px 30px rgba(23, 23, 28, 0.08);
+  --ally-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --ally-shadow-phone: 0 30px 60px rgba(23, 23, 28, 0.18);
+}
+
+/*
+ * Admin screens wear legacy (white theme) and the design system's serif, matching the rest of the dashboard
+ * (fonts.css of the design system loads the face; the app is serif-only). These override the shared block above on
+ * `.ally-v2` only: `.brand-surface` (visitor screens) keeps the Ally look, and because it matches
+ * its own element it wins over this block when nested inside an admin preview.
+ */
+:root {
+  --ally-font-serif: var(--ds-font-serif, Georgia, serif);
+  --ally-font-display: var(--ally-font-serif);
+  --ally-font-ui: var(--ally-font-serif);
+  --ally-font-label: var(--ally-font-serif);
+  --ally-radius-sm: 0;
+  --ally-radius-md: 0;
+  --ally-radius-lg: 0;
+  --ally-radius-xl: 0;
+  --ally-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --ally-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --ally-bg: #ffffff;
+  --ally-surface: #ffffff;
+  --ally-surface-2: #f4f4f4;
+  --ally-sunken: #e8e8e8;
+  --ally-line: #e0e0e0;
+  --ally-line-strong: #c6c6c6;
+  --ally-ink: #161616;
+  --ally-ink-2: #393939;
+  --ally-muted: #525252;
+  --ally-faint: #5e5e5e;
+  --ally-accent: #0f62fe;
+  --ally-accent-soft: rgba(15, 98, 254, 0.08);
+  --ally-on-accent: #ffffff;
+  --ally-good: #198038;
+  --ally-good-bg: #defbe6;
+  --ally-warn: #8a3800;
+  --ally-warn-bg: #fff2e8;
+  --ally-info: #0043ce;
+  --ally-info-bg: #edf5ff;
+  --ally-danger: #da1e28;
+  --ally-on-danger: #ffffff;
+  --ally-scrim: rgba(20, 20, 19, 0.3);
+  --ally-radius-pill: 999px;
+}
+
+/*
+ * Visitor surfaces map the same component variables onto the bot's brand, so `v2/core`
+ * components draw in the owner's colours there. `--brand-accent` and `--brand-on-accent` are set
+ * inline from the bot's (contrast-corrected) colour; the rest follow the theme.
+ */
+.brand-surface {
+  --brand-accent: #3b3bd9;
+  --brand-on-accent: #ffffff;
+  --brand-accent-soft: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+  --brand-bg: #fbfaf7;
+  --brand-surface: #ffffff;
+  --brand-ink: #17171c;
+  --brand-muted: #5f5e66;
+  --brand-line: #e6e3dc;
+  --brand-heading: var(--ally-font-display);
+  --ally-bg: var(--brand-bg);
+  --ally-surface: var(--brand-surface);
+  --ally-surface-2: var(--brand-bg);
+  --ally-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
+  --ally-line: var(--brand-line);
+  --ally-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
+  --ally-ink: var(--brand-ink);
+  --ally-ink-2: var(--brand-ink);
+  --ally-muted: var(--brand-muted);
+  --ally-faint: var(--brand-muted);
+  --ally-accent: var(--brand-accent);
+  --ally-accent-soft: var(--brand-accent-soft);
+  --ally-on-accent: var(--brand-on-accent);
+  --ally-danger: #a33a1f;
+  --ally-on-danger: #ffffff;
+  --ally-scrim: rgba(20, 20, 19, 0.3);
+  --ally-radius-pill: 999px;
+  font-family: var(--ally-font-ui);
+  color: var(--brand-ink);
+  background: var(--brand-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A visitor surface previewed inside a builder screen wears the builder's typeface, not the owner's. */
+.brand-surface.brand-surface--in-builder {
+  --ally-font-display: var(--ally-font-serif);
+  --ally-font-ui: var(--ally-font-serif);
+  --ally-font-label: var(--ally-font-serif);
+  font-family: var(--ally-font-ui);
+}
+
+.brand-surface[data-heading="modern"] {
+  --brand-heading: var(--ally-font-ui);
+}
+
+.brand-surface[data-heading="friendly"] {
+  --brand-heading: var(--ally-font-friendly);
+}
+
+.brand-surface[data-theme="dark"] {
+  --brand-bg: #111114;
+  --brand-surface: #1c1c21;
+  --brand-ink: #f4f3ef;
+  --brand-muted: #a3a2aa;
+  --brand-line: #2c2c33;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .brand-surface[data-theme="auto"] {
+    --brand-bg: #111114;
+    --brand-surface: #1c1c21;
+    --brand-ink: #f4f3ef;
+    --brand-muted: #a3a2aa;
+    --brand-line: #2c2c33;
+    color-scheme: dark;
+  }
+}
+
+/* Hindi text uses Noto Sans Devanagari (Geist has no Devanagari). Its @font-face carries a
+   Devanagari unicode-range, so the browser only downloads it when such text is on screen.
+   CP1: not on the chat page (`.bp-root`), whose font stacks each carry a Devanagari face, so a
+   Hindi page keeps the owner's font. */
+.brand-surface:not(.bp-root) :lang(hi),
+.brand-surface:not(.bp-root):lang(hi) {
+  font-family: "Noto Sans Devanagari", var(--ally-font-ui);
+}
+
+/* ── Motion (DESIGN.md §3) ─────────────────────────────────────────────── */
+
+@keyframes ally-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ally-slide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ally-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ally-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--ally-accent-soft);
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 0 18px 4px var(--ally-accent-soft);
+  }
+}
+
+@keyframes ally-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ally-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ally-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ally-rise {
+  animation: ally-rise 550ms var(--ally-ease) both;
+  animation-delay: calc(var(--ally-i, 0) * 60ms);
+}
+
+.ally-slide {
+  animation: ally-slide 450ms var(--ally-ease) both;
+}
+
+.ally-pop {
+  animation: ally-pop 400ms var(--ally-ease) both;
+}
+
+.ally-breathe {
+  animation: ally-breathe 3.2s ease-in-out infinite;
+}
+
+.ally-breathe[data-working="true"] {
+  animation-duration: 1.4s;
+}
+
+.ally-press {
+  transition: transform 120ms var(--ally-ease);
+}
+
+.ally-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Reduced motion: every animation becomes an instant opacity change, and loops stop. */
+@media (prefers-reduced-motion: reduce) {
+  .ally-rise,
+  .ally-slide,
+  .ally-pop {
+    animation: ally-fade 1ms linear both;
+    animation-delay: 0ms;
+  }
+  .ally-breathe,
+  .ally-breathe[data-working="true"] {
+    animation: none;
+  }
+  .ally-press:active:not(:disabled) {
+    transform: none;
+  }
+  .brand-surface * {
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Styles for `v2/core` (DESIGN.md §4): plain CSS on the tokens in tokens.css, so the same
+ * components draw on Ally's screens and, in the owner's brand, on the bot page.
+ */
+
+/* ── Type ── */
+.ally-display {
+  font-family: var(--brand-heading, var(--ally-font-display));
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ally-ink);
+  margin: 0;
+}
+
+.brand-surface[data-heading="friendly"] .ally-display {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-surface[data-heading="modern"] .ally-display {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.ally-body {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ally-ink-2);
+}
+
+.ally-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Orb ── */
+/* ── Buttons ── */
+.ally-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--ally-radius-sm);
+  border: 1px solid transparent;
+  font: 500 15px/1 var(--ally-font-ui);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ally-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.ally-btn--primary {
+  min-height: 50px;
+  padding: 0 22px;
+  background: var(--ally-ink);
+  color: var(--ally-surface);
+}
+
+.brand-surface .ally-btn--primary {
+  background: var(--ally-accent);
+  color: var(--ally-on-accent);
+}
+
+.ally-btn--secondary {
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  border-color: var(--ally-line-strong);
+}
+
+.ally-btn--secondary:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+
+.ally-btn--ghost {
+  background: transparent;
+  color: var(--ally-ink-2);
+  padding: 0 10px;
+}
+
+.ally-btn--ghost:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+
+.ally-btn--danger {
+  background: var(--ally-danger);
+  color: var(--ally-on-danger);
+}
+
+.ally-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ally-danger) 88%, black);
+}
+
+.ally-btn--icon {
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ally-ink-2);
+}
+
+.ally-btn--icon:hover:not(:disabled) {
+  background: var(--ally-sunken);
+}
+
+.ally-btn--block {
+  width: 100%;
+}
+
+/* ── Kbd ── */
+.ally-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--ally-radius-xs, 5px);
+  background: var(--ally-sunken);
+  font: 500 12px/1 var(--ally-font-label);
+  color: var(--ally-ink-2);
+}
+
+/* ── Chip ── */
+.ally-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ally-chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--ally-radius-pill);
+  border: 1px solid var(--ally-line-strong);
+  background: var(--ally-surface);
+  color: var(--ally-ink);
+  font: 400 15px/1 var(--ally-font-ui);
+  cursor: pointer;
+}
+
+.ally-chip[aria-pressed="true"] {
+  background: var(--ally-ink);
+  border-color: var(--ally-ink);
+  color: var(--ally-surface);
+}
+
+.ally-chip--outline {
+  background: transparent;
+}
+
+/* ── Progress ── */
+.ally-progress {
+  width: 100%;
+  height: 3px;
+  background: var(--ally-sunken);
+  overflow: hidden;
+}
+
+.ally-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: ally-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-caret {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ally-spinner {
+    animation: none;
+    border-top-color: var(--ally-line-strong);
+  }
+}
+
+/*
+ * The page's own fixed values (sizes, corners, shadows and colours that have no design-system
+ * token): page.css and look/look.css draw from these. Shadows whose colour is the owner's brand keep
+ * the colour at the use site, so it resolves there.
+ */
+:root {
+  --bp-alert-red: #b3261e;
+  --bp-amber: #d97706;
+  --bp-focus-default: #2a2aa8;
+  --bp-night-green: #0e1d1a;
+  --bp-radius-10: 10px;
+  --bp-radius-12: 12px;
+  --bp-radius-14: 14px;
+  --bp-radius-18: 18px;
+  --bp-radius-20: 20px;
+  --bp-radius-24: 24px;
+  --bp-radius-32: 32px;
+  --bp-radius-4: 4px;
+  --bp-radius-6: 6px;
+  --bp-radius-8: 8px;
+  --bp-scrim-lightbox: rgba(10, 12, 12, 0.92);
+  --bp-scrim-soft: rgba(0, 0, 0, 0.58);
+  --bp-scrim-strong: rgba(0, 0, 0, 0.85);
+  --bp-shadow-bar: inset 3px 0 0;
+  --bp-shadow-card: 0 10px 30px rgba(23, 23, 28, 0.12);
+  --bp-shadow-lift: 0 4px 14px;
+  --bp-shadow-ring: 0 0 0 4px;
+  --bp-stone-200: #e7e5e4;
+  --bp-stone-50: #fafaf9;
+  --bp-text-0_8125rem: 0.8125rem;
+  --bp-text-0_85rem: 0.85rem;
+  --bp-text-0_875rem: 0.875rem;
+  --bp-text-0_8rem: 0.8rem;
+  --bp-text-0_9375rem: 0.9375rem;
+  --bp-text-0_9rem: 0.9rem;
+  --bp-text-11px: 11px;
+  --bp-text-12px: 12px;
+  --bp-text-13px: 13px;
+  --bp-text-14px: 14px;
+  --bp-text-15px: 15px;
+  --bp-text-1_0625rem: 1.0625rem;
+  --bp-white: #ffffff;
+}

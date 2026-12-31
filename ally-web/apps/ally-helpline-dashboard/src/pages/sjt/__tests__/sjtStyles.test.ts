@@ -24,7 +24,7 @@ describe("sjt.css", () => {
     expect(fontStacks.length).toBeGreaterThan(0);
 
     // This page used to carry its own copy of the two serif stacks, from when
-    // the rest of the app was still on Carbon. It no longer does: --display and
+    // the rest of the app was still on the legacy design system. It no longer does: --display and
     // --body alias the app-wide --font-* tokens, and every other declaration
     // goes through var(). A literal family reappearing here means the page has
     // started drifting from the app again, which is the thing worth catching.

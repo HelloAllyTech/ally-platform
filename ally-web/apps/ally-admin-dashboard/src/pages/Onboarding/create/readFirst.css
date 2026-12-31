@@ -19,27 +19,22 @@
 }
 .ally-readfirst__title {
   margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 500;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-readfirst__lede {
   margin: 0 0 6px;
-  font-size: 17px;
-  line-height: 1.5;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-readfirst__card {
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .ally-readfirst__card--primary {
-  border: 2px solid var(--ally-accent);
+  border: 2px solid var(--ds-accent);
 }
 .ally-readfirst__drop {
   border-style: dashed;
@@ -48,9 +43,7 @@
 }
 .ally-readfirst__label {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-readfirst__row {
   display: flex;
@@ -60,22 +53,20 @@
 .ally-readfirst__row .ally-input {
   flex: 1;
   min-height: 44px;
-  font-size: 16px;
 }
 .ally-readfirst__progress {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-readfirst__progress li {
   display: flex;
   gap: 10px;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--ally-line);
-  font-size: 16px;
-  color: var(--ally-ink-2);
+  border-bottom: 1px solid var(--ds-line);
+  color: var(--ds-ink-2);
 }
 .ally-readfirst__progress li:last-child {
   border-bottom: 0;
@@ -85,14 +76,14 @@
   height: 10px;
   border-radius: 50%;
   flex: none;
-  background: var(--ally-good);
+  background: var(--ds-success);
 }
 .ally-readfirst__progress li[data-state="busy"] .ally-readfirst__dot {
-  background: var(--ally-accent);
+  background: var(--ds-accent);
   animation: ally-readfirst-pulse 1.2s ease-in-out infinite;
 }
 .ally-readfirst__progress li[data-state="failed"] .ally-readfirst__dot {
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 @keyframes ally-readfirst-pulse {
   50% {
@@ -102,9 +93,7 @@
 }
 .ally-readfirst__learned {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 .ally-readfirst__actions {
   display: flex;
@@ -115,11 +104,9 @@
 }
 .ally-readfirst__heading {
   margin: 18px 0 6px;
-  font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ally-muted);
-  font-weight: 500;
+  color: var(--ds-muted);
 }
 .ally-readfirst__question {
   display: flex;
@@ -127,12 +114,12 @@
   gap: 6px;
   margin-bottom: 12px;
   padding: 14px 16px;
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 .ally-readfirst__question.is-found {
-  background: var(--ally-good-bg);
-  border-color: color-mix(in srgb, var(--ally-good) 35%, transparent);
+  background: var(--ds-success-bg);
+  border-color: color-mix(in srgb, var(--ds-success) 35%, transparent);
 }
 .ally-readfirst__question .ally-templates__question {
   margin: 0;
@@ -141,8 +128,7 @@
 }
 .ally-readfirst__source {
   margin: 0;
-  font-size: 16px;
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 .ally-readfirst__looking {
   animation: ally-readfirst-pulse-text 1.6s ease-in-out infinite;
@@ -160,9 +146,6 @@
   }
 }
 @media (max-width: 600px) {
-  .ally-readfirst__title {
-    font-size: 24px;
-  }
   .ally-readfirst__row {
     flex-direction: column;
   }

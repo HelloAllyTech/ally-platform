@@ -23,7 +23,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.ally-shelf .ally-shelf__part {
+.ally-shelf .ally-shelf__part-item > button {
   width: 100%;
   height: auto;
   display: flex;
@@ -31,31 +31,31 @@
   align-items: flex-start;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   text-align: left;
   /* The shared button keeps its label on one line; a part's description wraps inside the card. */
   white-space: normal;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.ally-shelf .ally-shelf__part:hover {
+.ally-shelf .ally-shelf__part-item > button:hover {
   background: var(--ally-surface-2);
 }
-.ally-shelf .ally-shelf__part:focus-visible {
-  outline: 2px solid var(--ally-accent);
+.ally-shelf .ally-shelf__part-item > button:focus-visible {
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 .ally-shelf__title {
-  font: 600 14px/1.3 var(--ally-font-ui);
-  color: var(--ally-ink);
+  font: 600 14px/1.3 var(--ds-font-serif);
+  color: var(--ds-ink);
 }
 .ally-shelf__labels {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
   margin: 2px 0 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-shelf__adds {
   margin: 0;
@@ -67,8 +67,8 @@
   gap: 10px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
 }
 .ally-shelf__answer {
   display: flex;

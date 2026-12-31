@@ -5,7 +5,7 @@
  * Why this file exists: colour was previously assigned per chart, so the same
  * dimension got different colours in adjacent tiles ("Live (streamed)" was teal
  * in one Scribe donut and magenta two cards later) and 14 charts passed no scale
- * at all and fell through to Carbon's default palette, where a colour's meaning
+ * at all and fell through to the legacy system's default palette, where a colour's meaning
  * changes with the data. Both break the house rule that "the same series is the
  * same colour on every chart" (wiki: product/data-visualisation.md §7) and
  * §15.5 of the chart principles (consistent encodings across tiles).
@@ -24,7 +24,7 @@
  */
 
 /**
- * Named hexes. Brand navy plus IBM Carbon 30–70 tokens. Reuse these instead of
+ * Named hexes. Brand navy plus legacy 30–70 tokens. Reuse these instead of
  * inline hex literals — an inline hex is a colour whose meaning nobody can look
  * up.
  */
@@ -191,7 +191,7 @@ export const stableScale = (names: string[]): ColorScale => {
 /**
  * Stable colour per language code, so a language is the same colour in the avg
  * chart and the p95 chart sitting next to it (they previously got independent
- * Carbon default assignments, making the pair impossible to read across).
+ * Legacy default assignments, making the pair impossible to read across).
  */
 export const languageScale = (languages: string[]): ColorScale => stableScale(languages);
 

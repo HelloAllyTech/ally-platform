@@ -1,0 +1,316 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { BuilderSessionService } from 'src/builder/service/builder-session.service';
+import {
+  BuilderSessionKind,
+  BuilderSessionStatus,
+  BuilderSessionVisibility,
+} from 'src/builder/enum/builder.enum';
+import { PlanAccessService } from 'src/product-planning/service/plan-access.service';
+import { PlanEventService } from 'src/product-planning/service/plan-event.service';
+import { PlanNotificationService } from 'src/product-planning/service/plan-notification.service';
+import {
+  PlanEventKind,
+  PlanNotificationKind,
+} from 'src/product-planning/enum/product-planning.enum';
+import type { PlanSuccessMeasure } from 'src/product-planning/type/plan-record.type';
+import { PlanCheckService } from './plan-check.service';
+import type { PlanCheck } from 'src/product-planning/entity/plan-check.entity';
+import type { PlanCheckKind } from 'src/product-planning/util/plan-readiness.util';
+import { PlanSession, PlanSessionStore } from './plan-session.store';
+import { PlanStageService } from './plan-stage.service';
+import { PlanView, PlanViewService } from './plan-view.service';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const NUDGE_AFTER_DAYS = 7;
+/**
+ * US-27: days with nothing done on a held plan interview before the daily sweep frees it for an
+ * Owner to take up (PlanLeadService.sweepIdleClaims). An Owner can also take it over at once.
+ */
+export const PLAN_CLAIM_IDLE_DAYS = 7;
+
+/**
+ * Who holds the plan interview: the claim, or — on plans from before claims — whoever pressed
+ * Start planning. Null when nobody does. Same rule as the read model's planHolderOf.
+ */
+export function planHolderId(plan: Pick<PlanSession, 'plan'>): number | null {
+  const record = plan.plan ?? {};
+  if (record.planClaim !== undefined) {
+    const id = Number(record.planClaim?.userId);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  }
+  if (record.planningStarted !== true) return null;
+  const id = Number(record.planningStartedBy);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+/**
+ * What is left of the first plan flow's Lead service (US-45 clean-up, 2026-11-28): the daily
+ * builder nudge and idle-claim sweeps, and the plan's own work the Owner-led flow still calls
+ * (the success measure, specialist checks run, started and resolved). Taking a plan on, handing
+ * it back, closing, reopening, asking the author and the Lead queue went with the first flow:
+ * the Roadmap's review, plan and builder services do those now.
+ */
+
+@Injectable()
+export class PlanLeadService {
+  constructor(
+    private readonly store: PlanSessionStore,
+    private readonly view: PlanViewService,
+    private readonly stage: PlanStageService,
+    private readonly checks: PlanCheckService,
+    private readonly builderSessions: BuilderSessionService,
+    private readonly access: PlanAccessService,
+    private readonly events: PlanEventService,
+    private readonly notifications: PlanNotificationService,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  /**
+   * Daily: nudge a lead after 7 quiet days. Nothing is handed back: the Owner
+   * reassigns. Skips a plan with a live build run.
+   */
+  async sweepLeads(now = new Date()): Promise<{ nudged: number }> {
+    // Roadmap (D11, plan §4.10): the Owner assigns the builder, so nothing is unassigned
+    // automatically. An idle builder shows as "Reassign?" in the Owner's To triage instead, and
+    // the old Lead toggle no longer decides who may build (a Builder may not hold it). The sweep
+    // runs whatever `planningEnabled` says.
+    const led = await this.store.repository
+      .createQueryBuilder('s')
+      .addSelect('s.plan')
+      .where('s.kind = :kind', { kind: BuilderSessionKind.PLAN })
+      .andWhere('s.leadUserId IS NOT NULL')
+      .andWhere('s.archivedAt IS NULL')
+      .take(2000)
+      .getMany();
+    let nudged = 0;
+    for (const plan of led as PlanSession[]) {
+      const live =
+        plan.status === BuilderSessionStatus.BUILDING ||
+        plan.status === BuilderSessionStatus.WAITING_FOR_INPUT;
+      if (live || plan.plan?.closed) continue;
+      const quietDays = (now.getTime() - plan.updatedAt.getTime()) / DAY_MS;
+      if (quietDays >= NUDGE_AFTER_DAYS && !plan.plan?.nudgedAt) {
+        await this.notifications.notify(
+          plan.leadUserId,
+          plan.id,
+          PlanNotificationKind.NUDGE,
+          `No activity on "${plan.title}" for a week. Carry on, or hand it back to the Owner so another builder can take it on.`,
+        );
+        await this.store.patchPlan(plan.id, { nudgedAt: now.toISOString() });
+        nudged++;
+      }
+    }
+    return { nudged };
+  }
+
+  /**
+   * Daily (US-27): a plan interview whose holder has done nothing on it for
+   * {@link PLAN_CLAIM_IDLE_DAYS} days is freed, so an Owner can take it up. Only while the
+   * Roadmap, which is where claims exist. Nothing else about the plan changes;
+   * the former holder is told, and the release is recorded (plan_released, `auto: true`).
+   */
+  async sweepIdleClaims(now = new Date()): Promise<{ released: number }> {
+    const cutoff = new Date(now.getTime() - PLAN_CLAIM_IDLE_DAYS * DAY_MS);
+    const rows: {
+      id: string;
+      title: string;
+      holder: string | null;
+      lastActive: Date | string | null;
+    }[] = await this.dataSource.query(
+      `SELECT s.id, s.title,
+              COALESCE(s.plan->'planClaim'->>'userId', s.plan->>'planningStartedBy') AS holder,
+              GREATEST(
+                s."updatedAt",
+                (SELECT max(m."createdAt") FROM "builder_messages" m WHERE m."sessionId" = s.id)
+              ) AS "lastActive"
+         FROM "builder_sessions" s
+         JOIN "roadmap_opportunities" o
+           ON o."builderSessionId" = s.id AND o."deletedAt" IS NULL
+        WHERE s."deletedAt" IS NULL AND s."archivedAt" IS NULL
+          AND s."leadUserId" IS NULL
+          AND COALESCE(o."reviewState", 'accepted') <> 'declined'
+          AND jsonb_typeof(s.plan->'planClosed') IS DISTINCT FROM 'object'
+          AND jsonb_typeof(s.plan->'closed') IS DISTINCT FROM 'object'
+          AND (
+            jsonb_typeof(s.plan->'planClaim') = 'object'
+            OR (NOT (COALESCE(s.plan, '{}'::jsonb) ? 'planClaim')
+                AND COALESCE(s.plan->>'planningStartedBy', '') <> '')
+          )
+        LIMIT 500`,
+    );
+    let released = 0;
+    for (const row of rows) {
+      const last = row.lastActive ? new Date(row.lastActive) : null;
+      if (!last || last.getTime() > cutoff.getTime()) continue;
+      // Only if the claim is still the one read: a holder acting meanwhile keeps it.
+      const freed: unknown = await this.dataSource.query(
+        `UPDATE "builder_sessions"
+            SET "plan" = COALESCE("plan", '{}'::jsonb) || '{"planClaim": null}'::jsonb
+          WHERE id = $1
+            AND COALESCE("plan"->'planClaim'->>'userId', "plan"->>'planningStartedBy') = $2
+          RETURNING id`,
+        [row.id, row.holder],
+      );
+      const hit = Array.isArray(freed)
+        ? Array.isArray(freed[0])
+          ? freed[0].length > 0
+          : freed.length > 0
+        : false;
+      if (!hit) continue;
+      released++;
+      const holder = Number(row.holder) || null;
+      await this.events.record({
+        sessionId: row.id,
+        kind: PlanEventKind.PLAN_RELEASED,
+        actorUserId: null,
+        detail: { auto: true, idleDays: PLAN_CLAIM_IDLE_DAYS, from: holder },
+      });
+      await this.notifications.notify(
+        holder,
+        row.id,
+        PlanNotificationKind.AUTO_RELEASED,
+        `Nothing happened on the plan for "${row.title}" for ${PLAN_CLAIM_IDLE_DAYS} days, so it was handed back for an Owner to continue.`,
+      );
+    }
+    return { released };
+  }
+
+  /**
+   * Set the success measure. Frozen once the design is approved: a later
+   * change needs a reason and is recorded, so goalposts never move silently.
+   */
+  async setSuccessMeasure(
+    sessionId: string,
+    userId: number,
+    measure: PlanSuccessMeasure,
+    changeReason?: string,
+  ): Promise<PlanView> {
+    const plan = await this.planWork(sessionId, userId);
+    const frozen = !!plan.plan.measureFrozenAt;
+    if (frozen && !(changeReason ?? '').trim()) {
+      throw new BadRequestException(
+        'The success measure is frozen. Say why it has to change.',
+      );
+    }
+    const days = [...new Set(measure.reviewAfterDays)].sort((a, b) => a - b);
+    await this.store.patchPlan(sessionId, {
+      successMeasure: { ...measure, reviewAfterDays: days },
+    });
+    if (frozen) {
+      await this.events.record({
+        sessionId,
+        kind: PlanEventKind.MEASURE_CHANGED,
+        actorUserId: userId,
+        detail: {
+          before: plan.plan.successMeasure ?? null,
+          reason: changeReason,
+        },
+      });
+    }
+    await this.stage.sync(sessionId, userId);
+    return this.view.render(await this.store.get(sessionId), userId);
+  }
+
+  /** Run the checks the plan's tags require (or one), adding code's tags first. */
+  async runChecks(
+    sessionId: string,
+    userId: number,
+    only?: PlanCheckKind,
+  ): Promise<PlanCheck[]> {
+    const plan = await this.planWork(sessionId, userId);
+    const detail = await this.builderSessions.getSessionDetail(
+      sessionId,
+      plan.createdBy,
+    );
+    const tags = await this.checks.run(plan, detail.prd, userId, only);
+    await this.store.patchPlan(sessionId, { impactTags: tags });
+    await this.stage.sync(sessionId, userId);
+    return this.checks.list(sessionId);
+  }
+
+  /**
+   * Run reviews in the background (US-25): returns at once with the checks as they now stand,
+   * the ones being run marked running; the page polls the checks for progress. Same people as
+   * runChecks.
+   */
+  async startChecks(
+    sessionId: string,
+    userId: number,
+    only?: PlanCheckKind,
+  ): Promise<{ started: PlanCheckKind[]; checks: PlanCheck[] }> {
+    const plan = await this.planWork(sessionId, userId);
+    const detail = await this.builderSessions.getSessionDetail(
+      sessionId,
+      plan.createdBy,
+    );
+    const { started } = await this.checks.start(
+      plan,
+      detail.prd,
+      userId,
+      only,
+      async (tags) => {
+        await this.store.patchPlan(sessionId, { impactTags: tags });
+        await this.stage.sync(sessionId, userId);
+      },
+    );
+    return { started, checks: await this.checks.list(sessionId) };
+  }
+
+  async resolveFinding(
+    sessionId: string,
+    userId: number,
+    kind: PlanCheckKind,
+    findingId: string,
+    resolution: { kind: 'fixed' | 'dismissed'; reason: string },
+  ): Promise<PlanCheck[]> {
+    const plan = await this.planWork(sessionId, userId);
+    // planWork has already checked the caller: the lead, or an Owner.
+    await this.checks.resolve(plan, userId, kind, findingId, resolution, {
+      authorised: true,
+    });
+    await this.stage.sync(sessionId, userId);
+    return this.checks.list(sessionId);
+  }
+
+  private async sharedPlan(sessionId: string): Promise<PlanSession> {
+    const plan = await this.store.find(sessionId);
+    if (!plan || plan.visibility !== BuilderSessionVisibility.SHARED) {
+      throw new NotFoundException('Plan not found');
+    }
+    return plan;
+  }
+
+  /**
+   * The plan's success measure, impact tags and specialist checks, which the
+   * Owner-led flow needs (audit 2026-11-19, rec 2): always reachable, so the
+   * Owner-led flow does not need the rest of the old planning flow switched on.
+   * Same people as ledBy: the assigned builder, or an Owner.
+   */
+  private async planWork(
+    sessionId: string,
+    userId: number,
+  ): Promise<PlanSession> {
+    const plan = await this.sharedPlan(sessionId);
+    // US-27: whoever holds the plan interview works it, the idea's author (Idea role) included,
+    // so every plan button the holder is shown works for them. Reading the plan is the floor.
+    if (
+      planHolderId(plan) === userId &&
+      (await this.access.canRead(plan, userId))
+    ) {
+      return plan;
+    }
+    await this.access.assertLead(userId);
+    if (plan.leadUserId !== userId && !(await this.access.isOwner(userId))) {
+      throw new ForbiddenException(
+        'Only an Owner or the builder assigned to this idea can do that.',
+      );
+    }
+    return plan;
+  }
+}

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { IDEA_LOCK_NAMESPACE } from '../pieces/pieces.constants';
 import type { MiniPrd } from '../generator/mini-prd.rules';
-import type { EditedDraft } from './one-page.rules';
+import { type EditedDraft, ONE_PAGE_LIMITS } from './one-page.rules';
 import { STILL_BUILDING } from './page-changes.store';
 import { LEFT_SHELF, SHELF } from './shelf.constants';
 
@@ -32,11 +32,17 @@ export interface ShelfStorePort {
   peopleWaiting(): Promise<number>;
   /** Researched problems not written yet. */
   backlog(): Promise<number>;
-  /** Runs that wrote PRDs since `since`. */
+  /** PRDs tried since `since`, whatever became of them. */
   writesSince(since: Date): Promise<number>;
+  /** How many PRDs to keep waiting on `day` (IST, YYYY-MM-DD): more when someone asked that day. */
+  places(day: string): Promise<number>;
+  askForPlaces(day: string, places: number): Promise<void>;
   /**
-   * Proposals from before the shelf (no one page) go back in line to be written again through its
-   * checks; their waiting decision is withdrawn. Nothing is deleted. Returns how many.
+   * Proposals from before the shelf (no one page), and those written under older rules
+   * (`ONE_PAGE_LIMITS.RULES`), go back in line to be written again through its checks; their waiting
+   * decision is withdrawn. One a person changed by hand stays. Those hidden because the critic doubted
+   * them, or took a neighbour for a repeat, go back too: neither reason is given any more (12-30), so
+   * each goes back once. Nothing is deleted. Returns how many.
    */
   recheckOld(): Promise<number>;
   /** One the product owner sent back: written next, with their comment. In the decision's `m`. */
@@ -86,6 +92,12 @@ const rowsOf = <T = unknown>(out: unknown): T[] =>
 /** An absent page is NULL, not JSON's null. */
 const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 
+/** A draft `g` written the way we no longer write them, unless a person has worked on it. */
+const OLD_PAGE = `(g."onePage" IS NULL
+  OR (COALESCE((g."onePage"->>'rules')::int, 0) < ${ONE_PAGE_LIMITS.RULES}
+  AND NOT EXISTS (SELECT 1 FROM "product_hub_draft_talk" t
+                   WHERE t."draftId" = g."id" AND t."kind" = 'edit')))`;
+
 @Injectable()
 export class ShelfStore implements ShelfStorePort {
   constructor(private readonly db: DataSource) {}
@@ -113,13 +125,31 @@ export class ShelfStore implements ShelfStorePort {
 
   async writesSince(since: Date) {
     const [row] = await this.db.query(
-      `SELECT count(*)::int AS "n" FROM "product_hub_generation_runs"
+      `SELECT COALESCE(sum(COALESCE(("inputCounts"->>'candidates')::int, 1)), 0)::int AS "n"
+         FROM "product_hub_generation_runs"
         WHERE "trigger" = 'candidate' AND "status" <> 'skipped' AND "startedAt" >= $1
           -- ally-ai was down: nothing was written, so it takes nothing from the day.
           AND "stopReason" IS DISTINCT FROM 'start_failed'`,
       [since],
     );
     return Number(row?.n ?? 0);
+  }
+
+  async places(day: string) {
+    const [row] = await this.db.query(
+      `SELECT "shelfPlaces" AS "n" FROM "product_hub_settings"
+        WHERE "id" = 1 AND "shelfPlacesOn" = $1::date`,
+      [day],
+    );
+    return Math.max(SHELF.PLACES, Number(row?.n ?? 0));
+  }
+
+  async askForPlaces(day: string, places: number) {
+    await this.db.query(
+      `UPDATE "product_hub_settings" SET "shelfPlaces" = $2, "shelfPlacesOn" = $1::date
+        WHERE "id" = 1`,
+      [day, Math.min(SHELF.PLACES_MAX, places)],
+    );
   }
 
   async recheckOld() {
@@ -129,8 +159,8 @@ export class ShelfStore implements ShelfStorePort {
         `UPDATE "product_hub_owner_decisions"
             SET "status" = 'withdrawn', "reason" = $1, "decidedAt" = now(), "updatedAt" = now()
           WHERE "status" = 'waiting' AND "generatedDraftId" IN (
-            SELECT "id" FROM "product_hub_generated_drafts"
-             WHERE "state" = 'with_owner' AND "onePage" IS NULL)`,
+            SELECT g."id" FROM "product_hub_generated_drafts" g
+             WHERE g."state" = 'with_owner' AND ${OLD_PAGE})`,
         [LEFT_SHELF.RECHECK],
       );
       const rows = rowsOf<{ id: string }>(
@@ -139,13 +169,23 @@ export class ShelfStore implements ShelfStorePort {
               SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
                   "draftRunId" = NULL, "withOwnerAt" = NULL, "againAt" = now(),
                   "againComment" = NULL, "updatedAt" = now()
-            WHERE "state" IN ('asking', 'with_owner') AND "onePage" IS NULL
+            WHERE g."state" IN ('asking', 'with_owner') AND ${OLD_PAGE}
               AND NOT EXISTS (SELECT 1 FROM "product_hub_owner_decisions" d
                                WHERE d."generatedDraftId" = g."id" AND d."status" = 'waiting')
             RETURNING "id"`,
         ),
       );
-      return rows.length;
+      const doubted = rowsOf<{ id: string }>(
+        await m.query(
+          `UPDATE "product_hub_generated_drafts"
+              SET "state" = 'candidate', "reaction" = NULL, "reactedBy" = NULL, "reactedAt" = NULL,
+                  "draftRunId" = NULL, "dropReason" = NULL, "againAt" = now(), "updatedAt" = now()
+            WHERE "state" = 'dropped' AND ("dropReason" LIKE 'the critic said no:%'
+                   OR "dropReason" LIKE 'Same root cause as %')
+            RETURNING "id"`,
+        ),
+      );
+      return rows.length + doubted.length;
     });
   }
 

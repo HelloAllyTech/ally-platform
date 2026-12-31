@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { Button, RowButton } from "@ally-ui-mono/design-system";
 import type { AssistantChecklist, ChecklistItemId, ChecklistStage, ChecklistState } from "@api";
-import { Button } from "@components/v2";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
 import { CHECKLIST_COPY as C } from "../copy/checklist";
@@ -235,18 +235,13 @@ export const ChecklistRail: React.FC<{
   if (checklist.ready && !open) {
     return (
       <div className="ally-checklist ally-checklist--ready" data-testid="checklist-ready">
-        <span className="ally-check__ready-mark" aria-hidden="true">
+        <span className="ally-check__ready-mark ds-type-caption" aria-hidden="true">
           <Tick />
         </span>
         <span className="ally-check__ready-text">
           {fill(C.ready, { done: checklist.done, total: checklist.total })}
         </span>
-        <Button
-          variant="bare"
-          type="button"
-          className="ally-link ally-check__toggle"
-          onClick={() => setOpen(true)}
-        >
+        <Button variant="link" type="button" onClick={() => setOpen(true)}>
           {C.show}
         </Button>
       </div>
@@ -259,7 +254,7 @@ export const ChecklistRail: React.FC<{
         <div className="ally-check__head">
           <Ring done={checklist.done} total={checklist.total} />
           <div>
-            <strong className="ally-check__count" data-testid="checklist-progress">
+            <strong className="ally-check__count ds-type-h4" data-testid="checklist-progress">
               {fill(C.progress, { done: checklist.done, total: checklist.total })}
             </strong>
             <span className="ally-small ally-check__next-line">
@@ -267,9 +262,8 @@ export const ChecklistRail: React.FC<{
             </span>
           </div>
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-check__toggle"
             aria-expanded={false}
             onClick={() => setUnfolded(true)}
           >
@@ -285,7 +279,7 @@ export const ChecklistRail: React.FC<{
       <div className="ally-check__head">
         <Ring done={checklist.done} total={checklist.total} />
         <div>
-          <strong className="ally-check__count" data-testid="checklist-progress">
+          <strong className="ally-check__count ds-type-h4" data-testid="checklist-progress">
             {fill(C.progress, { done: checklist.done, total: checklist.total })}
           </strong>
           <span className="ally-small ally-check__next-line">
@@ -294,9 +288,8 @@ export const ChecklistRail: React.FC<{
         </div>
         {(checklist.ready || compact) && (
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-check__toggle"
             onClick={() => {
               setOpen(false);
               setUnfolded(false);
@@ -314,7 +307,7 @@ export const ChecklistRail: React.FC<{
         const stageDone = items.filter(i => i.state === "done" || i.state === "noted").length;
         return (
           <div key={stage} className="ally-check__stage">
-            <h3 className="ally-check__stage-title">
+            <h3 className="ally-check__stage-title ds-type-caption">
               <span>
                 {index + 1} · {C.stages[stage]}
               </span>
@@ -328,25 +321,25 @@ export const ChecklistRail: React.FC<{
                 const isNext = item.id === checklist.next;
                 return (
                   <li key={item.id}>
-                    <Button
-                      variant="bare"
+                    <RowButton
                       type="button"
-                      className="ally-check__item"
                       data-state={item.state}
                       data-next={isNext || undefined}
                       data-testid={`checklist-${item.id}`}
                       aria-current={isNext ? "step" : undefined}
                       onClick={() => onOpen(item.id)}
                     >
-                      <span className="ally-check__icon" aria-hidden="true">
+                      <span className="ally-check__icon ds-type-caption" aria-hidden="true">
                         {ICON[item.state]}
                       </span>
                       <span className="ally-check__text">
-                        <span className="ally-check__label">{C.items[item.id]}</span>
-                        <span className="ally-sr-only"> · {C.states[item.state]}</span>
-                        {line && <span className="ally-check__line">{line}</span>}
+                        <span className="ally-check__label ds-type-body-compact">
+                          {C.items[item.id]}
+                        </span>
+                        <span className="sr-only"> · {C.states[item.state]}</span>
+                        {line && <span className="ally-check__line ds-type-caption">{line}</span>}
                       </span>
-                    </Button>
+                    </RowButton>
                   </li>
                 );
               })}
@@ -394,10 +387,8 @@ export const ChecklistPill: React.FC<{
     const line = itemLine(item);
     return (
       <li key={item.id}>
-        <Button
-          variant="bare"
+        <RowButton
           type="button"
-          className="ally-check__item"
           data-state={item.state}
           data-next={item.id === checklist.next ? "" : undefined}
           data-testid={`checklist-${item.id}`}
@@ -406,15 +397,15 @@ export const ChecklistPill: React.FC<{
             onOpen(item.id);
           }}
         >
-          <span className="ally-check__icon" aria-hidden="true">
+          <span className="ally-check__icon ds-type-caption" aria-hidden="true">
             {ICON[item.state]}
           </span>
           <span className="ally-check__text">
-            <span className="ally-check__label">{C.items[item.id]}</span>
-            <span className="ally-sr-only"> · {C.states[item.state]}</span>
-            {line && <span className="ally-check__line">{line}</span>}
+            <span className="ally-check__label ds-type-body-compact">{C.items[item.id]}</span>
+            <span className="sr-only"> · {C.states[item.state]}</span>
+            {line && <span className="ally-check__line ds-type-caption">{line}</span>}
           </span>
-        </Button>
+        </RowButton>
       </li>
     );
   };
@@ -429,9 +420,8 @@ export const ChecklistPill: React.FC<{
   return (
     <div className="ally-check-pill" ref={box}>
       <Button
-        variant="bare"
+        variant="secondary"
         type="button"
-        className="ally-check-pill__button"
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="checklist-pill"
@@ -441,7 +431,9 @@ export const ChecklistPill: React.FC<{
         onClick={() => setOpen(o => !o)}
       >
         <Ring done={checklist.done} total={checklist.total} />
-        <span data-testid="checklist-progress">{progress}</span>
+        <span className="ds-type-body-compact" data-testid="checklist-progress">
+          {progress}
+        </span>
         {needsYou && <span className="ally-check-pill__dot" aria-hidden="true" />}
       </Button>
       {open && (
@@ -451,7 +443,7 @@ export const ChecklistPill: React.FC<{
           aria-label={C.label}
           data-testid="checklist"
         >
-          <strong className="ally-check__count">
+          <strong className="ally-check__count ds-type-h4">
             {fill(C.progress, { done: checklist.done, total: checklist.total })}
           </strong>
           {/* FX15 F8 (D-18): the list says which step is next, not only what's left. */}
@@ -462,13 +454,13 @@ export const ChecklistPill: React.FC<{
           )}
           {left.length > 0 && (
             <>
-              <h3 className="ally-check__stage-title">{P.todo}</h3>
+              <h3 className="ally-check__stage-title ds-type-caption">{P.todo}</h3>
               <ul className="ally-check__items">{left.map(row)}</ul>
             </>
           )}
           {done.length > 0 && (
             <details className="ally-check-pill__done">
-              <summary>{fill(P.done, { n: done.length })}</summary>
+              <summary className="ds-type-caption">{fill(P.done, { n: done.length })}</summary>
               <ul className="ally-check__items">{done.map(row)}</ul>
             </details>
           )}
@@ -503,10 +495,10 @@ export const NextStepCard: React.FC<{
       data-state={item?.state}
       data-block="next-step"
     >
-      <p className="ally-check-next__eyebrow">{C.nextCard.eyebrow}</p>
+      <p className="ally-check-next__eyebrow ds-type-caption">{C.nextCard.eyebrow}</p>
       <h2 className="ally-check-next__title">{C.items[next]}</h2>
       {line && <p className="ally-check-next__line">{line}</p>}
-      <p className="ally-check-next__why">
+      <p className="ally-check-next__why ds-type-body">
         {next === "turn_on" && item?.state === "needs"
           ? C.nextCard.whyPaused
           : C.nextCard.why[next]}

@@ -28,7 +28,6 @@ import { StrategyAgentModule } from './strategy-agent/strategy-agent.module';
 import { ProductHubModule } from './product-hub/product-hub.module';
 import { ProductManualAgentModule } from './product-manual/product-manual-agent.module';
 import { ProductManualModule } from './product-manual/product-manual.module';
-import { HandbookModule } from './handbook/handbook.module';
 import { RoleplayLabModule } from './roleplay-lab/roleplay-lab.module';
 import { AllyMcpModule } from './ally-mcp/ally-mcp.module';
 import { RoleplayLabReleaseModule } from './roleplay-lab-release/roleplay-lab-release.module';
@@ -37,6 +36,7 @@ import { BuilderModule } from './builder/builder.module';
 import { ContextLibraryModule } from './context-library/context-library.module';
 import { CourseCopilotModule } from './course-copilot/course-copilot.module';
 import { CourseLabModule } from './course-lab/course-lab.module';
+import { CourseChatModule } from './course-chat/course-chat.module';
 import { GuideModule } from './guide/guide.module';
 import { DebriefModule } from './debrief/debrief.module';
 import { GuideLearningModule } from './guide-learning/guide-learning.module';
@@ -57,6 +57,7 @@ import { ScenarioSessionReviewModule } from './scenario-session-review/scenario-
 import { ScribeSessionReviewModule } from './scribe-session-review/scribe-session-review.module';
 import { BadgeModule } from './badge/badge.module';
 import { CommunityModule } from './community/community.module';
+import { EmailLogModule } from './email-log/email-log.module';
 import { EngagementReminderModule } from './engagement-reminder/engagement-reminder.module';
 import { CourseReminderModule } from './course-reminder/course-reminder.module';
 import { LearnerTourModule } from './learner-tour/learner-tour.module';
@@ -92,8 +93,7 @@ import { BlogModule } from './blog/blog.module';
 import { LandingPageModule } from './landing-page/landing-page.module';
 import { LabModule } from './lab/lab.module';
 import { SkillExperimentModule } from './skill-experiment/skill-experiment.module';
-import { ProductRoadmapModule } from './product-roadmap/product-roadmap.module';
-import { RoadmapPairsModule } from './product-roadmap/roadmap-pairs.module';
+import { ProductOpportunitiesModule } from './product-opportunities/product-opportunities.module';
 import { ProductPlanningModule } from './product-planning/product-planning.module';
 import { LogsModule } from './logs/logs.module';
 import { PostHogModule } from './posthog/posthog.module';
@@ -106,6 +106,7 @@ import { UxSignalsModule } from './ux-signals/ux-signals.module';
 import { FoundationalSkillsModule } from './foundational-skills/foundational-skills.module';
 import { MobileReleasesModule } from './mobile-releases/mobile-releases.module';
 import { HelplineModule } from './helpline/helpline.module';
+import { CodeCleanupModule } from './code-cleanup/code-cleanup.module';
 import { DebriefFeedbackModule } from './debrief-feedback/debrief-feedback.module';
 // Last, on purpose: it imports BotDraftModule, ChatbotModule and AssistantCopilotModule, whose files
 // reach the Learn modules' own import cycle. Loaded first, that cycle resolves in an order that
@@ -152,6 +153,7 @@ import { StorypotModule } from './storypot/storypot.module';
     ContextLibraryModule,
     CourseCopilotModule,
     CourseLabModule,
+    CourseChatModule,
     // The Ally guide (plans/ally-guide/plan.md) — off until its kill switch is on.
     GuideModule,
     DebriefModule,
@@ -212,10 +214,8 @@ import { StorypotModule } from './storypot/storypot.module';
     LandingPageModule,
     LabModule,
     SkillExperimentModule,
-    ProductRoadmapModule,
-    RoadmapPairsModule,
+    ProductOpportunitiesModule,
     ProductManualModule,
-    HandbookModule,
     RoleplayLabModule,
     AllyMcpModule,
     RoleplayLabReleaseModule,
@@ -230,8 +230,10 @@ import { StorypotModule } from './storypot/storypot.module';
     UxSignalsModule,
     FoundationalSkillsModule,
     MobileReleasesModule,
+    EmailLogModule,
     HelplineModule,
     DebriefFeedbackModule,
+    CodeCleanupModule,
   ],
   controllers: [],
   providers: [

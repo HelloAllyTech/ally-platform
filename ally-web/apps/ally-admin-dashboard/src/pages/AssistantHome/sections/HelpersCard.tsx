@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useStageRecipeMutation } from "@api";
 import type { HelpersView, RecipeHelper } from "@api";
-import { Button } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";

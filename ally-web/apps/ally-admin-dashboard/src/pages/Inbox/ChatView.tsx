@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import {
+  Button,
+  Field,
+  InlineMessage,
+  RadioGroup,
+  Tag,
+  Textarea,
+} from "@ally-ui-mono/design-system";
+import {
   useGetInboxThreadQuery,
   useHandBackMutation,
   useReplyInInboxMutation,
@@ -10,7 +18,6 @@ import {
   useReportSafetyReplyMutation,
 } from "@api";
 import type { InboxThread, SafetyReportReason } from "@api";
-import { Button, ChoiceRows, Textarea } from "@components/v2";
 
 import { channelLabel, fill, INBOX } from "./copy";
 import { MemoryPanel } from "./MemoryPanel";
@@ -61,34 +68,27 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
   const [report, { isLoading }] = useReportSafetyReplyMutation();
   if (sent)
     return (
-      <p className="ally-small" role="status">
+      <p className="ds-type-body-compact ally-inbox__small" role="status">
         {C.sent}
       </p>
     );
   if (!open)
     return (
-      <Button
-        variant="bare"
-        className="ally-link ally-small ally-inbox__add-checkup"
-        onClick={() => setOpen(true)}
-      >
+      <Button variant="link" onClick={() => setOpen(true)}>
         {C.open}
       </Button>
     );
   return (
-    <div className="ally-build__choices" data-testid="safety-report">
-      <ChoiceRows
+    <div className="ally-inbox__choices" data-testid="safety-report">
+      <RadioGroup
         label={C.legend}
-        showLabel
-        radio
-        rows={SAFETY_REASONS.map(r => ({ id: r, name: C[r] }))}
-        value={reason}
-        onChange={r => setReason(r as SafetyReportReason)}
+        options={SAFETY_REASONS.map(r => ({ value: r, label: C[r] }))}
+        value={reason ?? undefined}
+        onValueChange={r => setReason(r as SafetyReportReason)}
       />
-      <label className="ally-field">
-        <span className="ally-small">{C.note}</span>
+      <Field label={C.note}>
         <Textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
-      </label>
+      </Field>
       <div>
         <Button
           variant="secondary"
@@ -112,7 +112,7 @@ const SafetyReport: React.FC<{ chatbotId: string; id: string; messageId: string 
         </Button>
       </div>
       {problem && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-body-compact ally-inbox__small" role="alert">
           {problem}
         </p>
       )}
@@ -266,7 +266,7 @@ export const ChatView: React.FC<{
     <section className="ally-inbox__chat" data-testid="inbox-chat" aria-label={thread.visitor}>
       <header className="ally-inbox__chat-head">
         <div className="ally-inbox__chat-name">
-          <h2 className="ally-heading">{thread.visitor}</h2>
+          <h2 className="ds-type-h3 ally-inbox__chat-title">{thread.visitor}</h2>
           {/* On the name's line, right-aligned (chunk 20d-2). Never in the read-only view. */}
           {readOnly ? null : !thread.heldBy ? (
             <Button
@@ -288,17 +288,12 @@ export const ChatView: React.FC<{
             </Button>
           )}
         </div>
-        <p className="ally-small">
+        <p className="ds-type-body-compact ally-inbox__small">
           {thread.assistant} · {channelLabel(thread)}
-          {thread.safety && <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>}
+          {thread.safety && <Tag tone="warning">{INBOX.safety}</Tag>}
         </p>
         {memory && (
-          <Button
-            variant="bare"
-            type="button"
-            className="ally-link ally-link--inline ally-small ally-inbox__memory-toggle"
-            onClick={() => setMemoryOpen(true)}
-          >
+          <Button variant="link" type="button" onClick={() => setMemoryOpen(true)}>
             {memoryTitle}
           </Button>
         )}
@@ -316,7 +311,7 @@ export const ChatView: React.FC<{
         <dl className="ally-inbox__intake">
           {thread.intake.map(answer => (
             <div key={answer.id}>
-              <dt className="ally-small">{answer.label}</dt>
+              <dt className="ds-type-body-compact ally-inbox__small">{answer.label}</dt>
               <dd>{answer.value}</dd>
             </div>
           ))}
@@ -324,17 +319,12 @@ export const ChatView: React.FC<{
       )}
 
       {(thread.otherChats?.length ?? 0) > 0 && (
-        <details className="ally-small" data-testid="inbox-other-chats">
+        <details className="ds-type-body-compact ally-inbox__small" data-testid="inbox-other-chats">
           <summary>{TF1_COPY.inbox.otherChats}</summary>
           <ul>
             {thread.otherChats!.map(other => (
               <li key={other.id}>
-                <Button
-                  variant="bare"
-                  type="button"
-                  className="ally-link ally-link--inline"
-                  onClick={() => onOpenConversation?.(other.id)}
-                >
+                <Button variant="link" type="button" onClick={() => onOpenConversation?.(other.id)}>
                   {time(other.lastMessageAt)}
                 </Button>{" "}
                 {other.preview}
@@ -367,11 +357,9 @@ export const ChatView: React.FC<{
                 className={`ally-inbox__msg ally-inbox__msg--${m.role}${grouped ? " ally-inbox__msg--grouped" : ""}${highlight === m.id ? " ally-inbox__msg--source" : ""}`}
               >
                 {!grouped && (
-                  <p className="ally-small ally-inbox__author">
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__author">
                     {authorOf(m, thread)} · {clock(m.at)}
-                    {m.handledBy === "crisis" && (
-                      <span className="ally-badge ally-inbox__safety">{INBOX.safety}</span>
-                    )}
+                    {m.handledBy === "crisis" && <Tag tone="warning">{INBOX.safety}</Tag>}
                   </p>
                 )}
                 {(m.text || !m.attachments?.length) && (
@@ -384,7 +372,7 @@ export const ChatView: React.FC<{
                   <DeliveryTicks status={m.status!} failedReason={m.failedReason} />
                 )}
                 {m.citations.length > 0 && (
-                  <p className="ally-small ally-inbox__sources">
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__sources">
                     {m.citations
                       .map(c => c.title)
                       .filter(Boolean)
@@ -392,13 +380,9 @@ export const ChatView: React.FC<{
                   </p>
                 )}
                 {m.role === "assistant" && canAddToCheckup && adding !== m.id && (
-                  <button
-                    type="button"
-                    className="ally-link ally-small ally-inbox__add-checkup"
-                    onClick={() => setAdding(m.id)}
-                  >
+                  <Button variant="link" size="sm" type="button" onClick={() => setAdding(m.id)}>
                     {INBOX.addToCheckup}
-                  </button>
+                  </Button>
                 )}
                 {adding === m.id && (
                   <CheckupCaseEditor
@@ -426,15 +410,15 @@ export const ChatView: React.FC<{
                   <SafetyReport chatbotId={chatbotId} id={id} messageId={m.id} />
                 )}
                 {added === m.id && (
-                  <p className="ally-small" role="status">
+                  <p className="ds-type-body-compact ally-inbox__small" role="status">
                     {INBOX.addedToCheckup}
                   </p>
                 )}
                 {m.rating && (
-                  <p className="ally-small ally-inbox__rating">
-                    <span className={`ally-badge ally-inbox__rating--${m.rating}`}>
+                  <p className="ds-type-body-compact ally-inbox__small ally-inbox__rating">
+                    <Tag tone={m.rating === "up" ? "success" : "warning"}>
                       {m.rating === "up" ? INBOX.helpful : INBOX.notHelpful}
-                    </span>
+                    </Tag>
                     {m.ratingReason ? ` ${m.ratingReason.replace("_", " ")}` : ""}
                   </p>
                 )}
@@ -445,19 +429,18 @@ export const ChatView: React.FC<{
       </ol>
       <div ref={end} />
 
-      {error && (
-        <p className="ally-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <InlineMessage tone="danger">{error}</InlineMessage>}
 
       {thread.newerChatId && !readOnly && (
-        <p className="ally-small" role="note" data-testid="inbox-newer-chat">
+        <p
+          className="ds-type-body-compact ally-inbox__small"
+          role="note"
+          data-testid="inbox-newer-chat"
+        >
           {TF1_COPY.inbox.newerChat}{" "}
           <Button
-            variant="bare"
+            variant="link"
             type="button"
-            className="ally-link ally-link--inline"
             onClick={() => onOpenConversation?.(thread.newerChatId!)}
           >
             {TF1_COPY.inbox.openNewer}
@@ -489,7 +472,7 @@ export const ChatView: React.FC<{
           }}
         >
           {thread.replyWindowClosesAt && (
-            <p className="ally-small" role="note">
+            <p className="ds-type-body-compact ally-inbox__small" role="note">
               {windowClosed
                 ? INBOX.windowClosed
                 : fill(INBOX.windowOpen, { time: time(thread.replyWindowClosesAt) })}

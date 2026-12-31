@@ -2,10 +2,10 @@ import React, { useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import { Button, Textarea } from "@ally-ui-mono/design-system";
 import { ColumnChart, pointsFromRows } from "@ally-ui-mono/design-system/charts";
 import { useGetMyCreditsQuery, useRequestCreditsMutation } from "@api";
 import type { CreditAccountView, CreditBudgetLine, MyCredits as MyCreditsView } from "@api";
-import { Button, Textarea } from "@components/v2";
 import { ROUTES } from "@constants";
 
 import { CREDITS_COPY as C } from "./copy";
@@ -267,7 +267,7 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
         </p>
       )}
       <div className="ally-btn-row">
-        <Button type="submit" variant="primary" disabled={!message.trim() || isLoading}>
+        <Button variant="primary" type="submit" disabled={!message.trim() || isLoading}>
           {isLoading ? C.request.sending : C.request.send}
         </Button>
         <Button variant="secondary" onClick={close}>
@@ -467,7 +467,11 @@ export const MyCreditsPanel: React.FC = () => {
 
 /** `/account/credits`: the same content as the corner menu's Credits tab, as a page. */
 export const MyCredits: React.FC = () => (
-  <div className="ally-v2 ally-gb ally-list-page" data-testid="my-credits-page">
+  <div
+    data-look="good-bots"
+    className="ally-v2 ally-gb ally-list-page"
+    data-testid="my-credits-page"
+  >
     <header className="ally-list-page__head">
       <div className="ally-list-page__title">
         <h1 className="ally-display">{C.title}</h1>

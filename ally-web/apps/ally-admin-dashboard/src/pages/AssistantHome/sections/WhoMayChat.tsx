@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, RadioGroup, Textarea } from "@ally-ui-mono/design-system";
 import {
   useAddAccessEntriesMutation,
   useGetAccessListQuery,
@@ -8,7 +9,6 @@ import {
   useUpdateChatbotMutation,
 } from "@api";
 import type { AccessEntryInput } from "@api";
-import { Button, Input, Textarea } from "@components/v2";
 import { ChatbotAccessMode } from "@types";
 
 import { ACCESS_COPY as C } from "../../Credits/copy";
@@ -323,67 +323,53 @@ const AccessChoices: React.FC<{
   /** FX21 TA-4: Public as a working choice, while the platform allows it (after a confirm). */
   onPublic?: () => void;
   error?: string | null;
-}> = ({ botId, canEdit, pageAccess, onInvite, onOrganisation, onPublic, error }) => {
+}> = ({ canEdit, pageAccess, onInvite, onOrganisation, onPublic, error }) => {
   const [confirmingPublic, setConfirmingPublic] = useState(false);
   return (
     <>
       <fieldset className="ally-home__choices" disabled={!canEdit}>
-        <legend className="ally-sr-only">{C.mode.label}</legend>
-        {onOrganisation && (
-          <label
-            className={`ally-home__choice${pageAccess === "organisation" ? " is-on" : ""}`}
-            data-testid="access-organisation"
-          >
-            <Input
-              type="radio"
-              name={`access-mode-${botId}`}
-              checked={pageAccess === "organisation"}
-              onChange={onOrganisation}
-            />
-            <span>
-              <span className="ally-home__strong">{TF1_COPY.access.organisationChoice}</span>
-              <span className="ally-field__hint">{TF1_COPY.access.organisationChoiceHint}</span>
-            </span>
-          </label>
-        )}
-        <label className={`ally-home__choice${pageAccess === "invite" ? " is-on" : ""}`}>
-          <Input
-            type="radio"
-            name={`access-mode-${botId}`}
-            checked={pageAccess === "invite"}
-            onChange={onInvite}
-          />
-          <span>
-            <span className="ally-home__strong">{C.mode.listed}</span>
-            <span className="ally-field__hint">{C.mode.listedHint}</span>
-          </span>
-        </label>
-        {/* UX2: Public is hidden until it exists; a page that is public already still shows it.
-          FX21 TA-4: once the platform allows it, it is a choice that works. */}
-        {(pageAccess === "public" || onPublic) && (
-          <label
-            className={`ally-home__choice${pageAccess === "public" ? " is-on" : ""}`}
-            data-testid="access-public"
-          >
-            <Input
-              type="radio"
-              name={`access-mode-${botId}`}
-              checked={pageAccess === "public"}
-              disabled={!onPublic}
-              readOnly={!onPublic}
-              onChange={onPublic ? () => setConfirmingPublic(true) : undefined}
-              aria-label={onPublic ? TF1_COPY.access.publicOpen : TF1_COPY.access.publicChoiceLabel}
-            />
-            <span>
-              <span className="ally-home__strong">
-                {onPublic ? TF1_COPY.access.publicOpen : TF1_COPY.access.publicChoice}
-              </span>
-              <span className="ally-field__hint">
-                {onPublic ? TF1_COPY.access.publicOpenHint : TF1_COPY.access.publicChoiceHint}
-              </span>
-            </span>
-          </label>
-        )}
+        <legend className="sr-only">{C.mode.label}</legend>
+        <RadioGroup
+          label={C.mode.label}
+          display="list"
+          disabled={!canEdit}
+          value={pageAccess}
+          options={[
+            ...(onOrganisation
+              ? [
+                  {
+                    value: "organisation",
+                    label: TF1_COPY.access.organisationChoice,
+                    description: TF1_COPY.access.organisationChoiceHint,
+                  },
+                ]
+              : []),
+            {
+              value: "invite",
+              label: C.mode.listed,
+              description: C.mode.listedHint,
+            },
+            // UX2: Public is hidden until it exists; a page that is public already still shows it.
+            // FX21 TA-4: once the platform allows it, it is a choice that works.
+            ...(pageAccess === "public" || onPublic
+              ? [
+                  {
+                    value: "public",
+                    label: onPublic ? TF1_COPY.access.publicOpen : TF1_COPY.access.publicChoice,
+                    description: onPublic
+                      ? TF1_COPY.access.publicOpenHint
+                      : TF1_COPY.access.publicChoiceHint,
+                    disabled: !onPublic,
+                  },
+                ]
+              : []),
+          ]}
+          onValueChange={mode => {
+            if (mode === "organisation") onOrganisation?.();
+            else if (mode === "invite") onInvite();
+            else if (mode === "public" && onPublic) setConfirmingPublic(true);
+          }}
+        />
       </fieldset>
       {onPublic && confirmingPublic && pageAccess !== "public" && (
         <InlineConfirm

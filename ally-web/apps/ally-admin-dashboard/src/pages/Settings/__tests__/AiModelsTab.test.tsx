@@ -14,33 +14,6 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  InlineNotification: ({ title }: any) => <div>{title}</div>,
-  SkeletonText: () => <div>Loading…</div>,
-  Select: ({ id, labelText, value, onChange, disabled, children }: any) => (
-    <select aria-label={labelText || id} value={value} onChange={onChange} disabled={disabled}>
-      {children}
-    </select>
-  ),
-  SelectItem: ({ value, text }: any) => <option value={value}>{text}</option>,
-  Tooltip: ({ children }: any) => <>{children}</>,
-  CarbonToggle: ({ id, labelText, toggled, disabled, onToggle }: any) => (
-    <input
-      type="checkbox"
-      id={id}
-      aria-label={labelText}
-      checked={toggled}
-      disabled={disabled}
-      onChange={event => onToggle(event.target.checked)}
-    />
-  ),
-}));
-
 const updateBuilderSettings = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve({}) });
 const updateValidatedTurns = vi.fn();
 let validatedTurnsResult: any;

@@ -9,7 +9,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { ReporterContextDto } from 'src/product-roadmap/dto/roadmap-opportunity.dto';
+import { ReporterContextDto } from 'src/product-opportunities/dto/roadmap-opportunity.dto';
 import { CAPTURE_SOURCES } from '../capture/capture.constants';
 import {
   AUTO_KIND,

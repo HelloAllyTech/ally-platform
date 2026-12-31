@@ -1,0 +1,66 @@
+/*
+ * Roadmap → Product Manual: the reading surface. Legacy white theme and the design system serif, through
+ * the `--ds-*` tokens; square corners except pills and avatars.
+ */
+
+.manual-root {
+  --manual-measure: 68ch;
+  --manual-rail: 17rem;
+  --manual-chat: 26rem;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+}
+
+.manual-prose {
+  max-width: var(--manual-measure);
+  line-height: 1.75;
+  color: var(--ds-ink);
+}
+
+.manual-prose p,
+.manual-prose li {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.manual-prose h2,
+.manual-prose h3 {
+  scroll-margin-top: 4.5rem;
+}
+
+.manual-prose a.manual-wikilink {
+  color: var(--ds-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ds-accent) 40%, transparent);
+  transition: text-decoration-color 110ms cubic-bezier(0.2, 0, 0.38, 0.9);
+}
+
+.manual-prose a.manual-wikilink:hover,
+.manual-prose a.manual-wikilink:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.manual-root mark,
+.manual-mark {
+  background: var(--ds-accent-soft);
+  color: inherit;
+  border-bottom: 2px solid var(--ds-accent);
+  padding: 0 1px;
+}
+
+.manual-root :focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.manual-scroll {
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manual-prose a.manual-wikilink {
+    transition: none;
+  }
+}

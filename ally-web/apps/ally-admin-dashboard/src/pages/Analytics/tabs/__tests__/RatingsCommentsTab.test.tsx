@@ -129,36 +129,6 @@ vi.mock("../../chartKit", () => ({
   ),
 }));
 
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  CarbonDropdown: ({ id, items }: any) => (
-    <select data-testid={id}>
-      {items.map((i: { id: string; label: string }) => (
-        <option key={i.id}>{i.label}</option>
-      ))}
-    </select>
-  ),
-  CarbonToggle: ({ id, toggled, onToggle }: any) => (
-    <input
-      type="checkbox"
-      data-testid={id}
-      checked={toggled}
-      onChange={e => onToggle(e.target.checked)}
-    />
-  ),
-  MultiSelect: ({ id }: any) => <div data-testid={id} />,
-  Search: ({ id, value, onChange }: any) => (
-    <input data-testid={id} value={value} onChange={onChange} />
-  ),
-  Tag: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
-  Tile: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  Table: ({ children }: { children: React.ReactNode }) => <table>{children}</table>,
-  TableHead: ({ children }: { children: React.ReactNode }) => <thead>{children}</thead>,
-  TableBody: ({ children }: { children: React.ReactNode }) => <tbody>{children}</tbody>,
-  TableRow: ({ children }: { children: React.ReactNode }) => <tr>{children}</tr>,
-  TableHeader: ({ children }: { children: React.ReactNode }) => <th>{children}</th>,
-  TableCell: ({ children }: { children: React.ReactNode }) => <td>{children}</td>,
-}));
-
 const { RatingsCommentsTab, emptyFeedText, ratingTagType } = await import("../RatingsCommentsTab");
 
 const renderTab = (query: Record<string, unknown> = { range: "90d" }) =>

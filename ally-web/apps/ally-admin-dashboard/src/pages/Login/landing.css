@@ -1,16 +1,33 @@
-/* The signed-out Good Bots landing page. Good Bots tokens only (.ally-v2.ally-gb); the cards and
-   search reuse step 1's (.ally-flow__card, .ally-flow__search). */
+/* The signed-out Good Bots landing page, on the design-system tokens. */
 
 .ally-landing {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+}
+.ally-landing__eyebrow {
+  margin: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+.ally-landing__card-title {
+  font-weight: 600;
 }
 
 /* A sticky bar: the wordmark on the left, Log in on the right. */
 .ally-landing__top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--ds-line);
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--ally-bg);
+  background: var(--ds-paper);
   justify-content: space-between;
 }
 /* Hero: the headline, then an example chat beside the selling points, a ruled list. */
@@ -26,21 +43,19 @@
   max-width: 760px;
 }
 .ally-landing__title {
-  font-family: var(--ally-font-display);
+  font-family: var(--ds-font-serif);
   font-size: clamp(34px, 4.6vw, 52px);
   line-height: 1.08;
   font-weight: 400;
   margin: 0;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-landing__lede {
-  font-size: 18px;
   line-height: 1.55;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   margin: 0;
 }
 .ally-landing__lede--small {
-  font-size: 16px;
 }
 /* What a good bot gives you: a ruled, numbered list. Square, no boxes, no icons. */
 .ally-landing__show {
@@ -62,36 +77,33 @@
 .ally-landing__feature {
   counter-increment: feature;
   padding-top: 10px;
-  border-top: 1px solid var(--ally-ink);
+  border-top: 1px solid var(--ds-ink);
 }
 .ally-landing__feature::before {
   content: counter(feature, decimal-leading-zero);
   display: block;
-  font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-landing__feature-title {
   display: block;
   margin-top: 2px;
-  font-size: 19px;
   font-weight: 400;
   line-height: 1.25;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-landing__feature-line {
   display: block;
   margin-top: 4px;
-  font-size: 15px;
   line-height: 1.45;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 
 /* The example chat: a quiet card, the visitor on the right, the good bot on the left. */
 .ally-landing__chat {
   margin: 0;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
   overflow: hidden;
 }
 /* The examples sit side by side in a track; the track slides to bring the next one into the frame. */
@@ -134,40 +146,37 @@
   gap: 8px;
   margin-right: auto;
   padding: 6px 12px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   background: transparent;
-  color: var(--ally-accent);
-  font-family: var(--ally-font-ui);
-  font-size: 14px;
+  color: var(--ds-accent);
+  font-family: var(--ds-font-serif);
   font-weight: 600;
   cursor: pointer;
 }
 .ally-landing__chat-use:hover {
-  background: var(--ally-accent);
-  border-color: var(--ally-accent);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-landing__chat-use:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 /* What a non-English chat says, in English, under its tag. */
 .ally-landing__gloss {
   flex: 1 1 100%;
-  font-size: 14px;
   line-height: 1.45;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-landing__chat-tag {
   flex: 1 1 100%;
   min-width: 0;
-  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-landing__pause:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 1px;
 }
 .ally-landing__pause {
@@ -177,13 +186,13 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   background: transparent;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   cursor: pointer;
 }
 .ally-landing__pause:hover {
-  background: var(--ally-surface-2);
+  background: var(--ds-sunken);
 }
 /* With reduced motion nothing moves by itself: no sliding, no arriving messages, no timer. */
 @media (prefers-reduced-motion: reduce) {
@@ -202,26 +211,23 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-surface-2);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-sunken);
 }
 .ally-landing__chat-head strong {
   display: block;
-  font-size: 15px;
 }
 /* The chat's language, at the head's right edge. */
 .ally-landing__chat-lang {
   margin-left: auto;
   padding: 2px 8px;
-  border: 1px solid var(--ally-line-strong);
-  font-size: 12px;
-  color: var(--ally-muted);
+  border: 1px solid var(--ds-line-strong);
+  color: var(--ds-muted);
   white-space: nowrap;
 }
 .ally-landing__chat-status {
   display: block;
-  font-size: 12px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-landing__chat-dot {
   width: 32px;
@@ -230,8 +236,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--ally-clay);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
   font-weight: 600;
 }
 .ally-landing__chat-body {
@@ -244,14 +250,13 @@
   max-width: 85%;
   margin: 0;
   padding: 10px 14px;
-  font-size: 15px;
   line-height: 1.45;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
 }
 /* WhatsApp's own colours for the visitor's side, so the example reads as WhatsApp at a glance. */
 .ally-landing__chat {
-  --landing-wa-sent: #d9fdd3; /* ds-ok: WhatsApp's own colour */
-  --landing-wa-wall: #efeae2; /* ds-ok: WhatsApp's own colour */
+  --landing-wa-sent: var(--ds-success-bg);
+  --landing-wa-wall: var(--ds-sunken);
 }
 .ally-landing__chat .ally-landing__chat-body {
   background: var(--landing-wa-wall);
@@ -259,13 +264,13 @@
 .ally-landing__bubble--them {
   align-self: flex-end;
   background: var(--landing-wa-sent);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   border-bottom-right-radius: 4px;
 }
 .ally-landing__bubble--bot {
   align-self: flex-start;
-  background: var(--ally-surface);
-  color: var(--ally-ink);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   border-bottom-left-radius: 4px;
 }
 
@@ -279,8 +284,7 @@
   gap: 8px;
 }
 .ally-landing__h2 {
-  font-family: var(--ally-font-display);
-  font-size: 32px;
+  font-family: var(--ds-font-serif);
   line-height: 1.15;
   font-weight: 400;
   margin: 0;
@@ -306,10 +310,9 @@
   flex: 1;
   min-width: 0;
   height: 48px;
-  font-size: 16px;
 }
 .ally-landing__bar {
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-landing__tabs {
   display: flex;
@@ -329,36 +332,34 @@
   margin-bottom: -1px;
   background: none;
   font: inherit;
-  font-size: 15px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   cursor: pointer;
   white-space: nowrap;
 }
 .ally-landing__tab:hover {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-landing__tab[aria-selected="true"] {
-  color: var(--ally-ink);
-  border-bottom-color: var(--ally-accent);
+  color: var(--ds-ink);
+  border-bottom-color: var(--ds-accent);
   font-weight: 600;
 }
 .ally-landing__tab:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .ally-landing__count {
-  font-size: 12px;
   font-weight: 400;
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface-2);
-  color: var(--ally-muted);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-sunken);
+  color: var(--ds-muted);
   text-align: center;
 }
 .ally-landing__tab[aria-selected="true"] .ally-landing__count {
-  background: var(--ally-accent-soft);
-  color: var(--ally-accent);
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
 }
 
 /* The sort (the library Dropdown). */
@@ -385,13 +386,12 @@
   text-align: left;
   white-space: normal;
 }
-.ally-landing__card-body .ally-flow__card-title {
-  color: var(--ally-ink);
+.ally-landing__card-body .ally-landing__card-title {
+  color: var(--ds-ink);
 }
-.ally-landing__card-body .ally-flow__card-line {
+.ally-landing__card-body .ally-landing__card-line {
   flex: 1;
-  font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -404,9 +404,8 @@
   gap: 8px;
   margin-top: 8px;
   padding: 6px 12px;
-  border: 1px solid var(--ally-line-strong);
-  color: var(--ally-accent);
-  font-size: 14px;
+  border: 1px solid var(--ds-line-strong);
+  color: var(--ds-accent);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -416,9 +415,9 @@
 }
 .ally-landing__cards > *:hover .ally-landing__use,
 .ally-landing__cards > *:focus-visible .ally-landing__use {
-  background: var(--ally-accent);
-  border-color: var(--ally-accent);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-landing__cards > *:hover .ally-landing__use svg {
   transform: translateX(2px);
@@ -431,17 +430,16 @@
     transform: none;
   }
 }
-.ally-landing__card-body .ally-flow__card-title {
-  font-size: 17px;
+.ally-landing__card-body .ally-landing__card-title {
   line-height: 1.3;
 }
 /* Start from scratch: the other way in. Same card, its title in the accent. */
-.ally-landing__card-body--scratch .ally-flow__card-title {
-  color: var(--ally-accent);
+.ally-landing__card-body--scratch .ally-landing__card-title {
+  color: var(--ds-accent);
 }
 .ally-landing__none {
   margin: 16px 0 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 /* Under the cards: how many are showing, then the buttons, on the cards' left edge. */
 .ally-landing__more {
@@ -453,8 +451,7 @@
 }
 .ally-landing__shown {
   margin: 0;
-  font-size: 14px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-landing__more-buttons {
   display: flex;
@@ -468,11 +465,10 @@
   gap: 8px;
   min-height: 40px;
   padding: 0 18px;
-  border: 1.5px solid var(--ally-accent);
+  border: 1.5px solid var(--ds-accent);
   background: transparent;
-  color: var(--ally-accent);
-  font-family: var(--ally-font-ui);
-  font-size: 15px;
+  color: var(--ds-accent);
+  font-family: var(--ds-font-serif);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -480,11 +476,11 @@
     color 0.15s ease;
 }
 .ally-landing__more-btn:hover {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
 }
 .ally-landing__more-btn:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 /* The bigger step is the quieter one: text and a rule, no box. */
@@ -496,7 +492,7 @@
 }
 .ally-landing__more-btn--quiet:hover {
   background: transparent;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 
 @media (max-width: 1023px) {
@@ -543,31 +539,6 @@
   }
 }
 
-/* Log in (top right): a quiet outlined button in the accent, filling in on hover, instead of a
-   heavy dark block that outweighs the wordmark. */
-.ally-v2 .ally-landing__top .ally-landing__login {
-  min-height: 40px;
-  padding: 0 20px;
-  border: 1.5px solid var(--ally-accent);
-  background: transparent;
-  color: var(--ally-accent);
-  font-family: var(--ally-font-ui);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-.ally-v2 .ally-landing__top .ally-landing__login:hover {
-  background: var(--ally-accent);
-  color: var(--ally-on-accent);
-}
-.ally-v2 .ally-landing__top .ally-landing__login:focus-visible {
-  outline: 2px solid var(--ally-accent);
-  outline-offset: 2px;
-}
-
 /* The headline: one sentence per example, stacked in one grid cell so the cell is as tall as the
    longest and the page never jumps. Each wraps as a normal headline; only the active one shows, and
    only its changing phrase (italic, accent, underlined) fades. It follows the example chat below. */
@@ -583,7 +554,7 @@
 }
 .ally-landing__does {
   font-style: italic;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.14em;

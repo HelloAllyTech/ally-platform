@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Dropdown, Field } from "@ally-ui-mono/design-system";
 import {
   partPatch,
   useGetPlatformSwitchesQuery,
@@ -8,7 +9,6 @@ import {
   useStageRecipeMutation,
 } from "@api";
 import type { PartAi, PartAiView, PartWhen, RecipeView } from "@api";
-import { Button, Select } from "@components/v2";
 
 import { moneyMicros } from "../../Credits/format";
 import { fill } from "../copy";
@@ -280,29 +280,30 @@ const PartBlock: React.FC<{
 
       {!data.readOnly && editing && (
         <div data-testid={`${testId}-form`}>
-          <Select
-            label={C.model}
-            value={next.model ?? ""}
-            options={[
-              { value: "", label: C.default },
-              // MESH3-FX D: only the models the server says can be chosen now.
-              // FX20 B2: and only those this part can run (the rest are named below, with why).
-              ...(part.pickReason
-                ? []
-                : data.models.filter(
-                    m => m.available && !(part.cannotRun ?? []).some(c => c.model === m.model),
-                  )
-              ).map(m => ({
-                value: m.model,
-                label: m.model,
-                hint: amount(m.costPerReplyMicros)
-                  ? fill(C.costAfter, { amount: amount(m.costPerReplyMicros) as string })
-                  : undefined,
-              })),
-            ]}
-            onChange={value => setNext(n => ({ ...n, model: value || undefined }))}
-            testId={`${testId}-pick-model`}
-          />
+          <div data-testid={`${testId}-pick-model`}>
+            <Field label={C.model}>
+              <Dropdown
+                value={next.model ?? ""}
+                options={[
+                  { value: "", label: C.default },
+                  // MESH3-FX D: only the models the server says can be chosen now.
+                  // FX20 B2: and only those this part can run (the rest are named below, with why).
+                  ...(part.pickReason
+                    ? []
+                    : data.models.filter(
+                        m => m.available && !(part.cannotRun ?? []).some(c => c.model === m.model),
+                      )
+                  ).map(m => ({
+                    value: m.model,
+                    label: amount(m.costPerReplyMicros)
+                      ? `${m.model} · ${fill(C.costAfter, { amount: amount(m.costPerReplyMicros) as string })}`
+                      : m.model,
+                  })),
+                ]}
+                onValueChange={value => setNext(n => ({ ...n, model: value || undefined }))}
+              />
+            </Field>
+          </div>
           {pickReasonFor(part, data) && (
             <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
               {C.pickReason[pickReasonFor(part, data)!]}
@@ -322,29 +323,41 @@ const PartBlock: React.FC<{
               {C.waitsForRouting}
             </p>
           )}
-          <Select
-            label={C.when}
-            value={next.when ?? "always"}
-            options={WHEN_CHOICES.map(w => ({
-              value: w,
-              label: C.whenOptions[w],
-              hint: w === "hard" ? C.whenHardHint : undefined,
-            }))}
-            onChange={value =>
-              setNext(n => ({ ...n, when: value === "always" ? undefined : (value as PartWhen) }))
-            }
-            testId={`${testId}-pick-when`}
-          />
-          <Select
-            label={C.steps}
-            value={next.steps ? String(next.steps) : ""}
-            options={[
-              { value: "", label: C.default },
-              ...STEP_CHOICES.map(n => ({ value: String(n), label: fill(C.stepsValue, { n }) })),
-            ]}
-            onChange={value => setNext(n => ({ ...n, steps: value ? Number(value) : undefined }))}
-            testId={`${testId}-pick-steps`}
-          />
+          <div data-testid={`${testId}-pick-when`}>
+            <Field label={C.when}>
+              <Dropdown
+                value={next.when ?? "always"}
+                options={WHEN_CHOICES.map(w => ({
+                  value: w,
+                  label:
+                    w === "hard" ? `${C.whenOptions[w]} · ${C.whenHardHint}` : C.whenOptions[w],
+                }))}
+                onValueChange={value =>
+                  setNext(n => ({
+                    ...n,
+                    when: value === "always" ? undefined : (value as PartWhen),
+                  }))
+                }
+              />
+            </Field>
+          </div>
+          <div data-testid={`${testId}-pick-steps`}>
+            <Field label={C.steps}>
+              <Dropdown
+                value={next.steps ? String(next.steps) : ""}
+                options={[
+                  { value: "", label: C.default },
+                  ...STEP_CHOICES.map(n => ({
+                    value: String(n),
+                    label: fill(C.stepsValue, { n }),
+                  })),
+                ]}
+                onValueChange={value =>
+                  setNext(n => ({ ...n, steps: value ? Number(value) : undefined }))
+                }
+              />
+            </Field>
+          </div>
           <p className="ally-field__hint">{C.stepsHint}</p>
           {cost && (
             <p className="ally-field__hint" data-testid={`${testId}-before-after`}>

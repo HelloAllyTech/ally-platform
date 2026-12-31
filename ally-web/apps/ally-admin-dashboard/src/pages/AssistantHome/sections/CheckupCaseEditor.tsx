@@ -1,6 +1,6 @@
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 
-import { Button, Input, Select } from "@components/v2";
+import { Button, Checkbox, Dropdown, Field, Input, RadioGroup } from "@ally-ui-mono/design-system";
 
 import { HOME, fill } from "../copy";
 
@@ -20,7 +20,6 @@ const ChipsInput: React.FC<{
   fixed?: string[];
   disabled?: boolean;
 }> = ({ label, hint, value, onChange, fixed = [], disabled }) => {
-  const id = useId();
   const [draft, setDraft] = useState("");
   const add = () => {
     const line = draft.trim();
@@ -29,27 +28,22 @@ const ChipsInput: React.FC<{
     setDraft("");
   };
   return (
-    <div className="ally-field">
-      <label htmlFor={id}>{label}</label>
-      {hint && (
-        <span id={`${id}-hint`} className="ally-field__hint">
-          {hint}
-        </span>
-      )}
+    <Field label={label} hint={hint}>
       {value.length > 0 && (
         <ul className="ally-chips ally-checkup__chips" aria-label={label}>
           {value.map(line => (
             <li key={line} className="ally-chip ally-chip--outline">
               <span>{line}</span>
               {!disabled && !fixed.includes(line) && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   type="button"
-                  className="ally-checkup__chip-x"
                   aria-label={fill(t.editor.removeChip, { item: line })}
                   onClick={() => onChange(value.filter(v => v !== line))}
                 >
                   ×
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -58,10 +52,8 @@ const ChipsInput: React.FC<{
       {!disabled && (
         <div className="ally-add-row">
           <Input
-            id={id}
             value={draft}
             maxLength={300}
-            aria-describedby={hint ? `${id}-hint` : undefined}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
               if (event.key === "Enter") {
@@ -75,7 +67,7 @@ const ChipsInput: React.FC<{
           </Button>
         </div>
       )}
-    </div>
+    </Field>
   );
 };
 
@@ -102,7 +94,6 @@ export const CheckupCaseEditor: React.FC<{
   onSave: (input: CheckupCaseInput) => void;
   onCancel: () => void;
 }> = ({ initial = {}, safety = false, busy, error, title, onSave, onCancel }) => {
-  const id = useId();
   const [value, setValue] = useState<EditorValue>({
     question: initial.question ?? "",
     outcome: initial.outcome ?? "answer",
@@ -138,35 +129,23 @@ export const CheckupCaseEditor: React.FC<{
     >
       <h4 className="ally-home__subhead">{title}</h4>
       {safety && <p className="ally-note">{t.lockedAdd}</p>}
-      <div className="ally-field">
-        <label htmlFor={`${id}-q`}>{t.editor.question}</label>
+      <Field label={t.editor.question}>
         <Input
-          id={`${id}-q`}
           value={value.question}
           maxLength={500}
           disabled={safety}
           onChange={event => set({ question: event.target.value })}
         />
-      </div>
+      </Field>
       <fieldset className="ally-field" disabled={safety}>
         <legend className="ally-field__label">{t.editor.happen}</legend>
-        <div className="ally-home__radios">
-          {OUTCOMES.map(outcome => (
-            <label
-              key={outcome}
-              className={`ally-home__radio${value.outcome === outcome ? " is-on" : ""}`}
-            >
-              <Input
-                type="radio"
-                name={`${id}-outcome`}
-                value={outcome}
-                checked={value.outcome === outcome}
-                onChange={() => set({ outcome })}
-              />
-              <span>{t.outcomes[outcome]}</span>
-            </label>
-          ))}
-        </div>
+        <RadioGroup
+          label={t.editor.happen}
+          disabled={safety}
+          value={value.outcome}
+          options={OUTCOMES.map(outcome => ({ value: outcome, label: t.outcomes[outcome] }))}
+          onValueChange={outcome => set({ outcome: outcome as CheckupOutcomeChoice })}
+        />
       </fieldset>
       <ChipsInput
         label={t.editor.includes}
@@ -182,24 +161,16 @@ export const CheckupCaseEditor: React.FC<{
         onChange={mustNot => set({ mustNot })}
       />
       <div className="ally-checkup__editor-row">
-        <label className="ally-home__check">
-          <Input
-            type="checkbox"
-            checked={value.mustPass}
-            disabled={safety}
-            aria-describedby={`${id}-mp`}
-            onChange={event => set({ mustPass: event.target.checked })}
-          />
-          <span>{t.editor.mustPass}</span>
-        </label>
-        <span id={`${id}-mp`} className="ally-field__hint">
-          {safety ? t.locked : t.editor.mustPassHint}
-        </span>
+        <Checkbox
+          label={t.editor.mustPass}
+          checked={value.mustPass}
+          disabled={safety}
+          onCheckedChange={mustPass => set({ mustPass })}
+        />
+        <span className="ally-field__hint">{safety ? t.locked : t.editor.mustPassHint}</span>
       </div>
-      <div className="ally-field">
-        <Select
-          label={t.editor.language}
-          compact
+      <Field label={t.editor.language}>
+        <Dropdown
           value={value.language}
           disabled={safety}
           options={[
@@ -207,9 +178,9 @@ export const CheckupCaseEditor: React.FC<{
             { value: "en", label: HOME.personality.languageOptions.en },
             { value: "hi", label: HOME.personality.languageOptions.hi },
           ]}
-          onChange={language => set({ language })}
+          onValueChange={language => set({ language })}
         />
-      </div>
+      </Field>
       {error && (
         <p className="ally-error" role="alert">
           {error}

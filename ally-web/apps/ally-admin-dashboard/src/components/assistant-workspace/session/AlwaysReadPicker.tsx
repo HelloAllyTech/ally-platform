@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
+import { Checkbox } from "@ally-ui-mono/design-system";
 import { useGetChatbotDocumentsQuery } from "@api";
-import { Input } from "@components/v2";
 import type { AssistantConfigField } from "@types";
 
 import { SESSION_COPY } from "./copy";
@@ -70,15 +70,13 @@ export const AlwaysReadPicker: React.FC<{
         {shown.map(document => {
           const on = chosen.includes(document.id);
           return (
-            <label key={document.id} className="ally-small ally-ws__inline">
-              <Input
-                type="checkbox"
-                checked={on}
-                disabled={disabled || (!on && full)}
-                onChange={event => void toggle(document.id, event.target.checked)}
-              />{" "}
-              {document.title}
-            </label>
+            <Checkbox
+              key={document.id}
+              label={document.title}
+              checked={on}
+              disabled={disabled || (!on && full)}
+              onCheckedChange={checked => void toggle(document.id, checked)}
+            />
           );
         })}
         {full && !disabledReason && <p className="ally-small ally-ws__hint">{S.max}</p>}

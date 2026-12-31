@@ -6,12 +6,7 @@
  * parallel P4 work; import it by path.
  */
 import type { RoadmapOpportunityBrief } from "./productRoadmap";
-import type {
-  RoadmapItemDetail,
-  RoadmapItemRow,
-  RoadmapPersonRef,
-  RoadmapShownStage,
-} from "./roadmapV2";
+import type { RoadmapItemDetail, RoadmapPersonRef } from "./roadmapV2";
 
 /** The filing gate's eight criteria, in the order the draft page lists them. */
 export type RoadmapCheckId =
@@ -23,17 +18,6 @@ export type RoadmapCheckId =
   | "strategic_fit"
   | "success_signal"
   | "scope_boundary";
-
-export const ROADMAP_CHECK_ORDER: RoadmapCheckId[] = [
-  "who_it_affects",
-  "pain_or_gain",
-  "clear_why",
-  "goal_before_solution",
-  "outcome",
-  "strategic_fit",
-  "success_signal",
-  "scope_boundary",
-];
 
 /** One scored dimension of the idea's quality, graded 0..scaleMax by the idea agent. */
 export interface RoadmapQualityDimension {
@@ -145,14 +129,6 @@ export interface RoadmapReadiness {
   summary: string;
 }
 
-export interface RoadmapReadinessSummary {
-  ready: boolean;
-  metCount: number;
-  total: number;
-  summary: string;
-  blockerCode: string | null;
-}
-
 /** What Submit will file: the title and the text under each choice (US-08). */
 export interface RoadmapDraftFiling {
   title: string;
@@ -221,87 +197,9 @@ export interface RoadmapDraftDetail {
   splitFrom?: string | null;
 }
 
-/**
- * The one character limit for an idea's text on the Roadmap v2 pages: the capture box, a draft
- * and what Submit files. Mirrors ally-be's ROADMAP_LIMITS.DESCRIPTION_MAX; a draft also carries
- * the server's own value as `textMax`, which wins where it is known.
- */
-export const ROADMAP_IDEA_TEXT_MAX = 1000;
-
 export interface RoadmapDraftProposal {
   title: string;
   statement: string;
-}
-
-/** What Submit files: the author's own words ("mine", what leaving it out means) or the agent's, as edited. */
-/** What the summary says (audit rec. 6); the title is sent on its own (#342). */
-export interface RoadmapSubmitChoice {
-  use: "mine" | "agent";
-  statement?: string;
-}
-
-export interface RoadmapDraftRow {
-  code: string;
-  title: string;
-  checksMet: number;
-  checksTotal: number;
-  updatedAt: string;
-  archivedAt: string | null;
-  /** The same readiness as the draft page, compact. Older servers omit it. */
-  readiness?: RoadmapReadinessSummary;
-  /** Nothing written yet: a draft started with Start new draft. Older servers omit it. */
-  blank?: boolean;
-  /** Drafts are shared: who is writing it, and whether that is you. Older servers omit both. */
-  author?: { id: number; name: string };
-  mine?: boolean;
-  /** A hand-over or claim of this draft's authorship waiting to be accepted. */
-  pendingTransfer?: import("./roadmapV2").RoadmapTransfer;
-}
-
-export interface RoadmapSimilarIdea {
-  code: string;
-  title: string;
-  shownStage: RoadmapShownStage;
-  votes: number;
-  reason: string;
-}
-
-export interface RoadmapDraftCreate {
-  /** The idea so far. Left out only with `blank`. */
-  text?: string;
-  /** Start an empty draft: its card and code exist at once and the words come after. */
-  blank?: boolean;
-  goalId?: string | null;
-  captureMode?: "typed" | "voice";
-}
-
-export interface RoadmapDraftPatch {
-  text?: string;
-  goalId?: string | null;
-  baseVersion?: number;
-}
-
-export interface RoadmapDraftPatchResult {
-  code: string;
-  title: string;
-  version: number;
-  savedAt: string;
-  checksMet: number;
-  checksTotal: number;
-  /** Worked out again after the edit. Older servers omit it. */
-  readiness?: RoadmapReadiness;
-}
-
-export interface RoadmapSubmitResult {
-  item: RoadmapItemDetail;
-  /** This person's first ever submitted idea: show the first-submit note (§4.14). */
-  firstSubmit: boolean;
-}
-
-export interface RoadmapAddToResult {
-  target: { code: string };
-  voted: boolean;
-  commentId: string;
 }
 
 export interface RoadmapDictationResult {
@@ -319,38 +217,14 @@ export interface RoadmapReviewRequest {
   reason?: string;
 }
 
-export interface RoadmapBatchReviewItem extends RoadmapReviewRequest {
-  code: string;
-}
-
 export interface RoadmapReviewResult {
   item: RoadmapItemDetail;
-  undoToken: string;
-}
-
-export interface RoadmapBatchReviewResult {
-  items: RoadmapItemRow[];
   undoToken: string;
 }
 
 export type RoadmapLeadRequest =
   | { action: "assign"; leadUserId: number }
   | { action: "handBack"; note?: string };
-
-export interface RoadmapLeadCandidate {
-  user: RoadmapPersonRef;
-  leading: number;
-  limit: number;
-  freeSlots: number;
-  appsTouched: string[];
-  matchingIdeas: number;
-  score: number;
-}
-
-export interface RoadmapLeadSuggestions {
-  suggestedUserId: number | null;
-  candidates: RoadmapLeadCandidate[];
-}
 
 // ── P3b: one attributed session ─────────────────────────────────────────────────────────────────
 

@@ -1,11 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Bot } from "lucide-react";
+import { ArrowUp, Bot } from "lucide-react";
 
+import {
+  Button,
+  HelpPopover,
+  Input,
+  Orb,
+  RowButton,
+  TabStrip,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import { useTestBotDraftMutation } from "@api";
 import type { DraftTestResponse, LikelyResult } from "@api";
 import { useWorkspaceShell } from "@components/assistant-workspace/shell";
-import { Button, Chip, HelpTip, Input, Orb, Segmented } from "@components/v2";
 import { ApiEndpoints } from "@constants";
 import { ChatbotTestStreamUnavailable, useChatbotTestStream } from "@hooks/useChatbotTestStream";
 import type { WhatsAppPreview } from "@types";
@@ -631,11 +639,11 @@ export const DraftTestPane: React.FC<{
   return (
     <section className="ally-dt" data-testid="draft-test-pane" aria-label={T.title}>
       {/* First in the pane: the edit announcement stays the pane's first polite region. */}
-      <span key={announce.n} className="ally-sr-only" aria-live="polite">
+      <span key={announce.n} className="sr-only" aria-live="polite">
         {announce.text}
       </span>
       <div className="ally-dt__head">
-        <h2 className={inShell ? "ally-sr-only" : "ally-dt__title"}>{T.title}</h2>
+        <h2 className={inShell ? "sr-only" : "ally-dt__title"}>{T.title}</h2>
         <div className="ally-dt__actions">
           {unanswered.length > 0 && (
             <Button
@@ -659,16 +667,18 @@ export const DraftTestPane: React.FC<{
       {!finished && <CrawlProgress view={view} />}
       {versions && (
         <div className="ally-dt__versions" data-testid="draft-test-versions">
-          <Segmented<TestVersion>
+          <TabStrip
+            variant="pill"
+            size="sm"
             label={T_VERSION.label}
             value={version}
-            onChange={setVersion}
-            options={[
-              { id: "live", label: T_VERSION.live },
-              { id: "working", label: T_VERSION.working },
+            onValueChange={v => setVersion(v as TestVersion)}
+            items={[
+              { value: "live", label: T_VERSION.live },
+              { value: "working", label: T_VERSION.working },
             ]}
           />
-          <HelpTip label={T_VERSION.help} side="bottom" />
+          <HelpPopover label={T_VERSION.help}>{T_VERSION.help}</HelpPopover>
         </div>
       )}
       <div
@@ -676,11 +686,13 @@ export const DraftTestPane: React.FC<{
         id="ally-dt-options"
         hidden={inShell}
       >
-        <Segmented<Channel>
+        <TabStrip
+          variant="pill"
+          size="sm"
           label={T_CHANNEL.label}
           value={channel}
-          onChange={setChannel}
-          options={CHANNELS}
+          onValueChange={v => setChannel(v as Channel)}
+          items={CHANNELS.map(c => ({ value: c.id, label: c.label }))}
         />
         {!finished && (
           <div className="ally-dt__actions">
@@ -704,14 +716,10 @@ export const DraftTestPane: React.FC<{
                 <ul id="ally-dt-tryas" className="ally-dt__menu-list" aria-label={T_TRY.menuLabel}>
                   {PERSONA_SCRIPTS.map(script => (
                     <li key={script.id}>
-                      <button
-                        type="button"
-                        className="ally-dt__menu-item"
-                        onClick={() => void play(script)}
-                      >
+                      <RowButton onClick={() => void play(script)}>
                         <span>{script.label}</span>
                         <span className="ally-small">{script.hint}</span>
-                      </button>
+                      </RowButton>
                     </li>
                   ))}
                 </ul>
@@ -739,13 +747,13 @@ export const DraftTestPane: React.FC<{
       {playing && (
         <p className="ally-small ally-dt__playing" role="status">
           <span>{fill(T_TRY.playing, { label: playing })}</span>
-          <button type="button" className="ally-dt__link" onClick={stopPlaying}>
+          <Button variant="link" onClick={stopPlaying}>
             {T_TRY.stop}
-          </button>
+          </Button>
         </p>
       )}
       {fix && (
-        <span className="ally-sr-only" aria-live="polite">
+        <span className="sr-only" aria-live="polite">
           {shownCount > 0 ? fill(T_UNANSWERED.announce, { n: shownCount }) : ""}
         </span>
       )}
@@ -777,7 +785,7 @@ export const DraftTestPane: React.FC<{
       >
         <div className="ally-dt__scroll" ref={scroller}>
           {likelyRun > 0 && (
-            <div className="ally-v2 ally-gb ally-dt__builder">
+            <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
               <LikelyQuestions
                 key={likelyRun}
                 draftId={draftId}
@@ -806,11 +814,12 @@ export const DraftTestPane: React.FC<{
             !suggestions.length && (
               // Nothing to show yet (a blank chatbot): say what this pane is for, not a blank box.
               <div
+                data-look="good-bots"
                 className="ally-v2 ally-gb ally-dt__builder ally-dt__empty"
                 data-testid="draft-test-empty"
               >
                 <Bot size={32} aria-hidden="true" className="ally-dt__empty-icon" />
-                <p className="ally-dt__empty-title">{BUILD_COPY.testEmpty.title}</p>
+                <p className="ally-dt__empty-title ds-type-h4">{BUILD_COPY.testEmpty.title}</p>
                 <p className="ally-small">{BUILD_COPY.testEmpty.body}</p>
               </div>
             )}
@@ -826,9 +835,9 @@ export const DraftTestPane: React.FC<{
               {!finished && !aiOff && suggestions.length > 0 && (
                 <div className="ally-chips" role="group" aria-label={T.suggested}>
                   {suggestions.map(question => (
-                    <Chip key={question} outline onToggle={() => void send(question, "new")}>
+                    <ToggleChip key={question} outline onClick={() => void send(question, "new")}>
                       {question}
-                    </Chip>
+                    </ToggleChip>
                   ))}
                 </div>
               )}
@@ -931,7 +940,7 @@ export const DraftTestPane: React.FC<{
                         )}
                       </div>
                     )}
-                  <div className="ally-v2 ally-gb ally-dt__builder">
+                  <div data-look="good-bots" className="ally-v2 ally-gb ally-dt__builder">
                     {item.starter && (
                       <p className="ally-small" data-testid="draft-test-starter">
                         {BUILD_COPY.starter}
@@ -1057,7 +1066,11 @@ export const DraftTestPane: React.FC<{
             )}
           </ol>
           {failed && (
-            <div className="ally-v2 ally-gb ally-dt__builder ally-dt__failed" role="alert">
+            <div
+              data-look="good-bots"
+              className="ally-v2 ally-gb ally-dt__builder ally-dt__failed"
+              role="alert"
+            >
               <p>{T.failed}</p>
               <Button variant="secondary" onClick={() => void send(failed, "retry")}>
                 {T.tryAgain}
@@ -1079,31 +1092,19 @@ export const DraftTestPane: React.FC<{
           <form className="bp-composer ally-dt__composer" onSubmit={submit}>
             <div className="bp-composer__box">
               <Input
-                className="ally-dt__composer-input"
                 aria-label={T.inputLabel}
                 placeholder={T.inputPlaceholder}
                 value={text}
                 disabled={Boolean(pending) || Boolean(playing)}
                 onChange={event => setText(event.target.value)}
               />
-              <button
+              <Button
                 type="submit"
-                className="bp-send ally-press"
+                iconOnly
+                icon={<ArrowUp aria-hidden />}
                 aria-label={T.send}
                 disabled={Boolean(pending) || Boolean(playing) || !text.trim()}
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5M6 11l6-6 6 6" />
-                </svg>
-              </button>
+              />
             </div>
           </form>
         )}

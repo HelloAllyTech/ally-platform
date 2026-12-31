@@ -22,7 +22,7 @@ const s = vi.hoisted(() => ({
   socket: [] as boolean[],
 }));
 
-vi.mock("@pages/Roadmap/hooks/useRoadmapAccess", () => ({
+vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
   useRoadmapAccess: () => ({ permissions: s.permissions, features: s.features }),
 }));
 vi.mock("@api", async importOriginal => ({
@@ -55,21 +55,18 @@ vi.mock("@api", async importOriginal => ({
 vi.mock("../../../hooks/useStrategyAgentSocket", () => ({
   useStrategyAgentSocket: (on: boolean) => s.socket.push(on),
 }));
-vi.mock("@pages/Roadmap/strategy/components/QuestionsView", () => ({
-  QuestionsView: () => <div data-testid="view-questions" />,
-}));
-vi.mock("@pages/Roadmap/strategy/components/StrategyView", () => ({
+vi.mock("@pages/ProductStrategy/components/StrategyView", () => ({
   StrategyView: ({ isOwner }: { isOwner: boolean }) => (
     <div data-testid="view-strategy">{isOwner ? "owner" : "reader"}</div>
   ),
 }));
-vi.mock("@pages/Roadmap/strategy/components/targets/TargetsView", () => ({
+vi.mock("@pages/ProductStrategy/components/targets/TargetsView", () => ({
   TargetsView: () => <div data-testid="view-targets" />,
 }));
-vi.mock("@pages/Roadmap/strategy/components/SettingsView", () => ({
+vi.mock("@pages/ProductStrategy/components/SettingsView", () => ({
   SettingsView: () => <div data-testid="view-settings" />,
 }));
-vi.mock("@pages/Roadmap/settings/ProductGoalsManager", () => ({
+vi.mock("@pages/ProductStrategy/settings/ProductGoalsManager", () => ({
   ProductGoalsManager: () => <div data-testid="product-goals" />,
 }));
 

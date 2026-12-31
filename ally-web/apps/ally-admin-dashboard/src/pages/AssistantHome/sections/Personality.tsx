@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Segmented } from "@components/v2";
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import type { BotPageLanguage } from "@types";
 
 import { TONES, toneOf } from "../../Onboarding/MakeItYours";
@@ -62,11 +62,12 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
           {readOnly ? (
             <p className="ally-body">{TONES.find(x => x.id === toneOf(tone.value))?.label}</p>
           ) : (
-            <Segmented
+            <Tabs
+              variant="segmented"
               label={t.tone}
-              options={TONES.map(x => ({ id: x.id, label: x.label }))}
+              items={TONES.map(x => ({ value: x.id, label: x.label, content: null }))}
               value={toneOf(tone.value)}
-              onChange={id => tone.set(TONES.find(x => x.id === id)!.value, { now: true })}
+              onValueChange={id => tone.set(TONES.find(x => x.id === id)!.value, { now: true })}
             />
           )}
           {tone.error && (
@@ -80,11 +81,12 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
           {readOnly ? (
             <p className="ally-body">{LANGUAGES.find(x => x.id === language.value)?.label}</p>
           ) : (
-            <Segmented
+            <Tabs
+              variant="segmented"
               label={t.languages}
-              options={LANGUAGES}
+              items={LANGUAGES.map(x => ({ value: x.id, label: x.label, content: null }))}
               value={language.value}
-              onChange={id => language.set(id, { now: true })}
+              onValueChange={id => language.set(id as BotPageLanguage, { now: true })}
             />
           )}
           {language.error && (
@@ -119,9 +121,9 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
         />
         {/* "Your instructions" live in How it works now, with everything else it follows (20d-2). */}
         <div>
-          <button type="button" className="ally-link" onClick={() => go("settings")}>
+          <Button type="button" variant="link" size="sm" onClick={() => go("settings")}>
             {HOME.seeAll}
-          </button>
+          </Button>
         </div>
       </Group>
     </>

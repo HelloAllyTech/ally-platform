@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { AssistantLine, Button, Tabs, Textarea, ToggleChip } from "@ally-ui-mono/design-system";
 import {
   ProposedChange,
   useApplyChangeMutation,
@@ -10,7 +11,6 @@ import {
   useGetAssistantAnswersQuery,
 } from "@api";
 import type { ChangeProposal } from "@api";
-import { AssistantLine, Button, Chip, Segmented, Textarea } from "@components/v2";
 
 import { ChangeHistory } from "./ChangeHistory";
 import { HOME } from "./copy";
@@ -119,13 +119,14 @@ export const ChangePanel: React.FC<{
         </Button>
       </header>
       <p className="ally-small ally-change__subtitle">{c.subtitle}</p>
-      <Segmented<"change" | "history">
+      <Tabs
+        variant="segmented"
         label={t.title}
         value={tab}
-        onChange={setTab}
-        options={[
-          { id: "change", label: c.tabs.change },
-          { id: "history", label: c.tabs.history },
+        onValueChange={next => setTab(next as "change" | "history")}
+        items={[
+          { value: "change", label: c.tabs.change, content: null },
+          { value: "history", label: c.tabs.history, content: null },
         ]}
       />
 
@@ -257,9 +258,9 @@ export const ChangePanel: React.FC<{
             <footer className="ally-change__compose">
               <div className="ally-change__chips">
                 {examples.map(example => (
-                  <Chip key={example} onToggle={() => void ask(example)}>
+                  <ToggleChip key={example} onClick={() => void ask(example)}>
                     {example}
-                  </Chip>
+                  </ToggleChip>
                 ))}
               </div>
               <form

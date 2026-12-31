@@ -82,87 +82,473 @@
   --ds-shadow-float: 0 8px 24px rgba(31, 27, 22, 0.12), 0 2px 6px rgba(31, 27, 22, 0.08);
 }
 
-html.dark,
-[data-theme="dark"] {
-  --ds-paper: #181613;
-  --ds-surface: #221f1b;
-  --ds-sunken: #14120f;
-  --ds-line: #38332c;
-  --ds-line-strong: #7a7264;
-  --ds-ink: #f1ece3;
-  --ds-ink-2: #cfc7ba;
-  --ds-muted: #a89f90;
-  --ds-accent: #8fb0ea;
-  --ds-accent-hover: #a9c2f0;
-  --ds-accent-text: #8fb0ea;
-  --ds-accent-text-hover: #a9c2f0;
-  --ds-accent-soft: #25314a;
-  --ds-on-accent: #0f1726;
-  --ds-success: #7fd19a;
-  --ds-success-bg: #1d2e23;
-  --ds-warning: #f0c36a;
-  --ds-warning-bg: #33290f;
-  --ds-danger: #f2958f;
-  --ds-danger-bg: #3a1f1d;
-  --ds-chart-1: #8fb0ea;
-  --ds-chart-2: #f0a070;
-  --ds-chart-3: #7fd19a;
-  --ds-chart-4: #c3a0e6;
-  --ds-chart-5: #5fd0d8;
-  --ds-chart-6: #e3c35a;
-  --ds-chart-7: #e58ab5;
-  --ds-chart-8: #a89f90;
-  --ds-on-danger: #2a0f0d;
-  --ds-immersive-bg: #14120f;
-  --ds-immersive-surface: #221f1b;
-  --ds-immersive-hover: #2e2a24;
-  --ds-immersive-line: #38332c;
-  --ds-immersive-ink: #f1ece3;
-  --ds-immersive-muted: #a89f90;
-  --ds-immersive-accent: #8fb0ea;
-  --ds-immersive-on-accent: #0f1726;
-  --ds-immersive-live: #7fd19a;
-  --ds-immersive-danger: #f2958f;
-  --ds-immersive-on-danger: #2a0f0d;
-  --ds-immersive-warning: #e8b93c;
-  --ds-immersive-score-very-low: #ff5454;
-  --ds-immersive-score-low: #ff8a8a;
-  --ds-immersive-score-neutral: #e8e8e8;
-  --ds-immersive-score-good: #bad4b8;
-  --ds-immersive-score-very-good: #26af6c;
-  --ds-artifact-amber-solid: #b45309;
-  --ds-artifact-amber-tint: #fef3c7;
-  --ds-artifact-amber-border: #d97706;
-  --ds-artifact-amber-text: #78350f;
-  --ds-artifact-teal-solid: #0f766e;
-  --ds-artifact-teal-tint: #ccfbf1;
-  --ds-artifact-teal-border: #0d9488;
-  --ds-artifact-teal-text: #134e4a;
-  --ds-artifact-violet-solid: #6d28d9;
-  --ds-artifact-violet-tint: #ede9fe;
-  --ds-artifact-violet-border: #7c3aed;
-  --ds-artifact-violet-text: #4c1d95;
-  --ds-artifact-rose-solid: #be123c;
-  --ds-artifact-rose-tint: #ffe4e6;
-  --ds-artifact-rose-border: #e11d48;
-  --ds-artifact-rose-text: #881337;
-  --ds-artifact-blue-solid: #1d4ed8;
-  --ds-artifact-blue-tint: #dbeafe;
-  --ds-artifact-blue-border: #2563eb;
-  --ds-artifact-blue-text: #1e3a8a;
-  --ds-artifact-green-solid: #15803d;
-  --ds-artifact-green-tint: #dcfce7;
-  --ds-artifact-green-border: #16a34a;
-  --ds-artifact-green-text: #14532d;
-  --ds-artifact-orange-solid: #c2410c;
-  --ds-artifact-orange-tint: #ffedd5;
-  --ds-artifact-orange-border: #ea580c;
-  --ds-artifact-orange-text: #7c2d12;
-  --ds-artifact-slate-solid: #334155;
-  --ds-artifact-slate-tint: #e2e8f0;
-  --ds-artifact-slate-border: #475569;
-  --ds-artifact-slate-text: #1e293b;
-  --ds-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+/* Not on paper: a saved dark choice prints with the light values, so the page is dark text on a
+   white ground instead of light text on a dark one. */
+@media not print {
+  html.dark,
+  [data-theme="dark"] {
+    --ds-paper: #181613;
+    --ds-surface: #221f1b;
+    --ds-sunken: #14120f;
+    --ds-line: #38332c;
+    --ds-line-strong: #7a7264;
+    --ds-ink: #f1ece3;
+    --ds-ink-2: #cfc7ba;
+    --ds-muted: #a89f90;
+    --ds-accent: #8fb0ea;
+    --ds-accent-hover: #a9c2f0;
+    --ds-accent-text: #8fb0ea;
+    --ds-accent-text-hover: #a9c2f0;
+    --ds-accent-soft: #25314a;
+    --ds-on-accent: #0f1726;
+    --ds-success: #7fd19a;
+    --ds-success-bg: #1d2e23;
+    --ds-warning: #f0c36a;
+    --ds-warning-bg: #33290f;
+    --ds-danger: #f2958f;
+    --ds-danger-bg: #3a1f1d;
+    --ds-chart-1: #8fb0ea;
+    --ds-chart-2: #f0a070;
+    --ds-chart-3: #7fd19a;
+    --ds-chart-4: #c3a0e6;
+    --ds-chart-5: #5fd0d8;
+    --ds-chart-6: #e3c35a;
+    --ds-chart-7: #e58ab5;
+    --ds-chart-8: #a89f90;
+    --ds-on-danger: #2a0f0d;
+    --ds-immersive-bg: #14120f;
+    --ds-immersive-surface: #221f1b;
+    --ds-immersive-hover: #2e2a24;
+    --ds-immersive-line: #38332c;
+    --ds-immersive-ink: #f1ece3;
+    --ds-immersive-muted: #a89f90;
+    --ds-immersive-accent: #8fb0ea;
+    --ds-immersive-on-accent: #0f1726;
+    --ds-immersive-live: #7fd19a;
+    --ds-immersive-danger: #f2958f;
+    --ds-immersive-on-danger: #2a0f0d;
+    --ds-immersive-warning: #e8b93c;
+    --ds-immersive-score-very-low: #ff5454;
+    --ds-immersive-score-low: #ff8a8a;
+    --ds-immersive-score-neutral: #e8e8e8;
+    --ds-immersive-score-good: #bad4b8;
+    --ds-immersive-score-very-good: #26af6c;
+    --ds-artifact-amber-solid: #b45309;
+    --ds-artifact-amber-tint: #fef3c7;
+    --ds-artifact-amber-border: #d97706;
+    --ds-artifact-amber-text: #78350f;
+    --ds-artifact-teal-solid: #0f766e;
+    --ds-artifact-teal-tint: #ccfbf1;
+    --ds-artifact-teal-border: #0d9488;
+    --ds-artifact-teal-text: #134e4a;
+    --ds-artifact-violet-solid: #6d28d9;
+    --ds-artifact-violet-tint: #ede9fe;
+    --ds-artifact-violet-border: #7c3aed;
+    --ds-artifact-violet-text: #4c1d95;
+    --ds-artifact-rose-solid: #be123c;
+    --ds-artifact-rose-tint: #ffe4e6;
+    --ds-artifact-rose-border: #e11d48;
+    --ds-artifact-rose-text: #881337;
+    --ds-artifact-blue-solid: #1d4ed8;
+    --ds-artifact-blue-tint: #dbeafe;
+    --ds-artifact-blue-border: #2563eb;
+    --ds-artifact-blue-text: #1e3a8a;
+    --ds-artifact-green-solid: #15803d;
+    --ds-artifact-green-tint: #dcfce7;
+    --ds-artifact-green-border: #16a34a;
+    --ds-artifact-green-text: #14532d;
+    --ds-artifact-orange-solid: #c2410c;
+    --ds-artifact-orange-tint: #ffedd5;
+    --ds-artifact-orange-border: #ea580c;
+    --ds-artifact-orange-text: #7c2d12;
+    --ds-artifact-slate-solid: #334155;
+    --ds-artifact-slate-tint: #e2e8f0;
+    --ds-artifact-slate-border: #475569;
+    --ds-artifact-slate-text: #1e293b;
+    --ds-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Look "good-bots": The Good Bots look: ivory ground, slate ink and one clay accent, in Newsreader. In dark the look uses the system dark palette, accent included (blue), as the Good Bots screens always have. Put data-look="good-bots" on a screen's root; every library component then draws in it. Each value listed here replaces the default look's; the radii, spacing and everything not listed stay the system's. */
+[data-look="good-bots"],
+[data-look="good-bots"][data-density="compact"],
+.ally-gb,
+.ally-gb[data-density="compact"] {
+  --ds-paper: #faf9f5;
+  --ds-surface: #ffffff;
+  --ds-sunken: #f0eee6;
+  --ds-line: #e3dacc;
+  --ds-line-strong: #8c8678;
+  --ds-ink: #141413;
+  --ds-ink-2: #4a4943;
+  --ds-muted: #5f5e57;
+  --ds-accent: #a5522f;
+  --ds-accent-hover: #8a4224;
+  --ds-accent-text: #a5522f;
+  --ds-accent-text-hover: #8a4224;
+  --ds-accent-soft: #f6e9e1;
+  --ds-on-accent: #ffffff;
+  --ds-success: #4e5f3a;
+  --ds-success-bg: #e8eedd;
+  --ds-warning: #8a3800;
+  --ds-warning-bg: #fbebe0;
+  --ds-danger: #b3261e;
+  --ds-danger-bg: #f9e3e1;
+  --ds-on-danger: #ffffff;
+  --ds-font-serif: "Newsreader", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
+  --ds-control-height: var(--ds-touch-target);
+  --ds-radius-full: 999px;
+}
+
+@media not print {
+  html.dark [data-look="good-bots"],
+  [data-theme="dark"] [data-look="good-bots"],
+  [data-look="good-bots"][data-theme="dark"],
+  html.dark .ally-gb,
+  [data-theme="dark"] .ally-gb,
+  .ally-gb[data-theme="dark"] {
+    --ds-paper: #181613;
+    --ds-surface: #221f1b;
+    --ds-sunken: #14120f;
+    --ds-line: #38332c;
+    --ds-line-strong: #7a7264;
+    --ds-ink: #f1ece3;
+    --ds-ink-2: #cfc7ba;
+    --ds-muted: #a89f90;
+    --ds-accent: #8fb0ea;
+    --ds-accent-hover: #a9c2f0;
+    --ds-accent-text: #8fb0ea;
+    --ds-accent-text-hover: #a9c2f0;
+    --ds-accent-soft: #25314a;
+    --ds-on-accent: #0f1726;
+    --ds-success: #7fd19a;
+    --ds-success-bg: #1d2e23;
+    --ds-warning: #f0c36a;
+    --ds-warning-bg: #33290f;
+    --ds-danger: #f2958f;
+    --ds-danger-bg: #3a1f1d;
+    --ds-on-danger: #2a0f0d;
+  }
+}
+/* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
+   danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
+   visitor page's brand (data-brand) inside a look keeps its accent primary. */
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"]) {
+  font-weight: 500;
+}
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="md"],
+[data-look="good-bots"] button[data-variant]:not([data-variant="link"])[data-size="lg"] {
+  font-size: 15px;
+}
+[data-look="good-bots"] button[data-variant]:active {
+  transform: none;
+}
+[data-look="good-bots"] button[data-variant]:disabled {
+  opacity: 0.45;
+}
+[data-look="good-bots"] button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
+}
+[data-look="good-bots"] button[data-variant="primary"],
+[data-look="good-bots"] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"] {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+[data-look="good-bots"] [data-brand] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+[data-look="good-bots"] button[data-variant="danger"] {
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
+}
+[data-look="good-bots"] button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
+  opacity: 1;
+}
+[data-look="good-bots"] button[data-variant="ghost"] {
+  color: var(--ds-ink-2);
+}
+/* The interview screens: a display-size question, and answer rows filled with the quiet tone, a
+   thin line, and the accent only on the chosen one (the key cap fills with it). */
+[data-look="good-bots"] [data-ds="question-title"] {
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+[data-look="good-bots"] [data-ds="option-row"] {
+  background: var(--ds-sunken);
+  font-size: 16px;
+  line-height: 1.4;
+  padding-block: 12px;
+  padding-inline: 16px;
+  min-height: 56px;
+  align-items: center;
+}
+[data-look="good-bots"] [data-ds="option-row"]:hover:not(:disabled) {
+  background: var(--ds-sunken);
+  border-color: var(--ds-ink-2);
+}
+[data-look="good-bots"] [data-ds="option-row"][aria-checked="true"] {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: none;
+}
+[data-look="good-bots"] [data-ds="option-row"][aria-checked="true"] [data-ds="option-key"] {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+/* Round things stay round in this look (chips, radios, switches, the orb) while boxes are square:
+   `--ds-radius-full` above. Labels are medium weight in the quieter ink; a progress bar is a thin
+   line and its words are for assistive tech only (the screen says its own). */
+[data-look="good-bots"] [data-ds="field-label"] {
+  font-weight: 500;
+  color: var(--ds-ink-2);
+}
+[data-look="good-bots"] [data-ds="progress-meta"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+[data-look="good-bots"] [data-ds="progress-track"] {
+  height: 3px;
+  border-radius: 0;
+}
+[data-look="good-bots"] [data-ds="progress-fill"] {
+  border-radius: 0;
+}
+/* A segmented control (the pill TabStrip, Tabs segmented): a quiet track with square boxes in it;
+   the chosen box is the surface with a faint lift. */
+[data-look="good-bots"] [role="tablist"]:is([data-pill], [data-segmented]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 4px;
+  gap: 4px;
+  background: var(--ds-sunken);
+  overflow: visible;
+}
+[data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]) {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ds-muted);
+}
+[data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]):hover {
+  background: transparent;
+  color: var(--ds-ink);
+}
+[data-look="good-bots"]
+  [role="tab"]:is([data-pill], [data-segmented]):is([aria-selected="true"], [data-state="active"]) {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-ink) 10%, transparent);
+}
+@media (max-width: 767px) {
+  [data-look="good-bots"] [role="tab"]:is([data-pill], [data-segmented]) {
+    min-height: 44px;
+  }
+}
+/* Buttons draw as the old Good Bots buttons did: the primary is ink on paper (not the accent), the
+   danger button is outlined, labels are 500 at 15px, and the focus ring has the soft halo. A
+   visitor page's brand (data-brand) inside a look keeps its accent primary. */
+.ally-gb button[data-variant]:not([data-variant="link"]) {
+  font-weight: 500;
+}
+.ally-gb button[data-variant]:not([data-variant="link"])[data-size="md"],
+.ally-gb button[data-variant]:not([data-variant="link"])[data-size="lg"] {
+  font-size: 15px;
+}
+.ally-gb button[data-variant]:active {
+  transform: none;
+}
+.ally-gb button[data-variant]:disabled {
+  opacity: 0.45;
+}
+.ally-gb button[data-variant]:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-accent-soft);
+}
+.ally-gb button[data-variant="primary"],
+.ally-gb button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-ink);
+  color: var(--ds-surface);
+}
+.ally-gb [data-brand] button[data-variant="primary"] {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.ally-gb [data-brand] button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+.ally-gb button[data-variant="danger"] {
+  background: var(--ds-surface);
+  color: var(--ds-danger);
+  border-color: color-mix(in srgb, var(--ds-danger) 40%, var(--ds-line-strong));
+}
+.ally-gb button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-danger) 8%, var(--ds-surface));
+  opacity: 1;
+}
+.ally-gb button[data-variant="ghost"] {
+  color: var(--ds-ink-2);
+}
+/* The interview screens: a display-size question, and answer rows filled with the quiet tone, a
+   thin line, and the accent only on the chosen one (the key cap fills with it). */
+.ally-gb [data-ds="question-title"] {
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.ally-gb [data-ds="option-row"] {
+  background: var(--ds-sunken);
+  font-size: 16px;
+  line-height: 1.4;
+  padding-block: 12px;
+  padding-inline: 16px;
+  min-height: 56px;
+  align-items: center;
+}
+.ally-gb [data-ds="option-row"]:hover:not(:disabled) {
+  background: var(--ds-sunken);
+  border-color: var(--ds-ink-2);
+}
+.ally-gb [data-ds="option-row"][aria-checked="true"] {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  box-shadow: none;
+}
+.ally-gb [data-ds="option-row"][aria-checked="true"] [data-ds="option-key"] {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+/* Round things stay round in this look (chips, radios, switches, the orb) while boxes are square:
+   `--ds-radius-full` above. Labels are medium weight in the quieter ink; a progress bar is a thin
+   line and its words are for assistive tech only (the screen says its own). */
+.ally-gb [data-ds="field-label"] {
+  font-weight: 500;
+  color: var(--ds-ink-2);
+}
+.ally-gb [data-ds="progress-meta"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.ally-gb [data-ds="progress-track"] {
+  height: 3px;
+  border-radius: 0;
+}
+.ally-gb [data-ds="progress-fill"] {
+  border-radius: 0;
+}
+/* A segmented control (the pill TabStrip, Tabs segmented): a quiet track with square boxes in it;
+   the chosen box is the surface with a faint lift. */
+.ally-gb [role="tablist"]:is([data-pill], [data-segmented]) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  padding: 4px;
+  gap: 4px;
+  background: var(--ds-sunken);
+  overflow: visible;
+}
+.ally-gb [role="tab"]:is([data-pill], [data-segmented]) {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ds-muted);
+}
+.ally-gb [role="tab"]:is([data-pill], [data-segmented]):hover {
+  background: transparent;
+  color: var(--ds-ink);
+}
+.ally-gb
+  [role="tab"]:is([data-pill], [data-segmented]):is([aria-selected="true"], [data-state="active"]) {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-ink) 10%, transparent);
+}
+@media (max-width: 767px) {
+  .ally-gb [role="tab"]:is([data-pill], [data-segmented]) {
+    min-height: 44px;
+  }
+}
+
+/* Brand override: A visitor-facing page that wears its owner's brand. Put data-brand on the page root and set --brand-accent and --brand-on-accent inline from the owner's (contrast-corrected) colour; everything else follows the theme (data-theme light, dark or auto). Every library component then draws in the owner's colours. */
+[data-brand] {
+  --brand-accent: #3b3bd9;
+  --brand-on-accent: #ffffff;
+  --brand-bg: #fbfaf7;
+  --brand-surface: #ffffff;
+  --brand-ink: #17171c;
+  --brand-muted: #5f5e66;
+  --brand-line: #e6e3dc;
+  --brand-accent-soft: color-mix(in srgb, var(--brand-accent) 8%, transparent);
+  --ds-paper: var(--brand-bg);
+  --ds-surface: var(--brand-surface);
+  --ds-sunken: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-surface));
+  --ds-line: var(--brand-line);
+  --ds-line-strong: color-mix(in srgb, var(--brand-ink) 16%, var(--brand-surface));
+  --ds-ink: var(--brand-ink);
+  --ds-ink-2: var(--brand-ink);
+  --ds-muted: var(--brand-muted);
+  --ds-accent: var(--brand-accent);
+  --ds-accent-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-text: var(--brand-accent);
+  --ds-accent-text-hover: color-mix(in srgb, var(--brand-accent) 85%, var(--brand-ink));
+  --ds-accent-soft: var(--brand-accent-soft);
+  --ds-on-accent: var(--brand-on-accent);
+  --ds-danger: #a33a1f;
+  --ds-on-danger: #ffffff;
+}
+
+@media not print {
+  [data-brand][data-theme="dark"] {
+    --brand-bg: #111114;
+    --brand-surface: #1c1c21;
+    --brand-ink: #f4f3ef;
+    --brand-muted: #a3a2aa;
+    --brand-line: #2c2c33;
+    color-scheme: dark;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  [data-brand][data-theme="auto"] {
+    --brand-bg: #111114;
+    --brand-surface: #1c1c21;
+    --brand-ink: #f4f3ef;
+    --brand-muted: #a3a2aa;
+    --brand-line: #2c2c33;
+    color-scheme: dark;
+  }
 }
 
 :root {
@@ -193,6 +579,16 @@ html.dark,
   --ds-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ds-font-serif: "Source Serif 4", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", Georgia, serif;
   --ds-font-mono: "Source Code Pro", ui-monospace, Menlo, monospace;
+  --ds-text-display: 40px;
+  --ds-text-h1: 32px;
+  --ds-text-h2: 24px;
+  --ds-text-h3: 20px;
+  --ds-text-h4: 16px;
+  --ds-text-body: 16px;
+  --ds-text-body-compact: 14px;
+  --ds-text-label: 14px;
+  --ds-text-caption: 12px;
+  --ds-text-code: 13px;
   --ds-control-height: var(--ds-control-comfortable);
 }
 

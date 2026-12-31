@@ -19,36 +19,6 @@ vi.mock("@components/action-confirmation-popup", () => ({
     ) : null,
 }));
 
-// Mirrors the real shape where it matters: the actionable notification takes its button as a
-// PROP (Carbon throws on an interactive child of an InlineNotification, and a mock that
-// accepted children happily is how that once shipped).
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button type="button" onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-  ActionableNotification: ({ subtitle, actionButtonLabel, onActionButtonClick }: any) => (
-    <div role="status">
-      <p>{subtitle}</p>
-      <button onClick={onActionButtonClick}>{actionButtonLabel}</button>
-    </div>
-  ),
-  Tooltip: ({ children }: any) => <>{children}</>,
-  ComposedModal: ({ open, children }: any) => (open ? <div role="dialog">{children}</div> : null),
-  ModalBody: ({ children }: any) => <div>{children}</div>,
-  NumberInput: ({ id, label, value, onChange }: any) => (
-    <label htmlFor={id}>
-      {label}
-      <input
-        id={id}
-        value={value}
-        onChange={event => onChange(event, { value: event.target.value })}
-      />
-    </label>
-  ),
-}));
-
 // eslint-disable-next-line import/first
 import { BuildPanel, BuildPanelProps, groupJobsBySection } from "../BuildPanel";
 // eslint-disable-next-line import/first

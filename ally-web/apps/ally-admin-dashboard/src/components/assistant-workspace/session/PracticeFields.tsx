@@ -1,6 +1,6 @@
-import React, { useId } from "react";
+import React from "react";
 
-import { Input, Select, Textarea } from "@components/v2";
+import { Dropdown, Field, Input, Textarea } from "@ally-ui-mono/design-system";
 
 import { SESSION_COPY } from "./copy";
 import {
@@ -43,7 +43,6 @@ export const PracticeFields: React.FC<{
   problems: SessionProblem[];
   onChange: (change: Partial<SessionStep>) => void;
 }> = ({ step, n, off, disabled, problems, onChange }) => {
-  const id = useId();
   const character: PracticeCharacter = step.character ?? { name: "", brief: "" };
   const locked = disabled || off;
   const setCharacter = (change: Partial<PracticeCharacter>) =>
@@ -51,88 +50,63 @@ export const PracticeFields: React.FC<{
 
   return (
     <fieldset className="ally-ws__session-row ally-ws__practice" data-testid={`practice-${n}`}>
-      <legend className="ally-sr-only">{SESSION_COPY.kinds.practice}</legend>
+      <legend className="sr-only">{SESSION_COPY.kinds.practice}</legend>
       {off && <p className="ally-small ally-ws__hint">{P.off}</p>}
 
-      <label className="ally-small" htmlFor={`${id}-name`}>
-        {P.name}
-      </label>
-      <Input
-        id={`${id}-name`}
-        value={character.name}
-        disabled={locked}
-        maxLength={PRACTICE_LIMITS.nameChars}
-        aria-invalid={at(problems, "character.name") || undefined}
-        aria-describedby={`${id}-name-hint`}
-        onChange={event => setCharacter({ name: event.target.value })}
-      />
-      <p id={`${id}-name-hint`} className="ally-small ally-ws__hint">
-        {fill(P.nameHint, { n: PRACTICE_LIMITS.nameChars })}
-      </p>
+      <Field label={P.name} hint={fill(P.nameHint, { n: PRACTICE_LIMITS.nameChars })}>
+        <Input
+          aria-invalid={at(problems, "character.name") || undefined}
+          value={character.name}
+          disabled={locked}
+          maxLength={PRACTICE_LIMITS.nameChars}
+          onChange={event => setCharacter({ name: event.target.value })}
+        />
+      </Field>
 
-      <label className="ally-small" htmlFor={`${id}-brief`}>
-        {P.brief}
-      </label>
-      <Textarea
-        id={`${id}-brief`}
-        className="ally-ws__area"
-        rows={3}
-        value={character.brief}
-        disabled={locked}
-        maxLength={PRACTICE_LIMITS.briefChars}
-        aria-invalid={at(problems, "character.brief") || undefined}
-        aria-describedby={`${id}-brief-hint`}
-        onChange={event => setCharacter({ brief: event.target.value })}
-      />
-      <p id={`${id}-brief-hint`} className="ally-small ally-ws__hint">
-        {fill(P.briefHint, { n: PRACTICE_LIMITS.briefChars })}
-      </p>
+      <Field label={P.brief} hint={fill(P.briefHint, { n: PRACTICE_LIMITS.briefChars })}>
+        <Textarea
+          aria-invalid={at(problems, "character.brief") || undefined}
+          rows={3}
+          value={character.brief}
+          disabled={locked}
+          maxLength={PRACTICE_LIMITS.briefChars}
+          onChange={event => setCharacter({ brief: event.target.value })}
+        />
+      </Field>
 
       <div className="ally-ws__practice-pair">
-        <Select
-          label={P.difficulty}
-          compact
-          value={step.difficulty ?? "realistic"}
-          disabled={locked}
-          invalid={at(problems, "difficulty")}
-          options={PRACTICE_DIFFICULTIES.map(d => ({ value: d, label: P.difficulties[d] }))}
-          onChange={difficulty => onChange({ difficulty: difficulty as PracticeDifficulty })}
-        />
-        <div className="ally-ws__inline">
-          <Select
-            label={P.turns}
-            compact
+        <Field label={P.difficulty}>
+          <Dropdown
+            value={step.difficulty ?? "realistic"}
+            disabled={locked}
+            options={PRACTICE_DIFFICULTIES.map(d => ({ value: d, label: P.difficulties[d] }))}
+            onValueChange={difficulty => onChange({ difficulty: difficulty as PracticeDifficulty })}
+          />
+        </Field>
+        <Field label={P.turns} labelAddon={<Help text={P.turnsHint} />}>
+          <Dropdown
             value={String(step.turns ?? PRACTICE_TURNS)}
             disabled={locked}
-            invalid={at(problems, "turns")}
             options={TURN_CHOICES.map(t => ({
               value: String(t),
               label: fill(P.turnsOption, { n: t }),
             }))}
-            onChange={turns => onChange({ turns: Number(turns) })}
+            onValueChange={turns => onChange({ turns: Number(turns) })}
           />
-          <Help text={P.turnsHint} />
-        </div>
+        </Field>
       </div>
 
-      <label className="ally-small" htmlFor={`${id}-snags`}>
-        {P.snags}
-      </label>
-      <Textarea
-        id={`${id}-snags`}
-        className="ally-ws__area"
-        rows={2}
-        value={(character.snags ?? []).join("\n")}
-        disabled={locked}
-        aria-invalid={at(problems, "character.snags") || undefined}
-        aria-describedby={`${id}-snags-hint`}
-        onChange={event =>
-          setCharacter({ snags: event.target.value ? event.target.value.split("\n") : undefined })
-        }
-      />
-      <p id={`${id}-snags-hint`} className="ally-small ally-ws__hint">
-        {fill(P.snagsHint, { n: PRACTICE_LIMITS.snags })}
-      </p>
+      <Field label={P.snags} hint={fill(P.snagsHint, { n: PRACTICE_LIMITS.snags })}>
+        <Textarea
+          aria-invalid={at(problems, "character.snags") || undefined}
+          rows={2}
+          value={(character.snags ?? []).join("\n")}
+          disabled={locked}
+          onChange={event =>
+            setCharacter({ snags: event.target.value ? event.target.value.split("\n") : undefined })
+          }
+        />
+      </Field>
     </fieldset>
   );
 };

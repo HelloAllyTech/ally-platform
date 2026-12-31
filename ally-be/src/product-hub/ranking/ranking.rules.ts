@@ -81,6 +81,39 @@ export interface Placed {
   submittedAt: Date | string;
 }
 
+/** What a proposal loses for each stronger one, or one that waits already, on the same goal. */
+export const SAME_GOAL_COST = 10;
+
+/**
+ * Which to write next: the strongest, spread over the strategy. By strength alone one goal took every
+ * place and the others none. `taken`: the goals of those that wait already.
+ */
+export function spread<T extends { score: number; lane: string | null }>(
+  from: readonly T[],
+  taken: readonly (string | null)[],
+  limit: number,
+): T[] {
+  const on = new Map<string, number>();
+  const add = (lane: string | null) =>
+    on.set(lane ?? '', (on.get(lane ?? '') ?? 0) + 1);
+  taken.forEach(add);
+  const left = [...from];
+  const out: T[] = [];
+  while (left.length && out.length < limit) {
+    const worth = (x: T) =>
+      x.score - SAME_GOAL_COST * (on.get(x.lane ?? '') ?? 0);
+    let best = 0;
+    // The first of equals: they come strongest and newest first.
+    left.forEach((x, i) => {
+      if (worth(x) > worth(left[best])) best = i;
+    });
+    const [pick] = left.splice(best, 1);
+    add(pick.lane);
+    out.push(pick);
+  }
+  return out;
+}
+
 const at = (d: Date | string | null) => (d ? new Date(d).getTime() : 0);
 
 /** Put off, and nothing new has come in since. */

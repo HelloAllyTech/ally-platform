@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input } from "@components/v2";
+import { Button, Checkbox, Field, Input, RadioGroup } from "@ally-ui-mono/design-system";
 import type { WidgetSettings } from "@types";
 
 import { fill } from "../../Onboarding/copy";
@@ -71,23 +71,20 @@ export const WebsiteGroup: React.FC<{
 
       <fieldset className="ally-field" disabled={disabled}>
         <legend className="ally-field__label">{t.position}</legend>
-        <div className="ally-home__days">
-          {(["right", "left"] as const).map(side => (
-            <label key={side} className="ally-home__check">
-              <Input
-                type="radio"
-                name={`${id}-position`}
-                checked={value.position === side}
-                onChange={() => set({ position: side }, true)}
-              />{" "}
-              {side === "right" ? t.right : t.left}
-            </label>
-          ))}
-        </div>
+        <RadioGroup
+          label={t.position}
+          display="list"
+          disabled={disabled}
+          value={value.position}
+          options={[
+            { value: "right", label: t.right },
+            { value: "left", label: t.left },
+          ]}
+          onValueChange={side => set({ position: side === "left" ? "left" : "right" }, true)}
+        />
       </fieldset>
 
-      <label className="ally-field">
-        <span className="ally-field__label">{t.label}</span>
+      <Field label={t.label}>
         <Input
           value={value.label}
           maxLength={24}
@@ -95,20 +92,15 @@ export const WebsiteGroup: React.FC<{
           onChange={event => set({ label: event.target.value })}
           onBlur={field.flush}
         />
-      </label>
+      </Field>
 
       <div className="ally-home__times">
-        <label className="ally-home__check">
-          <Input
-            type="checkbox"
-            checked={value.autoOpenSeconds !== null}
-            disabled={disabled}
-            onChange={event =>
-              set({ autoOpenSeconds: event.target.checked ? seconds : null }, true)
-            }
-          />{" "}
-          {fill(t.openAfter, { n: seconds })}
-        </label>
+        <Checkbox
+          label={fill(t.openAfter, { n: seconds })}
+          checked={value.autoOpenSeconds !== null}
+          disabled={disabled}
+          onCheckedChange={on => set({ autoOpenSeconds: on ? seconds : null }, true)}
+        />
         {value.autoOpenSeconds !== null && (
           <Input
             type="number"
@@ -123,15 +115,12 @@ export const WebsiteGroup: React.FC<{
         )}
       </div>
 
-      <label className="ally-home__check">
-        <Input
-          type="checkbox"
-          checked={value.showOnPhones}
-          disabled={disabled}
-          onChange={event => set({ showOnPhones: event.target.checked }, true)}
-        />{" "}
-        {t.phones}
-      </label>
+      <Checkbox
+        label={t.phones}
+        checked={value.showOnPhones}
+        disabled={disabled}
+        onCheckedChange={on => set({ showOnPhones: on }, true)}
+      />
 
       {field.error && (
         <p className="ally-error" role="alert">

@@ -8,28 +8,27 @@ import { Button, Menu, Skeleton, Spinner, Textarea } from "@ally-ui-mono/design-
 import { productManualAPI, useGetManualPageQuery, useGetManualStateQuery } from "@api";
 import { useClaimCommandPaletteShortcut } from "@components/command-palette";
 import { TAG_TYPES, en } from "@constants";
-import { ChangeLogPanel } from "@pages/Roadmap/manual/components/ChangeLogPanel";
-import { ChatPanel } from "@pages/Roadmap/manual/components/ChatPanel";
-import { ManualHome } from "@pages/Roadmap/manual/components/ManualHome";
-import { MapPanel } from "@pages/Roadmap/manual/components/MapPanel";
-import { MarkdownBody } from "@pages/Roadmap/manual/components/MarkdownBody";
-import { SearchPalette } from "@pages/Roadmap/manual/components/SearchPalette";
-import { SelectionMenu } from "@pages/Roadmap/manual/components/SelectionMenu";
-import { MANUAL_STATE_POLL_MS, StateBanner } from "@pages/Roadmap/manual/components/StateBanner";
-import { ManualMessage } from "@pages/Roadmap/manual/components/StateViews";
-import { useManualChatStream } from "@pages/Roadmap/manual/hooks/useManualChatStream";
-import type { ManualChatStream } from "@pages/Roadmap/manual/hooks/useManualChatStream";
-import { ManualDataContext, usePageVisible } from "@pages/Roadmap/manual/hooks/useManualData";
-import { useRecentPages } from "@pages/Roadmap/manual/hooks/useRecentPages";
-import { useSelectionMenu } from "@pages/Roadmap/manual/hooks/useSelectionMenu";
-import type { ManualSelection } from "@pages/Roadmap/manual/hooks/useSelectionMenu";
-import type { ManualChatServerEvent } from "@pages/Roadmap/manual/utils/chatState";
-import { extractHeadings } from "@pages/Roadmap/manual/utils/wikilinks";
-import { RoadmapGate } from "@pages/Roadmap/RoadmapGate";
+import { RoadmapGate } from "@pages/Opportunity/access/RoadmapGate";
+import { ChangeLogPanel } from "@pages/ProductManual/components/ChangeLogPanel";
+import { ChatPanel } from "@pages/ProductManual/components/ChatPanel";
+import { ManualHome } from "@pages/ProductManual/components/ManualHome";
+import { MapPanel } from "@pages/ProductManual/components/MapPanel";
+import { MarkdownBody } from "@pages/ProductManual/components/MarkdownBody";
+import { SearchPalette } from "@pages/ProductManual/components/SearchPalette";
+import { SelectionMenu } from "@pages/ProductManual/components/SelectionMenu";
+import { MANUAL_STATE_POLL_MS, StateBanner } from "@pages/ProductManual/components/StateBanner";
+import { ManualMessage } from "@pages/ProductManual/components/StateViews";
+import { useManualChatStream } from "@pages/ProductManual/hooks/useManualChatStream";
+import type { ManualChatStream } from "@pages/ProductManual/hooks/useManualChatStream";
+import { ManualDataContext, usePageVisible } from "@pages/ProductManual/hooks/useManualData";
+import { useRecentPages } from "@pages/ProductManual/hooks/useRecentPages";
+import { useSelectionMenu } from "@pages/ProductManual/hooks/useSelectionMenu";
+import type { ManualSelection } from "@pages/ProductManual/hooks/useSelectionMenu";
+import type { ManualChatServerEvent } from "@pages/ProductManual/utils/chatState";
+import { extractHeadings } from "@pages/ProductManual/utils/wikilinks";
 import type { ManualPageDetail, ManualState } from "@types";
 
-import "../../../components/v2/core/tokens.css";
-import "../../Roadmap/manual/manual.css";
+import "../../ProductManual/manual.css";
 
 import { shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";
@@ -155,7 +154,7 @@ const AskBar: React.FC<{
     return (
       <div
         data-testid="hub-manual-chat"
-        className="ally-v2 h-[55vh] max-h-[36rem] shrink-0 border-0 border-t border-solid border-border-light"
+        className="h-[55vh] max-h-[36rem] shrink-0 border-0 border-t border-solid border-border-light"
       >
         <ChatPanel
           stream={stream}
@@ -569,7 +568,7 @@ const HubManualReader: React.FC = () => {
     <ManualDataContext.Provider value={data}>
       <div
         data-testid="hub-manual"
-        className="ally-v2 manual-root flex h-full min-h-0 flex-col !bg-background-secondary"
+        className="manual-root flex h-full min-h-0 flex-col !bg-background-secondary"
       >
         <StateBanner state={manualState} />
         {/* On a phone the panel (and its search field) is in the drawer: search sits here too. */}

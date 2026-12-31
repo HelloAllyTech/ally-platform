@@ -91,6 +91,7 @@ export class DecisionCardsService implements OnModuleInit {
               ? QUESTION_RANK.low
               : QUESTION_RANK.normal,
         since: c.createdAt,
+        ...(c.source === 'hub_prd_question' ? { prd: 'spare' as const } : {}),
       })),
     );
   }
@@ -138,6 +139,11 @@ export class DecisionCardsService implements OnModuleInit {
     source: string,
   ): Promise<DecisionCardRow[]> {
     return (await this.store.open(userId)).filter((c) => c.source === source);
+  }
+
+  /** My cards from one source, decided ones too, for an agent whose memory is its cards. */
+  allBySource(userId: number, source: string): Promise<DecisionCardRow[]> {
+    return this.store.bySource(userId, source);
   }
 
   private async sync(userId: number): Promise<void> {

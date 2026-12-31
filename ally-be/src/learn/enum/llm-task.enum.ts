@@ -247,6 +247,8 @@ export enum LlmTask {
   PRODUCT_HUB_GENERATOR = 'product_hub_generator',
   /** 12-29: the product owner's question about a PRD on the shelf. */
   PRODUCT_HUB_SHELF_ANSWER = 'product_hub_shelf_answer',
+  /** 12-30: questions to the product owner whose answers make the next PRDs better. */
+  PRODUCT_HUB_OWNER_QUESTIONS = 'product_hub_owner_questions',
   // Foundational helping skills (src/foundational-skills): one call per
   // 5,000-character cut of a learner's roleplay speech, scoring it against the
   // fixed foundational helping skills rubric. Scheduled, never on a request path. Its own
@@ -466,6 +468,11 @@ export enum LlmTask {
   // metadata.courseCopilotSessionId, which is what the session budget sums.
   COURSE_COPILOT_INTERVIEW = 'course_copilot_interview',
   COURSE_LAB_COURSE_BUILDER = 'course_lab_course_builder',
+  // A learner's typed question in a chat course, answered from the item's text.
+  COURSE_CHAT_ANSWER = 'course_chat_answer',
+  // Ally's activities around a reading in a chat course: explain simpler, an
+  // example, a question before the reading, a check-in after it.
+  COURSE_CHAT_ACTIVITY = 'course_chat_activity',
   COURSE_COPILOT_BLUEPRINT = 'course_copilot_blueprint',
   COURSE_COPILOT_BLUEPRINT_CRITIC = 'course_copilot_blueprint_critic',
   COURSE_COPILOT_COURSE_ANALYST = 'course_copilot_course_analyst',
@@ -612,21 +619,6 @@ export enum LlmTask {
 
   /** Assistant book (P2): name and describe a document's chapters. */
   KNOWLEDGE_BOOK_CHAPTERING = 'knowledge_book_chaptering',
-
-  // Handbook (plans/book-ai): reading an uploaded document into paraphrased key points, and
-  // embedding those key points. Their `llm_usage` rows carry token counts and ids only.
-  HANDBOOK_DISTIL = 'handbook_distil',
-  HANDBOOK_EMBED = 'handbook_embed',
-  // Handbook generation (P2): naming chapters, sections and reading order, writing chapters, and
-  // grading how big a rewrite was. Token counts and ids only, never the prompt or the reply.
-  HANDBOOK_OUTLINE = 'handbook_outline',
-  HANDBOOK_ORDER = 'handbook_order',
-  HANDBOOK_CHAPTER_WRITE = 'handbook_chapter_write',
-  HANDBOOK_CHANGE_GRADE = 'handbook_change_grade',
-  // Handbook incremental updates (P4): revising a chapter from only the changed key points, and
-  // proposing outline operations. Token counts and ids only, never the prompt or the reply.
-  HANDBOOK_REVISE = 'handbook_revise',
-  HANDBOOK_RESTRUCTURE = 'handbook_restructure',
 
   // Fallback for an un-mapped sender task (never drop a usage row).
   UNKNOWN = 'unknown',

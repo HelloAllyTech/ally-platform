@@ -20,6 +20,8 @@ const {
 }));
 
 vi.mock("@api", () => ({
+  // Chat courses are off unless the organisation has them, so no chat banner here.
+  useGetCourseChatAccessQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetLearnTrackDetailQuery: (args: unknown, opts: unknown) =>
     mockUseGetLearnTrackDetailQuery(args, opts),
   useEnrollTrackMutation: () => [mockEnrollTrack],
@@ -73,12 +75,6 @@ vi.mock("@components", () => ({
   TrackTypeIcon: () => <svg data-testid="type-icon" />,
   getTrackItemMeta: () => "meta",
 }));
-
-vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const actual =
-    await vi.importActual<typeof import("@ally-ui-mono/ui-shared")>("@ally-ui-mono/ui-shared");
-  return { ...actual, CustomImage: (props: any) => <img alt={props.alt} src={props.src} /> };
-});
 
 vi.mock("../components/TrackProgressDrawer", () => ({ TrackProgressDrawer: () => null }));
 

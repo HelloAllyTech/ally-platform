@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 
+import { Button, Tabs } from "@ally-ui-mono/design-system";
 import {
   useGetWaAnalyticsLanguagesQuery,
   useGetWaAnalyticsOverviewQuery,
   useGetWaAnalyticsTimeseriesQuery,
   useGetWaCorpusCoverageQuery,
 } from "@api";
-import { Button, Segmented } from "@components/v2";
 import type { WaAnalyticsBucket } from "@types";
 
 import { BUILD_COPY } from "../../Onboarding/create/copy";
@@ -103,11 +103,12 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
 
   return (
     <div className="ally-numbers" data-testid="all-numbers">
-      <Segmented
+      <Tabs
+        variant="segmented"
         label={HOME.overview.numbersPeriod}
-        options={PERIODS.map(p => ({ id: p.id, label: p.label }))}
+        items={PERIODS.map(p => ({ value: p.id, label: p.label, content: null }))}
         value={period}
-        onChange={id => setPeriod(id as Period)}
+        onValueChange={id => setPeriod(id as Period)}
       />
 
       {failed ? (
@@ -176,7 +177,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
               <h4 id="numbers-days" className="ally-label">
                 {t.perDay}
               </h4>
-              <ul className="ally-numbers__legend" aria-hidden="true">
+              <ul className="ally-numbers__legend ds-type-caption" aria-hidden="true">
                 {[...OUTCOMES.map(o => [o.key, o.label]), ["other", t.other]].map(
                   ([key, label]) => (
                     <li key={key}>
@@ -219,7 +220,7 @@ export const AllNumbers: React.FC<{ botId: string }> = ({ botId }) => {
               <h4 id="numbers-languages" className="ally-label">
                 {t.languages}
               </h4>
-              <table className="ally-numbers__table">
+              <table className="ally-numbers__table ds-type-body-compact">
                 <thead>
                   <tr>
                     <th scope="col">{t.language}</th>

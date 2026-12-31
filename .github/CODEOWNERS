@@ -35,8 +35,7 @@
 /ally-web/apps/ally-admin-dashboard/tailwind.config.js       @HelloAllyTech/helloallydevs
 /ally-web/apps/ally-admin-dashboard/dark-mode.tailwind.js    @HelloAllyTech/helloallydevs
 /ally-web/apps/ally-admin-dashboard/src/styles.css           @HelloAllyTech/helloallydevs
-/ally-web/apps/ally-admin-dashboard/src/components/v2/core/tokens.css @HelloAllyTech/helloallydevs
-/ally-web/libs/ui-shared/                                    @HelloAllyTech/helloallydevs
+/ally-web/apps/ally-admin-dashboard/src/components/good-bots/legacy/tokens.css @HelloAllyTech/helloallydevs
 /ally-web/libs/design-system/                                @HelloAllyTech/helloallydevs
 /docs/design-system/                                         @HelloAllyTech/helloallydevs
 /.github/CODEOWNERS                                          @HelloAllyTech/helloallydevs

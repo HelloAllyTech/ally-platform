@@ -5,24 +5,11 @@
   flex-direction: column;
   gap: 18px;
 }
-/* A text action, as the shared Button (chunk 8a, after #267): inline, no padding or height. */
-button.ally-link--inline {
-  display: inline;
-  height: auto;
-  padding: 0;
-  white-space: normal;
-  font-size: inherit;
-  line-height: inherit;
-}
-button.ally-link--inline.ally-small {
-  font-size: 13px;
-  line-height: 1.45;
-}
 .ally-link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -37,7 +24,7 @@ button.ally-link--inline.ally-small {
   gap: 10px;
   padding: 40px 24px;
   text-align: center;
-  animation: ally-rise 550ms var(--ally-ease) both;
+  animation: ally-rise 550ms var(--ds-ease-liquid) both;
 }
 .ally-lists__empty-art {
   display: grid;
@@ -53,7 +40,8 @@ button.ally-link--inline.ally-small {
 .ally-lists__empty-art span:nth-child(1) {
   width: 100%;
   background: var(--ally-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--ally-accent);
+  outline: 1px solid var(--ds-accent);
+  outline-offset: -1px;
   opacity: 0.6;
 }
 .ally-lists__empty-art span:nth-child(2) {
@@ -64,16 +52,16 @@ button.ally-link--inline.ally-small {
 }
 .ally-lists__empty-title {
   margin: 0;
-  font: 400 30px/1.15 var(--ally-font-display);
+  font: 400 30px/1.15 var(--ds-font-serif);
   letter-spacing: -0.01em;
 }
 .ally-lists__empty-body {
   max-width: 520px;
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 /* T1: Add from a template, the owner's whole-use-case choice, across the row. */
-.ally-lists__starts > [data-testid="lists-start-template"] {
+.ally-lists__starts > .ally-lists__start--wide {
   grid-column: 1 / -1;
 }
 .ally-lists__starts {
@@ -84,30 +72,14 @@ button.ally-link--inline.ally-small {
   max-width: 640px;
   margin-top: 14px;
 }
-button.ally-lists__start {
+.ally-lists__start-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--ds-space-2);
+}
+.ally-lists__start > button {
   min-height: 120px;
-  padding: 18px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-md);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    box-shadow 0.2s var(--ally-ease),
-    transform 0.2s var(--ally-ease);
-}
-button.ally-lists__start:hover {
-  box-shadow: var(--ally-shadow-hover);
-  transform: translateY(-2px);
-}
-button.ally-lists__start:first-child {
-  border-color: var(--ally-ink);
 }
 .ally-lists__start-icon {
   display: inline-grid;
@@ -115,13 +87,11 @@ button.ally-lists__start:first-child {
   width: 32px;
   height: 32px;
   border-radius: 0;
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-  font-size: 16px;
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 .ally-lists__start-title {
   font-weight: 600;
-  font-size: 16px;
 }
 .ally-lists__add-sheet {
   display: flex;
@@ -144,53 +114,26 @@ button.ally-lists__start:first-child {
   gap: 4px;
   padding: 4px;
   overflow-x: auto;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-sunken);
   scrollbar-width: none;
-}
-button.ally-lists__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ally-muted);
-  font: 500 14px/1 var(--ally-font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-}
-button.ally-lists__tab[aria-selected="true"] {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  box-shadow: none;
-}
-button.ally-lists__tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ally-accent);
 }
 .ally-lists__tab-count {
   min-width: 20px;
   padding: 2px 6px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-sunken);
-  font: 500 12px/1.2 var(--ally-font-label);
+  font: 500 12px/1.2 var(--ds-font-serif);
   text-align: center;
 }
-button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-}
-.ally-lists__add-list {
+.ally-lists__tabbar > button {
   flex: none;
 }
 .ally-lists__panel {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: ally-rise 450ms var(--ally-ease) both;
+  animation: ally-rise 450ms var(--ds-ease-liquid) both;
 }
 
 /* ── Notices, problems, refusals ── */
@@ -200,9 +143,9 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  border-radius: 0;
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-lists__notice p {
   margin: 0;
@@ -222,16 +165,15 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 }
 .ally-lists__nothing-title {
   font-weight: 600;
-  font-size: 17px;
 }
 .ally-lists__refusal {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: var(--ally-radius-sm);
-  background: color-mix(in srgb, var(--ally-danger) 10%, var(--ally-surface));
-  color: var(--ally-danger);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ds-danger) 10%, var(--ds-surface));
+  color: var(--ds-danger);
 }
 .ally-lists__refusal p {
   margin: 0;
@@ -239,8 +181,7 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 .ally-lists__refusal-list {
   margin: 0;
   padding-left: 18px;
-  color: var(--ally-ink-2);
-  font-size: 14px;
+  color: var(--ds-ink-2);
 }
 .ally-lists__field-error .ally-error {
   margin: 0;
@@ -259,7 +200,8 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
   align-items: flex-end;
   gap: 10px;
 }
-.ally-lists__toolbar .ally-select {
+.ally-lists__toolbar .ally-select,
+.ally-lists__filter {
   width: 190px;
 }
 .ally-lists__search {
@@ -269,7 +211,6 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 .ally-lists__search .ally-input {
   min-height: 44px;
   padding: 8px 12px;
-  font-size: 15px;
 }
 .ally-lists__toolbar-actions {
   display: flex;
@@ -283,11 +224,10 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 .ally-lists__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
 }
 .ally-lists__table th {
   padding: 0 10px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   text-align: left;
   white-space: nowrap;
 }
@@ -298,42 +238,40 @@ button.ally-lists__tab[aria-selected="true"] .ally-lists__tab-count {
 .ally-lists__table td {
   padding: 12px 10px;
   white-space: nowrap;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   vertical-align: middle;
 }
 .ally-lists__table tbody tr:hover {
   background: var(--ally-surface-2);
 }
-button.ally-lists__sort {
+.ally-lists__table th > button[data-variant] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ally-faint);
-  font: 500 11px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 11px/1 var(--ds-font-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: pointer;
 }
 .ally-lists__sort-mark {
-  color: var(--ally-accent);
-  font-family: var(--ally-font-ui);
+  color: var(--ds-accent);
 }
 .ally-lists__row-actions {
   width: 1%;
   white-space: nowrap;
   text-align: right;
 }
-/* The shared Button is display: flex; in a table cell its two actions sit side by side. */
+/* In a table cell the two actions sit side by side. */
 .ally-lists__row-actions button {
   display: inline-flex;
   vertical-align: middle;
 }
 .ally-lists__unset {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-lists__long {
   white-space: normal;
@@ -349,10 +287,10 @@ button.ally-lists__sort {
   gap: 4px;
   margin-left: 8px;
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-  font: 500 12px/1.4 var(--ally-font-ui);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
+  font: 500 12px/1.4 var(--ds-font-serif);
   white-space: nowrap;
 }
 .ally-lists__by-assistant::before {
@@ -360,7 +298,7 @@ button.ally-lists__sort {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, var(--ally-accent));
+  background: radial-gradient(circle at 35% 35%, var(--ds-surface), var(--ds-accent));
 }
 .ally-lists__paging {
   display: flex;
@@ -372,7 +310,7 @@ button.ally-lists__sort {
   display: flex;
   gap: 18px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-lists__skeleton .ally-lists__tabbar {
   margin-bottom: 16px;
@@ -387,27 +325,25 @@ button.ally-lists__sort {
   padding: 0;
   list-style: none;
 }
-button.ally-lists__card {
+li.ally-lists__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--ds-space-2);
   width: 100%;
   min-height: 44px;
   padding: 14px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  font: inherit;
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   text-align: left;
-  cursor: pointer;
 }
 .ally-lists__card-title {
   font-weight: 600;
-  font-size: 16px;
 }
-button.ally-lists__card .ally-lists__by-assistant {
+li.ally-lists__card .ally-lists__by-assistant {
   margin-left: 0;
 }
 .ally-lists__card-details {
@@ -418,14 +354,13 @@ button.ally-lists__card .ally-lists__by-assistant {
   margin: 0;
 }
 .ally-lists__card-details dt {
-  color: var(--ally-faint);
-  font: 500 11px/1.3 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 11px/1.3 var(--ds-font-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .ally-lists__card-details dd {
   margin: 2px 0 0;
-  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -441,8 +376,8 @@ button.ally-lists__card .ally-lists__by-assistant {
 }
 .ally-lists__needed {
   margin-left: 6px;
-  color: var(--ally-faint);
-  font: 500 12px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 12px/1 var(--ds-font-serif);
 }
 .ally-lists__datetime {
   margin: 0;
@@ -455,8 +390,7 @@ button.ally-lists__card .ally-lists__by-assistant {
   gap: 10px;
 }
 .ally-lists__datetime-row .ally-field__label {
-  font-size: 12px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-lists__created {
   display: flex;
@@ -465,17 +399,16 @@ button.ally-lists__card .ally-lists__by-assistant {
   gap: 4px 12px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  color: var(--ally-muted);
-  font-size: 14px;
+  color: var(--ds-muted);
 }
 .ally-lists__created.is-assistant {
   background: var(--ally-accent-soft);
-  color: var(--ally-info);
+  color: var(--ds-ink-2);
 }
 .ally-lists__created a {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-lists__form-actions {
   display: flex;
@@ -483,7 +416,7 @@ button.ally-lists__card .ally-lists__by-assistant {
   align-items: center;
   gap: 10px;
   padding-top: 16px;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-lists__form-delete {
   margin-left: auto;
@@ -503,7 +436,7 @@ button.ally-lists__card .ally-lists__by-assistant {
   gap: 0;
   padding: 0;
 }
-button.ally-collapsible__toggle {
+.ally-collapsible .ally-home__group-title > button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -512,31 +445,33 @@ button.ally-collapsible__toggle {
   padding: 14px 20px;
   border: 0;
   background: none;
-  color: var(--ally-ink);
-  font: 600 16px/1.3 var(--ally-font-ui);
+  color: var(--ds-ink);
+  font: 600 16px/1.3 var(--ds-font-serif);
   text-align: left;
   cursor: pointer;
 }
-button.ally-collapsible__toggle:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 3px var(--ally-accent-soft);
-  border-radius: var(--ally-radius-md);
+.ally-collapsible .ally-home__group-title > button:focus-visible {
+  outline: 3px solid var(--ally-accent-soft);
+  outline-offset: -3px;
+  border-radius: 0;
 }
 .ally-collapsible__summary {
   overflow: hidden;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
   font-weight: 400;
-  font-size: 14px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ally-collapsible__chevron {
   flex: none;
   margin-left: auto;
-  color: var(--ally-muted);
-  transition: transform 0.2s var(--ally-ease);
+  color: var(--ds-muted);
+  transition: transform 0.2s var(--ds-ease-liquid);
 }
-button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron {
+.ally-collapsible
+  .ally-home__group-title
+  > button[aria-expanded="true"]
+  .ally-collapsible__chevron {
   transform: rotate(180deg);
 }
 .ally-collapsible__body {
@@ -557,14 +492,14 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-details__item {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-details__item.is-editing {
   display: block;
@@ -582,28 +517,22 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
 }
 .ally-details__kind,
 .ally-details__privacy {
-  color: var(--ally-muted);
-  font-size: 14px;
+  color: var(--ds-muted);
 }
 .ally-details__privacy {
-  color: var(--ally-faint);
-  font-size: 13px;
+  color: var(--ds-muted);
 }
 .ally-details__actions {
   display: flex;
   align-items: center;
   gap: 2px;
 }
-.ally-details__actions .ally-icon-btn {
-  min-width: 44px;
-  min-height: 44px;
-}
 .ally-details__editor {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-details__pair {
@@ -633,16 +562,15 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   min-height: 36px;
   padding: 0 4px 0 14px;
   border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface);
-  font-size: 14px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-surface);
 }
 .ally-choice.is-example {
   border-style: dashed;
 }
 .ally-choice__tag {
-  color: var(--ally-faint);
-  font: 500 10px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 10px/1 var(--ds-font-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -654,8 +582,7 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--ally-muted);
-  font-size: 16px;
+  color: var(--ds-muted);
   cursor: pointer;
 }
 .ally-choice button:hover {
@@ -686,8 +613,8 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-rules__text p {
@@ -697,13 +624,11 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   font-weight: 500;
 }
 .ally-rules__line {
-  color: var(--ally-ink-2);
-  font-size: 14px;
+  color: var(--ds-ink-2);
 }
 .ally-rules__example {
   margin-top: 6px !important;
-  color: var(--ally-faint);
-  font-size: 13px;
+  color: var(--ds-muted);
   font-style: italic;
 }
 .ally-rules__editor {
@@ -712,7 +637,7 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   gap: 14px;
   max-width: 560px;
   padding: 16px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-rules__not-counting {
@@ -729,19 +654,18 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
 .ally-rules__grid th,
 .ally-rules__grid td {
   padding: 8px 10px 8px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   text-align: left;
   vertical-align: top;
 }
 .ally-rules__grid thead th {
-  color: var(--ally-faint);
-  font: 500 11px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 11px/1 var(--ds-font-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .ally-rules__grid .ally-chip {
   min-height: 36px;
-  font-size: 14px;
 }
 
 /* ── What your assistant can do ── */
@@ -756,7 +680,7 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-abilities__row:last-of-type {
   border-bottom: 0;
@@ -770,22 +694,21 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   font-weight: 500;
 }
 .ally-abilities__example {
-  color: var(--ally-muted);
-  font-size: 14px;
+  color: var(--ds-muted);
 }
 .ally-abilities__might {
-  color: var(--ally-faint);
-  font: 500 11px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 11px/1 var(--ds-font-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .ally-abilities__value.is-never {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 .ally-abilities__note {
   margin-top: 8px;
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 
 /* ── Repeat weekly ── */
@@ -801,17 +724,17 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
 }
 .ally-repeat__result {
   padding: 14px 16px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-repeat__result p {
   margin: 0;
 }
 .ally-repeat__count {
-  font: 400 24px/1.2 var(--ally-font-display);
+  font: 400 24px/1.2 var(--ds-font-serif);
 }
 .ally-repeat__count.is-done {
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 /* Several practitioners, tables or teachers in one batch (8a). */
 .ally-repeat__values {
@@ -827,26 +750,9 @@ button.ally-collapsible__toggle[aria-expanded="true"] .ally-collapsible__chevron
   align-items: center;
   gap: 4px;
   padding: 4px 4px 4px 12px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
-  font-size: 14px;
-}
-button.ally-repeat__value-remove {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--ally-radius-pill);
-  background: transparent;
-  color: var(--ally-muted, inherit);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-button.ally-repeat__value-remove:hover {
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
 }
 .ally-repeat__value-add {
   display: flex;
@@ -870,10 +776,9 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-repeat__first li {
   padding: 4px 10px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
-  font-size: 13px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
 }
 
 /* ── Guided setup ── */
@@ -892,11 +797,11 @@ button.ally-repeat__value-remove:hover {
   flex-direction: column;
   gap: 16px;
   max-width: 920px;
-  animation: ally-slide 450ms var(--ally-ease) both;
+  animation: ally-slide 450ms var(--ds-ease-liquid) both;
 }
 .ally-setup__title {
   margin: 8px 0 0;
-  font: 400 40px/1.08 var(--ally-font-display);
+  font: 400 40px/1.08 var(--ds-font-serif);
   letter-spacing: -0.01em;
 }
 .ally-setup__title:focus {
@@ -905,8 +810,7 @@ button.ally-repeat__value-remove:hover {
 .ally-setup__body {
   max-width: 600px;
   margin: -6px 0 0;
-  color: var(--ally-muted);
-  font-size: 17px;
+  color: var(--ds-muted);
 }
 .ally-setup__group {
   display: flex;
@@ -929,11 +833,11 @@ button.ally-repeat__value-remove:hover {
   flex-direction: column;
   gap: 10px;
   transition:
-    box-shadow 0.2s var(--ally-ease),
-    transform 0.2s var(--ally-ease);
+    outline-color 0.2s var(--ds-ease-liquid),
+    transform 0.2s var(--ds-ease-liquid);
 }
 .ally-setup__card:hover {
-  box-shadow: var(--ally-shadow-hover);
+  outline: 1px solid var(--ds-line-strong);
   transform: translateY(-2px);
 }
 .ally-setup__card.is-had {
@@ -950,20 +854,19 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-setup__card-title {
   margin: 0;
-  font: 600 17px/1.3 var(--ally-font-ui);
+  font: 600 17px/1.3 var(--ds-font-serif);
 }
 .ally-setup__badge {
   padding: 2px 8px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
-  font-size: 12px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 .ally-setup__mini {
   display: block;
   margin-bottom: 4px;
-  color: var(--ally-faint);
-  font: 500 11px/1 var(--ally-font-label);
+  color: var(--ds-muted);
+  font: 500 11px/1 var(--ds-font-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -971,8 +874,7 @@ button.ally-repeat__value-remove:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--ally-ink-2);
-  font-size: 14px;
+  color: var(--ds-ink-2);
 }
 .ally-setup__card-foot {
   margin-top: auto;
@@ -994,7 +896,7 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-setup__question {
   margin: 0;
-  font: 400 26px/1.2 var(--ally-font-display);
+  font: 400 26px/1.2 var(--ds-font-serif);
 }
 .ally-lists__scratch {
   max-width: 640px;
@@ -1026,7 +928,6 @@ button.ally-repeat__value-remove:hover {
   .ally-setup__step {
     animation: none;
   }
-  .ally-lists__start,
   .ally-setup__card {
     transition: none;
   }
@@ -1042,9 +943,6 @@ button.ally-repeat__value-remove:hover {
   }
   .ally-lists__tabs {
     flex: 1 1 100%;
-  }
-  .ally-lists__tab {
-    min-height: 44px;
   }
   .ally-lists__entries {
     padding: 14px;
@@ -1067,7 +965,7 @@ button.ally-repeat__value-remove:hover {
     align-items: flex-start;
   }
   .ally-setup__title {
-    font-size: 32px;
+    font-size: var(--ds-text-h1);
   }
   .ally-setup__cards {
     grid-template-columns: 1fr;
@@ -1108,7 +1006,6 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-lists__nearby .ally-chip {
   min-height: 40px;
-  font-size: 14px;
 }
 
 /* Repeat weekly's "For each one": the other details every new entry gets (5b review). */
@@ -1118,27 +1015,23 @@ button.ally-repeat__value-remove:hover {
   gap: 14px;
   margin: 0;
   padding: 16px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-repeat__each-title {
   padding: 0;
   font-weight: 600;
-  font-size: 15px;
 }
 .ally-repeat__each > .ally-field__hint {
   margin: -8px 0 0;
 }
 .ally-repeat__skipped {
-  font: 400 15px/1.4 var(--ally-font-ui);
-  color: var(--ally-muted);
+  font: 400 15px/1.4 var(--ds-font-serif);
+  color: var(--ds-muted);
 }
 
 /* Tools (chunk 8a): the assistant's own tools as tabs, a list's heading and menu, its choices. */
-.ally-lists__tab--tool {
-  font-weight: 500;
-}
 .ally-tools__panel {
   display: flex;
   flex-direction: column;
@@ -1162,7 +1055,6 @@ button.ally-repeat__value-remove:hover {
 }
 .ally-tools__list-head .ally-heading {
   margin: 0;
-  font-size: 1.25rem;
 }
 .ally-tools__choices {
   display: flex;
@@ -1189,10 +1081,9 @@ button.ally-repeat__value-remove:hover {
   align-items: center;
   min-height: 32px;
   padding: 4px 14px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-accent-soft);
-  color: var(--ally-ink);
-  font-size: 0.9rem;
+  color: var(--ds-ink);
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -1200,10 +1091,8 @@ button.ally-repeat__value-remove:hover {
   margin: 0;
 }
 
-/* Cards, tabs and toggles that are the shared Button (after #267): their own layout, not a button's. */
-button.ally-lists__start,
-button.ally-lists__card,
-button.ally-collapsible__toggle {
+/* Cards, tabs and toggles that are the shared Button (after the shared Button change): their own layout, not a button's. */
+.ally-collapsible .ally-home__group-title > button {
   justify-content: flex-start;
   white-space: normal;
 }
@@ -1218,9 +1107,8 @@ input.ally-input {
   display: inline-block;
   margin-left: 8px;
   padding: 1px 8px;
-  font-size: 12px;
-  color: var(--ally-warn);
-  background: var(--ally-warn-bg);
-  border-radius: var(--ally-radius-pill);
+  color: var(--ds-warning);
+  background: var(--ds-warning-bg);
+  border-radius: var(--ds-radius-full);
   vertical-align: middle;
 }

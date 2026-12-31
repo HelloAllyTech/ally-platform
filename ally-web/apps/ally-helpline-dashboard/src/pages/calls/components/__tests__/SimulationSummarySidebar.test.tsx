@@ -17,17 +17,6 @@ const mockPolling = vi.hoisted(() =>
   vi.fn(() => ({ summaryData: undefined, retryMaxReached: false, isShortSession: false })),
 );
 
-// Mock feature flags
-vi.mock("@ally-ui-mono/ui-shared", async () => {
-  const actual = await vi.importActual("@ally-ui-mono/ui-shared");
-  return {
-    ...actual,
-    FEATURE_FLAGS_MAP: {
-      ...(actual as any).FEATURE_FLAGS_MAP,
-    },
-  };
-});
-
 // Mock containers
 vi.mock("@containers", () => ({
   FeedbackDialog: ({ open, onClose, id, sessionType }: any) => (

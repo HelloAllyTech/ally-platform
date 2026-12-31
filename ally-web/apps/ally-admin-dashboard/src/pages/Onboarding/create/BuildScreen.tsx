@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { Button, Orb } from "@ally-ui-mono/design-system";
 import {
   useApplyBotTemplateMutation,
   useApplyDraftTemplateMutation,
@@ -19,8 +20,8 @@ import { AssistantCopilotPanel } from "@components/assistant-copilot";
 import { TemplateWelcome } from "@components/assistant-copilot";
 import { BookStart, INTERVIEW_COPY, InterviewScreen } from "@components/assistant-interview";
 import { AssistantWorkspace } from "@components/assistant-workspace";
+import { SplitBuild } from "@components/good-bots";
 import { useKnowledgeBookEnabled } from "@components/knowledge-book";
-import { Button, Orb, SplitBuild } from "@components/v2";
 import { ROUTES } from "@constants";
 import type { AssistantCopilotRequest, TemplateAnswers, TemplateCard } from "@types";
 
@@ -445,7 +446,11 @@ export const BuildScreen: React.FC<{
 
   if (!wc) {
     return (
-      <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
+      <div
+        data-look="good-bots"
+        className="ally-v2 ally-gb ally-build ally-build--loading"
+        data-testid="build-screen"
+      >
         {copy.failed ? (
           <p className="ally-error" role="alert">
             {B.loadFailed}{" "}
@@ -525,10 +530,11 @@ export const BuildScreen: React.FC<{
         {!start && !example && (
           <div className="ally-build__modes" role="group" aria-label={B.modes.label}>
             {(["copilot", "form"] as const).map(m => (
-              <button
+              <Button
                 key={m}
-                type="button"
-                className="ally-build__mode ally-press"
+                variant={currentMode === m ? "primary" : "secondary"}
+                size="sm"
+                wrap
                 aria-pressed={currentMode === m}
                 aria-label={B.modes[m]}
                 title={B.modes[`${m}Hint`]}
@@ -537,7 +543,7 @@ export const BuildScreen: React.FC<{
               >
                 <span aria-hidden="true">{m === "copilot" ? "💬" : "☰"}</span>
                 <span className="ally-build__mode-label">{B.modes[m]}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -669,7 +675,11 @@ export const BuildScreen: React.FC<{
     (copilotThread.isLoading || (copilotOn && !interviewQuery.data && !interviewQuery.isError))
   ) {
     return (
-      <div className="ally-v2 ally-gb ally-build ally-build--loading" data-testid="build-screen">
+      <div
+        data-look="good-bots"
+        className="ally-v2 ally-gb ally-build ally-build--loading"
+        data-testid="build-screen"
+      >
         <Orb size={48} working />
       </div>
     );
@@ -677,7 +687,11 @@ export const BuildScreen: React.FC<{
 
   if (copilotOn && start && wc.chatbotId && interviewQuery.data?.enabled) {
     return (
-      <div className="ally-v2 ally-gb ally-build ally-build--book" data-testid="build-screen">
+      <div
+        data-look="good-bots"
+        className="ally-v2 ally-gb ally-build ally-build--book"
+        data-testid="build-screen"
+      >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
         <BookStart
           busy={startBusy}
@@ -728,7 +742,11 @@ export const BuildScreen: React.FC<{
     (inInterview || !interview.unlocked)
   ) {
     return (
-      <div className="ally-v2 ally-gb ally-build ally-build--interview" data-testid="build-screen">
+      <div
+        data-look="good-bots"
+        className="ally-v2 ally-gb ally-build ally-build--interview"
+        data-testid="build-screen"
+      >
         {surface === "create" && <div className="ally-build__crumbrow">{breadcrumb}</div>}
         <InterviewScreen
           chatbotId={wc.chatbotId}
@@ -859,6 +877,7 @@ export const BuildScreen: React.FC<{
     if (surface === "create") {
       return (
         <div
+          data-look="good-bots"
           className="ally-v2 ally-gb ally-build ally-build--workspace ally-build--shell"
           data-testid="build-screen"
           data-live={copy.live ? "1" : "0"}
@@ -879,6 +898,7 @@ export const BuildScreen: React.FC<{
     }
     return (
       <div
+        data-look="good-bots"
         className="ally-v2 ally-gb ally-build ally-build--workspace"
         data-testid="build-screen"
         data-live={copy.live ? "1" : "0"}
@@ -891,6 +911,7 @@ export const BuildScreen: React.FC<{
 
   return (
     <div
+      data-look="good-bots"
       className={`ally-v2 ally-gb ally-build${surface === "create" ? " ally-build--crumb" : ""}`}
       data-testid="build-screen"
       data-live={copy.live ? "1" : "0"}

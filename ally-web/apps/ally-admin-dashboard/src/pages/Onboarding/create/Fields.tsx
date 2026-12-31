@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { Button, Input, Textarea } from "@components/v2";
+import { Button, ChoiceInput, Input as DsInput, Textarea } from "@ally-ui-mono/design-system";
 
 import { BUILD_COPY } from "./copy";
 import { LANGUAGE_IDS, TONE_IDS, asList, asText, linesOf, sameValue } from "./logic";
@@ -105,14 +105,18 @@ const Shell: React.FC<FieldCommon & { id: string; children: React.ReactNode; gro
       <span className="ally-field__label" id={`${id}-label`}>
         {label}
         {fromTemplate && (
-          <span className="ally-build__tag">{BUILD_COPY.templates.fromTemplate}</span>
+          <span className="ally-build__tag ds-type-caption">
+            {BUILD_COPY.templates.fromTemplate}
+          </span>
         )}
       </span>
     ) : (
       <label className="ally-field__label" htmlFor={id}>
         {label}
         {fromTemplate && (
-          <span className="ally-build__tag">{BUILD_COPY.templates.fromTemplate}</span>
+          <span className="ally-build__tag ds-type-caption">
+            {BUILD_COPY.templates.fromTemplate}
+          </span>
         )}
       </label>
     )}
@@ -147,7 +151,7 @@ export const TextInput: React.FC<
       {multiline ? (
         <Textarea {...common} rows={4} onChange={e => copy.type(name, e.target.value)} />
       ) : (
-        <Input {...common} onChange={e => copy.type(name, e.target.value)} />
+        <DsInput {...common} onChange={e => copy.type(name, e.target.value)} />
       )}
     </Shell>
   );
@@ -199,7 +203,7 @@ export const ToneInput: React.FC<FieldCommon> = props => {
       <div className="ally-build__choices" role="radiogroup" aria-labelledby={`${id}-label`}>
         {TONE_IDS.map(tone => (
           <label key={tone} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="radio"
               name={`${id}-tone`}
               value={tone}
@@ -236,7 +240,7 @@ export const LanguagesInput: React.FC<FieldCommon> = props => {
               className="ally-build__choice"
               title={last ? T.oneLanguage : undefined}
             >
-              <Input
+              <ChoiceInput
                 type="checkbox"
                 checked={on}
                 disabled={disabled || last}
@@ -266,7 +270,7 @@ export const PurposeInput: React.FC<FieldCommon> = props => {
       <div className="ally-build__choices" role="radiogroup" aria-labelledby={`${id}-label`}>
         {Object.entries(P.purposes).map(([purpose, label]) => (
           <label key={purpose} className="ally-build__choice">
-            <Input
+            <ChoiceInput
               type="radio"
               name={`${id}-purpose`}
               value={purpose}
@@ -279,7 +283,7 @@ export const PurposeInput: React.FC<FieldCommon> = props => {
         ))}
       </div>
       {value === "custom" && (
-        <Input
+        <DsInput
           aria-label={P.purposeNote}
           placeholder={P.purposeNote}
           value={note}

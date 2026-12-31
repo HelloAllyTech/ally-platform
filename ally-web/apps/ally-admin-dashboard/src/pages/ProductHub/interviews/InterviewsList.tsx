@@ -3,7 +3,7 @@ import React, { useId } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { Button, Select, Spinner } from "@ally-ui-mono/design-system";
-import { useRoadmapAccess } from "@pages/Roadmap/hooks/useRoadmapAccess";
+import { useRoadmapAccess } from "@pages/Opportunity/access/useRoadmapAccess";
 
 import { shortDate } from "../copy";
 import { hubPath } from "../hubRoutes";

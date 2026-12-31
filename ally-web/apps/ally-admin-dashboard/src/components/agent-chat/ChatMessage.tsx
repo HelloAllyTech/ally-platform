@@ -3,6 +3,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { Button, InlineMessage, Spinner } from "@ally-ui-mono/design-system";
 import { en } from "@constants";
 import {
   AgentChatMessage,
@@ -14,7 +15,6 @@ import {
 import { AgentAnswerPayload, QuestionCard } from "./QuestionCard";
 import { citationMarkdownComponents, linkCitations } from "../context-citation";
 import { sharedMarkdownComponents } from "../markdown/markdownComponents";
-import { Button, Loading, Notice } from "../v2";
 
 import "./agentChat.css";
 
@@ -130,7 +130,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {toolNotes.length > 0 && (
         <div className="ally-chat__notes">
           {toolNotes.map((note, noteIndex) => (
-            // A span, not Carbon's <Tag>: Tag renders a <button>, and a note that looks
+            // A span, not the legacy system's <Tag>: Tag renders a <button>, and a note that looks
             // clickable and does nothing is a worse affordance than plain text.
             <span key={`${note}-${noteIndex}`} className="ally-chat__note">
               {note}
@@ -142,7 +142,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       {/* Nothing written yet: a small inline "Thinking…" rather than an empty box. */}
       {showBubble && !hasBody && message.isStreaming && !message.interrupted && (
         <div className="ally-chat__thinking" data-testid="agent-thinking">
-          <Loading label={strings.thinking} />
+          <Spinner size="sm" showLabel label={strings.thinking} />
         </div>
       )}
 
@@ -158,7 +158,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
               </ReactMarkdown>
             </div>
           ) : message.isStreaming ? (
-            <Loading label={strings.thinking} />
+            <Spinner size="sm" showLabel label={strings.thinking} />
           ) : null}
           {message.interrupted && <p className="ally-chat__interrupted">{strings.interrupted}</p>}
         </div>
@@ -189,7 +189,6 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                 {finding.suggestedAction && onSendSuggestion && (
                   <Button
                     variant="secondary"
-                    className="ally-chat__btn"
                     disabled={disabled}
                     onClick={() =>
                       onSendSuggestion(strings.applyFindingMessage(finding.note, finding.itemId))
@@ -206,14 +205,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
       {message.error && (
         <div className="ally-chat__error">
-          <Notice kind="error" title={message.error} />
+          <InlineMessage tone="danger">{message.error}</InlineMessage>
           {canRetry && (
-            <Button
-              variant="secondary"
-              className="ally-chat__btn"
-              disabled={disabled}
-              onClick={onRetry}
-            >
+            <Button variant="secondary" disabled={disabled} onClick={onRetry}>
               {strings.retry}
             </Button>
           )}
@@ -224,9 +218,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div role="group" className="ally-chat__actions" aria-label={strings.suggestedActionsLabel}>
           {actions.map((action, index) => (
             <Button
-              key={`${action.label}-${index}`}
               variant="secondary"
-              className="ally-chat__btn"
+              key={`${action.label}-${index}`}
               disabled={disabled}
               onClick={() => onSendSuggestion(action.message)}
             >

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -245,17 +246,51 @@ class _VoiceNoteSectionState extends ConsumerState<VoiceNoteSection> {
       // Generate without re-recording — mirrors RN's `handleGenerate`, whose
       // reset()/setVoiceOpen(false) calls only run after a successful
       // apply+save, never inside the catch.
-      final message = getErrorDetails(error).message;
+      // The exception: only filling the fields failed and the words are saved.
+      if (await _saveSalvagedTranscript(error)) return;
       if (!mounted) return;
-      showToast(
-        ref.tr(
-          message == 'NO_SPEECH_DETECTED' ? 'calls.createNote.voice.noSpeech' : 'calls.createNote.voice.generateError',
-        ),
-        type: ToastType.error,
-      );
+      final key = _errorBody(error)?['errorCode'] == 'FEATURE_NOT_ENABLED'
+          ? 'calls.createNote.voice.notEnabled'
+          : getErrorDetails(error).message == 'NO_SPEECH_DETECTED'
+              ? 'calls.createNote.voice.noSpeech'
+              : 'calls.createNote.voice.generateError';
+      showToast(ref.tr(key), type: ToastType.error);
     } finally {
       if (mounted) setState(() => _isGenerating = false);
     }
+  }
+
+  static Map<dynamic, dynamic>? _errorBody(Object error) {
+    final data = error is DioException ? error.response?.data : null;
+    return data is Map ? data : null;
+  }
+
+  /// When transcription worked but filling the fields didn't, the backend
+  /// sends the transcript with the error (`VOICE_NOTE_EXTRACTION_FAILED`).
+  /// Saves it to the note and closes the panel, so the counsellor doesn't
+  /// have to say it all again. False when there is no transcript or it
+  /// couldn't be saved: the recording then stays, to retry.
+  Future<bool> _saveSalvagedTranscript(Object error) async {
+    final raw = _errorBody(error)?['transcript'];
+    final spoken = raw is String ? raw.trim() : '';
+    if (spoken.isEmpty || !mounted) return false;
+    final transcript = _transcript.isEmpty ? spoken : '$_transcript\n$spoken';
+    try {
+      await ref.read(callLogRepositoryProvider).saveNoteTranscript(
+            chatId: widget.chatId,
+            transcript: transcript,
+            durationSeconds: _recorder.durationMs ~/ 1000,
+          );
+    } catch (_) {
+      return false;
+    }
+    _transcript = transcript;
+    if (!mounted) return true;
+    widget.onTranscriptSaved?.call();
+    showToast(ref.tr('calls.createNote.voice.extractionFailed'), type: ToastType.error);
+    setState(() => _voiceOpen = false);
+    await _recorder.reset();
+    return true;
   }
 
   /// The org's custom fields this user may fill by voice — RN skips the

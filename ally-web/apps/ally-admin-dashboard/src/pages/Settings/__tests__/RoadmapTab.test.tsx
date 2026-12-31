@@ -30,13 +30,6 @@ vi.mock("@assets", () => ({
   Launch: () => <svg />,
   Trash: () => <svg />,
 }));
-vi.mock("@ally-ui-mono/ui-shared", () => ({
-  IconButton: ({ label, onClick, disabled }: any) => (
-    <button aria-label={label} onClick={onClick} disabled={disabled} />
-  ),
-  InlineNotification: ({ title }: any) => <div role="alert">{title}</div>,
-}));
-
 const panelProps = vi.fn();
 vi.mock("../RoadmapCardPanel", () => ({
   RoadmapCardPanel: (props: any) => {

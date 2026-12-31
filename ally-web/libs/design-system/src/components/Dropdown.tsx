@@ -17,6 +17,10 @@ export interface DropdownProps {
   /** Associates the control with a Field label; defaults to the surrounding Field's id. */
   id?: string;
   "aria-label"?: string;
+  /** Ties the control to its hint or error text; defaults to the surrounding Field's. */
+  "aria-describedby"?: string;
+  /** Marks the control as holding an invalid value; defaults to the surrounding Field's error state. */
+  "aria-invalid"?: boolean;
   /**
    * For lists too long to load whole: called as the reader types, and the options are shown as
    * given (the server has already narrowed them). Always a searchable list, whatever the length.
@@ -28,6 +32,12 @@ export interface DropdownProps {
    * (so `onValueChange("")` means "none").
    */
   clearLabel?: string;
+  /** Shown in the open list when there are no options. Defaults to "No options". */
+  emptyText?: string;
+  /** The options are still being fetched: the open list says so instead of looking empty. */
+  loading?: boolean;
+  /** Shown while `loading`. Defaults to "Loading…". */
+  loadingText?: string;
 }
 
 /**

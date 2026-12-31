@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 
-import { Button, Input, Select, Textarea } from "@components/v2";
+import { Button, ChoiceInput, Field, Input, Select, Textarea } from "@ally-ui-mono/design-system";
 
 import { SAFETY_DEFAULTS, SAFETY_LIMITS } from "./useSafetySettings";
 import { SAFETY_PRIVACY_COPY as C } from "../copy/safetyPrivacy";
@@ -35,7 +35,7 @@ export const AudienceAgeField: React.FC<{
       <legend className="ally-field__label">{C.audience.label}</legend>
       {(["adults", "includes_minors"] as const).map(id => (
         <label key={id} className="ally-build__choice">
-          <Input
+          <ChoiceInput
             type="radio"
             name={name}
             checked={current === id}
@@ -61,7 +61,7 @@ export const AboutChildrenField: React.FC<{
   return (
     <div className="ally-field" data-testid="safety-about-children">
       <label className="ally-build__choice">
-        <Input
+        <ChoiceInput
           type="checkbox"
           checked={value ?? SAFETY_DEFAULTS.aboutChildren}
           disabled={disabled}
@@ -221,13 +221,14 @@ const ChoiceField: React.FC<{
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="ally-field">
-      <Select
-        label={label}
-        value={value}
-        disabled={disabled}
-        options={Object.entries(options).map(([key, text]) => ({ value: key, label: text }))}
-        onChange={next => void save({ [field]: next }).then(setProblem)}
-      />
+      <Field label={label}>
+        <Select
+          value={value}
+          disabled={disabled}
+          options={Object.entries(options).map(([key, text]) => ({ value: key, label: text }))}
+          onValueChange={next => void save({ [field]: next }).then(setProblem)}
+        />
+      </Field>
       <Problem text={problem} />
     </div>
   );
@@ -259,7 +260,7 @@ export const AlertPolicyField: React.FC<{
       <p className="ally-small">{C.alerts.hint}</p>
       {(["immediate", "digest"] as const).map(mode => (
         <label key={mode} className="ally-build__choice">
-          <Input
+          <ChoiceInput
             type="radio"
             name={name}
             checked={policy.mode === mode}

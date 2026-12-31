@@ -3,15 +3,7 @@ import React from "react";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import {
-  Button,
-  Card,
-  EmptyState,
-  LoadingRegion,
-  RowButton,
-  Skeleton,
-  Tag,
-} from "@ally-ui-mono/design-system";
+import { Button, Card, EmptyState, RowButton, Skeleton, Tag } from "@ally-ui-mono/design-system";
 import { useGetStorypotMeQuery, useGetStorypotVideosQuery } from "@api";
 import { STORYPOT_COPY } from "@components/storypot/copy";
 import { ROUTES } from "@constants";
@@ -135,8 +127,10 @@ export const StorypotHome: React.FC = () => {
               </Button>
             }
           />
+        ) : videos.isLoading ? (
+          <Skeleton lines={3} />
         ) : (
-          <LoadingRegion loading={videos.isLoading} skeleton={<Skeleton lines={3} />}>
+          <>
             {(videos.data ?? []).length === 0 ? (
               <EmptyState
                 title={COPY.noVideos}
@@ -169,7 +163,7 @@ export const StorypotHome: React.FC = () => {
                 ))}
               </ul>
             )}
-          </LoadingRegion>
+          </>
         )}
       </section>
     </div>

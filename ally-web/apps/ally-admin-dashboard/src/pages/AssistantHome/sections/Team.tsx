@@ -1,5 +1,6 @@
 import React, { useId, useState } from "react";
 
+import { Button, Dropdown, Input } from "@ally-ui-mono/design-system";
 import {
   useCreateChatbotInviteMutation,
   useGetChatbotInvitesQuery,
@@ -11,7 +12,6 @@ import {
   useTransferChatbotMutation,
 } from "@api";
 import type { TeamMember } from "@api";
-import { Button, Input, Select } from "@components/v2";
 import { ChatbotMemberRole } from "@types";
 
 import "../ui/team.css";
@@ -100,7 +100,7 @@ const InviteBlock: React.FC<{ botId: string }> = ({ botId }) => {
       <h4 className="ally-home__subhead">{PEOPLE.invite.title}</h4>
       <p className="ally-small">{PEOPLE.invite.hint}</p>
       <div className="ally-add-row">
-        <label htmlFor={emailId} className="ally-sr-only">
+        <label htmlFor={emailId} className="sr-only">
           {PEOPLE.invite.emailLabel}
         </label>
         <Input
@@ -209,16 +209,14 @@ const TransferBlock: React.FC<{ botId: string; others: TeamMember[] }> = ({ botI
       <p className="ally-small">{others.length ? PEOPLE.transferHint : PEOPLE.transferNobody}</p>
       {others.length > 0 && (
         <div className="ally-add-row">
-          <Select
-            label={PEOPLE.transferChoose}
-            showLabel={false}
-            compact
+          <Dropdown
+            aria-label={PEOPLE.transferChoose}
             value={target}
             options={[
               { value: "", label: PEOPLE.transferChoose },
               ...others.map(member => ({ value: String(member.userId), label: nameOf(member) })),
             ]}
-            onChange={value => {
+            onValueChange={value => {
               setTarget(value);
               setConfirming(false);
             }}

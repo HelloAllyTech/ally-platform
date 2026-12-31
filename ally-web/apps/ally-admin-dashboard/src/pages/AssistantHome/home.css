@@ -21,28 +21,28 @@
   gap: 12px;
   margin: 12px 0 0;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-sunken);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-home__archived p {
   flex: 1 1 320px;
   margin: 0;
 }
 .ally-home__status--live {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-home__status--paused {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-home__status--draft {
   background: var(--ally-sunken);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-home__saving {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 
 .ally-home__body {
@@ -70,8 +70,8 @@
 }
 
 .ally-home__count.ally-home__count--quiet {
-  background: var(--ally-surface-2, #eef0f3);
-  color: var(--ally-ink, #1f2328);
+  background: var(--ds-sunken);
+  color: var(--ds-ink);
 }
 /* UX2 (§6): someone is chatting right now. */
 .ally-home__live {
@@ -80,8 +80,8 @@
   height: 8px;
   margin-left: 6px;
   border-radius: 50%;
-  background: #1f8a4c;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #1f8a4c 22%, transparent);
+  background: var(--ds-success);
+  outline: 3px solid color-mix(in srgb, var(--ds-success) 22%, transparent);
   vertical-align: middle;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -91,16 +91,17 @@
 }
 @keyframes ally-live {
   50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, #1f8a4c 8%, transparent);
+    outline-width: 5px;
+    outline-color: color-mix(in srgb, var(--ds-success) 8%, transparent);
   }
 }
 .ally-home__count {
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
-  font: 600 12px/1.6 var(--ally-font-ui);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
+  font: 600 12px/1.6 var(--ds-font-serif);
   text-align: center;
 }
 
@@ -112,7 +113,7 @@
   min-width: 0;
 }
 .ally-home__section-head h2 {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   margin: 0;
 }
 .ally-home__section-head h2:focus {
@@ -128,7 +129,7 @@
 }
 .ally-home__group-title {
   margin: 0;
-  font: 600 16px/1.3 var(--ally-font-ui);
+  font: 600 16px/1.3 var(--ds-font-serif);
 }
 .ally-home__group-hint {
   margin-top: -10px;
@@ -145,7 +146,7 @@
   margin: 0;
 }
 .ally-home__danger {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
 }
 
 /* Overview */
@@ -157,7 +158,7 @@
 }
 .ally-home__qr img {
   display: block;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
 }
 .ally-home__link-body {
   display: flex;
@@ -176,20 +177,20 @@
 }
 .ally-home__stat {
   padding: 12px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-home__stat dd {
   margin: 4px 0 0;
-  font: 400 28px/1.1 var(--ally-font-display);
+  font: 400 28px/1.1 var(--ds-font-serif);
 }
 
 /* Collapsed groups */
 .ally-home__details > summary {
   cursor: pointer;
   font-weight: 500;
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-home__details-body {
   padding-top: 14px;
@@ -214,8 +215,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
 }
 .ally-home__pack-chooser fieldset {
   display: flex;
@@ -249,9 +250,9 @@
 .ally-home__rule {
   justify-content: space-between;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-home__rule-actions {
   display: flex;
@@ -262,7 +263,7 @@
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--ally-line-strong);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-home__question {
   display: flex;
@@ -279,7 +280,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
 }
 .ally-home__limits {
   display: grid;
@@ -298,18 +298,18 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-home__docs li:last-child {
   border-bottom: 0;
 }
 .ally-home__doc-status--indexed {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-home__doc-status--failed {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-home__qr img {
   width: 128px;
@@ -330,8 +330,8 @@
   gap: 12px;
   align-items: flex-start;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-sm);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   cursor: pointer;
 }
 .ally-home__choice > span {
@@ -340,12 +340,12 @@
   gap: 2px;
 }
 .ally-home__choice.is-on {
-  border-color: var(--ally-accent);
+  border-color: var(--ds-accent);
   background: var(--ally-accent-soft);
 }
 .ally-home__choice input {
   margin-top: 4px;
-  accent-color: var(--ally-accent);
+  accent-color: var(--ds-accent);
 }
 
 /* SS1 S10: the template upgrade, each part beside its new text. */
@@ -378,7 +378,6 @@
 
 /* Older pieces shown inside a section keep their own look until they're redrawn. */
 .ally-home__classic {
-  font-family: var(--ally-font-ui);
   min-width: 0;
 }
 .ally-home__look .ally-look {
@@ -401,7 +400,7 @@
   margin-bottom: 16px;
 }
 .ally-home__panel-title {
-  font-size: 22px;
+  font-size: var(--ds-text-h3);
   margin: 0;
 }
 .ally-home__try .ally-phone {
@@ -434,10 +433,9 @@
     z-index: 20;
     max-height: 88vh;
     padding: 16px;
-    background: var(--ally-bg);
-    border-top: 1px solid var(--ally-line);
-    border-radius: var(--ally-radius-lg) var(--ally-radius-lg) 0 0;
-    box-shadow: var(--ally-shadow-phone);
+    background: var(--ds-paper);
+    border-top: 1px solid var(--ds-line);
+    border-radius: 0;
   }
   .ally-home__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -460,26 +458,25 @@
 .ally-checkup__ring {
   width: 112px;
   height: 112px;
-  border-radius: var(--ally-radius-pill);
-  border: 10px solid var(--ally-accent);
+  border-radius: var(--ds-radius-full);
+  border: 10px solid var(--ds-accent);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-checkup__ring strong {
-  font: 600 26px/1 var(--ally-font-ui);
+  font: 600 26px/1 var(--ds-font-serif);
 }
 .ally-checkup__ring span {
-  font-size: 13px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-checkup__trend {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 @media (max-width: 760px) {
   .ally-checkup__summary {
@@ -503,7 +500,7 @@
   max-width: 85%;
   margin: 0;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-xs, 16px 16px 4px 16px);
+  border-radius: 0;
   background: var(--ally-surface-2);
 }
 .ally-change__proposal {
@@ -520,7 +517,7 @@
 .ally-change__after {
   padding: 10px;
   border-radius: 0;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-change__before p,
 .ally-change__after p {
@@ -528,7 +525,7 @@
   overflow-wrap: anywhere;
 }
 .ally-change__before p {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   text-decoration: line-through;
 }
 .ally-change__history ul {
@@ -542,7 +539,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-change__chips {
   display: flex;
@@ -563,7 +560,7 @@
 
 /* The live scorecard on the Overview (chunk Q2a). */
 .ally-score__headline {
-  font-size: 18px;
+  font-size: var(--ds-text-body);
 }
 .ally-score__headline .ally-link {
   font: inherit;
@@ -573,7 +570,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .ally-score__last {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-score__trend {
   display: flex;
@@ -591,7 +588,7 @@
 }
 .ally-score__list > li {
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-score__list > li:last-child {
   border-bottom: 0;
@@ -608,7 +605,7 @@
   margin: 0 0 4px;
 }
 .ally-score__measure-number {
-  font: 400 40px/1.1 var(--ally-font-display);
+  font: 400 40px/1.1 var(--ds-font-serif);
 }
 .ally-score__measure-tag {
   margin-left: 8px;
@@ -620,7 +617,6 @@
 }
 .ally-score__last {
   display: block;
-  font-family: var(--ally-font-ui);
 }
 
 /* When someone asks for a person (chunk 11a). */
@@ -663,7 +659,7 @@
   padding: 10px 12px;
   border-radius: 0;
   background: var(--ally-sunken);
-  font: 13px/1.5 var(--ally-font-mono);
+  font: 13px/1.5 var(--ds-font-mono);
   overflow-wrap: anywhere;
 }
 .ally-home__domains {
@@ -701,33 +697,13 @@
 .ally-home__section-action {
   margin-left: auto;
 }
-.ally-help {
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--ally-line-strong);
-  border-radius: var(--ally-radius-pill);
-  background: var(--ally-surface);
-  color: var(--ally-muted);
-  font: 600 14px/1 var(--ally-font-ui);
-  cursor: pointer;
-}
-.ally-help[aria-expanded="true"],
-.ally-help:hover {
-  color: var(--ally-ink);
-  border-color: var(--ally-ink-2);
-}
-.ally-help:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
-  border-color: var(--ally-accent);
-}
 .ally-help__body {
   flex-basis: 100%;
   max-width: 620px;
   padding: 10px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
 }
 .ally-help__body p {
   margin: 0;
@@ -744,14 +720,14 @@
 .ally-skeleton--nav {
   display: block;
   height: 320px;
-  border-radius: var(--ally-radius-md);
+  border-radius: 0;
   background: var(--ally-sunken);
 }
 .ally-skeleton--card {
   width: 100%;
   max-width: 760px;
   height: 420px;
-  border-radius: var(--ally-radius-lg);
+  border-radius: 0;
 }
 
 /* Sources: the count sits by its action, not floating mid-row. */
@@ -780,6 +756,10 @@
 [data-testid="knows-sources"] .ally-home__docs li .ally-btn {
   min-height: 36px;
 }
+/* A library button has a fixed height (44px in the Good Bots look), so the dense row sets it. */
+[data-testid="knows-sources"] .ally-home__docs li button[data-variant] {
+  height: 36px;
+}
 .ally-home__skeleton-card {
   background: var(--ally-surface-2);
 }
@@ -790,29 +770,28 @@
     width: 100%;
     height: min(72vh, 640px);
     padding: 0;
-    border-radius: var(--ally-radius-md);
+    border-radius: 0;
     background: none;
-    box-shadow: none;
-    border: 1px solid var(--ally-line);
+    border: 1px solid var(--ds-line);
   }
   .ally-sheet--bottom .ally-home__try .ally-phone__screen {
-    border-radius: var(--ally-radius-md);
+    border-radius: 0;
   }
 }
 
 /* #11: Look and feel sits in a card like every other group, on the same heading scale. */
 .ally-home__look {
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
-  border-radius: var(--ally-radius-lg);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 0;
   padding: 20px;
 }
 .ally-home__look .ally-look__head .ally-heading {
   /* Its own inline size is for the classic Settings tab. */
-  font: 600 18px/1.3 var(--ally-font-ui) !important;
+  font: 600 18px/1.3 var(--ds-font-serif) !important;
 }
 .ally-home__look h3.ally-heading {
-  font: 600 15px/1.3 var(--ally-font-ui);
+  font: 600 15px/1.3 var(--ds-font-serif);
 }
 /* The header already says "Changes save as you go" and "Saved" (#4). */
 .ally-home__look .ally-look__head > .ally-small {
@@ -823,7 +802,7 @@
 .ally-home :is(input[type="checkbox"], input[type="radio"]) {
   width: 18px;
   height: 18px;
-  accent-color: var(--ally-accent);
+  accent-color: var(--ds-accent);
   vertical-align: -3px;
 }
 .ally-home label:has(> input[type="checkbox"]),
@@ -881,7 +860,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-checkup__step-mark {
   display: inline-grid;
@@ -889,26 +868,26 @@
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   border: 1px solid var(--ally-line-strong);
-  font: 600 13px/1 var(--ally-font-ui);
+  font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-checkup__step--done {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-checkup__step--done .ally-checkup__step-mark {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
   border-color: transparent;
 }
 .ally-checkup__step--now {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   font-weight: 600;
 }
 .ally-checkup__step--now .ally-checkup__step-mark {
-  border-color: var(--ally-accent);
-  color: var(--ally-accent);
-  box-shadow: 0 0 0 4px var(--ally-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+  outline: 4px solid var(--ally-accent-soft);
 }
 .ally-checkup__how {
   margin: 0;
@@ -922,8 +901,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--ally-info-bg);
-  color: var(--ally-info);
+  background: var(--ds-sunken);
+  color: var(--ds-ink-2);
 }
 .ally-checkup__cases {
   display: flex;
@@ -965,25 +944,25 @@
 }
 .ally-checkup__reason {
   margin: 6px 0 0;
-  color: var(--ally-warn);
+  color: var(--ds-warning);
 }
 .ally-checkup__result--passed {
-  background: var(--ally-good-bg);
-  color: var(--ally-good);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-checkup__result--partly,
 .ally-checkup__result--needs_input {
-  background: var(--ally-warn-bg);
-  color: var(--ally-warn);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-checkup__result--failed,
 .ally-checkup__result--error {
-  background: color-mix(in srgb, var(--ally-danger) 12%, var(--ally-surface));
-  color: var(--ally-danger);
+  background: color-mix(in srgb, var(--ds-danger) 12%, var(--ds-surface));
+  color: var(--ds-danger);
 }
 .ally-checkup__result--none {
   background: var(--ally-sunken);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-checkup__case-body {
   display: flex;
@@ -991,7 +970,7 @@
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 .ally-checkup__facts {
   display: grid;
@@ -1000,8 +979,8 @@
   margin: 0;
 }
 .ally-checkup__facts dt {
-  font: 500 13px/1.4 var(--ally-font-ui);
-  color: var(--ally-faint);
+  font: 500 13px/1.4 var(--ds-font-serif);
+  color: var(--ds-muted);
 }
 .ally-checkup__facts dd {
   margin: 0;
@@ -1019,25 +998,29 @@
 .ally-checkup__dot {
   width: 10px;
   height: 10px;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-line-strong);
 }
 .ally-checkup__dot--passed {
-  background: var(--ally-good);
+  background: var(--ds-success);
 }
 .ally-checkup__dot--partly,
 .ally-checkup__dot--needs_input {
-  background: var(--ally-warn);
+  background: var(--ds-warning);
 }
 .ally-checkup__dot--failed,
 .ally-checkup__dot--error {
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 .ally-checkup__editor {
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 18px;
+}
+.ally-checkup__editor .ally-add-row,
+.ally-checkup__editor .ally-checkup__chips {
+  margin-block: var(--ds-space-1);
 }
 .ally-checkup__editor-row {
   display: flex;
@@ -1055,17 +1038,14 @@
   align-items: center;
   gap: 6px;
 }
-.ally-checkup__chip-x {
-  border: 0;
-  background: none;
-  color: var(--ally-muted);
-  font-size: 16px;
+.ally-checkup__chips button[data-variant] {
+  color: var(--ds-muted);
   line-height: 1;
-  cursor: pointer;
-  min-width: 24px;
-  min-height: 24px;
+  min-width: var(--ds-space-6);
+  padding: 0 var(--ds-space-1);
 }
-.ally-checkup__cases > .ally-btn {
+.ally-checkup__cases > .ally-btn,
+.ally-checkup__cases > button[data-variant] {
   align-self: flex-start;
 }
 .ally-checkup__suggest {
@@ -1113,27 +1093,27 @@
   width: 26px;
   height: 26px;
   flex: none;
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ally-sunken);
-  font: 600 13px/1 var(--ally-font-ui);
+  font: 600 13px/1 var(--ds-font-serif);
 }
 .ally-how__locked {
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-how__counter {
   margin: -6px 0 0;
   text-align: right;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-how__text {
   margin: 0;
   max-height: 360px;
   overflow: auto;
   padding: 12px 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
-  font: 400 13px/1.55 var(--ally-font-label);
+  border: 1px solid var(--ds-line);
+  font: 400 13px/1.55 var(--ds-font-serif);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1141,19 +1121,20 @@
   max-height: 560px;
 }
 .ally-how__mine {
-  background: var(--ally-accent-soft);
+  background:
+    linear-gradient(var(--ds-accent), var(--ds-accent)) left / 2px 100% no-repeat,
+    var(--ally-accent-soft);
   color: inherit;
   border-radius: 0;
-  box-shadow: inset 2px 0 0 var(--ally-accent);
 }
 .ally-how__edit {
   margin-left: 6px;
   border: 0;
-  background: var(--ally-accent);
-  color: var(--ally-on-accent, #fff);
-  border-radius: var(--ally-radius-pill);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+  border-radius: var(--ds-radius-full);
   padding: 1px 8px;
-  font: 600 11px/1.6 var(--ally-font-ui);
+  font: 600 11px/1.6 var(--ds-font-serif);
   cursor: pointer;
 }
 .ally-change__subtitle {
@@ -1174,7 +1155,7 @@
 }
 .ally-history__before {
   text-decoration: line-through;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
 }
 .ally-why {
   list-style: none;
@@ -1210,7 +1191,7 @@
 }
 .ally-numbers__counts dd {
   margin: 2px 0 0;
-  font: 500 18px/1.2 var(--ally-font-ui);
+  font: 500 18px/1.2 var(--ds-font-serif);
 }
 .ally-numbers__legend {
   display: flex;
@@ -1219,8 +1200,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-numbers__legend li {
   display: inline-flex;
@@ -1230,7 +1210,7 @@
 .ally-numbers__legend .ally-numbers__swatch {
   width: 10px;
   height: 10px;
-  border-radius: var(--ally-radius-xs, 2px);
+  border-radius: 0;
 }
 .ally-numbers__days,
 .ally-numbers__docs {
@@ -1257,20 +1237,20 @@
   overflow: hidden;
 }
 .ally-numbers__bar--single {
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-numbers__swatch--answered {
-  background: var(--ally-good);
+  background: var(--ds-success);
 }
 /* Lighter than Safety replies, so the two never read as one colour. */
 .ally-numbers__swatch--declined {
-  background: color-mix(in srgb, var(--ally-warn) 45%, white);
+  background: color-mix(in srgb, var(--ds-warning) 45%, white);
 }
 .ally-numbers__swatch--clarified {
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-numbers__swatch--crisis {
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 .ally-numbers__swatch--other {
   background: var(--ally-line-strong);
@@ -1289,17 +1269,16 @@
 .ally-numbers__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
 }
 .ally-numbers__table th,
 .ally-numbers__table td {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   text-align: left;
 }
 .ally-numbers__table th {
   font-weight: 500;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 @media (max-width: 640px) {
   .ally-numbers__counts {
@@ -1348,25 +1327,27 @@
   border-radius: 0;
   background: var(--ally-sunken);
 }
-button.ally-home__part {
+button.ally-home__part,
+.ally-home__parts > button {
+  height: 40px;
   min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--ally-muted);
-  font: 500 14px/1 var(--ally-font-ui);
+  color: var(--ds-muted);
+  font: 500 14px/1 var(--ds-font-serif);
   white-space: nowrap;
   cursor: pointer;
 }
-button.ally-home__part[aria-selected="true"] {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
-  box-shadow: none;
+button.ally-home__part[aria-selected="true"],
+.ally-home__parts > button[aria-selected="true"] {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
 }
-button.ally-home__part:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ally-accent);
+button.ally-home__part:focus-visible,
+.ally-home__parts > button:focus-visible {
+  outline: 3px solid var(--ds-accent);
 }
 .ally-home__stack {
   display: flex;
@@ -1386,9 +1367,9 @@ button.ally-home__part:focus-visible {
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ally-surface-2);
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   overflow-wrap: anywhere;
 }
 .ally-overview__card dl,
@@ -1401,7 +1382,7 @@ button.ally-home__part:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ally-overview__stat {
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-overview__spark svg {
   display: block;
@@ -1449,11 +1430,10 @@ button.ally-home__part:focus-visible {
   display: block;
   margin-top: 2px;
   padding: 6px 10px;
-  border-left: 3px solid var(--ally-warn, #9a3412);
-  background: var(--ally-warn-bg, #fdf0e7);
-  border-radius: var(--ally-radius-xs, 6px);
-  font-size: 14px;
-  color: var(--ally-ink-2, #3c3b42);
+  border-left: 3px solid var(--ds-warning);
+  background: var(--ds-warning-bg);
+  border-radius: 0;
+  color: var(--ds-ink-2);
 }
 
 /* UX2 (§7): the first answer from the owner's own sources, said once. */
@@ -1463,9 +1443,9 @@ button.ally-home__part:focus-visible {
   gap: 10px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: var(--ally-radius-xs, 12px);
-  border: 1px solid color-mix(in srgb, #1f8a4c 30%, transparent);
-  background: color-mix(in srgb, #1f8a4c 7%, var(--ally-surface, #fff));
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--ds-success) 30%, transparent);
+  background: color-mix(in srgb, var(--ds-success) 7%, var(--ds-surface));
 }
 .ally-proof__tick {
   display: inline-grid;
@@ -1474,15 +1454,14 @@ button.ally-home__part:focus-visible {
   height: 24px;
   flex: none;
   border-radius: 50%;
-  background: #1f8a4c;
-  color: #fff;
+  background: var(--ds-success);
+  color: var(--ds-on-accent);
   font-weight: 700;
 }
 .ally-proof__text {
   margin: 0;
   flex: 1;
   min-width: 0;
-  font-size: 15px;
 }
 
 /* UX3 (U10): once it's on, whether what people see is what's here, with Publish changes. */
@@ -1505,11 +1484,11 @@ button.ally-home__part:focus-visible {
   margin-left: 8px;
 }
 .ally-home__publish-what {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 /* UX3 (U14): the checklist's problem, on the Home card too. */
 .ally-home__problem {
-  color: var(--ally-warn);
+  color: var(--ds-warning);
   margin: 6px 0 0;
 }
 
@@ -1525,15 +1504,14 @@ button.ally-home__part:focus-visible {
 }
 .ally-rules__head {
   padding: 14px 16px;
-  background: var(--ally-surface-2, #f4f4f4);
-  border-bottom: 1px solid var(--ally-line, #e0e0e0);
+  background: var(--ds-sunken);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-rules__head p {
   margin: 4px 0 0;
 }
-.ally-rules__group-name {
+.ally-rules__group-name.ally-rules__group-name {
   margin: 0;
-  font-size: 17px;
   font-weight: 500;
 }
 .ally-rules__list {
@@ -1541,7 +1519,8 @@ button.ally-home__part:focus-visible {
   margin: 0;
   padding: 0;
 }
-.ally-rules__row {
+.ally-rules__list li > button {
+  border-radius: 0;
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -1551,20 +1530,20 @@ button.ally-home__part:focus-visible {
   padding: 14px 16px;
   text-align: left;
   border: 0;
-  border-top: 1px solid var(--ally-line, #e0e0e0);
-  background: var(--ally-surface, #fff);
+  border-top: 1px solid var(--ds-line);
+  background: var(--ds-surface);
   cursor: pointer;
   min-height: 44px;
 }
-.ally-rules__list li:first-child .ally-rules__row {
+.ally-rules__list li:first-child > button {
   border-top: 0;
 }
-.ally-rules__row:hover {
-  background: var(--ally-surface-2, #f4f4f4);
+.ally-rules__list li > button:hover {
+  background: var(--ds-sunken);
 }
-.ally-rules__row:focus-visible,
-.ally-rules__starter:focus-visible {
-  outline: 2px solid var(--ally-accent, #0f62fe);
+.ally-rules__list li > button:focus-visible,
+.ally-rules__starters > button:focus-visible {
+  outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
 }
 .ally-rules__main {
@@ -1578,8 +1557,7 @@ button.ally-home__part:focus-visible {
   font-weight: 500;
 }
 .ally-rules__does {
-  color: var(--ally-muted, #525252);
-  font-size: 14px;
+  color: var(--ds-muted);
 }
 .ally-rules__state {
   display: flex;
@@ -1589,34 +1567,33 @@ button.ally-home__part:focus-visible {
   text-align: right;
 }
 .ally-rules__chip {
-  font-family: var(--ally-mono, monospace);
-  font-size: 11px;
+  font: 11px var(--ds-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 3px 8px;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  border: 1px solid var(--ds-line-strong);
   white-space: nowrap;
 }
 .ally-rules__chip--on {
-  color: var(--ally-good, #198038);
+  color: var(--ds-success);
   border-color: currentColor;
-  background: var(--ally-good-bg, #defbe6);
+  background: var(--ds-success-bg);
 }
 .ally-rules__chip--tight {
-  color: var(--ally-accent, #0f62fe);
+  color: var(--ds-accent);
   border-color: currentColor;
-  background: var(--ally-info-bg, #edf5ff);
+  background: var(--ds-sunken);
 }
 .ally-rules__chip--off {
-  color: var(--ally-warn, #8a3800);
+  color: var(--ds-warning);
   border-color: currentColor;
-  background: var(--ally-warn-bg, #fff2e8);
+  background: var(--ds-warning-bg);
 }
 .ally-rules__chip--lock {
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-rules__chip--pending {
-  color: var(--ally-warn, #8a3800);
+  color: var(--ds-warning);
   border-style: dashed;
 }
 .ally-rules__empty {
@@ -1624,20 +1601,19 @@ button.ally-home__part:focus-visible {
   margin: 0;
 }
 .ally-rules__sheet-title {
-  font-size: 26px;
+  font-size: var(--ds-text-h2);
   font-weight: 400;
   margin: 0 0 8px;
 }
 .ally-rules__quote {
-  border-left: 3px solid var(--ally-line-strong, #c6c6c6);
+  border-left: 3px solid var(--ds-line-strong);
   padding: 6px 12px;
-  background: var(--ally-surface-2, #f4f4f4);
-  font-size: 14px;
+  background: var(--ds-sunken);
 }
 .ally-rules__warn {
   padding: 12px 16px;
-  background: var(--ally-warn-bg, #fff2e8);
-  color: var(--ally-warn, #8a3800);
+  background: var(--ds-warning-bg);
+  color: var(--ds-warning);
 }
 .ally-rules__choices {
   border: 0;
@@ -1649,11 +1625,12 @@ button.ally-home__part:focus-visible {
   gap: 10px;
   align-items: flex-start;
   padding: 12px;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
+  border: 1px solid var(--ds-line-strong);
   margin-top: 8px;
   cursor: pointer;
 }
-.ally-rules__starter {
+.ally-rules__starters > button {
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1663,29 +1640,29 @@ button.ally-home__part:focus-visible {
   padding: 14px 16px;
   margin-top: 8px;
   text-align: left;
-  border: 1px solid var(--ally-line-strong, #c6c6c6);
-  background: var(--ally-surface, #fff);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
   cursor: pointer;
 }
 .ally-rules__bubble {
   padding: 10px 14px;
   max-width: 85%;
-  background: var(--ally-surface-2, #f4f4f4);
+  background: var(--ds-sunken);
 }
 .ally-rules__bubble--out {
   margin-left: auto;
-  background: var(--ally-info-bg, #edf5ff);
+  background: var(--ds-sunken);
 }
 .ally-rules__verdict {
   padding: 10px 14px;
 }
 .ally-rules__verdict--pass {
-  background: var(--ally-good-bg, #defbe6);
-  color: var(--ally-good, #198038);
+  background: var(--ds-success-bg);
+  color: var(--ds-success);
 }
 .ally-rules__verdict--fail {
-  background: var(--ally-bad-bg, #fff1f1);
-  color: var(--ally-bad, #a2191f);
+  background: var(--ds-danger-bg);
+  color: var(--ds-danger);
 }
 .ally-rules__actions {
   display: flex;
@@ -1695,7 +1672,7 @@ button.ally-home__part:focus-visible {
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {
-  .ally-rules__row {
+  .ally-rules__list li > button {
     flex-wrap: wrap;
   }
   .ally-rules__state {
@@ -1853,4 +1830,43 @@ button.ally-home__part:focus-visible {
 }
 .ally-field__label-row > .ally-field__row-note {
   flex-basis: 100%;
+}
+
+/* A library Switch with its hint line underneath (ui/SwitchRow). */
+.ally-switchrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+/* Library controls take no className: lay them out from their parent. */
+.ally-empty > p {
+  margin: 0;
+}
+.ally-reads__add-row > :first-child:not(button) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.ally-reads__add-doc .ally-reads__add-row > :first-child {
+  flex: 0 0 auto;
+}
+.ally-home__times {
+  gap: var(--ds-space-3);
+}
+
+/* The per-visitor cap: the amount and its period on one line. */
+.ally-home__cap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  align-items: center;
+}
+.ally-home__cap-row > input {
+  width: 10rem;
+}
+
+/* A text link in the assistant home is text, not a button: the library's 44px phone height would
+   stretch the row it sits in. */
+.ally-home button[data-variant="link"] {
+  min-height: 0;
 }

@@ -8,6 +8,7 @@ import {
   Combobox,
   DateField,
   Dropdown,
+  Field,
   Input,
   MultiCombobox,
   Select,
@@ -16,7 +17,6 @@ import {
 import { useGetCustomFieldValuesQuery } from "@api";
 import TextField from "@components/text-field";
 import { Permissions } from "@constants";
-import { carbonField } from "@constants/carbonFieldStyles";
 import { formFieldProtectionProps } from "@constants/formFieldProtection";
 import { useCustomFieldsEnabled } from "@hooks";
 import { RootState } from "@store";
@@ -41,8 +41,8 @@ interface CustomFieldValuesPanelProps {
   externalLocalValues?: Record<string, string | null>;
   onValueChange?: (fieldDefinitionId: string, value: string | null) => void;
   // Visual language. "default" is unchanged (post-call summary, call detail).
-  // "carbon" renders IBM Carbon-style raw controls for the manual "New note" drawer.
-  variant?: "default" | "carbon";
+  // "note" renders legacy-style raw controls for the manual "New note" drawer.
+  variant?: "default" | "note";
   /**
    * Show unanswered required fields as errors (red), after the counsellor
    * tried to finish. Before that they carry a quieter "Answer required" hint.
@@ -275,21 +275,14 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
     return null;
   };
 
-  // IBM Carbon-style renderer (label above, gray fill, bottom border) for the
-  // "New note" drawer. Uses raw controls but the SAME value encoding as
-  // renderField (single-select stores option id, multi-select stores a JSON
-  // id array, date stores ISO, boolean stores "true"/"false").
-  const renderCarbonField = (
-    field: CustomFieldValue,
-    isEditable: boolean,
-    value: string | null,
-  ) => {
-    const labelEl = <label className={carbonField.label}>{fieldLabel(field)}</label>;
-
+  // Renderer for the "New note" drawer: each field is a library Field (label
+  // above the control) with the SAME value encoding as renderField
+  // (single-select stores option id, multi-select stores a JSON id array,
+  // date stores ISO, boolean stores "true"/"false").
+  const renderNoteField = (field: CustomFieldValue, isEditable: boolean, value: string | null) => {
     if (field.fieldType === CustomFieldType.TEXT || field.fieldType === CustomFieldType.NUMBER) {
       return (
-        <div key={field.fieldDefinitionId} className={carbonField.group}>
-          {labelEl}
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
           <Input
             type={field.fieldType === CustomFieldType.NUMBER ? "number" : "text"}
             disabled={!isEditable}
@@ -304,14 +297,17 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               }
             }}
           />
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.SINGLE_SELECT) {
       return (
-        <div key={field.fieldDefinitionId} className={carbonField.group}>
-          {labelEl}
+        <Field
+          key={field.fieldDefinitionId}
+          label={fieldLabel(field)}
+          id={`cf-select-${field.fieldDefinitionId}`}
+        >
           {(() => {
             const selectOptions = [
               { value: "", label: "--" },
@@ -330,7 +326,7 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               <Select {...props} disabled={!isEditable} />
             );
           })()}
-        </div>
+        </Field>
       );
     }
 
@@ -343,9 +339,12 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
         handleChange(field.fieldDefinitionId, next.length ? JSON.stringify(next) : null);
       };
       return (
-        <div key={field.fieldDefinitionId} className={carbonField.group}>
-          {labelEl}
-          <div className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3">
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
+          <div
+            role="group"
+            aria-label={fieldLabel(field)}
+            className="flex flex-col gap-2 bg-ds-sunken border-b border-ds-line-strong p-3"
+          >
             {(field.options ?? []).map(o => (
               <Checkbox
                 key={o.id}
@@ -356,14 +355,13 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
               />
             ))}
           </div>
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.DATE) {
       return (
-        <div key={field.fieldDefinitionId} className={carbonField.group}>
-          {labelEl}
+        <Field key={field.fieldDefinitionId} label={fieldLabel(field)}>
           <Input
             type="date"
             disabled={!isEditable}
@@ -371,14 +369,17 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             onChange={e => handleChange(field.fieldDefinitionId, e.target.value || null)}
             {...formFieldProtectionProps}
           />
-        </div>
+        </Field>
       );
     }
 
     if (field.fieldType === CustomFieldType.BOOLEAN) {
       return (
-        <div key={field.fieldDefinitionId} className={carbonField.group}>
-          {labelEl}
+        <Field
+          key={field.fieldDefinitionId}
+          label={fieldLabel(field)}
+          id={`cf-bool-${field.fieldDefinitionId}`}
+        >
           <Select
             id={`cf-bool-${field.fieldDefinitionId}`}
             aria-label={field.name}
@@ -391,14 +392,14 @@ const CustomFieldValuesPanel: FC<CustomFieldValuesPanelProps> = ({
             value={value ?? ""}
             onValueChange={v => handleChange(field.fieldDefinitionId, v || null)}
           />
-        </div>
+        </Field>
       );
     }
 
     return null;
   };
 
-  const baseRenderer = variant === "carbon" ? renderCarbonField : renderField;
+  const baseRenderer = variant === "note" ? renderNoteField : renderField;
 
   // An unanswered required field the counsellor can answer gets a hint under
   // it, red once they have tried to finish. Read-only viewers see the field as

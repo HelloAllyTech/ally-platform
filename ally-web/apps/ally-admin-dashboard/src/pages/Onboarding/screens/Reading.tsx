@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 
 import {
-  Chip,
-  FindingLine,
   Orb,
-  PrimaryButton,
-  ProgressBar,
+  PrimaryAction,
+  Progress,
+  ToggleChip,
   useEnterToSubmit,
-} from "@components/v2";
+} from "@ally-ui-mono/design-system";
 
 import { ChoosePages } from "../ChoosePages";
 import { COPY, fill } from "../copy";
+import { FindingLine } from "../parts";
 
 import type { BotDraftView } from "../types";
 import type { ReadingProgress } from "../useBotDraftSession";
@@ -92,9 +92,8 @@ export const ReadingScreen: React.FC<{
             {read}/{MAX_PAGES}
           </span>
         </div>
-        <ProgressBar
-          value={done ? MAX_PAGES : Math.min(read, MAX_PAGES)}
-          max={MAX_PAGES}
+        <Progress
+          value={(100 * (done ? MAX_PAGES : Math.min(read, MAX_PAGES))) / MAX_PAGES}
           label={COPY.reading.title}
         />
         {slow && !done && <p className="ally-small">{COPY.reading.takingLong}</p>}
@@ -104,10 +103,10 @@ export const ReadingScreen: React.FC<{
           <ChoosePages draftId={view.id} onClose={() => setChoosing(false)} />
         ) : (
           <div className="ally-btn-row" role="group" aria-label={COPY.pages.title}>
-            <Chip selected onToggle={() => setChoosing(false)}>
+            <ToggleChip selected onClick={() => setChoosing(false)}>
               {COPY.pages.readEverything}
-            </Chip>
-            <Chip onToggle={() => setChoosing(true)}>{COPY.pages.choosePages}</Chip>
+            </ToggleChip>
+            <ToggleChip onClick={() => setChoosing(true)}>{COPY.pages.choosePages}</ToggleChip>
           </div>
         ))}
       {reading.findings.length > 0 && (
@@ -133,9 +132,9 @@ export const ReadingScreen: React.FC<{
         </section>
       )}
       {done && (
-        <PrimaryButton enterHint={COPY.frame.enterHint} onClick={onDone}>
+        <PrimaryAction enterHint={COPY.frame.enterHint} onClick={onDone}>
           {COPY.frame.readingDone}
-        </PrimaryButton>
+        </PrimaryAction>
       )}
     </>
   );

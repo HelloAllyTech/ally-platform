@@ -451,7 +451,7 @@ ally-be
 - `src/authorization/constants/admin-feature-toggle.constants.ts`: `FeatureToggleKey.STORYPOT`
   and its row (platform only, off by default).
 - `src/app.module.ts`: `StorypotModule`.
-- `DATA_SCHEMA.md`: §3.35 and one index row.
+- `DATA_SCHEMA.md`: §3.36 and one index row.
 - `src/ai/constants/endpoints.constants.ts`: the two ally-ai Storypot paths.
 - `src/ai/service/ai.service.ts`: one public method, `storypotAgent` (the request method there
   is private).

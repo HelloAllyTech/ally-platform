@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button, Checkbox, DateField, Field, Input, OptionCard } from "@ally-ui-mono/design-system";
 import {
   useCheckGupshupOwnMutation,
   useConnectGupshupOwnMutation,
@@ -8,13 +9,11 @@ import {
   useReplaceGupshupKeyMutation,
 } from "@api";
 import type { GupshupOwnAuthKind, GupshupOwnFound } from "@api";
-import { Button, DatePicker, Input } from "@components/v2";
 
-import { HOME, fill } from "../../copy";
+import { fill } from "../../copy";
 import { WA_G, WA_G_ADDED } from "../../copy/waG";
 import { WA_G2, WA_G2_ADDED } from "../../copy/waG2";
 import { InlineConfirm } from "../../ui/List";
-import { formatDate, todayIn } from "../../userLists/format";
 
 const T = WA_G2;
 const A = WA_G2_ADDED.screens;
@@ -92,56 +91,53 @@ export const CredentialFields: React.FC<{
     <>
       <div className="wa-setup__opts" role="group" aria-label={T.key.title}>
         {(["customer_secret", "api_key"] as const).map(kind => (
-          <Button
+          <OptionCard
             key={kind}
-            type="button"
-            variant="bare"
-            className="wa-setup__opt"
-            aria-pressed={draft.kind === kind}
+            selected={draft.kind === kind}
             data-testid={`wa-setup-gs-kind-${kind}`}
             onClick={() => onChange({ kind })}
           >
-            <span className="wa-setup__opt-title">{T.key.options[kind].title}</span>
-            {showBodies && <span className="wa-setup__opt-body">{T.key.options[kind].body}</span>}
-          </Button>
+            <span className="wa-setup__opt">
+              <span className="wa-setup__opt-title">{T.key.options[kind].title}</span>
+              {showBodies && (
+                <span className="wa-setup__opt-body ds-type-body-compact">
+                  {T.key.options[kind].body}
+                </span>
+              )}
+            </span>
+          </OptionCard>
         ))}
       </div>
       {secret && (
-        <div className="wa-setup__explain" data-testid="wa-setup-gs-secret-shared">
+        <div
+          className="wa-setup__explain ds-type-body-compact"
+          data-testid="wa-setup-gs-secret-shared"
+        >
           <p>{T.key.secretShared}</p>
         </div>
       )}
-      <div className="wa-setup__field" style={{ marginTop: 20 }}>
-        <label htmlFor={`${idPrefix}-value`}>
-          {secret ? T.key.secretLabel : T.key.apiKeyLabel}
-        </label>
-        <Input
-          id={`${idPrefix}-value`}
-          className="wa-setup__input"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={draft.value}
-          onChange={e => onChange({ value: e.target.value })}
-        />
+      <div className="wa-setup__field wa-setup__field--spaced">
+        <Field label={secret ? T.key.secretLabel : T.key.apiKeyLabel} id={`${idPrefix}-value`}>
+          <Input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={draft.value}
+            onChange={e => onChange({ value: e.target.value })}
+          />
+        </Field>
       </div>
       {secret && (
         <div className="wa-setup__field">
-          <DatePicker
-            label={T.key.expiresLabel}
-            value={draft.expiresOn}
-            describedBy={`${idPrefix}-expires-where`}
-            onChange={expiresOn => onChange({ expiresOn })}
-            labels={HOME.userLists.picker}
-            format={formatDate}
-            today={todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone)}
-          />
-          <span id={`${idPrefix}-expires-where`} className="wa-setup__where">
-            {T.key.expiresWhere}
-          </span>
+          <Field label={T.key.expiresLabel} hint={T.key.expiresWhere}>
+            <DateField
+              value={draft.expiresOn}
+              onValueChange={expiresOn => onChange({ expiresOn })}
+            />
+          </Field>
         </div>
       )}
-      <p className="wa-setup__small">{T.key.safe}</p>
+      <p className="wa-setup__small ds-type-body-compact">{T.key.safe}</p>
     </>
   );
 };
@@ -216,22 +212,17 @@ export const GupshupOwnSetupScreen: React.FC<{
   if (screen === "gs-app") {
     return (
       <>
-        <p className="wa-setup__eyebrow">{frame.eyebrow(T.app.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{frame.eyebrow(T.app.eyebrow)}</p>
         {frame.heading(T.app.title)}
         <div className="wa-setup__field">
-          <label htmlFor="wa-setup-gs-app">{T.app.label}</label>
-          <Input
-            id="wa-setup-gs-app"
-            className="wa-setup__input"
-            autoComplete="off"
-            spellCheck={false}
-            value={draft.appId}
-            aria-describedby="wa-setup-gs-app-where"
-            onChange={e => patch({ appId: e.target.value })}
-          />
-          <span id="wa-setup-gs-app-where" className="wa-setup__where">
-            {T.app.where}
-          </span>
+          <Field label={T.app.label} id="wa-setup-gs-app" hint={T.app.where}>
+            <Input
+              autoComplete="off"
+              spellCheck={false}
+              value={draft.appId}
+              onChange={e => patch({ appId: e.target.value })}
+            />
+          </Field>
         </div>
         {frame.actions(
           frame.primary(WA_G.common.next, () => frame.go("gs-key"), draft.appId.trim().length < 8),
@@ -243,11 +234,11 @@ export const GupshupOwnSetupScreen: React.FC<{
   if (screen === "gs-key") {
     return (
       <>
-        <p className="wa-setup__eyebrow">{frame.eyebrow(T.key.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{frame.eyebrow(T.key.eyebrow)}</p>
         {frame.heading(T.key.title)}
-        <p className="wa-setup__sub">{T.key.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{T.key.sub}</p>
         <CredentialFields draft={draft} onChange={patch} idPrefix="wa-setup-gs" />
-        {checking && <p className="wa-setup__wait">{T.key.checking}</p>}
+        {checking && <p className="wa-setup__wait ds-type-body-compact">{T.key.checking}</p>}
         {frame.actions(
           frame.primary(
             checking ? T.key.checking : T.key.check,
@@ -269,20 +260,19 @@ export const GupshupOwnSetupScreen: React.FC<{
     );
     return (
       <>
-        <p className="wa-setup__eyebrow">{frame.eyebrow(T.found.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{frame.eyebrow(T.found.eyebrow)}</p>
         {frame.heading(T.found.title)}
-        <p className="wa-setup__sub">{T.found.sub}</p>
-        <div className="wa-setup__explain" data-testid="wa-setup-gs-found">
+        <p className="wa-setup__sub ds-type-body">{T.found.sub}</p>
+        <div className="wa-setup__explain ds-type-body-compact" data-testid="wa-setup-gs-found">
           {row(T.found.number, f?.number)}
           {row(T.found.name, f?.name)}
           {row(T.found.business, f?.business)}
         </div>
         {frame.actions(frame.primary(T.found.yes, () => frame.go("gs-current")))}
-        <p>
+        <p className="wa-setup__link wa-setup__link--quiet">
           <Button
             type="button"
-            variant="bare"
-            className="wa-setup__link wa-setup__link--quiet"
+            variant="link"
             onClick={() => {
               patch({ appId: "", found: null });
               frame.go("gs-app");
@@ -300,13 +290,13 @@ export const GupshupOwnSetupScreen: React.FC<{
     const unknown = webhooks.isError || others === null;
     return (
       <>
-        <p className="wa-setup__eyebrow">{frame.eyebrow(T.current.eyebrow)}</p>
+        <p className="wa-setup__eyebrow ds-type-caption">{frame.eyebrow(T.current.eyebrow)}</p>
         {frame.heading(T.current.title)}
-        <p className="wa-setup__sub">{T.current.sub}</p>
+        <p className="wa-setup__sub ds-type-body">{T.current.sub}</p>
         {webhooks.isLoading ? (
-          <p className="wa-setup__small">{WA_G_ADDED.screens.loading}</p>
+          <p className="wa-setup__small ds-type-body-compact">{WA_G_ADDED.screens.loading}</p>
         ) : unknown ? (
-          <div className="wa-setup__explain wa-setup__explain--warn">
+          <div className="wa-setup__explain ds-type-body-compact wa-setup__explain--warn">
             <p>{T.current.unknown}</p>
           </div>
         ) : others && others.length ? (
@@ -328,12 +318,7 @@ export const GupshupOwnSetupScreen: React.FC<{
                       onCancel={() => setRemoving(null)}
                     />
                   ) : (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="wa-setup__tap"
-                      onClick={() => setRemoving(o.id)}
-                    >
+                    <Button type="button" variant="secondary" onClick={() => setRemoving(o.id)}>
                       {T.current.remove}
                     </Button>
                   )}
@@ -346,17 +331,20 @@ export const GupshupOwnSetupScreen: React.FC<{
             {removed ? T.current.removed : T.current.none}
           </div>
         )}
-        <label className="wa-setup__confirm">
-          <Input
-            type="checkbox"
+        <div className="wa-setup__confirm">
+          <Checkbox
+            label={T.current.confirm}
             checked={draft.confirmed}
             data-testid="wa-setup-gs-confirm"
-            onChange={e => patch({ confirmed: e.target.checked })}
+            onCheckedChange={confirmed => patch({ confirmed })}
           />
-          <span>{T.current.confirm}</span>
-        </label>
-        <p className="wa-setup__small">{unknown ? T.current.blockedUnknown : T.current.blocked}</p>
-        {connecting && <p className="wa-setup__wait">{T.current.connecting}</p>}
+        </div>
+        <p className="wa-setup__small ds-type-body-compact">
+          {unknown ? T.current.blockedUnknown : T.current.blocked}
+        </p>
+        {connecting && (
+          <p className="wa-setup__wait ds-type-body-compact">{T.current.connecting}</p>
+        )}
         {frame.actions(
           frame.primary(T.current.action, () => void runConnect(), !draft.confirmed || connecting),
         )}
@@ -368,26 +356,23 @@ export const GupshupOwnSetupScreen: React.FC<{
   const url = draft.callbackUrl ?? "";
   return (
     <>
-      <p className="wa-setup__eyebrow">{frame.eyebrow(T.paste.eyebrow)}</p>
+      <p className="wa-setup__eyebrow ds-type-caption">{frame.eyebrow(T.paste.eyebrow)}</p>
       {frame.heading(T.paste.title)}
-      <p className="wa-setup__sub">{T.paste.sub}</p>
+      <p className="wa-setup__sub ds-type-body">{T.paste.sub}</p>
       <div className="wa-setup__field">
         <span className="wa-setup__label" id="wa-setup-gs-url">
           {T.paste.label}
         </span>
         <div className="wa-setup__copy">
-          <code aria-labelledby="wa-setup-gs-url">{url}</code>
-          <Button
-            type="button"
-            variant="secondary"
-            className="wa-setup__tap"
-            onClick={() => frame.copy("gs-url", url)}
-          >
+          <code className="ds-type-code" aria-labelledby="wa-setup-gs-url">
+            {url}
+          </code>
+          <Button type="button" variant="secondary" onClick={() => frame.copy("gs-url", url)}>
             {frame.copied === "gs-url" ? WA_G.ownApp.copied : WA_G.ownApp.copy}
           </Button>
         </div>
       </div>
-      <p className="wa-setup__small">{T.paste.private}</p>
+      <p className="wa-setup__small ds-type-body-compact">{T.paste.private}</p>
       {frame.actions(frame.primary(T.paste.done, () => frame.go("checklist")))}
     </>
   );
@@ -426,9 +411,13 @@ export const ReplaceGupshupKey: React.FC<{
     }
   };
   return (
-    <div className="wa-setup ally-v2 ally-gb wa-setup--inline" data-testid="wa-replace-gupshup-key">
+    <div
+      className="wa-setup ally-v2 ally-gb wa-setup--inline"
+      data-look="good-bots"
+      data-testid="wa-replace-gupshup-key"
+    >
       <h4 className="ally-home__subhead">{T.replace.title}</h4>
-      <p className="wa-setup__small">
+      <p className="wa-setup__small ds-type-body-compact">
         {T.replace.sub} {T.replace.allNumbers}
       </p>
       <CredentialFields
@@ -443,7 +432,7 @@ export const ReplaceGupshupKey: React.FC<{
         </div>
       )}
       {error && (
-        <div className="wa-setup__error" role="alert">
+        <div className="wa-setup__error ds-type-body-compact" role="alert">
           {error}
         </div>
       )}
@@ -452,7 +441,6 @@ export const ReplaceGupshupKey: React.FC<{
         <Button
           type="button"
           variant="primary"
-          className="wa-setup__tap"
           disabled={isLoading || !credentialReady(draft)}
           onClick={() => void submit()}
         >

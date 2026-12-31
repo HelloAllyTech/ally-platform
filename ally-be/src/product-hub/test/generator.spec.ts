@@ -1,5 +1,6 @@
 import type { HubMetric } from '../shelf/metrics.rules';
-import { METRIC, rawPage } from './shelf.fixtures';
+import { ONE_PAGE_LIMITS } from '../shelf/one-page.rules';
+import { directPage, METRIC, rawPage } from './shelf.fixtures';
 import { testJobs } from './piece-world';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -367,6 +368,7 @@ const shelfFake = () => ({
   peopleWaiting: jest.fn(async () => 0),
   backlog: jest.fn(async () => 20),
   writesSince: jest.fn(async () => 0),
+  places: jest.fn(async () => 10),
   recheckOld: jest.fn(async () => 0),
   sendBack: jest.fn(async () => true),
   saveParts: jest.fn(async () => undefined),
@@ -2075,6 +2077,12 @@ describe('Hub agent run report size (12-17)', () => {
         }),
       ]);
       const run = w.store.runs[1];
+      // Written before: what was asked about that text and never answered goes with it.
+      const before = w.store.drafts.find((x) => x.id === w.id)!;
+      before.questions = [
+        { id: 'open', status: 'asked', holders: [], recipients: [] },
+        { id: 'told', status: 'answered', holders: [], recipients: [] },
+      ] as any;
       const res = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
         {
           runId: run.id,
@@ -2114,6 +2122,7 @@ describe('Hub agent run report size (12-17)', () => {
       expect(res.accepted).toEqual([{ themeKey: 'setup', draftId: w.id }]);
       const d = w.store.drafts.find((x) => x.id === w.id)!;
       expect(d.state).toBe('with_owner');
+      expect(d.questions.map((q) => q.id)).toEqual(['told']);
       expect(w.store.sentToOwners).toEqual([w.id]);
     });
 
@@ -2692,7 +2701,7 @@ describe('Hub agent run report size (12-17)', () => {
   });
 });
 
-describe('The shelf of three (12-29)', () => {
+describe('The shelf', () => {
   const NOW = new Date('2026-12-30T06:00:00Z');
   const candidate = (n: number, over = {}) =>
     ({
@@ -2716,32 +2725,77 @@ describe('The shelf of three (12-29)', () => {
     return w;
   };
 
-  it('writes one at a time, the strongest, with the metrics it may bet on', async () => {
+  it('writes a few at a time, the strongest first, with the metrics it may bet on', async () => {
     const w = shelfWorld();
     await w.service.tick(NOW);
     const body = w.posted[w.posted.length - 1];
     expect(body.mode).toBe('draft_candidates');
-    expect(body.candidates).toHaveLength(1);
-    expect(body.candidates![0].title).toBe('Problem 3');
+    expect(body.candidates).toHaveLength(3);
+    expect(body.maxDrafts).toBe(3);
     expect(body.metrics).toEqual([
       expect.objectContaining({ id: METRIC.id, value: 40, direction: 'up' }),
     ]);
     expect(w.store.runs[0]).toMatchObject({
-      inputRefs: { metrics: [{ id: METRIC.id }] },
+      inputRefs: { metrics: [{ id: METRIC.id }], directResult: true },
+    });
+    expect(body).toMatchObject({
+      directResult: true,
+      waitingPrds: [],
+      questionLimits: { min: 0 },
     });
   });
 
-  it("stops at three, people's own included, and after a day's writing", async () => {
+  it('sends what waits already, and starts one from before again from its evidence', async () => {
+    const w = shelfWorld();
+    (w.store as any).waitingPrds = async () => [
+      { id: 'w', title: 'A shorter setup', summary: 'Three steps.' },
+    ];
+    const old = { againAt: new Date(), prd: { problem: 'p' } };
+    w.store.drafts.push(
+      candidate(8, { ...old, onePage: rawPage() }),
+      // On its own number, and from before the rules it was written under were kept.
+      candidate(9, { ...old, onePage: directPage() }),
+      candidate(10, {
+        ...old,
+        onePage: { ...directPage(), rules: ONE_PAGE_LIMITS.RULES },
+      }),
+    );
+    await w.service.tick(NOW);
+    expect(w.posted[0].waitingPrds).toEqual([
+      { title: 'A shorter setup', summary: 'Three steps.' },
+    ]);
+    const sent = (n: number) =>
+      w.posted[0].candidates!.find((c) => c.title === `Problem ${n}`)!;
+    expect(sent(8).draft).toBeUndefined();
+    expect(sent(9).draft).toBeUndefined();
+    expect(sent(10).draft).toBeDefined();
+  });
+
+  it("stops when enough wait, people's own included, and after a day's writing", async () => {
     for (const [open, shelf] of [
-      [3, {}],
-      [2, { peopleWaiting: jest.fn(async () => 1) }],
-      [0, { writesSince: jest.fn(async () => 12) }],
+      [10, {}],
+      [9, { peopleWaiting: jest.fn(async () => 1) }],
+      [0, { writesSince: jest.fn(async () => 60) }],
     ] as [number, Record<string, jest.Mock>][]) {
       const w = shelfWorld(shelf);
       w.store.open = open;
       await w.service.tick(NOW);
       expect(w.posted).toHaveLength(0);
     }
+  });
+
+  it('writes no more than there is room for, five at once at most', async () => {
+    const asked = async (open: number, shelf = {}) => {
+      const w = shelfWorld(shelf);
+      w.store.drafts.push(...[4, 5, 6, 7].map((n) => candidate(n)));
+      w.store.open = open;
+      await w.service.tick(NOW);
+      return w.posted[0]?.candidates?.length ?? 0;
+    };
+    expect(await asked(0)).toBe(5);
+    expect(await asked(8)).toBe(2);
+    expect(await asked(10, { places: jest.fn(async () => 15) })).toBe(5);
+    expect(await asked(0, { writesSince: jest.fn(async () => 59) })).toBe(1);
   });
 
   it('one sent back carries its last version and what the owner said', async () => {
@@ -2757,7 +2811,9 @@ describe('The shelf of three (12-29)', () => {
       }),
     );
     await w.service.tick(NOW);
-    expect(w.posted[0].candidates![0]).toMatchObject({
+    expect(
+      w.posted[0].candidates!.find((c) => c.title === 'Problem 0'),
+    ).toMatchObject({
       again: true,
       ownerComment: 'Make it smaller',
       draft: { prd: { problem: 'p' }, onePage: { bet: { to: 55 } } },
@@ -2772,6 +2828,17 @@ describe('The shelf of three (12-29)', () => {
     });
     await few.service.tick(NOW);
     expect(few.store.runs[0]).toMatchObject({ trigger: 'daily_min' });
+    // Already looked today: never again to reach a number, however few are left.
+    const looked = world({
+      candidates: true,
+      metrics: [METRIC],
+      shelf: { backlog: jest.fn(async () => 0) },
+    });
+    jest
+      .spyOn(looked.store, 'scheduledRunTaken')
+      .mockImplementation(async () => true);
+    await looked.service.tick(NOW);
+    expect(looked.store.runs).toHaveLength(0);
     const enough = world({ candidates: true, metrics: [METRIC] });
     await enough.service.tick(NOW);
     expect(enough.store.runs).toHaveLength(0);

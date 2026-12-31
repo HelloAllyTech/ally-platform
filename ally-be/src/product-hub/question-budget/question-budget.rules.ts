@@ -37,7 +37,18 @@ export interface OpenQuestion {
   id: string;
   rank: number;
   since: Date | string | null;
+  /**
+   * 12-30: its answer goes into a PRD, so it counts towards `PRD_QUESTIONS_KEPT`. `spare` ones are
+   * kept in hand only for that: they show when fewer than that many are left, and never otherwise.
+   */
+  prd?: 'asked' | 'spare';
 }
+
+/**
+ * 12-30 (owner): this many questions that help the agent write better PRDs always wait in Decisions,
+ * even once the day's limit is used up. Less when Settings allows fewer questions a day.
+ */
+export const PRD_QUESTIONS_KEPT = 5;
 
 export const questionKey = (q: { kind: QuestionKind; id: string }): string =>
   `${q.kind}:${q.id}`;
@@ -56,6 +67,27 @@ export const bestFirst = (open: readonly OpenQuestion[]): OpenQuestion[] =>
       time(a.since) - time(b.since) ||
       questionKey(a).localeCompare(questionKey(b)),
   );
+
+/**
+ * What is put in front of them now, on top of what was `asked` today: PRD questions up to the
+ * number always kept, then the best of the rest while the day has room.
+ */
+export function nextToday(
+  best: readonly OpenQuestion[],
+  asked: ReadonlySet<string>,
+  limit: number,
+): OpenQuestion[] {
+  const here = best.filter((q) => q.prd && asked.has(questionKey(q))).length;
+  const left = best.filter((q) => !asked.has(questionKey(q)));
+  const kept = [
+    ...left.filter((q) => q.prd === 'asked'),
+    ...left.filter((q) => q.prd === 'spare'),
+  ].slice(0, Math.max(0, Math.min(PRD_QUESTIONS_KEPT, limit) - here));
+  const rest = left
+    .filter((q) => q.prd !== 'spare' && !kept.includes(q))
+    .slice(0, Math.max(0, limit - asked.size - kept.length));
+  return [...kept, ...rest];
+}
 
 /** What one day looks like to a person, given what was put in front of them so far. */
 export interface QuestionDay {
@@ -77,7 +109,13 @@ export function questionDay(
   return {
     limit,
     asked: asked.size,
-    waiting: new Set(open.map(questionKey)).size - shown.size,
+    // A spare one waits for nothing: it is there to take a place.
+    waiting: new Set(
+      open
+        .filter((q) => q.prd !== 'spare')
+        .map(questionKey)
+        .filter((k) => !shown.has(k)),
+    ).size,
     shown,
   };
 }
