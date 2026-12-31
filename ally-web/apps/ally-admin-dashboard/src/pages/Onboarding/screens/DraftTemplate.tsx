@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetTemplateCatalogueQuery } from "@api";
 import type { TemplateAnswers, TemplateInstallResult } from "@types";
 
@@ -27,9 +28,9 @@ export const DraftTemplate: React.FC<{
     return (
       <p className="ally-small" style={{ margin: 0 }} data-testid="draft-template">
         {C.afterReading}{" "}
-        <button type="button" className="ally-link" onClick={() => setOpen(true)}>
+        <Button variant="link" onClick={() => setOpen(true)}>
           {C.start.title}
-        </button>
+        </Button>
       </p>
     );
   }
