@@ -24,7 +24,9 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
     <Group title={fill(t.title, { title: data.title })} testId="overview-session-results">
       <p className="ally-small">{results.label}</p>
       {results.hidden ? (
-        <p className="ally-empty">{fill(t.tooFew, { started: results.started })}</p>
+        <p className="ally-empty ds-type-body-compact">
+          {fill(t.tooFew, { started: results.started })}
+        </p>
       ) : (
         <>
           <dl className="ally-home__stats ally-score__stats">
@@ -43,7 +45,7 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
             ))}
           </dl>
 
-          <h4 className="ally-field__label">{t.reachedTitle}</h4>
+          <h4 className="ally-field__label ds-type-label">{t.reachedTitle}</h4>
           <ol className="ally-score__list">
             {data.steps.map(step => (
               <li key={step.id} className="ally-home__row">
@@ -55,7 +57,7 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
             ))}
           </ol>
 
-          <h4 className="ally-field__label">{t.ratingsTitle}</h4>
+          <h4 className="ally-field__label ds-type-label">{t.ratingsTitle}</h4>
           {results.ratings && results.ratings.pairs > 0 ? (
             <>
               <dl className="ally-home__stats ally-score__stats">
@@ -75,7 +77,7 @@ export const SessionResults: React.FC<{ botId: string }> = ({ botId }) => {
               <p className="ally-small">{fill(t.pairs, { n: results.ratings.pairs })}</p>
             </>
           ) : (
-            <p className="ally-empty">{t.noRatings}</p>
+            <p className="ally-empty ds-type-body-compact">{t.noRatings}</p>
           )}
         </>
       )}

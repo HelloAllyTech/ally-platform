@@ -63,7 +63,7 @@ export const NewListForm: React.FC<{
               aria-describedby="new-list-hint"
               onChange={e => setName(e.target.value)}
             />
-            <span id="new-list-hint" className="ally-field__hint">
+            <span id="new-list-hint" className="ally-field__hint ds-type-body-compact">
               {t().scratch.hint}
             </span>
           </div>

@@ -144,7 +144,7 @@ const NotCounting: React.FC<{
       </Field>
       {field && (
         <fieldset className="ally-field">
-          <legend className="ally-field__label">{r.is}</legend>
+          <legend className="ally-field__label ds-type-label">{r.is}</legend>
           <div className="ally-lists__chips">
             {(field.options.values ?? []).map(v => {
               const on = value?.not_in?.includes(v) ?? false;
@@ -285,7 +285,7 @@ const RuleEditor: React.FC<{
             />
           </Field>
           <div className="ally-field">
-            <span className="ally-field__label" aria-hidden="true">
+            <span className="ally-field__label ds-type-label" aria-hidden="true">
               {r.form.howMany}
             </span>
             <RadioGroup
@@ -332,7 +332,7 @@ const RuleEditor: React.FC<{
             />
           </Field>
           <fieldset className="ally-field">
-            <legend className="ally-field__label">{r.form.startsAs}</legend>
+            <legend className="ally-field__label ds-type-label">{r.form.startsAs}</legend>
             <div className="ally-lists__chips">
               {statusValues.map(v => (
                 <ToggleChip

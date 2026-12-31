@@ -249,7 +249,7 @@ export const RequestCredits: React.FC<{ label?: string }> = ({ label = C.more.ac
         if (message.trim() && !isLoading) void send({ message: message.trim() });
       }}
     >
-      <label className="ally-field__label" htmlFor="credits-request-message">
+      <label className="ally-field__label ds-type-label" htmlFor="credits-request-message">
         {C.request.label}
       </label>
       <Textarea

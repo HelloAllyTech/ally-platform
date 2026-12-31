@@ -85,7 +85,7 @@ export const CampaignsPart: React.FC<{ botId: string; canEdit: boolean }> = ({
             {t.loadFailed}
           </p>
         ) : isLoading ? null : campaigns.length === 0 ? (
-          <p className="ally-field__hint">{t.empty}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t.empty}</p>
         ) : (
           <table className="ally-table" data-testid="wa-campaign-table">
             <thead>
@@ -207,7 +207,7 @@ const Describe: React.FC<{ botId: string; onDrafted: (campaign: Campaign) => voi
           onChange={e => setText(e.target.value)}
           data-testid="wa-campaign-describe-text"
         />
-        <span className="ally-field__hint">{d.hint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{d.hint}</span>
       </label>
       {error && (
         <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">

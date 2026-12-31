@@ -228,7 +228,7 @@ const WhyList: React.FC<{
           <div className="ally-home__details-body ds-type-body-compact text-ds-muted">
             {why.topic && <p>{fill(HOME.why.avoid, { topic: why.topic })}</p>}
             {why.declined && !why.topic && <p>{HOME.why.declined}</p>}
-            <p className="ally-field__label">{HOME.why.passages}</p>
+            <p className="ally-field__label ds-type-label">{HOME.why.passages}</p>
             {why.passages.length ? (
               <ul>
                 {why.passages.map((p, n) => (

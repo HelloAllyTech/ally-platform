@@ -101,7 +101,7 @@ export const CampaignForm: React.FC<{
     >
       <label className="ally-field">
         <span>{t.name}</span>
-        <span className="ally-field__hint">{t.nameHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{t.nameHint}</span>
         <Input
           value={name}
           maxLength={120}
@@ -112,7 +112,7 @@ export const CampaignForm: React.FC<{
 
       <fieldset className="ally-home__stack">
         <legend className="ally-home__strong">{t.audienceTitle}</legend>
-        <p className="ally-field__hint">{t.audienceHint}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.audienceHint}</p>
         <Field label={t.tags}>
           <Dropdown
             value={audience.tags?.[0] ?? ""}
@@ -206,7 +206,7 @@ export const CampaignForm: React.FC<{
 
       <fieldset className="ally-home__stack">
         <legend className="ally-home__strong">{t.templateTitle}</legend>
-        <p className="ally-field__hint">{t.templateHint}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.templateHint}</p>
         {marketing.length === 0 ? (
           <p className="ally-note" data-testid="wa-campaign-no-templates">
             {t.noTemplates}

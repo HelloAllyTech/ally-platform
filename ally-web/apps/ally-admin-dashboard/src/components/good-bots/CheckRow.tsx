@@ -30,14 +30,16 @@ export const CheckRow: React.FC<{
     <>
       <span className="ally-check__dot" aria-hidden="true" />
       <span className="ally-check__question">“{question}”</span>
-      {tag ? <span className="ally-check__tag">{tag}</span> : null}
-      <span className="ally-check__pill">{labels[status]}</span>
-      {source !== undefined ? <span className="ally-check__source">{source || "—"}</span> : null}
+      {tag ? <span className="ally-check__tag ds-type-caption">{tag}</span> : null}
+      <span className="ally-check__pill ds-type-body-compact">{labels[status]}</span>
+      {source !== undefined ? (
+        <span className="ally-check__source ds-type-body-compact">{source || "—"}</span>
+      ) : null}
     </>
   );
   return (
     <li
-      className={`ally-check ally-check--${status}${detail ? " ally-check--more" : ""} ally-rise`}
+      className={`ally-check ds-type-body ally-check--${status}${detail ? " ally-check--more" : ""} ally-rise`}
       style={{ ["--ally-i" as string]: Math.min(index, 8) }}
       data-testid="check-row"
     >
