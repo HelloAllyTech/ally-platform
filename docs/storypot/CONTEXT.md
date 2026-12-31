@@ -12,7 +12,7 @@ the list of tests needed before a PR is at the end.
 | Path | What it is | State |
 | --- | --- | --- |
 | `ally-web/libs/storypot-player/` | Draws a storyboard at any given time. Used by the preview and the final video | Stage 1 built |
-| `ally-storypot-worker/` | Headless Chrome and ffmpeg; makes the MP4 | Stage 1 built (command line only; no job queue yet) |
+| `ally-storypot-worker/` | Headless Chrome and ffmpeg; makes the MP4 | Built: command line, job queue, Docker image and release workflow (see Hosting the worker) |
 | `ally-be/src/storypot/` | API, data, permissions, credits, queue, sharing | Not started |
 | `ally-ai/app/core/storypot/` | Script and storyboard agent | Not started |
 | `ally-web/apps/ally-admin-dashboard/src/pages/Storypot/`, `components/storypot/` | Organisation screens | Not started |
@@ -435,6 +435,43 @@ mental health or with children uses Storypot, a clinical lead should review:
   mode a Hindi video gets no strict check. Live mode's check reads Hindi; that needs testing
   with real examples.
 - A set of real example scripts (safe and unsafe) to test the checks against before release.
+
+## Hosting the worker (2026-12-31)
+
+What exists, and what has been seen running.
+
+- **Image**: `ally-storypot-worker/Dockerfile`, built from the repository root (the worker
+  imports the player from `ally-web`). Debian's Chromium and ffmpeg, Noto fonts as the fallback
+  for scripts the player does not embed, the worker run with `node --import tsx`. It runs as a
+  non-root user and needs two settings only: `STORYPOT_API_URL` and `STORYPOT_WORKER_KEY`.
+- **Chromium's own sandbox is off inside the image** (`STORYPOT_CHROME_NO_SANDBOX=1`), because
+  it cannot start in an unprivileged container. The container is the boundary instead:
+  read-only files, no capabilities, no privilege gain, `/tmp` in memory, CPU, memory and
+  process caps, and no secret inside but the worker key. The page still refuses every network
+  request. A reviewer should agree to this trade before the first release.
+- **Stopping**: told to stop, the worker finishes the video in hand, takes no more and leaves.
+  This needed a fix: puppeteer closed Chrome on the stop signal, the drawing hung, and the
+  container was killed three minutes later with the video unmade.
+- **Release**: `.github/workflows/production-release-storypot-worker.yaml`, run by hand with a
+  tag such as `storypot-worker-v0.1.0`. It type-checks, builds the image, makes the sample
+  video inside it under production's limits and checks it is a 1080x1920 H.264 file, pushes,
+  deploys with the infra repo's `ally_storypot_worker.yml`, and tags only after the deploy
+  succeeds. The deploy passes when the container is still running, never restarted, 20 seconds
+  after it starts.
+- **Where it runs**: beside ally-ai on its production host, in a compose project of its own
+  with a low CPU share, so ally-ai wins when both are busy. One video at a time. A container
+  of its own is a one-line inventory change when volume asks for it.
+- **Seen running locally** (the image, started from the production compose template, against
+  a local ally-be): three queued videos with real Sarvam voice, English and Hindi, claimed,
+  made and handed back; Devanagari drawn correctly in the frames; a 29-second video made in 41
+  seconds at 1.5 CPUs, about 800 MB of memory at the peak; a stop in the middle of a video
+  waits for it (28 s) and exits cleanly; with no key the container restarts in a loop and the
+  deploy's check fails with the worker's own message.
+- **Not seen**: the release workflow itself and the playbook against the real host. Neither
+  can run until the image repository and the worker's env file exist in production.
+- **Before the first release** (someone with production access): the image repository, the
+  worker's env file holding the worker key, the same key in ally-be's env, and ally-be's other
+  Storypot settings. The playbook's header lists the exact names.
 
 ## Assumptions to confirm
 

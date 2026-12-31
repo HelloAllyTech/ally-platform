@@ -1,0 +1,194 @@
+# Production Release - Storypot Worker
+#
+# Builds the Storypot render worker's image (ally-storypot-worker/Dockerfile), proves the image
+# can make a video, pushes it to ECR and deploys it with the infra repo's
+# ally_storypot_worker.yml playbook. The worker makes the final MP4s for Ally Storypot; it
+# serves nothing, so there is no health URL to check: the deploy passes when the container is
+# running.
+#
+# Needs, beyond what the other production releases already use (PRD_AWS_ROLE, PRD_AWS_REGION,
+# PRD_ECR_REPOSITORY, METAL01_ANSIBLE_SSH_KEY, INFRA_DEPLOY_KEY, ANSIBLE_VAULT_PASSWORD):
+#   - an ECR repository named ally-prd-ecr-storypot-worker that PRD_AWS_ROLE may push to
+#   - the worker's env file in the environment bucket (see the playbook)
+#
+# Usage: run it by hand with a tag such as storypot-worker-v0.1.0. The tag is created only
+# after the deploy has succeeded, so a failed release leaves no tag behind.
+name: Production Release - Storypot Worker
+
+permissions:
+  id-token: write
+  contents: write # creates the tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        required: true
+        type: string
+        description: "Version tag (e.g. storypot-worker-v0.1.0)"
+
+concurrency:
+  group: production-release-storypot-worker
+  cancel-in-progress: false
+
+env:
+  ECR_IMAGE: ally-prd-ecr-storypot-worker
+
+jobs:
+  validate:
+    name: Validate version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    outputs:
+      VERSION: ${{ steps.parse.outputs.VERSION }}
+      TAG: ${{ steps.parse.outputs.TAG }}
+      # Every later job uses this one commit, so what is built is what is tagged.
+      SHA: ${{ steps.parse.outputs.SHA }}
+    steps:
+      - name: Checkout master branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Parse and validate version
+        id: parse
+        env:
+          TAG: ${{ github.event.inputs.version_tag }}
+        run: |
+          if [[ ! $TAG =~ ^storypot-worker-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like storypot-worker-v{major}.{minor}.{patch}"
+            exit 1
+          fi
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists"
+            exit 1
+          fi
+          LATEST_TAG=$(git tag --sort=-v:refname | grep -E '^storypot-worker-v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ -n "$LATEST_TAG" ]; then
+            HIGHER=$(printf "%s\n%s" "$LATEST_TAG" "$TAG" | sort -V | tail -n 1)
+            if [ "$HIGHER" != "$TAG" ]; then
+              echo "::error::Tag $TAG is not newer than the latest tag $LATEST_TAG"
+              exit 1
+            fi
+          fi
+          {
+            echo "VERSION=${TAG#storypot-worker-v}"
+            echo "TAG=$TAG"
+            echo "SHA=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+          echo "## Storypot worker release: $TAG (previous: ${LATEST_TAG:-none})" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build, prove and push the image
+    needs: validate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.SHA }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ally-storypot-worker/package-lock.json
+
+      - name: Typecheck the worker
+        working-directory: ally-storypot-worker
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Build the image
+        run: docker build -f ally-storypot-worker/Dockerfile -t "$ECR_IMAGE" .
+
+      # The image is only worth shipping if Chromium and ffmpeg inside it can make a video, under
+      # the same limits production runs it with (read-only files, no capabilities, non-root).
+      - name: Make the sample video inside the image
+        run: |
+          docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:size=1g,exec --shm-size 1g \
+            "$ECR_IMAGE" sh -c 'node --import tsx src/cli.ts sample --style blocks --out /tmp/out --name smoke >&2 && cat /tmp/out/smoke-blocks.mp4' > smoke.mp4
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          FACTS=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 smoke.mp4)
+          SECONDS_LONG=$(ffprobe -v error -show_entries format=duration -of csv=p=0 smoke.mp4)
+          echo "sample video: $FACTS, $SECONDS_LONG s"
+          if [ "$FACTS" != "h264,1080,1920" ]; then
+            echo "::error::The sample video is not 1080x1920 H.264 ($FACTS)"
+            exit 1
+          fi
+          if ! awk -v s="$SECONDS_LONG" 'BEGIN { exit !(s > 5) }'; then
+            echo "::error::The sample video is too short ($SECONDS_LONG s)"
+            exit 1
+          fi
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.PRD_AWS_ROLE }}
+          aws-region: ${{ vars.PRD_AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push the image
+        env:
+          ECR_REPO: ${{ secrets.PRD_ECR_REPOSITORY }}
+          VERSION: ${{ needs.validate.outputs.VERSION }}
+          SHA: ${{ needs.validate.outputs.SHA }}
+        run: |
+          for T in "$VERSION" latest "${SHA::7}-$GITHUB_RUN_NUMBER"; do
+            docker tag "$ECR_IMAGE" "$ECR_REPO/$ECR_IMAGE:$T"
+            docker push "$ECR_REPO/$ECR_IMAGE:$T"
+          done
+
+  deploy:
+    name: Deploy to metal01
+    needs:
+      - validate
+      - build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (for the deploy-metal01 action)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.SHA }}
+
+      - name: Deploy the worker via Ansible
+        uses: ./.github/actions/deploy-metal01
+        with:
+          playbook: ally_storypot_worker.yml
+          extra-args: >-
+            -e inline_ecr_image=${{ secrets.PRD_ECR_REPOSITORY }}/${{ env.ECR_IMAGE }}:${{ needs.validate.outputs.VERSION }}
+          ssh-key: ${{ secrets.METAL01_ANSIBLE_SSH_KEY }}
+          infra-deploy-key: ${{ secrets.INFRA_DEPLOY_KEY }}
+          vault-password: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+
+  tag:
+    name: Tag the release
+    needs:
+      - validate
+      - deploy
+    runs-on: ubuntu-22.04
+    timeout-minutes: 2
+    steps:
+      - name: Checkout the released commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.SHA }}
+
+      - name: Create and push tag
+        env:
+          TAG: ${{ needs.validate.outputs.TAG }}
+          VERSION: ${{ needs.validate.outputs.VERSION }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Storypot worker $VERSION"
+          git push origin "$TAG"
+          echo "Tag $TAG created after a successful deploy." >> "$GITHUB_STEP_SUMMARY"

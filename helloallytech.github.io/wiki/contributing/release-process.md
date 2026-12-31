@@ -22,6 +22,7 @@ deployable, each with its own tag prefix:
 | ally-ai | `production-release-ally-ai.yaml` | `ai-vX.Y.Z` | `ally-ai/.github/RELEASE_GUIDE.md` |
 | ally-ai-learn | `production-release-ally-ai-learn.yaml` | `learn-vX.Y.Z` | `ally-ai-learn/.github/RELEASE_GUIDE.md` |
 | helpline + admin dashboards | `production-release-frontends.yaml` | `frontend-vX.Y.Z` (one tag for both; choose `both`, `helpline` or `admin`) | `ally-web/.github/RELEASE_GUIDE.md` |
+| Storypot render worker | `production-release-storypot-worker.yaml` | `storypot-worker-vX.Y.Z` (tagged after the deploy succeeds) | `docs/storypot/CONTEXT.md`, Hosting the worker |
 | ally-archiver | `release-ally-archiver.yml` | `archiver-vX.Y.Z` | [ally-archiver](../repos/ally-archiver.md) |
 | ally-mobile | `scheduled-mobile-release.yml` and the build/promote/submit workflows | store versions | [ally-mobile](../repos/ally-mobile.md) |
 
