@@ -707,6 +707,8 @@ class ReportOut(_Camel):
     themes: List[Dict[str, Any]] = Field(default_factory=list)
     below_bar: List[Dict[str, Any]] = Field(default_factory=list)
     dropped: List[DroppedOut] = Field(default_factory=list)
+    #: 12-31: what each PRD session did, step by step (session.py), by theme key.
+    sessions: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
 
 
 class SubmitDrafts(_Camel):

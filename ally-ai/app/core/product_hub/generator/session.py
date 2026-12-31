@@ -1,0 +1,658 @@
+"""One PRD session (12-31, owner): one problem, one goal, one budget, one lead.
+
+An orchestrator agent decides who works next until the evaluator is satisfied, the
+money is spent, or the facts say there is nothing to propose:
+
+    orchestrator -> research (desks) | consult (specialists) | write_prd | evaluate_prd
+                 -> publish_prd | close_session
+
+Tools asked for in one turn run side by side. What stays in code, whatever the
+orchestrator says:
+
+- **The mark.** `publish_prd` works only for the last version, after an evaluation that
+  passed: the reviewer's and the critic's checks, and the evaluator's marks
+  (`session_skills.short_of`). The evaluator runs on another vendor's model than the
+  writer and sees no reasoning of the team's.
+- **The budget.** Research and thinking stop while there is still money to write and
+  evaluate (`RESERVE_USD`). A session does not have to spend it.
+- **The facts.** What a desk brings is kept only as a tool returned it (`desks.py`).
+- **The end.** A session that ends without publishing is closed with its reason and
+  leaves no PRD. One that broke, or never got to an evaluation, is not judged: ally-be
+  puts the idea back in line.
+
+`Session.log` is what happened, for the run's report (ally-be's database, never a log
+line): questions, conclusions, marks, money.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+
+from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    ModelCallLimitMiddleware,
+    ModelFallbackMiddleware,
+    before_model,
+)
+from langchain_core.messages import HumanMessage
+from langchain_core.tools import StructuredTool
+
+from app.core.agent_parts.guarded import BudgetSpent, GuardMiddleware
+from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
+from app.core.product_hub.generator.one_page import WONT_DO
+from app.core.product_hub.generator.runtime import HubRun
+from app.core.product_hub.generator.session_skills import (
+    EVALUATOR_SYSTEM,
+    MARKS,
+    ORCHESTRATOR_SYSTEM,
+    SPECIALISTS,
+    evaluation_schema,
+    marks_of,
+    short_of,
+)
+from app.core.product_hub.generator.signals import shown
+from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
+
+#: Below this a session does not start: the draft is written the short way.
+MIN_USD = 0.6
+#: Kept for writing and evaluating: research and thinking stop above it.
+RESERVE_USD = 0.45
+MAX_TURNS = 30
+MAX_VERSIONS = 4
+QUESTIONS_PER_CALL = 5
+#: ally-be's cap on a draft's signals (GENERATOR_LIMITS.SIGNALS_MAX), less one for
+#: `todays_number`; and the most a session looks up.
+SIGNALS_MAX = 59
+FACTS_MAX = 40
+#: The orchestrator speaks in tool calls: short answers, kept cheap to reserve.
+TURN_TOKENS = 6000
+LOG_TEXT = 500
+
+CLOSED = "session closed"
+NOT_JUDGED = "not reviewed (session"
+
+#: Told to the writer.
+SESSION_ASK = """
+
+A team has worked on this problem before you. `research.found` is what was looked up, \
+`research.thinking` what each specialist concluded, and `direction` what the lead \
+wants written. Follow the direction where the facts carry it. Build on what exists, \
+and keep the rules the product has on purpose. Where the team calls something a guess \
+or unknown, say so too. The team's words are not a source: cite the signals behind \
+them, and never write "the research", "the team" or "the specialist" in the proposal. \
+Write for a busy owner: each part short, exact, and in agreement with every other part.
+"""
+#: Told to the writer for a second or later version.
+AGAIN_WRITE = """
+
+`lastVersion` was not good enough. `direction` and `whatMustChange` say what to \
+change. Change that, and everything that has to change with it, so the parts still \
+agree. Keep what was good.
+"""
+
+Writer = Callable[..., Awaitable[Optional[Dict[str, Any]]]]
+Reviewer = Callable[
+    [str, Dict[str, Any], Dict[str, Any]],
+    Awaitable[Tuple[Dict[str, Any], Dict[str, Any]]],
+]
+
+
+@dataclass
+class Session:
+    """The case file: what the session knows and has made so far."""
+
+    run: HubRun
+    key: str
+    theme: Dict[str, Any]
+    signals: Dict[str, Dict[str, Any]]
+    #: Finished work near the problem, and proposals that wait.
+    near: List[Dict[str, Any]]
+    write: Writer
+    review: Reviewer
+    found: List[Dict[str, Any]] = field(default_factory=list)
+    thinking: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    draft: Optional[Dict[str, Any]] = None
+    verdict: Optional[Dict[str, Any]] = None
+    #: Whether the last version reached the mark, and what it lacks when not.
+    good: bool = False
+    lacks: List[str] = field(default_factory=list)
+    versions: int = 0
+    looked_up: int = 0
+    done: bool = False
+    closed: Optional[str] = None
+    log: List[Dict[str, Any]] = field(default_factory=list)
+    started_usd: float = 0.0
+    writing: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    # --- the case file -----------------------------------------------------------
+
+    @property
+    def problem(self) -> str:
+        return f"{self.theme['title']}: {self.theme['problem']}"
+
+    def case(self) -> Dict[str, Any]:
+        """What every member of the team may read."""
+        looked = {f["ref"] for a in self.found for f in a["facts"]}
+        return {
+            "problem": self.problem,
+            "notes": [
+                {"ref": r, "source": s.get("source"), "text": shown(s)}
+                for r, s in self.signals.items()
+                if r not in looked
+            ][:20],
+            "strategyGoals": [g.statement for g in self.run.request.strategy.goals],
+            **({"finishedWorkNearby": self.near} if self.near else {}),
+            **(
+                {
+                    "alsoWaiting": [
+                        {"title": w.title, "about": w.summary}
+                        for w in self.run.request.waiting_prds
+                    ][:20]
+                }
+                if self.run.request.waiting_prds
+                else {}
+            ),
+        }
+
+    def research(self, thinking: bool = True) -> Dict[str, Any]:
+        """What was found, and (not for a judge) what the specialists concluded."""
+        return {
+            "found": self.found,
+            **({"thinking": self.thinking} if thinking and self.thinking else {}),
+        }
+
+    def note(self, what: str, **more: Any) -> None:
+        spent = round(self.run.guard.spent_usd - self.started_usd, 4)
+        self.log.append({"what": what, "spentUsd": spent, **more})
+
+    # --- what the tools say back ---------------------------------------------------
+
+    def can_think(self) -> bool:
+        return self.run.guard.remaining_usd > RESERVE_USD
+
+    def reply(self, body: Dict[str, Any]) -> str:
+        total = self.run.guard.cap_usd - self.started_usd
+        left = self.run.guard.remaining_usd
+        body = {**body, "budgetLeft": f"{round(100 * left / total) if total else 0}%"}
+        if not self.can_think():
+            body["note"] = (
+                "Only writing and evaluating are left. Finish: publish, or close."
+            )
+        return json.dumps(body, ensure_ascii=False)
+
+    async def ask(self, desk: str, questions: List[str]) -> str:
+        desks = desks_of(self.run)
+        if desk not in desks:
+            return self.reply({"error": f"Desks: {', '.join(desks) or 'none'}."})
+        asked = [str(q).strip()[:500] for q in questions or [] if str(q).strip()]
+        asked = asked[:QUESTIONS_PER_CALL]
+        if not asked:
+            return self.reply({"error": "Ask at least one question."})
+        if not self.can_think():
+            return self.reply({"error": "No budget left for research."})
+        skill = desks[desk]
+        frame = f"The problem: {self.problem}"
+        # A desk answers a few questions well: more go to a second one beside it.
+        size = skill.max_questions
+        parts = [asked[i : i + size] for i in range(0, len(asked), size)]
+        got = await asyncio.gather(
+            *(ask_desk(self.run, self.key, desk, skill, p, frame) for p in parts)
+        )
+        answers = [a for one in got for a in one]
+        for a in answers:
+            for f in a["facts"]:
+                self._keep(f)
+        answers = [
+            {**a, "facts": [f for f in a["facts"] if f["ref"] in self.signals]}
+            for a in answers
+        ]
+        kept = [a for a in answers if a["facts"]]
+        self.found.extend(kept)
+        self.note(
+            f"research:{desk}",
+            asked=asked,
+            answers=[
+                {
+                    "found": a["found"],
+                    "answer": (a["answer"] or " ".join(_quotes(a)))[:LOG_TEXT],
+                }
+                for a in answers
+            ],
+        )
+        return self.reply(
+            {
+                "answers": [
+                    {
+                        "question": a["question"],
+                        "found": a["found"],
+                        "answer": a["answer"] or " ".join(_quotes(a)),
+                        "refs": [f["ref"] for f in a["facts"]],
+                    }
+                    for a in answers
+                ]
+                or "The desk found nothing."
+            }
+        )
+
+    def _keep(self, fact: Dict[str, str]) -> None:
+        ref = fact["ref"]
+        if ref in self.signals:
+            return
+        if self.looked_up >= FACTS_MAX or len(self.signals) >= SIGNALS_MAX:
+            return
+        self.looked_up += 1
+        self.signals[ref] = fact_signal(self.run, ref, fact["quote"])
+
+    async def consult(self, specialist: str, task: str) -> str:
+        who = SPECIALISTS.get(specialist)
+        if not who:
+            return self.reply({"error": f"Specialists: {', '.join(SPECIALISTS)}."})
+        if not self.can_think():
+            return self.reply({"error": "No budget left for thinking."})
+        value = await think(
+            self.run,
+            f"skill:{specialist}:{self.key}",
+            "drafter",
+            who.system,
+            f"submit_{specialist}",
+            who.schema,
+            f"Your task: {str(task or '').strip()[:1500] or who.does}",
+            {
+                **self.case(),
+                "research": self.research(),
+                **({"currentVersion": page_of(self.draft)} if self.draft else {}),
+            },
+            "medium",
+        )
+        if not value:
+            self.note(f"skill:{specialist}", failed=True)
+            return self.reply({"error": "This specialist gave no answer."})
+        said = {
+            k: str(value.get(k) or "").strip()[:1500]
+            for k in (*(p for p, _ in who.parts), "conclusion")
+        }
+        refs = [r for r in value.get("refs") or [] if r in self.signals][:12]
+        ask_next = [str(q)[:300] for q in value.get("askNext") or [] if q][:3]
+        self.thinking[specialist] = {**said, "refs": refs}
+        self.note(
+            f"skill:{specialist}",
+            conclusion=said["conclusion"][:LOG_TEXT],
+            askNext=ask_next,
+        )
+        return self.reply({**said, "refs": refs, "askNext": ask_next})
+
+    async def write_it(self, direction: str) -> str:
+        async with self.writing:
+            if self.versions >= MAX_VERSIONS:
+                error = f"{MAX_VERSIONS} versions are written. Close, or publish."
+                return self.reply({"error": error})
+            direction = str(direction or "").strip()[:4000]
+            last = self.draft
+            draft = await self.write(
+                self.signals,
+                {**self.research(), "direction": direction},
+                SESSION_ASK + (AGAIN_WRITE if last else ""),
+                (
+                    {
+                        "lastVersion": page_of(last),
+                        "whatMustChange": self.lacks,
+                    }
+                    if last
+                    else None
+                ),
+            )
+            if not draft:
+                self.note("write", failed=True)
+                return self.reply({"error": "The writer gave nothing. Try once more."})
+            self.versions += 1
+            draft = only_counted(draft)
+            more = {}
+            figure = await ask_today(self.run, self.key, draft)
+            if figure:
+                self.signals[figure["ref"]] = figure
+                draft = {**draft, "signals": list(self.signals.values())}
+                self.found.append(
+                    {
+                        "desk": "analytics",
+                        "question": "Where the number of this proposal stands today",
+                        "found": "yes",
+                        "answer": figure["text"][:800],
+                        "facts": [{"ref": figure["ref"], "quote": figure["quote"]}],
+                    }
+                )
+                more = {
+                    "todaysNumber": figure["text"][:600],
+                    "aboutThatNumber": use_it(figure["ref"]),
+                }
+            self.draft, self.verdict, self.good, self.lacks = draft, None, False, []
+            self.note(
+                "write",
+                version=self.versions,
+                title=draft["title"],
+                direction=direction[:LOG_TEXT],
+            )
+            return self.reply(
+                {"version": self.versions, "written": page_of(draft), **more}
+            )
+
+    async def evaluate(self, because: str = "") -> str:
+        async with self.writing:
+            if not self.draft:
+                return self.reply({"error": "Nothing is written yet."})
+            if self.verdict:
+                return self.reply(
+                    {"error": "This version was evaluated.", "lacks": self.lacks}
+                )
+            (draft, verdict), value = await asyncio.gather(
+                self.review(self.key, self.draft, self.theme),
+                think(
+                    self.run,
+                    f"evaluate:{self.key}",
+                    "critic",
+                    EVALUATOR_SYSTEM,
+                    "submit_evaluation",
+                    evaluation_schema(),
+                    "May this proposal go to the product owner?",
+                    {
+                        "proposal": page_of(self.draft),
+                        **self.case(),
+                        "signals": [
+                            {"ref": r, "source": s.get("source"), "text": shown(s)}
+                            for r, s in self.signals.items()
+                        ],
+                        "found": self.found,
+                    },
+                    None,
+                ),
+            )
+            if not value or str(verdict.get("reason") or "").startswith("not reviewed"):
+                # Not judged is not refused: the version may be evaluated again.
+                self.note("evaluate", version=self.versions, failed=True)
+                return self.reply({"error": "The evaluator could not read it."})
+            marks = marks_of(value)
+            lacks = short_of(marks)
+            if not verdict["passed"]:
+                lacks.insert(0, str(verdict.get("reason") or "a check failed"))
+            self.verdict, self.good = verdict, not lacks
+            if verdict["passed"]:
+                self.draft = draft
+            fixes = [
+                f"{k}: {(value.get(k) or {}).get('fix')}"
+                for k, v in marks.items()
+                if v < 5 and (value.get(k) or {}).get("fix")
+            ]
+            asked = list(verdict.get("critic_asked") or [])
+            weakest = str(value.get("biggestWeakness") or "")
+            self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
+            why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
+            self.note(
+                "evaluate",
+                version=self.versions,
+                because=because[:LOG_TEXT],
+                marks=marks,
+                passed=self.good,
+                lacks=[x[:LOG_TEXT] for x in lacks],
+                biggestWeakness=weakest[:LOG_TEXT],
+                why={k: w[:300] for k, w in why.items()},
+            )
+            out: Dict[str, Any] = {
+                "goodEnough": self.good,
+                "marks": {k: {"mark": marks[k], "why": why[k][:400]} for k in MARKS},
+                "biggestWeakness": weakest,
+                "repairedBy": value.get("repairedBy"),
+                "fixes": fixes,
+            }
+            if lacks:
+                out["stillLacks"] = lacks
+            if asked:
+                out["secondReader"] = asked
+            if WONT_DO in (verdict.get("failed") or []):
+                out["note"] = "No rewrite of this same idea can pass. Close."
+            return self.reply(out)
+
+    async def publish(self, because: str = "") -> str:
+        async with self.writing:
+            if not self.good:
+                return self.reply(
+                    {
+                        "error": "Not published: the last version has not passed an "
+                        "evaluation.",
+                        "stillLacks": self.lacks,
+                    }
+                )
+            self.done = True
+            self.note("publish", version=self.versions, because=because[:LOG_TEXT])
+            return self.reply({"published": True})
+
+    async def close(self, reason: str) -> str:
+        async with self.writing:
+            if self.good:
+                return self.reply(
+                    {"error": "The last version is good enough: publish it."}
+                )
+            self.closed = str(reason or "").strip()[:400] or "nothing was good enough"
+            self.done = True
+            self.note("close", reason=self.closed)
+            return self.reply({"closed": True})
+
+
+def _quotes(answer: Dict[str, Any]) -> List[str]:
+    return [f["quote"] for f in answer["facts"]]
+
+
+def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        k: draft[k]
+        for k in ("title", "summary", "onePage", "miniPrd", "prd", "questions")
+        if draft.get(k)
+    }
+
+
+async def think(
+    run: HubRun,
+    name: str,
+    role_name: str,
+    system: str,
+    schema_name: str,
+    schema: Dict[str, Any],
+    ask: str,
+    body: Dict[str, Any],
+    level: Optional[str],
+) -> Dict[str, Any]:
+    """One structured call on a role's model with another system. {} when it failed."""
+    started = time.monotonic()
+    more = {"thinking_level": level} if level else {}
+    role = run.roles[role_name].model_copy(
+        update={
+            "system": system,
+            "answer_schema": schema,
+            "schema_name": schema_name,
+            **more,
+        }
+    )
+    out = await run.guard.structured(
+        role_name, role, f"{ask}\n\n{json.dumps(body, ensure_ascii=False)}"
+    )
+    run.step(
+        name,
+        out.status,
+        started,
+        cost_usd=round(out.cost_usd, 4),
+        model=out.model,
+        error=out.error,
+    )
+    return out.value if out.status == "ok" and isinstance(out.value, dict) else {}
+
+
+def _tools(s: Session) -> List[StructuredTool]:
+    text = {"type": "string"}
+    #: Kept in the log only. (Gemini refuses a tool that takes nothing.)
+    why = {**text, "description": "Why now, in one sentence."}
+    desks = desks_of(s.run)
+
+    def tool(name: str, says: str, does: Callable[..., Awaitable[str]], **args: Any):
+        async def go(**kwargs: Any) -> str:
+            return await does(**kwargs)
+
+        return StructuredTool.from_function(
+            coroutine=go,
+            name=name,
+            description=says,
+            args_schema={
+                "type": "object",
+                "properties": args,
+                "required": list(args),
+            },
+        )
+
+    return [
+        tool(
+            "research",
+            "Put up to five questions to one desk. Call it for several desks in the "
+            "same turn.\n" + "\n".join(f"- {n}: {d.asks}" for n, d in desks.items()),
+            lambda desk="", questions=(): s.ask(desk, list(questions or [])),
+            desk={"type": "string", "enum": list(desks)},
+            questions={"type": "array", "items": text},
+        ),
+        tool(
+            "consult",
+            "Give one specialist a task. They read the whole case file; say what you "
+            "want from them and what you doubt.\n"
+            + "\n".join(f"- {n}: {x.does}" for n, x in SPECIALISTS.items()),
+            lambda specialist="", task="": s.consult(specialist, task),
+            specialist={"type": "string", "enum": list(SPECIALISTS)},
+            task=text,
+        ),
+        tool(
+            "write_prd",
+            "Have the proposal written, or written again. `direction`: the problem in "
+            "one sentence, the cause, the choice and why, the first slice, the number, "
+            "what to leave out; for a later version, exactly what to change.",
+            lambda direction="": s.write_it(direction),
+            direction=text,
+        ),
+        tool(
+            "evaluate_prd",
+            "Have the independent evaluator read the last version.",
+            lambda because="": s.evaluate(str(because)),
+            because=why,
+        ),
+        tool(
+            "publish_prd",
+            "Put the last version before the product owner. Ends the session.",
+            lambda because="": s.publish(str(because)),
+            because=why,
+        ),
+        tool(
+            "close_session",
+            "End with no proposal, and say why in one or two plain sentences.",
+            lambda reason="": s.close(reason),
+            reason=text,
+        ),
+    ]
+
+
+async def lead(s: Session) -> Optional[str]:
+    """The orchestrator's loop. What broke it, or None."""
+    run = s.run
+    role = run.roles["drafter"].model_copy(
+        update={
+            "system": ORCHESTRATOR_SYSTEM,
+            "max_tokens": TURN_TOKENS,
+            "thinking_level": "low",
+        }
+    )
+    built = run.guard.models_for(role)
+    if not built:
+        return "no model"
+    names = [n for n, _ in built]
+    guard = GuardMiddleware(run.guard, "drafter", role, names, require_tool=True)
+
+    @before_model(can_jump_to=["end"])
+    async def until_done(state: Any, runtime: Any) -> Optional[Dict[str, Any]]:
+        return {"jump_to": "end"} if s.done else None
+
+    middleware: List[Any] = [until_done, guard]
+    if len(built) > 1:
+        middleware.append(ModelFallbackMiddleware(*[m for _, m in built[1:]]))
+    middleware.append(
+        ModelCallLimitMiddleware(run_limit=MAX_TURNS, exit_behavior="end")
+    )
+    agent = create_agent(
+        model=built[0][1],
+        tools=_tools(s),
+        system_prompt=role.system,
+        middleware=middleware,
+        name="product_hub_prd_session",
+    )
+    started = time.monotonic()
+    error = None
+    try:
+        await agent.ainvoke(
+            {
+                "messages": [
+                    HumanMessage(
+                        content="Lead the session on this problem.\n\n"
+                        + json.dumps(s.case(), ensure_ascii=False)
+                    )
+                ]
+            },
+            config={"recursion_limit": 6 * MAX_TURNS + 8},
+        )
+    except BudgetSpent:
+        error = "budget"
+    except Exception as e:  # noqa: BLE001 - what was made so far still counts
+        error = type(e).__name__
+    run.step(
+        f"lead:{s.key}",
+        error or "ok",
+        started,
+        cost_usd=round(sum(c["costUsd"] for c in guard.calls), 4),
+        model=names[0],
+        turns=guard.count,
+    )
+    return error
+
+
+def can_run(run: HubRun) -> bool:
+    return (
+        bool(desks_of(run))
+        and not run.stopped_for_budget
+        and run.guard.remaining_usd >= MIN_USD
+    )
+
+
+async def hold_session(s: Session) -> Dict[str, Any]:
+    """Runs the session. The workbench update: its draft, and its verdict."""
+    run, key = s.run, s.key
+    s.started_usd = run.guard.spent_usd
+    # Ideas of one run share the tools' limits a minute.
+    async with run.session_slots:
+        broke = await lead(s)
+        if not s.done and s.draft and not s.verdict:
+            # The lead stopped between writing and evaluating.
+            await s.evaluate()
+    if s.good and not s.done:
+        s.note("publish", version=s.versions, by="code")
+    spent = round(run.guard.spent_usd - s.started_usd, 4)
+    outcome = "published" if s.good else "closed" if s.closed or s.verdict else "broke"
+    run.sessions[key] = {
+        "outcome": outcome,
+        "spentUsd": spent,
+        "versions": s.versions,
+        "facts": s.looked_up,
+        **({"broke": broke} if broke else {}),
+        "log": s.log,
+    }
+    if s.good and s.draft and s.verdict:
+        return {"drafts": {key: s.draft}, "verdicts": {key: s.verdict}}
+    if outcome == "closed":
+        why = s.closed or f"nothing was good enough: {'; '.join(s.lacks[:2])}"
+        verdict = {"passed": False, "reason": f"{CLOSED}: {why}"[:600]}
+    else:
+        verdict = {"passed": False, "reason": f"{NOT_JUDGED}: {broke or 'no draft'})"}
+    return {"verdicts": {key: verdict}}
