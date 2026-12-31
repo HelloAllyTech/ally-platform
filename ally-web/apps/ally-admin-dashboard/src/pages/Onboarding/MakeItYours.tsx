@@ -70,11 +70,12 @@ const BrandControls: React.FC<{ view: BotDraftView; editor: BrandEditor }> = ({ 
           onRemove={() => editor.remove("logo")}
         />
         {editor.errors.logo && <InlineMessage tone="danger">{editor.errors.logo}</InlineMessage>}
-        <span className="ally-field__hint">{MAKE_LOOK_COPY.imageHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{MAKE_LOOK_COPY.imageHint}</span>
       </div>
       <div className="ally-field">
-        <span className="ally-field__label">
-          {COPY.make.colour} <span className="ally-field__hint">· {COPY.make.colourHint}</span>
+        <span className="ally-field__label ds-type-label">
+          {COPY.make.colour}{" "}
+          <span className="ally-field__hint ds-type-body-compact">· {COPY.make.colourHint}</span>
         </span>
         <div className="ally-swatches" role="group" aria-label={COPY.make.colour}>
           {swatches.map(hex => (
@@ -168,7 +169,7 @@ export const MakeItYoursScreen: React.FC<{
         </div>
         {editor && <BrandControls view={view} editor={editor} />}
         <div className="ally-field">
-          <span className="ally-field__label" id="make-tone">
+          <span className="ally-field__label ds-type-label" id="make-tone">
             {COPY.make.tone}
           </span>
           <TabStrip

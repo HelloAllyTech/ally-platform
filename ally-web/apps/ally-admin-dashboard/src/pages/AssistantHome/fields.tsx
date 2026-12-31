@@ -45,7 +45,7 @@ export const Group: React.FC<{
 }> = ({ title, hint, children, testId, block }) => (
   <section className="ally-card ally-home__group" data-testid={testId} data-block={block}>
     {title && <h3 className="ally-home__group-title">{title}</h3>}
-    {hint && <p className="ally-field__hint ally-home__group-hint">{hint}</p>}
+    {hint && <p className="ally-field__hint ally-home__group-hint ds-type-body-compact">{hint}</p>}
     {children}
   </section>
 );
@@ -84,7 +84,7 @@ export const TextField: React.FC<{
     <div className="ally-field">
       <label htmlFor={id}>{label}</label>
       {hint && (
-        <span id={`${id}-hint`} className="ally-field__hint">
+        <span id={`${id}-hint`} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}
@@ -140,9 +140,9 @@ export const LinesField: React.FC<{
       className="ally-field ally-home__lines"
       aria-describedby={hint ? `${id}-hint` : undefined}
     >
-      <legend className="ally-field__label">{label}</legend>
+      <legend className="ally-field__label ds-type-label">{label}</legend>
       {hint && (
-        <span id={`${id}-hint`} className="ally-field__hint">
+        <span id={`${id}-hint`} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}
@@ -257,7 +257,7 @@ export const CollapsibleGroup: React.FC<{
         </RowButton>
       </h3>
       <div id={`${id}-body`} hidden={!open} className="ally-collapsible__body">
-        {hint && <p className="ally-field__hint">{hint}</p>}
+        {hint && <p className="ally-field__hint ds-type-body-compact">{hint}</p>}
         {open && children}
       </div>
     </section>

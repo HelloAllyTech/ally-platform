@@ -125,7 +125,7 @@ const SafetyJob: React.FC<{
 
   return (
     <div className="ally-field" data-testid={`safety-job-${job.job}`}>
-      <p className="ally-field__label">
+      <p className="ally-field__label ds-type-label">
         {label}: {current || "—"}
       </p>
       <Field label={G.pick}>
@@ -138,7 +138,10 @@ const SafetyJob: React.FC<{
       </Field>
       {job.reason && (
         // MESH3-FX D (M3-5): the server's reason, never a silent grey picker.
-        <p className="ally-field__hint" data-testid={`safety-job-${job.job}-reason`}>
+        <p
+          className="ally-field__hint ds-type-body-compact"
+          data-testid={`safety-job-${job.job}-reason`}
+        >
           {job.reason === "not_overridable"
             ? G.notOverridable
             : job.reason === "router_off"
@@ -148,7 +151,9 @@ const SafetyJob: React.FC<{
       )}
       {changing && (
         <div role="alert" data-testid={`safety-job-${job.job}-warning`}>
-          <p className="ally-field__label">{fill(G.warningTitle, { bot: botName })}</p>
+          <p className="ally-field__label ds-type-label">
+            {fill(G.warningTitle, { bot: botName })}
+          </p>
           <p className="ds-type-body text-ds-ink-2">
             {fill(G.warningBody, {
               model,
@@ -157,7 +162,7 @@ const SafetyJob: React.FC<{
               languages: languages.join(", "),
             })}
           </p>
-          <label className="ally-field__label" htmlFor={`confirm-${job.job}`}>
+          <label className="ally-field__label ds-type-label" htmlFor={`confirm-${job.job}`}>
             {G.confirmLabel}
           </label>
           <Input
@@ -352,7 +357,7 @@ export const RehearsalPanel: React.FC = () => {
               : fill(R.cost, { amount: moneyMicros(report.costMicros) })}
           </p>
           <h4>{R.biggest}</h4>
-          <p className="ally-field__hint">{R.biggestHint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{R.biggestHint}</p>
           <ol data-testid="rehearsal-biggest">
             {report.biggest.map(d => (
               <li key={`${d.chatbotId}:${d.messageId}`}>
