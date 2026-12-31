@@ -1,6 +1,6 @@
 /*
- * The Good Bots "Ask for a change" panel. Tokens only (`--ally-*`): the panel sits inside
- * `.ally-v2.ally-gb`, so it wears the same ivory, clay and Newsreader as the screen around it.
+ * The Good Bots "Ask for a change" panel. Tokens only (`--ds-*`): the panel wears the
+ * look of the screen around it (ivory, clay and Newsreader on a Good Bots screen).
  */
 .ally-copilot {
   display: flex;
@@ -277,7 +277,7 @@
 .ally-copilot__used-chip > summary {
   padding: 2px 8px;
   border: 1px solid var(--ds-line-strong);
-  border-radius: var(--ally-radius-pill);
+  border-radius: var(--ds-radius-full);
   background: var(--ds-surface);
   cursor: pointer;
   list-style: none;
@@ -311,10 +311,10 @@
   margin: 0;
   padding: 8px 12px;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ally-radius-sm);
+  border-radius: 0;
   background: var(--ds-surface);
   color: var(--ds-ink-2);
-  font: 400 14px/1.5 var(--ally-font-ui);
+  font: 400 14px/1.5 var(--ds-font-serif);
   white-space: normal;
   overflow-wrap: anywhere;
 }
