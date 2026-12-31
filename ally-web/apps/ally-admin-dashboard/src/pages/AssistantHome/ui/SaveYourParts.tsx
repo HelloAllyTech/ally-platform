@@ -122,7 +122,11 @@ export const SaveYourParts: React.FC<{ chatbotId: string; yours: ShelfCard[] }> 
       {note && (
         <div
           role={note.ok ? "status" : "alert"}
-          className={note.ok ? "ds-type-body-compact text-ds-muted" : "ally-error"}
+          className={
+            note.ok
+              ? "ds-type-body-compact text-ds-muted"
+              : "ally-error-gap ds-type-caption text-ds-danger"
+          }
         >
           {note.lines.map(line => (
             <p key={line}>{line}</p>

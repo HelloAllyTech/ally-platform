@@ -193,7 +193,7 @@ export const EntryForm: React.FC<{
         ))}
 
         {failed && (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {t().form.failed}
           </p>
         )}
@@ -484,7 +484,7 @@ const FieldError: React.FC<{
 }> = ({ id, refusal, onPick }) =>
   refusal ? (
     <div id={id} className="ally-lists__field-error" role="alert">
-      <p className="ally-error">{refusal.message}</p>
+      <p className="ally-error-gap ds-type-caption text-ds-danger">{refusal.message}</p>
       {!!refusal.conflict?.alternatives?.length && onPick && (
         <div className="ally-lists__nearby">
           <span className="ally-small">{t().form.freeNearby}</span>
