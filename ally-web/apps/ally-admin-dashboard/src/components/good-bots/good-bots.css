@@ -303,8 +303,10 @@ a.ally-source:hover {
   box-shadow: none;
   transform: none;
 }
-.ally-design__title {
+.ally-design .ally-design__title {
   font-family: var(--ally-font-display);
+  font-weight: 400;
+  line-height: 1.1;
   margin: 0;
 }
 .ally-design ul {
