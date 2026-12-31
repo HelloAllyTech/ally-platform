@@ -68,6 +68,7 @@ infra/
 | `ally_core.yml` | Deploy `ally-be` (Postgres/Redis/SQS/LiveKit env, ECR image, migrations) |
 | `ally_ai.yml` | Deploy `ally-ai` |
 | `ally_learn.yml` | Deploy `ally-ai-learn` |
+| `ally_storypot_worker.yml` | Deploy Ally Storypot's render worker (`ally-storypot-worker`): one container with no ports, in its own compose project beside `ally-ai`, with CPU and memory caps |
 | `ally_web.yml` / `web.yml` | Deploy `ally-web` frontends |
 | `ally_admin.yml` / `ally_helpline.yml` | Deploy admin / helpline dashboards |
 | `metabase.yml`, `posthog.yml` | Analytics services |
