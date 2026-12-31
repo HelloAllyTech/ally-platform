@@ -229,6 +229,30 @@ describe("Settings › Agents", () => {
     expect(row).toHaveTextContent("Short");
   });
 
+  it("switches brief thinking on, and hides it on a backend without the setting", async () => {
+    const cfg = base() as { settings: Record<string, unknown> };
+    h.config = cfg;
+    const { unmount } = render(<AgentsSection />);
+    expect(screen.queryByTestId("agents-thinking")).toBeNull();
+    unmount();
+
+    cfg.settings = { ...cfg.settings, writerThinking: "default" };
+    h.create.mockReturnValue(
+      ok({
+        draft: { id: "d", version: 8, status: "draft" },
+        waitsForPerson: false,
+        reason: null,
+      }),
+    );
+    render(<AgentsSection />);
+    fireEvent.click(screen.getByRole("switch", { name: "Writer and Reviser think briefly" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create draft release" }));
+    await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
+    expect(h.create).toHaveBeenCalledWith({
+      changes: [{ kind: "setting", key: "writerThinking", value: "low" }],
+    });
+  });
+
   it("collects edits and posts the exact body", async () => {
     h.create.mockReturnValue(
       ok({

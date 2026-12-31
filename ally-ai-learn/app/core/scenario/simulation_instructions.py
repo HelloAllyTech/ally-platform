@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Any, ClassVar, List, Optional, Tuple
+from typing import Any, ClassVar, Dict, List, Optional, Sequence, Tuple
 
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +18,19 @@ class ClassificationResultStrOp(BaseModel):
     """Structured output format for binary classification results."""
 
     is_class: bool
+
+
+class BatchBehaviorItem(BaseModel):
+    """One behavior group's answer in a batched detection call."""
+
+    group_id: int
+    is_class: bool
+
+
+class BatchBehaviorResultStrOp(BaseModel):
+    """Structured output for checking every behavior instruction at once."""
+
+    results: List[BatchBehaviorItem]
 
 
 class SimulationBehaviorCategory(str, Enum):
@@ -136,6 +149,81 @@ class SimulationBehaviorInstruction(BaseModel):
             return False
 
         return await self._classify(last.content, prompt_data=prompt_data)
+
+    @classmethod
+    async def detect_batch(
+        cls,
+        instructions: Sequence["SimulationBehaviorInstruction"],
+        conversations: List[ChatMessage],
+        prompt_data: Optional[Any] = None,
+    ) -> Dict[int, bool]:
+        """
+        Check the counselor's latest message against every instruction in one call.
+
+        Returns {position in `instructions`: detected}. A position the model left
+        out is absent, so the caller can check it on its own. Positions, not
+        `behavior_instruction_id`, because that id is optional. Raises on any
+        API or parsing failure so the caller can fall back to `detect`. Assumes
+        all `instructions` share one model.
+        """
+        nothing = {i: False for i in range(len(instructions))}
+        last = conversations[-1] if conversations else None
+        if (
+            not instructions
+            or last is None
+            or last.role.lower() != "counselor"
+            or not last.content.strip()
+        ):
+            return nothing
+
+        from openai.types.chat import (
+            ChatCompletionSystemMessageParam,
+            ChatCompletionUserMessageParam,
+        )
+
+        if not settings.OPENAI_API_KEY:
+            logger.warning("OpenAI API key not configured, skipping behavior detection")
+            return nothing
+
+        groups_block = "\n".join(
+            f"- id={i}: " + ", ".join(f'"{b}"' for b in instruction.behaviors)
+            for i, instruction in enumerate(instructions)
+        )
+        system_prompt = load_and_format(
+            "events/behavior_detection_batch_system",
+            prompt_data=prompt_data,
+            groups_block=groups_block,
+        )
+        user_prompt = load_and_format(
+            "events/behavior_detection_user",
+            prompt_data=prompt_data,
+            message=last.content,
+        )
+
+        model = instructions[0].model
+        completion = await cls._get_client().beta.chat.completions.parse(
+            model=model,
+            messages=[
+                ChatCompletionSystemMessageParam(content=system_prompt, role="system"),
+                ChatCompletionUserMessageParam(content=user_prompt, role="user"),
+            ],
+            response_format=BatchBehaviorResultStrOp,
+        )
+        from app.core.llm_usage.emitter import emit_openai_usage
+        from app.core.llm_usage.tasks import LLMTask
+
+        emit_openai_usage(
+            completion,
+            task=LLMTask.BEHAVIOUR_DETECTION.value,
+            model=model,
+            provider="openai",
+        )
+
+        return {
+            item.group_id: item.is_class
+            for item in completion.choices[0].message.parsed.results
+            if item.group_id in nothing
+        }
 
     async def _classify(self, text: str, prompt_data: Optional[Any] = None) -> bool:
         """

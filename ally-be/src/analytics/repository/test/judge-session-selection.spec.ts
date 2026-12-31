@@ -145,4 +145,52 @@ describe('scheduled judge selection', () => {
       expect(params).toEqual(expect.arrayContaining(['recall-quality']));
     });
   });
+
+  describe('sampling', () => {
+    const repos = [
+      DriftJudgeRepository,
+      LanguageJudgeRepository,
+      FeedbackGroundednessRepository,
+    ];
+
+    it.each(repos)(
+      '%p reads every session unless a sample is asked for',
+      async (Repo) => {
+        const { query, dataSource } = capture();
+        await new Repo(dataSource).selectSessions({ sinceDays: 1 });
+
+        expect(query.mock.calls[0][0]).not.toContain('md5(');
+      },
+    );
+
+    it.each(repos)(
+      '%p draws the same sessions, by a hash of the id',
+      async (Repo) => {
+        const { query, dataSource } = capture();
+        await new Repo(dataSource).selectSessions({
+          sinceDays: 1,
+          sample: { percent: 25 },
+        });
+
+        const [sql, params] = query.mock.calls[0];
+        expect(sql).toContain('substr(md5(s.id::text), 1, 8)');
+        expect(sql).not.toContain('HAVING count(*)');
+        expect(params).toContain(25);
+      },
+    );
+
+    it('judges all of a language that had few sessions the month before', async () => {
+      const { query, dataSource } = capture();
+      await new DriftJudgeRepository(dataSource).selectSessions({
+        sinceDays: 1,
+        sample: { percent: 25, minMonthlySessions: 200 },
+      });
+
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toMatch(
+        /OR \(COALESCE\(l\.value, 'en-IN'\), date_trunc\('month', s\."createdAt"\)\) NOT IN/,
+      );
+      expect(params).toEqual(expect.arrayContaining([25, 200]));
+    });
+  });
 });

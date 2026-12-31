@@ -399,7 +399,8 @@ const AI_LEARN_TASKS: AiTaskEntry[] = [
     detail:
       'detect_behaviors in app/core/scenario/simulation_instructions.py: which ' +
       'configured SHOULD / SHOULD NOT behaviours the turn exhibited. One ' +
-      'structured-output call per behaviour instruction, on its own OpenAI client ' +
+      'structured-output call per behaviour instruction (one for all of them with ' +
+      'BATCH_BEHAVIOR_DETECTION on, off by default), on its own OpenAI client ' +
       '(not the agent_turn client), so it does not follow the scenario LLM: a ' +
       'Gemini roleplay still classifies behaviours on gpt-4o-mini.',
     kind: AiTaskKind.COMPLETION,
@@ -1351,7 +1352,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_AI,
     // This model is used to judge conversation drift.
     trigger: 'Scheduled: conversation drift is judged',
-    detail: 'Did the character wander off its brief?',
+    detail:
+      'Did the character wander off its brief? Reads a stable quarter of sessions, and every ' +
+      'session of a language with few of them (QUALITY_JUDGE_SAMPLE in judge-scheduling.constants.ts).',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-pro',
@@ -1382,7 +1385,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     trigger: 'Scheduled: language quality is judged',
     detail:
       'Scores are only comparable within one (MODEL, PROMPT_VERSION) pair, which is why ' +
-      'this model is pinned rather than tracking the general default.',
+      'this model is pinned rather than tracking the general default. Reads the same sample of ' +
+      'sessions as drift-judge.',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-pro',
@@ -1393,7 +1397,9 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     task: LlmTask.FEEDBACK_GROUNDEDNESS_JUDGE,
     runtime: LlmRuntime.ALLY_AI,
     trigger: 'Scheduled: feedback groundedness is judged',
-    detail: 'Is the debrief actually supported by the transcript?',
+    detail:
+      'Is the debrief actually supported by the transcript? Reads one session in ten: the ' +
+      'debrief quality judge already scores accuracy and fabricated quotes on every debrief.',
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-2.5-pro',
@@ -1493,7 +1499,8 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     kind: AiTaskKind.COMPLETION,
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
-    configuredBy: 'debrief release bundle (recipes.*.steps[writer].model)',
+    configuredBy:
+      'debrief release bundle (recipes.*.steps[writer].model); how long it may think: settings.writerThinking',
   },
   {
     id: 'debrief-evaluator',
@@ -1518,7 +1525,7 @@ const ALLY_AI_TASKS: AiTaskEntry[] = [
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
     configuredBy:
-      'debrief release bundle (recipes.standard.steps[reviser].model)',
+      'debrief release bundle (recipes.standard.steps[reviser].model); how long it may think: settings.writerThinking',
   },
   {
     id: 'debrief-planner',
@@ -2591,14 +2598,17 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     id: 'track-memory-fold',
     task: LlmTask.TRACK_MEMORY_FOLD,
     runtime: LlmRuntime.ALLY_BE,
-    tier: LlmModelTier.REASONING,
+    tier: LlmModelTier.FAST,
     trigger: 'A learner finishes a track item',
     detail:
-      'Folds per-session memories into one evolving memory per track enrollment.',
+      'Folds per-session memories into one evolving memory per track enrollment, then merges the ' +
+      "session's new facts into the learned-facts list: up to two calls per session. FAST tier: " +
+      'on synthetic merges it kept restated facts as one entry more reliably than the reasoning ' +
+      'tier did, at a fraction of the price.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
-    defaultModel: 'gpt-5.4-mini',
-    configuredBy: 'LLM_REASONING_MODEL',
+    defaultModel: 'gpt-6-luna',
+    configuredBy: 'LLM_FAST_MODEL',
     promptOverride: 'its own fold and facts prompt rows',
   },
   {
@@ -4018,7 +4028,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
     runtime: LlmRuntime.ALLY_BE,
     tier: LlmModelTier.REASONING,
     trigger:
-      'Scheduled: every 30 minutes while there are new merges, and in a batch loop during an admin-started backfill',
+      'Scheduled: at most every 3 hours while there are new merges, and in a batch loop during an admin-started run or backfill',
     detail:
       'One call per batch of up to 30 clustered merges. Places each cluster as a new product ' +
       'update, onto an open one, or as noise, and writes its public and team text. The only ' +
@@ -5266,7 +5276,8 @@ const COURSE_COPILOT_TASKS: AiTaskEntry[] = [
       "Reads the whole conversation once with the roleplay's rubric and decides each behaviour " +
       'once (good practice shown, poor practice done, steps left undone), citing lines. Code ' +
       'turns the verdicts into the v2 score. Shadow mode: stored in roleplay_score_judgments ' +
-      'beside scenario_sessions.score, which it never changes. One call per session. JSON mode.',
+      'beside scenario_sessions.score, which it never changes. ROLEPLAY_SCORING_V2_RUNS calls ' +
+      'per session (default 1). JSON mode.',
     kind: AiTaskKind.COMPLETION,
     provider: 'openai',
     defaultModel: 'gpt-5.4-mini',

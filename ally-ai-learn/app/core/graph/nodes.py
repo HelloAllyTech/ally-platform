@@ -1004,6 +1004,53 @@ async def _detect_single_behavior_instruction(
     return None
 
 
+#: Seconds the one-call check may take before falling back to one call per
+#: behavior. Ten behaviors took 2.5s at the median and 4.2s at worst when tried
+#: (2026-12-31); any longer and the fallback would not fit in detect_behaviors' 15s.
+_BEHAVIOR_BATCH_TIMEOUT_S = 6.0
+
+
+async def _detect_behaviors_in_one_call(
+    behavior_instructions: list[SimulationBehaviorInstruction],
+    chat_messages: list,
+    prompt_data: Optional[Any] = None,
+) -> tuple[list[BehaviorInstructionFeedbackData], list[SimulationBehaviorInstruction]]:
+    """
+    Check every behavior instruction in a single LLM call.
+
+    Returns (detections, instructions still to be checked one by one): all of
+    them when the call failed, or those the model gave no answer for.
+    """
+    try:
+        verdicts = await asyncio.wait_for(
+            SimulationBehaviorInstruction.detect_batch(
+                behavior_instructions, chat_messages, prompt_data=prompt_data
+            ),
+            timeout=_BEHAVIOR_BATCH_TIMEOUT_S,
+        )
+    except Exception as e:
+        logger.warning(
+            "[BEHAVIOR_BATCH] check of %d behaviors failed (%s: %s); "
+            "falling back to one call each",
+            len(behavior_instructions),
+            type(e).__name__,
+            e,
+        )
+        return [], list(behavior_instructions)
+
+    detected = [
+        BehaviorInstructionFeedbackData(
+            behavior_instruction_id=bi.behavior_instruction_id,
+            score=bi.score,
+            category=bi.category,
+        )
+        for i, bi in enumerate(behavior_instructions)
+        if verdicts.get(i)
+    ]
+    left_out = [bi for i, bi in enumerate(behavior_instructions) if i not in verdicts]
+    return detected, left_out
+
+
 async def _detect_behavior_instructions(
     behavior_instructions: list[SimulationBehaviorInstruction] | None,
     chat_messages: list,
@@ -1013,7 +1060,8 @@ async def _detect_behavior_instructions(
     Detect all behavior instructions in parallel.
 
     Similar to _detect_events, all behavior instructions are evaluated
-    concurrently for optimal performance.
+    concurrently for optimal performance. With BATCH_BEHAVIOR_DETECTION on,
+    one call checks them all and only what it could not answer runs here.
 
     Args:
         behavior_instructions: List of behavior instructions from scenario
@@ -1024,6 +1072,17 @@ async def _detect_behavior_instructions(
     """
     if not behavior_instructions:
         return []
+
+    results: list[BehaviorInstructionFeedbackData] = []
+    pending = list(behavior_instructions)
+    if (
+        settings.BATCH_BEHAVIOR_DETECTION
+        and len(pending) >= 2
+        and len({bi.model for bi in pending}) == 1
+    ):
+        results, pending = await _detect_behaviors_in_one_call(
+            pending, chat_messages, prompt_data=prompt_data
+        )
 
     concurrency_limit = max(1, settings.EVENT_DETECTION_CONCURRENCY_LIMIT)
     semaphore = asyncio.Semaphore(concurrency_limit)
@@ -1060,11 +1119,8 @@ async def _detect_behavior_instructions(
                 outcome,
             )
 
-    detection_tasks = [
-        asyncio.create_task(detect_with_timeout(bi)) for bi in behavior_instructions
-    ]
+    detection_tasks = [asyncio.create_task(detect_with_timeout(bi)) for bi in pending]
 
-    results = []
     if detection_tasks:
         logger.debug(
             f"Detecting {len(detection_tasks)} behavior instructions in parallel"

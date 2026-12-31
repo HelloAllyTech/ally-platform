@@ -67,7 +67,10 @@ describe('judge catch-up registration', () => {
         undefined,
         undefined,
         undefined,
-        { honourAttemptLedger: true },
+        {
+          honourAttemptLedger: true,
+          sample: { percent: 25, minMonthlySessions: 200 },
+        },
       );
       expect(JSON.parse(redis.store.get('judge:catchup:language')!)).toEqual({
         jobId: 'new-job',
@@ -165,7 +168,10 @@ describe('judge catch-up registration', () => {
         undefined,
         undefined, // never lean: live sessions get a complete judgment
         undefined,
-        { honourAttemptLedger: true },
+        {
+          honourAttemptLedger: true,
+          sample: { percent: 25, minMonthlySessions: 200 },
+        },
       );
     });
   });

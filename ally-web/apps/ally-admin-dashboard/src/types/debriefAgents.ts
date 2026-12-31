@@ -108,6 +108,8 @@ export interface DebriefAgentsConfig {
     guidanceTools: Record<string, string[]>;
     /** The optional roleplay fields the release reads. Absent from an older backend. */
     roleplayFields?: string[];
+    /** How long the Writer and Reviser think. Absent from an older backend. */
+    writerThinking?: "default" | "low";
   };
   /** Absent from an older backend. */
   dataAccess?: DebriefDataAccess;
@@ -134,8 +136,8 @@ export type DebriefAgentsChange =
   | { kind: "model"; recipe: string; step: string; model: string; backupModel: string | null }
   | {
       kind: "setting";
-      key: "guidanceAgentMaxCalls" | "guidanceTools" | "roleplayFields";
-      value: number | Record<string, string[]> | string[];
+      key: "guidanceAgentMaxCalls" | "guidanceTools" | "roleplayFields" | "writerThinking";
+      value: number | string | Record<string, string[]> | string[];
     }
   | { kind: "orchestrator_agent"; id: string; enabled: boolean };
 
