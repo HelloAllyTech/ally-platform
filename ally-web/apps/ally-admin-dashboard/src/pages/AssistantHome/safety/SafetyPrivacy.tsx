@@ -18,7 +18,7 @@ export const SafetyPrivacy: React.FC<{ botId: string; canEdit: boolean; careTeam
       <CrisisNumbers botId={botId} />
       <Group title={C.title} hint={C.hint} testId="settings-safety-privacy" block="safety">
         {settings.failed ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {C.saveFailed}
           </p>
         ) : (

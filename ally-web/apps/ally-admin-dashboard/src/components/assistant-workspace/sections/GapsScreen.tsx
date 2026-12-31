@@ -99,7 +99,7 @@ export const GapsScreen: React.FC<SectionScreenProps> = ({ chatbotId, canEdit, o
   if (!gaps.data) {
     return (
       <section className="ally-gaps" role="alert">
-        <p className="ally-error">{STATES.loadFailed}</p>
+        <p className="ally-error-gap ds-type-caption text-ds-danger">{STATES.loadFailed}</p>
         <Button variant="secondary" onClick={() => void gaps.refetch()}>
           {STATES.tryAgain}
         </Button>

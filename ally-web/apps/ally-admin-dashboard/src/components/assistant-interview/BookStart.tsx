@@ -114,7 +114,7 @@ export const BookStart: React.FC<{
               </DsButton>
             )}
             {problem && (
-              <p className="ally-small ally-error" role="alert">
+              <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                 {problem}
               </p>
             )}
@@ -167,7 +167,7 @@ export const BookStart: React.FC<{
         )}
       </div>
       {problem && (
-        <p className="ally-small ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}

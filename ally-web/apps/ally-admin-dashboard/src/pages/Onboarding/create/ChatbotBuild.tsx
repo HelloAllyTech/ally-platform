@@ -31,7 +31,7 @@ export const ChatbotBuild: React.FC<{
         data-testid="chatbot-build-loading"
       >
         {wc.isError ? (
-          <p className="ally-error" role="alert">
+          <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
             {BUILD_COPY.loadFailed}{" "}
             <Button variant="ghost" onClick={() => void wc.refetch()}>
               {BUILD_COPY.retry}

@@ -92,30 +92,38 @@ interface ToastItem {
   tone: FeedbackTone;
   message: string;
   action?: ToastAction;
+  duration?: number;
 }
 const ToastCtx = createContext<
-  ((message: string, tone?: FeedbackTone, action?: ToastAction) => void) | null
+  ((message: string, tone?: FeedbackTone, action?: ToastAction, duration?: number) => void) | null
 >(null);
+
+/** How long a toast stays when the caller doesn't say (milliseconds). */
+const TOAST_MS = 5000;
 
 /** Mount once near the app root. `useToast()` then shows a brief confirmation anywhere. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const show = useCallback(
-    (message: string, tone: FeedbackTone = "success", action?: ToastAction) => {
-      setItems(cur => [...cur, { id: Date.now() + Math.random(), tone, message, action }]);
+    (message: string, tone: FeedbackTone = "success", action?: ToastAction, duration?: number) => {
+      setItems(cur => [
+        ...cur,
+        { id: Date.now() + Math.random(), tone, message, action, duration },
+      ]);
     },
     [],
   );
   const value = useMemo(() => show, [show]);
   return (
     <ToastCtx.Provider value={value}>
-      <ToastPrimitive.Provider swipeDirection="right" duration={5000}>
+      <ToastPrimitive.Provider swipeDirection="right" duration={TOAST_MS}>
         {children}
         {items.map(t => {
           const { box, Icon } = TONE[t.tone];
           return (
             <ToastPrimitive.Root
               key={t.id}
+              duration={t.duration}
               onOpenChange={o => !o && setItems(cur => cur.filter(x => x.id !== t.id))}
               className={cx(
                 "ds-type-body-compact flex items-start gap-ds-3 rounded-ds-control border p-ds-3 shadow-ds-float",

@@ -45,7 +45,7 @@ export const DuplicateChatbot: React.FC<{ botId: string; canEdit: boolean }> = (
         </p>
       )}
       {problem && (
-        <p className="ally-error" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {problem}
         </p>
       )}

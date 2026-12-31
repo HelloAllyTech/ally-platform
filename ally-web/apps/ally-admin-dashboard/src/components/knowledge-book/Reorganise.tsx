@@ -100,7 +100,7 @@ export const Reorganise: React.FC<{
   };
 
   const failureLine = failure && (
-    <p className="ally-error" role="alert">
+    <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
       {failure}
     </p>
   );
@@ -288,7 +288,7 @@ export const Reorganise: React.FC<{
                 {REORGANISE.loadingEstimate}
               </p>
             ) : estimate.isError || !plan || !e ? (
-              <p className="ally-error" role="alert">
+              <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                 {REORGANISE.estimateFailed}
               </p>
             ) : (

@@ -47,7 +47,7 @@ const serverMessage = (error: unknown): string => {
 const noteView = (n: Note, testId: string) =>
   n && (
     <p
-      className={n.ok ? "ally-small" : "ally-error"}
+      className={n.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}
       role={n.ok ? "status" : "alert"}
       data-testid={testId}
     >
@@ -262,7 +262,11 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
     <Card title={K.title} testId="credits-own-key">
       <p className="ally-small">{K.intro}</p>
       {status.key?.failingSince && (
-        <p className="ally-error" role="alert" data-testid="own-key-failing">
+        <p
+          className="ally-error-gap ds-type-caption text-ds-danger"
+          role="alert"
+          data-testid="own-key-failing"
+        >
           {fill(K.failing, { date: shortDay(status.key.failingSince) })}
         </p>
       )}

@@ -52,7 +52,7 @@ export const UploadSummary: React.FC<{
             {changes.isLoading ? (
               <p className="ally-small">{BOOK.loading}</p>
             ) : changes.isError ? (
-              <p className="ally-error" role="alert">
+              <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
                 {BOOK.summary.changesFailed}
               </p>
             ) : changes.data?.changes.length ? (

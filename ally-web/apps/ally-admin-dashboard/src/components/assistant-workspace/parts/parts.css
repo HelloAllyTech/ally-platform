@@ -24,7 +24,7 @@
 .ally-parts__botwide {
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px solid var(--ally-ws-line, var(--ds-line));
+  border-top: 1px solid var(--ds-line);
 }
 .ally-parts__mark {
   flex: none;
@@ -58,7 +58,7 @@
   margin: 0;
 }
 .ally-part__slot--ai {
-  border-top: 1px solid var(--ally-ws-line, var(--ds-line));
+  border-top: 1px solid var(--ds-line);
   padding-top: 16px;
 }
 

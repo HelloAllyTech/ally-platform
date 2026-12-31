@@ -125,7 +125,7 @@ export const TemplateSetup: React.FC<{
           ))}
           {note && <p className="ally-small ally-templates__note">{note}</p>}
           {error && (
-            <p className="ally-error" role="alert">
+            <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
               {error}
             </p>
           )}

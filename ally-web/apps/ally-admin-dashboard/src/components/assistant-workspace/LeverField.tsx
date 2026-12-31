@@ -361,7 +361,7 @@ export const LeverField: React.FC<{
         </div>
       )}
       {typeof status === "object" && "error" in status && (
-        <p className="ally-error ally-small" role="alert">
+        <p className="ally-error-gap ds-type-caption text-ds-danger" role="alert">
           {status.error}
         </p>
       )}
