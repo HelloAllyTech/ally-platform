@@ -145,7 +145,7 @@ export const TemplateForm: React.FC<{
         <>
           <label className="ally-field">
             <span>{t.name}</span>
-            <span className="ally-field__hint">{t.nameHint}</span>
+            <span className="ally-field__hint ds-type-body-compact">{t.nameHint}</span>
             <Input
               value={content.name}
               onChange={e => set({ name: e.target.value })}
@@ -154,7 +154,7 @@ export const TemplateForm: React.FC<{
           </label>
           <label className="ally-field">
             <span>{t.language}</span>
-            <span className="ally-field__hint">{t.languageHint}</span>
+            <span className="ally-field__hint ds-type-body-compact">{t.languageHint}</span>
             <Input value={content.language} onChange={e => set({ language: e.target.value })} />
           </label>
         </>
@@ -175,7 +175,7 @@ export const TemplateForm: React.FC<{
       </label>
       <label className="ally-field">
         <span>{t.body}</span>
-        <span className="ally-field__hint">{t.bodyHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{t.bodyHint}</span>
         <Textarea
           rows={5}
           value={content.body}
@@ -186,7 +186,9 @@ export const TemplateForm: React.FC<{
       {health ? (
         <p className="ally-note">{t.healthNote}</p>
       ) : (
-        fieldLists.length > 0 && <p className="ally-field__hint">{t.fieldsHint}</p>
+        fieldLists.length > 0 && (
+          <p className="ally-field__hint ds-type-body-compact">{t.fieldsHint}</p>
+        )
       )}
       {details.map(n => (
         <div key={n} className="ally-home__row" data-testid={`wa-detail-${n}`}>
@@ -238,7 +240,7 @@ export const TemplateForm: React.FC<{
       </label>
       <label className="ally-field">
         <span>{t.buttons}</span>
-        <span className="ally-field__hint">{t.buttonsHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{t.buttonsHint}</span>
         <Textarea rows={3} value={buttons} onChange={e => setButtons(e.target.value)} />
       </label>
       {problems.length > 0 && (

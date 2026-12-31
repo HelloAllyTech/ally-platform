@@ -55,7 +55,7 @@ const ReplyForm: React.FC<{
       {!wordsLocked && (
         <div className="ally-field">
           <label htmlFor={`${id}-words`}>{t.patternsLabel}</label>
-          <span id={`${id}-words-hint`} className="ally-field__hint">
+          <span id={`${id}-words-hint`} className="ally-field__hint ds-type-body-compact">
             {t.patternsHint}
           </span>
           <Input
@@ -115,7 +115,7 @@ const NumbersForm: React.FC<{
     >
       <div className="ally-field">
         <label htmlFor={`${id}-numbers`}>{L.numbers}</label>
-        <span className="ally-field__hint">{L.numbersHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{L.numbersHint}</span>
         <Textarea
           id={`${id}-numbers`}
           rows={2}

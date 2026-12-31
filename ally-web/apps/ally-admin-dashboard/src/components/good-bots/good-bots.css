@@ -27,7 +27,6 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 14px;
   color: var(--ally-muted);
 }
 /* At 20px the decorative clay is only ~3:1 on the page, below the 4.5:1 axe wants for text this
@@ -35,7 +34,7 @@
    the readable accent (~5:1). The landing page, where the wordmark is larger and set in clay on
    purpose, keeps the clay. */
 [data-testid="assistant-only-logo"] .good-bots-wordmark__product {
-  color: #a5522f; /* ds-ok: the shell bar sits outside .ally-v2, where --ally-accent is not defined */
+  color: var(--ds-accent-text);
 }
 .ally-frame__crumb {
   overflow: hidden;
@@ -46,7 +45,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
   color: var(--ally-muted);
 }
 .ally-frame__close {
@@ -96,7 +94,6 @@
   justify-content: space-between;
   gap: 8px 24px;
   padding: 16px 24px 20px;
-  font-size: 13px;
   color: var(--ally-faint);
 }
 @media (max-width: 640px) {
@@ -139,7 +136,6 @@
   border-radius: var(--ally-radius-sm);
   background: var(--ally-surface);
   border: 1px solid var(--ally-line);
-  font-size: 15px;
   color: var(--ally-ink-2);
 }
 .ally-finding__tick {
@@ -151,7 +147,6 @@
   border-radius: var(--ally-radius-pill);
   background: var(--ally-accent);
   color: var(--ally-on-accent);
-  font-size: 12px;
   flex: none;
 }
 
@@ -177,8 +172,6 @@
   box-shadow: var(--ally-shadow-hover);
 }
 .ally-learned__text {
-  font-size: 16px;
-  line-height: 1.5;
   color: var(--ally-ink);
   margin: 0;
 }
@@ -187,7 +180,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  font-size: 13px;
   color: var(--ally-muted);
 }
 .ally-source {
@@ -210,7 +202,6 @@ a.ally-source:hover {
   border-color: var(--ally-ink-2);
 }
 .ally-empty {
-  font-size: 14px;
   color: var(--ally-faint);
   margin: 0;
 }
@@ -255,7 +246,6 @@ a.ally-source:hover {
 .ally-safety__panel ul {
   margin: 8px 0 0;
   padding-left: 18px;
-  font-size: 14px;
   line-height: 1.5;
   color: var(--ally-ink-2);
 }
@@ -315,8 +305,6 @@ a.ally-source:hover {
 }
 .ally-design__title {
   font-family: var(--ally-font-display);
-  font-size: 28px;
-  line-height: 1.1;
   margin: 0;
 }
 .ally-design ul {
@@ -326,7 +314,6 @@ a.ally-source:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 14px;
   color: var(--ally-ink-2);
 }
 .ally-design__will li::before {
@@ -346,8 +333,6 @@ a.ally-source:hover {
   padding: 12px;
   border-radius: var(--ally-radius-sm);
   background: var(--ally-surface-2);
-  font-size: 13px;
-  line-height: 1.45;
 }
 .ally-design__sample p {
   margin: 0;
@@ -386,7 +371,6 @@ a.ally-source:hover {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 16px;
   color: var(--ally-muted);
 }
 .ally-build li[data-state="done"] {
@@ -432,23 +416,23 @@ a.ally-source:hover {
 .ally-segmented button[aria-checked="true"] {
   background: var(--ally-surface);
   color: var(--ally-ink);
-  box-shadow: 0 1px 2px rgba(23, 23, 28, 0.08);
+  box-shadow: var(--ally-shadow-hover);
 }
 
 /* ── PhonePreview ── */
 .ally-phone {
   width: 300px;
   height: 580px;
-  border-radius: 40px;
+  border-radius: var(--ally-radius-xl);
   padding: 9px;
-  background: #17171c;
+  background: var(--ds-immersive-bg);
   box-shadow: var(--ally-shadow-phone);
   flex: none;
 }
 .ally-phone__screen {
   width: 100%;
   height: 100%;
-  border-radius: 31px;
+  border-radius: var(--ally-radius-lg);
   overflow: hidden;
   position: relative;
 }
@@ -461,12 +445,9 @@ a.ally-source:hover {
 }
 .ally-field > label,
 .ally-field > .ally-field__label {
-  font-size: 14px;
-  font-weight: 500;
   color: var(--ally-ink-2);
 }
 .ally-field__hint {
-  font-size: 13px;
   color: var(--ally-faint);
 }
 
@@ -530,7 +511,6 @@ a.ally-source:hover {
   gap: 14px;
   padding: 16px 20px;
   border-top: 1px solid var(--ally-line);
-  font-size: 15px;
   color: var(--ally-ink);
 }
 .ally-check:first-child {
@@ -545,7 +525,6 @@ a.ally-source:hover {
 .ally-check__pill {
   padding: 4px 12px;
   border-radius: var(--ally-radius-pill);
-  font-size: 13px;
   white-space: nowrap;
   background: var(--ally-good-bg);
   color: var(--ally-good);
@@ -576,7 +555,6 @@ a.ally-source:hover {
 .ally-check__tag {
   padding: 2px 10px;
   border-radius: var(--ally-radius-pill);
-  font-size: 12px;
   white-space: nowrap;
   background: var(--ally-info-bg);
   color: var(--ally-info);
@@ -584,7 +562,6 @@ a.ally-source:hover {
 .ally-check__source {
   min-width: 72px;
   text-align: right;
-  font-size: 13px;
   color: var(--ally-faint);
 }
 .ally-check--safe .ally-check__dot {
@@ -673,8 +650,6 @@ a.ally-source:hover {
 .ally-measure__meaning,
 .ally-measure__explain {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
   color: var(--ally-ink-2);
 }
 .ally-measure__explain {
@@ -706,7 +681,6 @@ a.ally-source:hover {
   padding: 12px 14px;
   border-radius: var(--ally-radius-sm);
   background: var(--ally-sunken);
-  font-size: 15px;
   color: var(--ally-ink-2);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -731,7 +705,6 @@ a.ally-source:hover {
   color: var(--ally-ink);
 }
 .ally-checkup__tiles span {
-  font-size: 13px;
   color: var(--ally-muted);
 }
 
@@ -775,9 +748,6 @@ a.ally-source:hover {
 /* Composites moved out of v2 (parts of Onboarding and components/good-bots). */
 .ally-flush {
   margin: 0;
-}
-.ally-safety .ally-safety__title {
-  font-size: 22px;
 }
 .ally-safety__body {
   margin: 2px 0 0;

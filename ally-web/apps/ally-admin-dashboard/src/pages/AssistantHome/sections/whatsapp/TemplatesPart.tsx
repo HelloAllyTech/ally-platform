@@ -92,7 +92,7 @@ export const TemplatesPart: React.FC<{
             {t.loadFailed}
           </p>
         ) : isLoading ? null : templates.length === 0 ? (
-          <p className="ally-field__hint">{t.empty}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t.empty}</p>
         ) : (
           <table className="ally-table" data-testid="wa-template-table">
             <thead>

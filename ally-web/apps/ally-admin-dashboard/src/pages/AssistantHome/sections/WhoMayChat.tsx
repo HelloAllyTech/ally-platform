@@ -142,7 +142,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       {/* TF1 round 2: an organisation-only page (the onboarding template) switches the same way. */}
       {/* MD1: a care-team assistant is for invited staff of the organisation, locked. */}
       {isCareTeam(home) ? (
-        <p className="ally-field__hint" data-testid="care-team-access">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="care-team-access">
           {MD1.access}
         </p>
       ) : (pageAccess !== "invite" || publicAllowed) && home?.fields?.pageAccess ? (
@@ -165,7 +165,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
       {canEdit && (
         <form onSubmit={submit} noValidate>
           <div className="ally-access__add-head">
-            <label className="ally-field__label" htmlFor={`access-add-${bot.id}`}>
+            <label className="ally-field__label ds-type-label" htmlFor={`access-add-${bot.id}`}>
               {WA_C.invite.label}
             </label>
           </div>
@@ -176,9 +176,9 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
             placeholder={WA_C.invite.placeholder}
             onChange={e => setText(e.target.value)}
           />
-          <p className="ally-field__hint">{WA_C.invite.hint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{WA_C.invite.hint}</p>
           {/* CR4 B19: the budget is split equally among the people invited here. */}
-          <p className="ally-field__hint" data-testid="access-share-note">
+          <p className="ally-field__hint ds-type-body-compact" data-testid="access-share-note">
             {C.shareNote}
           </p>
           <Button variant="secondary" type="submit" disabled={adding}>
@@ -221,7 +221,7 @@ export const WhoMayChat: React.FC<SectionProps> = ({ bot, home, canEdit }) => {
         </p>
       )}
       {hasPhone && (
-        <p className="ally-field__hint" data-testid="access-whatsapp-note">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="access-whatsapp-note">
           {WA_C.invite.whatsappNote}
         </p>
       )}
@@ -384,7 +384,7 @@ const AccessChoices: React.FC<{
         />
       )}
       {/* TF1 B2: who can chat now, in one plain line, from the page's own access. */}
-      <p className="ally-field__hint" data-testid="who-can-chat-line">
+      <p className="ally-field__hint ds-type-body-compact" data-testid="who-can-chat-line">
         {pageAccess === "organisation"
           ? TF1_COPY.access.organisation
           : pageAccess === "public"
@@ -392,7 +392,7 @@ const AccessChoices: React.FC<{
             : TF1_COPY.access.invite}
       </p>
       {pageAccess === "public" && (
-        <p className="ally-field__hint" data-testid="access-public-now">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="access-public-now">
           {TF1_COPY.access.publicNow}
         </p>
       )}

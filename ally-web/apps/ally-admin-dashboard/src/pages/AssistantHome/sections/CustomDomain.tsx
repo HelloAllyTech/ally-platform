@@ -90,7 +90,7 @@ const RecordStep: React.FC<{
       <p className={message.ok ? "ally-small" : "ally-field__hint"} role="status">
         {message.text}
       </p>
-      {message.help && <p className="ally-field__hint">{message.help}</p>}
+      {message.help && <p className="ally-field__hint ds-type-body-compact">{message.help}</p>}
     </li>
   );
 };
@@ -119,7 +119,7 @@ const DomainSteps: React.FC<{ botId: string; domain: BotPageDomain; canEdit: boo
         <RecordStep title={t.step2} record={txt} step={domain.lastCheck?.txt} testId="dns-txt" />
         <li className="ally-card ally-home__question">
           <p className="ally-home__strong">{t.step3}</p>
-          <p className="ally-field__hint">{t.dnsDelay}</p>
+          <p className="ally-field__hint ds-type-body-compact">{t.dnsDelay}</p>
           {canEdit && (
             <div className="ally-btn-row">
               <Button

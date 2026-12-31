@@ -192,7 +192,7 @@ export const CheckupSection: React.FC<Pick<SectionProps, "bot" | "canEdit">> = (
       <>
         {head}
         <Group testId="checkup-empty">
-          <p className="ally-empty">{note ?? HOME.checkup.empty}</p>
+          <p className="ally-empty ds-type-body-compact">{note ?? HOME.checkup.empty}</p>
           {howItWorks}
         </Group>
         <CheckupCases botId={bot.id} canEdit={canEdit} run={null} />

@@ -58,7 +58,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
           maxLength={600}
         />
         <div className="ally-field">
-          <span className="ally-field__label">{t.tone}</span>
+          <span className="ally-field__label ds-type-label">{t.tone}</span>
           {readOnly ? (
             <p className="ally-body">{TONES.find(x => x.id === toneOf(tone.value))?.label}</p>
           ) : (
@@ -77,7 +77,7 @@ export const PersonalitySection: React.FC<SectionProps> = ({ bot, home, canEdit,
           )}
         </div>
         <div className="ally-field">
-          <span className="ally-field__label">{t.languages}</span>
+          <span className="ally-field__label ds-type-label">{t.languages}</span>
           {readOnly ? (
             <p className="ally-body">{LANGUAGES.find(x => x.id === language.value)?.label}</p>
           ) : (

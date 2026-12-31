@@ -128,7 +128,9 @@ export const SafetyRules: React.FC<{
     <section className="ally-rules" data-testid="safety-rules" data-block="safety-rules">
       <h3 className="ally-home__group-title">{GR1.title}</h3>
       {data.pack && (
-        <p className="ally-field__hint">{fill(GR1.sub, { "Pack name": data.pack.name })}</p>
+        <p className="ally-field__hint ds-type-body-compact">
+          {fill(GR1.sub, { "Pack name": data.pack.name })}
+        </p>
       )}
       <p className="ally-small">{GR1.legend}</p>
 
@@ -337,7 +339,7 @@ const RuleSheet: React.FC<{
               />
               {pick === "own" && (
                 <div className="ally-field">
-                  <label className="ally-field__label" htmlFor={`${ids.tighten}-own`}>
+                  <label className="ally-field__label ds-type-label" htmlFor={`${ids.tighten}-own`}>
                     {t.tightenOwnLabel}
                   </label>
                   <Textarea
@@ -346,7 +348,7 @@ const RuleSheet: React.FC<{
                     value={own}
                     onChange={e => setOwn(e.target.value)}
                   />
-                  <p className="ally-field__hint">{t.tightenOwnHint}</p>
+                  <p className="ally-field__hint ds-type-body-compact">{t.tightenOwnHint}</p>
                 </div>
               )}
               <Button
@@ -371,7 +373,7 @@ const RuleSheet: React.FC<{
                 {rule.level === "protected" ? t.rewriteUrgentHint : t.rewriteHint}
               </p>
               <div className="ally-field">
-                <label className="ally-field__label" htmlFor={ids.reword}>
+                <label className="ally-field__label ds-type-label" htmlFor={ids.reword}>
                   {t.rewriteLabel}
                 </label>
                 <Textarea
@@ -412,7 +414,7 @@ const RuleSheet: React.FC<{
                   {fill(t.offWarn, { consequence: rule.consequence ?? "" })}
                 </p>
                 <div className="ally-field">
-                  <label className="ally-field__label" htmlFor={ids.reason}>
+                  <label className="ally-field__label ds-type-label" htmlFor={ids.reason}>
                     {t.offReason}
                   </label>
                   <Textarea
@@ -420,7 +422,7 @@ const RuleSheet: React.FC<{
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                   />
-                  <p className="ally-field__hint">{t.offReasonHint}</p>
+                  <p className="ally-field__hint ds-type-body-compact">{t.offReasonHint}</p>
                 </div>
                 <Button variant="danger" type="submit" disabled={busy || reason.trim().length < 10}>
                   {t.offSave}
@@ -517,7 +519,7 @@ const AddRuleSheet: React.FC<{
   return (
     <Sheet label={a.title} onClose={onClose} testId="add-rule-sheet">
       <h2 className="ally-rules__sheet-title">{a.title}</h2>
-      <p className="ally-field__hint">{a.sub}</p>
+      <p className="ally-field__hint ds-type-body-compact">{a.sub}</p>
       {!kind ? (
         <div className="ally-rules__starters">
           {(["never", "always", "handover"] as const).map(k => (
@@ -555,7 +557,7 @@ const AddRuleSheet: React.FC<{
           }}
         >
           <div className="ally-field">
-            <label className="ally-field__label" htmlFor={ids.a}>
+            <label className="ally-field__label ds-type-label" htmlFor={ids.a}>
               {kind === "never" ? a.neverLabel : kind === "always" ? a.whenLabel : a.handoverLabel}
             </label>
             <Input
@@ -573,7 +575,7 @@ const AddRuleSheet: React.FC<{
           </div>
           {kind === "always" && (
             <div className="ally-field">
-              <label className="ally-field__label" htmlFor={ids.b}>
+              <label className="ally-field__label ds-type-label" htmlFor={ids.b}>
                 {a.sayLabel}
               </label>
               <Input

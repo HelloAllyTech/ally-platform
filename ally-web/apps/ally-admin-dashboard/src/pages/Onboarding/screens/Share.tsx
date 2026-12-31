@@ -133,7 +133,7 @@ export const ShareScreen: React.FC<{
               placeholder={COPY.share.emailsPlaceholder}
               onChange={event => setEmails(event.target.value)}
             />
-            <span className="ally-field__hint">{COPY.share.emailsHelp}</span>
+            <span className="ally-field__hint ds-type-body-compact">{COPY.share.emailsHelp}</span>
           </div>
         )}
         {safety && (

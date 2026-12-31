@@ -64,13 +64,15 @@ export const WebsiteGroup: React.FC<{
           {copied ? t.copied : t.copy}
         </Button>
       </div>
-      {!publicAllowed && <p className="ally-field__hint">{LIVE_ACCESS_COPY.widgetNote}</p>}
+      {!publicAllowed && (
+        <p className="ally-field__hint ds-type-body-compact">{LIVE_ACCESS_COPY.widgetNote}</p>
+      )}
 
       {/* Stage 7: the bubble may appear on any website ("Sites it has loaded on" lists them), so
           there is no list of allowed websites to keep. Chatting still needs sign-in. */}
 
       <fieldset className="ally-field" disabled={disabled}>
-        <legend className="ally-field__label">{t.position}</legend>
+        <legend className="ally-field__label ds-type-label">{t.position}</legend>
         <RadioGroup
           label={t.position}
           display="list"

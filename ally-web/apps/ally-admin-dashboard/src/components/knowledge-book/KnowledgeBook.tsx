@@ -148,7 +148,9 @@ export const KnowledgeBook: React.FC<{
             </Button>
           )}
         </div>
-        <p className="ally-field__hint ally-home__group-hint">{BOOK.subtitle}</p>
+        <p className="ally-field__hint ally-home__group-hint ds-type-body-compact">
+          {BOOK.subtitle}
+        </p>
 
         {phone && (
           <p className="ally-note" data-testid="phone-note">
@@ -263,7 +265,7 @@ export const KnowledgeBook: React.FC<{
                   </div>
                 ) : (
                   <div id="kb-panel-sources" role="tabpanel" aria-labelledby="kb-tab-sources">
-                    <p className="ally-field__hint">{BOOK.sources.hint}</p>
+                    <p className="ally-field__hint ds-type-body-compact">{BOOK.sources.hint}</p>
                     {sources.isLoading ? (
                       <ListSkeleton rows={3} />
                     ) : sources.isError ? (

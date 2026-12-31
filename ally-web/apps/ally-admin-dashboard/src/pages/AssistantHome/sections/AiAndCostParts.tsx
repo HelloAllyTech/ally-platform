@@ -60,7 +60,9 @@ export const AiAndCostParts: React.FC<SectionProps> = ({ bot }) => {
         .filter(p => !p.locked)
         .map(p => (
           <div key={p.ref} data-testid={`ai-and-cost-part-${p.ref}`}>
-            <p className="ally-field__label">{p.label ?? MESH3_COPY.partNames[p.ref] ?? p.ref}</p>
+            <p className="ally-field__label ds-type-label">
+              {p.label ?? MESH3_COPY.partNames[p.ref] ?? p.ref}
+            </p>
             <AiAndCostPart chatbotId={bot.id} partRef={p.ref} partKind={p.screenPart} />
             {p.ref === "knowledge" && <KnowledgeReading chatbotId={bot.id} data={data} />}
           </div>
@@ -106,20 +108,28 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
 
   return (
     <div className="ally-field" data-testid="knowledge-reading">
-      <p className="ally-field__label">{E.title}</p>
+      <p className="ally-field__label ds-type-label">{E.title}</p>
       <p className="ally-body" data-testid="knowledge-reading-current">
         {fill(E.current, { model: current })}
       </p>
       {pending && job && (
         <>
-          <p className="ally-field__hint" role="status" data-testid="knowledge-reading-progress">
+          <p
+            className="ally-field__hint ds-type-body-compact"
+            role="status"
+            data-testid="knowledge-reading-progress"
+          >
             {fill(E.progress, { done: job.done, total: job.total })}
           </p>
-          <p className="ally-field__hint">{E.costNote}</p>
+          <p className="ally-field__hint ds-type-body-compact">{E.costNote}</p>
         </>
       )}
       {finished && (
-        <p className="ally-field__hint" role="status" data-testid="knowledge-reading-done">
+        <p
+          className="ally-field__hint ds-type-body-compact"
+          role="status"
+          data-testid="knowledge-reading-done"
+        >
           {fill(E.done, { model: current })}
         </p>
       )}
@@ -129,7 +139,10 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
             {fill(E.failed, { model: current })}
           </p>
           {job.failureReason && E.reasons[job.failureReason] && (
-            <p className="ally-field__hint" data-testid="knowledge-reading-reason">
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid="knowledge-reading-reason"
+            >
               {E.reasons[job.failureReason]}
             </p>
           )}
@@ -145,7 +158,7 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
           )}
         </div>
       )}
-      {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
+      {data.readOnly && <p className="ally-field__hint ds-type-body-compact">{C.readOnly}</p>}
       {!data.readOnly && !pending && !failed && (
         <>
           <div data-testid="knowledge-reading-model">
@@ -161,20 +174,26 @@ export const KnowledgeReading: React.FC<{ chatbotId: string; data: RecipeView }>
             </Field>
           </div>
           {estimate && !estimate.allowed && estimate.reason && (
-            <p className="ally-field__hint" data-testid="knowledge-reading-blocked">
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid="knowledge-reading-blocked"
+            >
               {E.errors[estimate.reason] ?? estimate.reason}
             </p>
           )}
           {estimate?.allowed && (
             <>
-              <p className="ally-field__hint" data-testid="knowledge-reading-cost">
+              <p
+                className="ally-field__hint ds-type-body-compact"
+                data-testid="knowledge-reading-cost"
+              >
                 {fill(E.cost, {
                   amount: moneyMicros(estimate.costMicros),
                   passages: estimate.passages,
                   date: estimate.pricedOn,
                 })}
               </p>
-              <p className="ally-field__hint">{E.costNote}</p>
+              <p className="ally-field__hint ds-type-body-compact">{E.costNote}</p>
               <Button
                 variant="primary"
                 onClick={() => go()}

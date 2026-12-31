@@ -296,7 +296,7 @@ const SharingForm: React.FC<{
   const capId = `sharing-cap-${botId}`;
   return (
     <form onSubmit={submit} noValidate data-testid="budget-sharing">
-      <label className="ally-field__label" htmlFor={poolId}>
+      <label className="ally-field__label ds-type-label" htmlFor={poolId}>
         {S.pool}
       </label>
       <Input
@@ -308,28 +308,28 @@ const SharingForm: React.FC<{
         onChange={e => setPool(e.target.value)}
         data-testid="sharing-pool"
       />
-      <p className="ally-field__hint" id={`${poolId}-hint`}>
+      <p className="ally-field__hint ds-type-body-compact" id={`${poolId}-hint`}>
         {S.poolHint}
       </p>
       {sharing.locked && (
-        <p className="ally-field__hint" data-testid="sharing-locked">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="sharing-locked">
           {S.nobodyInvited}
         </p>
       )}
       {!sharing.locked &&
         sharing.defaultReason === "list_only" &&
         sharing.poolPercentSet === null && (
-          <p className="ally-field__hint" data-testid="sharing-list-only">
+          <p className="ally-field__hint ds-type-body-compact" data-testid="sharing-list-only">
             {S.listOnly}
           </p>
         )}
       {sharing.invitedCount > 0 && (
-        <p className="ally-field__hint" data-testid="sharing-share">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="sharing-share">
           {fill(S.share, { share: money(sharing.shareUsd), n: sharing.invitedCount })}
         </p>
       )}
 
-      <label className="ally-field__label" htmlFor={capId}>
+      <label className="ally-field__label ds-type-label" htmlFor={capId}>
         {S.cap}
       </label>
       <div className="ally-home__cap-row">
@@ -354,7 +354,7 @@ const SharingForm: React.FC<{
           />
         </div>
       </div>
-      <p className="ally-field__hint" id={`${capId}-hint`}>
+      <p className="ally-field__hint ds-type-body-compact" id={`${capId}-hint`}>
         {S.capHint}
       </p>
       <Button variant="secondary" type="submit" disabled={saving}>
@@ -373,7 +373,7 @@ const WhoUsedHowMuch: React.FC<{ sharing: BudgetSharing }> = ({ sharing }) => {
     <div data-testid="budget-used-by">
       <h4 className="ally-home__group-title">{U.title}</h4>
       {nobody ? (
-        <p className="ally-field__hint" data-testid="used-by-nobody">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="used-by-nobody">
           {U.nobody}
         </p>
       ) : (
@@ -412,7 +412,7 @@ const WhoUsedHowMuch: React.FC<{ sharing: BudgetSharing }> = ({ sharing }) => {
         </>
       )}
       {sharing.removedSpent && (
-        <p className="ally-field__hint" data-testid="used-by-removed">
+        <p className="ally-field__hint ds-type-body-compact" data-testid="used-by-removed">
           {U.removed}
         </p>
       )}

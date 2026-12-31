@@ -113,14 +113,14 @@ const Fact: React.FC<{ botId: string; fact: HomeFact; canEdit: boolean }> = ({
           </div>
         </form>
       ) : (
-        <p className="ally-learned__text">{fact.text}</p>
+        <p className="ally-learned__text ds-type-body">{fact.text}</p>
       )}
       {showOriginal && fact.correction && (
         <p className="ally-small ally-home__original">
           <span className="ally-label">{t.original}</span> {fact.correction.originalText}
         </p>
       )}
-      <div className="ally-learned__meta">
+      <div className="ally-learned__meta ds-type-body-compact">
         <SourceChip label={source.label} href={source.href} />
         {!editing && fact.correction && (
           <button type="button" className="ally-link" onClick={() => setShowOriginal(s => !s)}>
@@ -237,7 +237,7 @@ const LearnedCheck: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, ca
   if (!learned) return null;
   if (learned.state === "done") {
     return (
-      <p className="ally-field__hint" data-testid="learned-checked">
+      <p className="ally-field__hint ds-type-body-compact" data-testid="learned-checked">
         {READS_FROM_COPY.check.done}
       </p>
     );
@@ -245,7 +245,7 @@ const LearnedCheck: React.FC<{ botId: string; canEdit: boolean }> = ({ botId, ca
   if (!canEdit) return null;
   return (
     <div className="ally-learned-check" data-testid="learned-check">
-      <p className="ally-field__hint">{READS_FROM_COPY.check.ask}</p>
+      <p className="ally-field__hint ds-type-body-compact">{READS_FROM_COPY.check.ask}</p>
       <Button variant="secondary" type="button" onClick={() => mark("learned_checked")}>
         {READS_FROM_COPY.check.action}
       </Button>
@@ -290,7 +290,7 @@ export const KnowsSection: React.FC<SectionProps> = ({ bot, home, canEdit, askCo
 
       <Group title={factsHeading(home.facts)} testId="knows-website" block="learned">
         {groups.length === 0 ? (
-          <p className="ally-empty">{t.noFacts}</p>
+          <p className="ally-empty ds-type-body-compact">{t.noFacts}</p>
         ) : (
           groups.map(group => (
             <section key={group.id} className="ally-learned-group">

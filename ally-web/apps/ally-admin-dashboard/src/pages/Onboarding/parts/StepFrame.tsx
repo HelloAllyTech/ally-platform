@@ -71,10 +71,10 @@ export const StepFrame: React.FC<{
     <div className="ally-v2 ally-gb ally-frame">
       <div className="ally-frame__top">
         <div className="ally-frame__bar">
-          <div className="ally-frame__brand">
+          <div className="ally-frame__brand ds-type-body-compact">
             {breadcrumb && <span className="ally-frame__crumb">/ {breadcrumb}</span>}
           </div>
-          <div className="ally-frame__right">
+          <div className="ally-frame__right ds-type-body-compact">
             {canGoBack && onBack && (
               <Button variant="ghost" onClick={onBack}>
                 <span aria-hidden="true">‹</span> {labels.back}
@@ -118,7 +118,7 @@ export const StepFrame: React.FC<{
           {below}
         </div>
       </main>
-      <footer className="ally-frame__foot">
+      <footer className="ally-frame__foot ds-type-body-compact">
         <span aria-live="polite">{labels.step}</span>
         <span>{labels.progressSaved}</span>
       </footer>

@@ -149,7 +149,7 @@ const AddSource: React.FC<{
         </Field>
       </form>
       <div className="ally-reads__add-doc">
-        <span className="ally-field__label">{C.add.document}</span>
+        <span className="ally-field__label ds-type-label">{C.add.document}</span>
         <div className="ally-reads__add-row">
           <FilePicker
             label={C.add.choose}

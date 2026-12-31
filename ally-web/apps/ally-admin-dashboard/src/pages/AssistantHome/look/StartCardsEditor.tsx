@@ -201,7 +201,7 @@ export const StartCardsEditor: React.FC<{
         onValueChange={next => choose(next as "automatic" | "own")}
       />
 
-      <h4 className="ally-field__label">{C.yourCards}</h4>
+      <h4 className="ally-field__label ds-type-label">{C.yourCards}</h4>
       {cards.length ? (
         <ol className="cp1-start__list" data-testid="start-cards-chosen">
           {cards.map((card, i) => {
@@ -254,7 +254,7 @@ export const StartCardsEditor: React.FC<{
         <p className="ally-small">{fill(C.limit, { max: String(START_CARD_LIMITS.maxCards) })}</p>
       ) : (
         <div className="cp1-start__add">
-          <h4 className="ally-field__label">{C.add}</h4>
+          <h4 className="ally-field__label ds-type-label">{C.add}</h4>
           {unusedLists.length > 0 && (
             <div className="cp1-start__group">
               <span className="ally-small">{C.addSuggested}</span>

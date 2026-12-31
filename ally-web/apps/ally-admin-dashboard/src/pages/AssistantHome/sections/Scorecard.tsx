@@ -55,7 +55,7 @@ const AnswerBox: React.FC<{
         if (text.trim() && (await onSave(text.trim(), addToCheckup))) setText("");
       }}
     >
-      <label className="ally-field__label" htmlFor={id}>
+      <label className="ally-field__label ds-type-label" htmlFor={id}>
         {t.yourAnswer}
       </label>
       <Textarea
@@ -112,7 +112,7 @@ export const UnansweredList: React.FC<{ botId: string; canEdit: boolean; testId?
   return (
     <Group title={t.unansweredTitle} testId={testId}>
       {data.unanswered.length === 0 ? (
-        <p className="ally-empty">{t.noUnanswered}</p>
+        <p className="ally-empty ds-type-body-compact">{t.noUnanswered}</p>
       ) : (
         <ul className="ally-score__list">
           {data.unanswered.map(q => (
@@ -233,7 +233,9 @@ export const Scorecard: React.FC<{
       <Group title={t.thisWeek} testId="overview-this-week">
         {data.thisWeek.conversations === 0 ? (
           notOn && emptySaidAbove ? null : (
-            <p className="ally-empty">{notOn ? UX3_COPY.notOnYet.empty : t.empty}</p>
+            <p className="ally-empty ds-type-body-compact">
+              {notOn ? UX3_COPY.notOnYet.empty : t.empty}
+            </p>
           )
         ) : data.thisWeek.conversations < 5 ? null : (
           <Headline
@@ -307,7 +309,7 @@ export const Scorecard: React.FC<{
 
       <Group title={t.thumbsDownTitle} testId="overview-thumbs-down">
         {data.thumbsDown.length === 0 ? (
-          <p className="ally-empty">{t.noThumbsDown}</p>
+          <p className="ally-empty ds-type-body-compact">{t.noThumbsDown}</p>
         ) : (
           <ul className="ally-score__list">
             {data.thumbsDown.map(f => (

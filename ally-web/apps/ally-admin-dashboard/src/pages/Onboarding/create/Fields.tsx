@@ -102,7 +102,7 @@ const Shell: React.FC<FieldCommon & { id: string; children: React.ReactNode; gro
 }) => (
   <div className="ally-field ally-build__field" data-field={name}>
     {group ? (
-      <span className="ally-field__label" id={`${id}-label`}>
+      <span className="ally-field__label ds-type-label" id={`${id}-label`}>
         {label}
         {fromTemplate && (
           <span className="ally-build__tag ds-type-caption">
@@ -111,7 +111,7 @@ const Shell: React.FC<FieldCommon & { id: string; children: React.ReactNode; gro
         )}
       </span>
     ) : (
-      <label className="ally-field__label" htmlFor={id}>
+      <label className="ally-field__label ds-type-label" htmlFor={id}>
         {label}
         {fromTemplate && (
           <span className="ally-build__tag ds-type-caption">

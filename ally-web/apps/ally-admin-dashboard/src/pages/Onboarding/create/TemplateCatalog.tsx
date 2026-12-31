@@ -30,7 +30,7 @@ const FieldInput: React.FC<{
   if (field.kind === "yes_no") {
     return (
       <fieldset className="ally-field ally-build__choices">
-        <legend className="ally-field__label">{field.label}</legend>
+        <legend className="ally-field__label ds-type-label">{field.label}</legend>
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {[true, false].map(v => (
           <label key={String(v)} className="ally-build__choice">
@@ -50,7 +50,7 @@ const FieldInput: React.FC<{
     const picked = Array.isArray(value) ? value : [];
     return (
       <fieldset className="ally-field ally-build__choices">
-        <legend className="ally-field__label">{field.label}</legend>
+        <legend className="ally-field__label ds-type-label">{field.label}</legend>
         {field.hint && <p className="ally-small">{field.hint}</p>}
         {field.choices.map(choice => (
           <label key={choice} className="ally-build__choice">
@@ -71,7 +71,7 @@ const FieldInput: React.FC<{
   }
   return (
     <div className="ally-field">
-      <label className="ally-field__label" htmlFor={id}>
+      <label className="ally-field__label ds-type-label" htmlFor={id}>
         {field.label}
       </label>
       {field.hint && <p className="ally-small">{field.hint}</p>}

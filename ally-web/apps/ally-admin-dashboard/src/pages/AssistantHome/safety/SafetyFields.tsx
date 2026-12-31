@@ -32,7 +32,7 @@ export const AudienceAgeField: React.FC<{
   const current = value ?? SAFETY_DEFAULTS.audienceAge;
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-audience">
-      <legend className="ally-field__label">{C.audience.label}</legend>
+      <legend className="ally-field__label ds-type-label">{C.audience.label}</legend>
       {(["adults", "includes_minors"] as const).map(id => (
         <label key={id} className="ally-build__choice">
           <ChoiceInput
@@ -112,8 +112,8 @@ export const HumanContactField: React.FC<{
   const keys = ["phone", "email", "url"] as const;
   return (
     <div className="ally-field" data-testid="safety-contact">
-      <span className="ally-field__label">{C.contact.label}</span>
-      <span className="ally-field__hint">{C.contact.hint}</span>
+      <span className="ally-field__label ds-type-label">{C.contact.label}</span>
+      <span className="ally-field__hint ds-type-body-compact">{C.contact.hint}</span>
       {keys.map(key => (
         <div key={key} className="ally-field">
           <label className="ally-small" htmlFor={`${id}-${key}`}>
@@ -128,7 +128,9 @@ export const HumanContactField: React.FC<{
               setDraft({ ...draft, [key]: e.target.value });
             }}
           />
-          {key === "phone" && <span className="ally-field__hint">{C.contact.phoneHint}</span>}
+          {key === "phone" && (
+            <span className="ally-field__hint ds-type-body-compact">{C.contact.phoneHint}</span>
+          )}
         </div>
       ))}
       <div>
@@ -186,10 +188,10 @@ const NumberField: React.FC<{
   }
   return (
     <div className="ally-field">
-      <label className="ally-field__label" htmlFor={id}>
+      <label className="ally-field__label ds-type-label" htmlFor={id}>
         {label}
       </label>
-      <span className="ally-field__hint">{hint}</span>
+      <span className="ally-field__hint ds-type-body-compact">{hint}</span>
       <Input
         id={id}
         type="number"
@@ -256,7 +258,7 @@ export const AlertPolicyField: React.FC<{
   };
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-alerts">
-      <legend className="ally-field__label">{label}</legend>
+      <legend className="ally-field__label ds-type-label">{label}</legend>
       <p className="ally-small">{C.alerts.hint}</p>
       {(["immediate", "digest"] as const).map(mode => (
         <label key={mode} className="ally-build__choice">
@@ -297,7 +299,7 @@ export const SafeguardingContactField: React.FC<{
   const emailId = useId();
   return (
     <fieldset className="ally-build__choices" disabled={disabled} data-testid="safety-safeguarding">
-      <legend className="ally-field__label">{C.safeguarding.label}</legend>
+      <legend className="ally-field__label ds-type-label">{C.safeguarding.label}</legend>
       <p className="ally-small">{C.safeguarding.hint}</p>
       <label className="ally-field" htmlFor={nameId}>
         <span className="ally-small">{C.safeguarding.name}</span>
@@ -356,10 +358,10 @@ const TimeZoneField: React.FC<{ value: string; disabled: boolean; save: Save }> 
   }
   return (
     <div className="ally-field">
-      <label className="ally-field__label" htmlFor={id}>
+      <label className="ally-field__label ds-type-label" htmlFor={id}>
         {C.timeZone.label}
       </label>
-      <span className="ally-field__hint">{C.timeZone.hint}</span>
+      <span className="ally-field__hint ds-type-body-compact">{C.timeZone.hint}</span>
       <Input
         id={id}
         value={text}

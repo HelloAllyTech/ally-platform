@@ -117,7 +117,7 @@ const LimitForm: React.FC<{ period: "month" | "quarter"; label: string; cap: Cap
   return (
     <form onSubmit={submit} noValidate data-testid={id}>
       {dialog}
-      <label className="ally-field__label" htmlFor={id + "-input"}>
+      <label className="ally-field__label ds-type-label" htmlFor={id + "-input"}>
         {label}
       </label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -272,7 +272,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
         </p>
       )}
       <form onSubmit={save} noValidate>
-        <label className="ally-field__label" htmlFor="own-key-input">
+        <label className="ally-field__label ds-type-label" htmlFor="own-key-input">
           {K.field}
         </label>
         <DsInput
@@ -316,7 +316,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
       </form>
 
       <fieldset style={{ marginTop: 12 }} data-testid="own-key-pay-with">
-        <legend className="ally-field__label">{K.payWith}</legend>
+        <legend className="ally-field__label ds-type-label">{K.payWith}</legend>
         <label style={{ display: "block" }}>
           <ChoiceInput
             type="radio"
@@ -353,7 +353,7 @@ export const OwnKeyBody: React.FC<{ status: OwnKeyStatus }> = ({ status }) => {
 
       {status.key && (
         <fieldset style={{ marginTop: 12 }} data-testid="own-key-models">
-          <legend className="ally-field__label">{K.models}</legend>
+          <legend className="ally-field__label ds-type-label">{K.models}</legend>
           {status.allyModels.map(model => (
             <label key={model} style={{ display: "block" }}>
               <ChoiceInput

@@ -293,7 +293,7 @@ export const HelplineConfirm: React.FC<{ botId: string; canEdit: boolean }> = ({
       <p className="ally-small">{fill(t1.waiting, { numbers })}</p>
       {canEdit && (
         <>
-          <label className="ally-field__label" htmlFor={fieldId}>
+          <label className="ally-field__label ds-type-label" htmlFor={fieldId}>
             {t1.field}
           </label>
           <Input

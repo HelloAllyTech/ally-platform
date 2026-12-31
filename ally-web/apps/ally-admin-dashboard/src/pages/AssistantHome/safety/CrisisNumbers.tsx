@@ -57,7 +57,8 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
               {numbers.map(row => (
                 <tr key={`${row.from}-${row.number}`}>
                   <th scope="row">
-                    <span className="ally-field__label">{row.number}</span> <span>{row.name}</span>
+                    <span className="ally-field__label ds-type-label">{row.number}</span>{" "}
+                    <span>{row.name}</span>
                   </th>
                   <td>
                     <SourceCell row={row} />
@@ -74,7 +75,7 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
               ))}
             </tbody>
           </table>
-          <p className="ally-field__hint">{C.checks}</p>
+          <p className="ally-field__hint ds-type-body-compact">{C.checks}</p>
         </>
       )}
     </Group>

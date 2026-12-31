@@ -37,7 +37,7 @@ export const WidgetSites: React.FC<{
           {t.loadFailed}
         </p>
       ) : isLoading ? null : sites.length === 0 ? (
-        <p className="ally-field__hint">{t.empty}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.empty}</p>
       ) : (
         <ul className="ally-home__domains">
           {sites.map(site => (

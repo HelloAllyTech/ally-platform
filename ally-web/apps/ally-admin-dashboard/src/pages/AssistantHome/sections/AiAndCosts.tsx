@@ -79,7 +79,7 @@ const AiCostsStatusCard: React.FC<{ data: AiCostsStatus }> = ({ data }) => (
     <p className="ally-body">
       {C.modelsLabel}: {data.modelChoice.mode === "own" ? C.modelsOwn : C.modelsStandard}
     </p>
-    <p className="ally-field__hint" data-testid="ai-costs-creator-only">
+    <p className="ally-field__hint ds-type-body-compact" data-testid="ai-costs-creator-only">
       {C.creatorOnly} {data.askCreator}
     </p>
   </Group>
@@ -211,7 +211,10 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
             data-testid="ai-costs-conversation"
           />
         </Field>
-        <p className="ally-field__hint" data-testid="ai-costs-conversation-hint">
+        <p
+          className="ally-field__hint ds-type-body-compact"
+          data-testid="ai-costs-conversation-hint"
+        >
           {fill(C.conversationHelp, {
             hint: moneyMicros(data.limits.conversation.hintMicros),
           })}
@@ -224,7 +227,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
 
       <form onSubmit={submitAi} noValidate data-testid="ai-costs-settings">
         <fieldset>
-          <legend className="ally-field__label">{C.privacyLabel}</legend>
+          <legend className="ally-field__label ds-type-label">{C.privacyLabel}</legend>
           <RadioGroup
             label={C.privacyLabel}
             options={PRIVACY.map(level => ({ value: level, label: C.privacy[level] }))}
@@ -232,7 +235,10 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
             onValueChange={value => setPrivacy(value as PrivacyLevel)}
           />
           {data.packDefault === "strict" && (
-            <p className="ally-field__hint" data-testid="ai-costs-pack-default">
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid="ai-costs-pack-default"
+            >
               {C.packDefault}
             </p>
           )}
@@ -248,7 +254,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
 
         {byParts ? (
           <fieldset data-testid="ai-costs-models-by-parts">
-            <legend className="ally-field__label">{C.modelsLabel}</legend>
+            <legend className="ally-field__label ds-type-label">{C.modelsLabel}</legend>
             <p className="ally-body">
               {data.modelChoice.mode === "own" ? C.modelsOwn : C.modelsStandard}
             </p>
@@ -259,11 +265,11 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
                   {USAGE_GROUP_LABELS[group]}: {data.modelChoice.groups[group]}
                 </p>
               ))}
-            <p className="ally-field__hint">{C.modelsPerPart}</p>
+            <p className="ally-field__hint ds-type-body-compact">{C.modelsPerPart}</p>
           </fieldset>
         ) : (
           <fieldset>
-            <legend className="ally-field__label">{C.modelsLabel}</legend>
+            <legend className="ally-field__label ds-type-label">{C.modelsLabel}</legend>
             <RadioGroup
               label={C.modelsLabel}
               options={[
@@ -275,7 +281,7 @@ const AiCostsForm: React.FC<{ botId: string; data: AiCostsFull }> = ({ botId, da
             />
             {mode === "own" && (
               <>
-                <p className="ally-field__hint">{C.modelsOwnHelp}</p>
+                <p className="ally-field__hint ds-type-body-compact">{C.modelsOwnHelp}</p>
                 {data.groups.map(({ group }) => (
                   <div key={group} data-testid={`ai-costs-model-${group}`}>
                     <Field label={USAGE_GROUP_LABELS[group]}>

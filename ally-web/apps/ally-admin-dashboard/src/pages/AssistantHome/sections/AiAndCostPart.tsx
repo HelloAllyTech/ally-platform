@@ -55,7 +55,7 @@ export const AiAndCostHeader: React.FC<{
   testId: string;
 }> = ({ chatbotId, partRef, canUndo, testId }) => (
   <div className="ally-field__label-row" data-testid={`${testId}-header`}>
-    <p className="ally-field__label">{C.title}</p>
+    <p className="ally-field__label ds-type-label">{C.title}</p>
     {canUndo && <UndoToPublished chatbotId={chatbotId} partRef={partRef} testId={testId} />}
   </div>
 );
@@ -149,7 +149,7 @@ export const AiAndCostPart: React.FC<AiAndCostPartProps> = ({
 
 const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, partKind }) => (
   <div className="ally-field" data-testid={`ai-and-cost-${partKind}`} data-locked="true">
-    <p className="ally-field__label">
+    <p className="ally-field__label ds-type-label">
       <span aria-hidden="true">🔒 </span>
       {S.title}
     </p>
@@ -162,8 +162,8 @@ const SafetyBlock: React.FC<{ data: RecipeView; partKind: string }> = ({ data, p
           </li>
         ))}
     </ul>
-    <p className="ally-field__hint">{S.locked}</p>
-    <p className="ally-field__hint">{S.paidBy}</p>
+    <p className="ally-field__hint ds-type-body-compact">{S.locked}</p>
+    <p className="ally-field__hint ds-type-body-compact">{S.paidBy}</p>
   </div>
 );
 
@@ -184,8 +184,8 @@ const PartBlock: React.FC<{
   if (!part.hasModel) {
     return (
       <div className="ally-field" data-testid={testId}>
-        <p className="ally-field__label">{C.title}</p>
-        <p className="ally-field__hint">{C.noModel}</p>
+        <p className="ally-field__label ds-type-label">{C.title}</p>
+        <p className="ally-field__hint ds-type-body-compact">{C.noModel}</p>
       </div>
     );
   }
@@ -222,7 +222,7 @@ const PartBlock: React.FC<{
       </p>
       {part.waitsFor === "routing" && part.setting?.model && (
         // FX17 D5: saved, and waits for routing (the server's `waitsFor`).
-        <p className="ally-field__hint" data-testid={`${testId}-waits`}>
+        <p className="ally-field__hint ds-type-body-compact" data-testid={`${testId}-waits`}>
           {C.waitsForRouting}
         </p>
       )}
@@ -237,16 +237,16 @@ const PartBlock: React.FC<{
         </p>
       )}
       {!data.readOnly && (
-        <p className="ally-field__hint" data-testid={`${testId}-cost`}>
+        <p className="ally-field__hint ds-type-body-compact" data-testid={`${testId}-cost`}>
           {cost ? fill(C.cost, { amount: cost }) : C.costUnknown} ·{" "}
           {fill(C.pricedOn, { date: part.pricedOn })}
         </p>
       )}
-      {data.readOnly && <p className="ally-field__hint">{C.readOnly}</p>}
+      {data.readOnly && <p className="ally-field__hint ds-type-body-compact">{C.readOnly}</p>}
 
       {!data.readOnly && !editing && part.suggestion && (
         // MESH5 §2e: an approved suggestion; "Use it" fills the change form, saved as any change.
-        <div className="ally-field__hint" data-testid={`${testId}-suggestion`}>
+        <div className="ally-field__hint ds-type-body-compact" data-testid={`${testId}-suggestion`}>
           <p className="ally-body">
             {fill(W.suggested, {
               model: part.suggestion.model,
@@ -254,7 +254,7 @@ const PartBlock: React.FC<{
               date: part.suggestion.testedOn,
             })}
           </p>
-          <p className="ally-field__hint">{W.hint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{W.hint}</p>
           <Button
             variant="secondary"
             onClick={() => {
@@ -305,12 +305,18 @@ const PartBlock: React.FC<{
             </Field>
           </div>
           {pickReasonFor(part, data) && (
-            <p className="ally-field__hint" data-testid={`${testId}-pick-reason`}>
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid={`${testId}-pick-reason`}
+            >
               {C.pickReason[pickReasonFor(part, data)!]}
             </p>
           )}
           {!part.pickReason && (part.cannotRun ?? []).length > 0 && (
-            <ul className="ally-field__hint" data-testid={`${testId}-cannot-run`}>
+            <ul
+              className="ally-field__hint ds-type-body-compact"
+              data-testid={`${testId}-cannot-run`}
+            >
               {(part.cannotRun ?? []).map(c => (
                 <li key={c.model}>
                   {c.model}: {c.message}
@@ -319,7 +325,10 @@ const PartBlock: React.FC<{
             </ul>
           )}
           {!pickReasonFor(part, data) && part.waitsFor === "routing" && (
-            <p className="ally-field__hint" data-testid={`${testId}-waits-hint`}>
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid={`${testId}-waits-hint`}
+            >
               {C.waitsForRouting}
             </p>
           )}
@@ -358,9 +367,12 @@ const PartBlock: React.FC<{
               />
             </Field>
           </div>
-          <p className="ally-field__hint">{C.stepsHint}</p>
+          <p className="ally-field__hint ds-type-body-compact">{C.stepsHint}</p>
           {cost && (
-            <p className="ally-field__hint" data-testid={`${testId}-before-after`}>
+            <p
+              className="ally-field__hint ds-type-body-compact"
+              data-testid={`${testId}-before-after`}
+            >
               {fill(C.costBefore, { amount: cost })}
               {" · "}
               {fill(C.costAfter, { amount: priceOf(next.model) ?? cost })}

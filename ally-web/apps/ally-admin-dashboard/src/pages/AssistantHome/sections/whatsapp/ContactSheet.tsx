@@ -170,7 +170,7 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
           </Field>
           <label className="ally-field">
             <span>{t.statement}</span>
-            <span className="ally-field__hint">{t.statementHint}</span>
+            <span className="ally-field__hint ds-type-body-compact">{t.statementHint}</span>
             <Textarea rows={2} value={statement} onChange={e => setStatement(e.target.value)} />
           </label>
           {consentError && (
@@ -199,7 +199,7 @@ export const ContactSheet: React.FC<{ botId: string; contactId: string; canEdit:
 
       <h3 className="ally-home__group-title">{t.historyTitle}</h3>
       {contact.consentHistory.length === 0 ? (
-        <p className="ally-field__hint">{t.noHistory}</p>
+        <p className="ally-field__hint ds-type-body-compact">{t.noHistory}</p>
       ) : (
         <ul className="ally-home__domains" data-testid="wa-consent-history">
           {contact.consentHistory.map(row => {

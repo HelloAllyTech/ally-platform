@@ -226,7 +226,7 @@ const Checklist: React.FC<{
 
   return (
     <div className="ally-build__golive" data-testid="golive-checklist">
-      <p className="ally-field__label">{G.checklist}</p>
+      <p className="ally-field__label ds-type-label">{G.checklist}</p>
       {!data.enforced && <p className="ally-small">{G.notEnforced}</p>}
       <ul className="ally-build__list">
         {data.items.map(item => (
@@ -264,7 +264,7 @@ const Checklist: React.FC<{
       {/* SS1 S11: worth doing first, but never in the way. */}
       {data.warnings && data.warnings.length > 0 && (
         <div className="ally-build__warnings" data-testid="golive-warnings">
-          <p className="ally-field__label">{G.warningsTitle}</p>
+          <p className="ally-field__label ds-type-label">{G.warningsTitle}</p>
           <ul className="ally-build__list">
             {data.warnings.map(w => (
               <li key={w.item} data-testid={`golive-warning-${w.item}`}>
@@ -284,7 +284,7 @@ const Checklist: React.FC<{
       )}
       {data.languages.length > 0 && (
         <>
-          <p className="ally-field__label">{G.languages}</p>
+          <p className="ally-field__label ds-type-label">{G.languages}</p>
           <ul className="ally-build__list">
             {data.languages.map(row => (
               <li key={row.language} data-testid={`safety-test-${row.language}`}>

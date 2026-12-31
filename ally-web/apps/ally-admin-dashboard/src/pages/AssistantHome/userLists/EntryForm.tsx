@@ -382,7 +382,7 @@ export const FieldInput: React.FC<{
       const put = (d: string, h: string) => onChange(d && h ? isoOf(d, h, list.time_zone) : null);
       return (
         <fieldset className="ally-field ally-lists__datetime">
-          <legend className="ally-field__label">{label}</legend>
+          <legend className="ally-field__label ds-type-label">{label}</legend>
           <div className="ally-lists__datetime-row">
             <DateField
               aria-label={t().picker.date}
@@ -454,7 +454,7 @@ export const FieldInput: React.FC<{
   return (
     <div className="ally-field">
       {labelled ? (
-        <span className="ally-field__label" aria-hidden="true">
+        <span className="ally-field__label ds-type-label" aria-hidden="true">
           {label}
         </span>
       ) : (
@@ -462,7 +462,7 @@ export const FieldInput: React.FC<{
       )}
       {control}
       {hint && (
-        <span id={hintId} className="ally-field__hint">
+        <span id={hintId} className="ally-field__hint ds-type-body-compact">
           {hint}
         </span>
       )}

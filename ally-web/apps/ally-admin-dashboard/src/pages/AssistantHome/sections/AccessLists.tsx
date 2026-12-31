@@ -181,7 +181,7 @@ export const WhatsAppAudience: React.FC<{
   return (
     <div className="ally-home__list-block" data-testid="whatsapp-audience">
       <div className="ally-segmented-field">
-        <span className="ally-field__label" aria-hidden>
+        <span className="ally-field__label ds-type-label" aria-hidden>
           {t.whatsapp.who}
         </span>
         <RadioGroup
@@ -191,7 +191,7 @@ export const WhatsAppAudience: React.FC<{
           value={mode.value}
           onValueChange={value => mode.set(value as ChatbotAccessMode, { now: true })}
         />
-        <span className="ally-field__hint">{t.whatsapp.listHint}</span>
+        <span className="ally-field__hint ds-type-body-compact">{t.whatsapp.listHint}</span>
       </div>
       {mode.error && (
         <p className="ally-error" role="alert">

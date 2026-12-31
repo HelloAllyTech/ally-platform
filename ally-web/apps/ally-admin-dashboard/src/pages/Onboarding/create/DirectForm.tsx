@@ -104,7 +104,7 @@ export const DirectForm: React.FC<{
     <div className="ally-build__form" role="form" aria-label={T.label} data-testid="direct-form">
       {suggestions.length > 0 && (
         <div className="ally-build__ideas" data-testid="form-suggestions">
-          <p className="ally-field__label">{BUILD_COPY.suggestions.heading}</p>
+          <p className="ally-field__label ds-type-label">{BUILD_COPY.suggestions.heading}</p>
           <ul>
             {suggestions.map(id => (
               <li key={id}>
