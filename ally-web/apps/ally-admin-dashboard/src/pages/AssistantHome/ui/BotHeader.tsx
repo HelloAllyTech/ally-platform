@@ -1,10 +1,9 @@
 import React from "react";
 
-import { Link } from "react-router-dom";
-
 import { Button } from "@ally-ui-mono/design-system";
 
 import { fill } from "../copy";
+import { RouteLink } from "../RouteLink";
 import { AssistantAvatar, AssistantGreeting } from "./AssistantFace";
 import { STRUCTURE } from "../copy/structure";
 
@@ -70,9 +69,9 @@ export const BotHeader: React.FC<{
   >
     <div className="ally-bot-header__bar">
       <nav className="ally-bot-header__crumb ds-type-body-compact" aria-label="Breadcrumb">
-        <Link to={backTo} className="ally-link ally-bot-header__back">
-          {backLabel}
-        </Link>
+        <span className="ally-bot-header__back">
+          <RouteLink to={backTo}>{backLabel}</RouteLink>
+        </span>
       </nav>
       {/* TE1 UI audit (W2): with the actions, the face wears the page's own accent, not the org's. */}
       <AssistantAvatar
