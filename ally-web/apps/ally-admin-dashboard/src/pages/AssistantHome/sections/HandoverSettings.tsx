@@ -39,8 +39,8 @@ export const HandoverSettingsGroup: React.FC<{
       </Field>
 
       <fieldset className="ally-field ally-home__hours" disabled={disabled}>
-        <legend className="ally-field__label">{t.hours}</legend>
-        <span className="ally-field__hint">{t.hoursHint}</span>
+        <legend className="ally-field__label ds-type-label">{t.hours}</legend>
+        <span className="ally-field__hint ds-type-body-compact">{t.hoursHint}</span>
         <Checkbox
           label={t.setHours}
           checked={hours !== null}

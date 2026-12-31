@@ -158,7 +158,9 @@ export const CampaignResults: React.FC<{
               >
                 {t.resend}
               </Button>
-              <span className="ally-field__hint">{fill(t.resendNote, { n: notRead })}</span>
+              <span className="ally-field__hint ds-type-body-compact">
+                {fill(t.resendNote, { n: notRead })}
+              </span>
             </span>
           )}
         </div>

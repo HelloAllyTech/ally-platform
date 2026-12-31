@@ -52,8 +52,8 @@ export const HelpersCard: React.FC<{
 
   return (
     <section className="ally-field" data-testid="helpers-card" aria-label={H.title}>
-      <p className="ally-field__label">{H.title}</p>
-      <p className="ally-field__hint">{H.intro}</p>
+      <p className="ally-field__label ds-type-label">{H.title}</p>
+      <p className="ally-field__hint ds-type-body-compact">{H.intro}</p>
       <ul className="ally-helpers">
         {helpers.options.map(option => {
           const isOn = on.includes(option.id);
@@ -83,7 +83,7 @@ export const HelpersCard: React.FC<{
           );
         })}
       </ul>
-      {readOnly && <p className="ally-field__hint">{H.readOnly}</p>}
+      {readOnly && <p className="ally-field__hint ds-type-body-compact">{H.readOnly}</p>}
       {note && (
         <p
           className={note.ok ? "ally-small" : "ally-error-gap ds-type-caption text-ds-danger"}

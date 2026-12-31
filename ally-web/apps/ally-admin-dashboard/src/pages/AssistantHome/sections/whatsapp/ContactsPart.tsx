@@ -98,7 +98,9 @@ export const ContactsPart: React.FC<{ botId: string; canEdit: boolean }> = ({ bo
             {t.loadFailed}
           </p>
         ) : isLoading ? null : items.length === 0 ? (
-          <p className="ally-field__hint">{filtered ? t.emptyFiltered : t.empty}</p>
+          <p className="ally-field__hint ds-type-body-compact">
+            {filtered ? t.emptyFiltered : t.empty}
+          </p>
         ) : (
           <>
             <p className="ally-small">{fill(t.total, { n: data?.total ?? 0 })}</p>
