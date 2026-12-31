@@ -769,7 +769,7 @@ export const AssistantHome: React.FC<{ readOnly?: boolean }> = ({ readOnly = fal
                   banner={
                     archived ? (
                       <div className="ally-home__archived" role="status">
-                        <p className="ally-small">
+                        <p className="ds-type-body-compact text-ds-muted">
                           {fill(HOME.archived.banner, { date: day(bot.archivedAt!) })}
                         </p>
                         {access.manage && (

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Card, Input } from "@ally-ui-mono/design-system";
 import { Progress } from "@ally-ui-mono/design-system";
 import { useInstallReadyMadeListMutation, useUpdateListFieldMutation } from "@api";
 import type { Chatbot, ReadyMadeCatalogue, ReadyMadeItem, UserList } from "@types";
@@ -111,7 +111,7 @@ export const ReadyMadeSetup: React.FC<{
             {t().setup.timesTitle}
           </h2>
           <p className="ally-setup__body ds-type-body">{t().setup.timesBody}</p>
-          <div className="ally-card">
+          <Card>
             <RepeatWeekly
               bot={bot}
               lists={lists}
@@ -119,7 +119,7 @@ export const ReadyMadeSetup: React.FC<{
               field={datedField(dated)!}
               onDone={next}
             />
-          </div>
+          </Card>
           <StepButtons onBack={back} onSkip={next} skipLabel={t().setup.skipForNow} />
         </section>
       )}
@@ -130,9 +130,9 @@ export const ReadyMadeSetup: React.FC<{
             {fill(t().setup.assistantTitle, { list: main.name })}
           </h2>
           <p className="ally-setup__body ds-type-body">{t().setup.assistantBody}</p>
-          <div className="ally-card">
+          <Card>
             <AssistantBlock botId={bot.id} list={main} lists={lists} canEdit />
-          </div>
+          </Card>
           <StepButtons onBack={back} onSkip={next} onNext={next} />
         </section>
       )}
@@ -143,12 +143,14 @@ export const ReadyMadeSetup: React.FC<{
             {t().setup.tryTitle}
           </h2>
           <p className="ally-setup__body ds-type-body">{t().setup.tryBody}</p>
-          <div className="ally-card ally-setup__try">
-            <p className="ally-setup__question">“{item.examples[0]}”</p>
-            <Button variant="primary" type="button" onClick={() => tryIt?.(item.examples[0])}>
-              {t().setup.tryOpen}
-            </Button>
-          </div>
+          <Card>
+            <div className="ally-setup__try">
+              <p className="ally-setup__question">“{item.examples[0]}”</p>
+              <Button variant="primary" type="button" onClick={() => tryIt?.(item.examples[0])}>
+                {t().setup.tryOpen}
+              </Button>
+            </div>
+          </Card>
           <div className="ally-setup__buttons">
             <Button variant="secondary" type="button" onClick={back}>
               {t().setup.back}
@@ -343,10 +345,10 @@ const MakeItYours: React.FC<{
       <p className="ally-setup__body ds-type-body">
         {fill(t().setup.yoursBody, { detail: lower(need.label) })}
       </p>
-      <div className="ally-card">
+      <Card>
         <fieldset className="ally-field">
           <legend className="ally-field__label ds-type-label">{need.label}</legend>
-          <div className="ally-chips" data-testid="choices">
+          <div className="ally-lists__chips" data-testid="choices">
             {values.map(value => (
               <span
                 key={value}
@@ -393,7 +395,7 @@ const MakeItYours: React.FC<{
           </div>
           {empty && <p className="ally-field__hint ds-type-body-compact">{t().setup.needOne}</p>}
         </fieldset>
-      </div>
+      </Card>
       {failed && (
         <p className="ally-error" role="alert">
           {t().form.failed}

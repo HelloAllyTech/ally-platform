@@ -488,7 +488,7 @@ const FieldError: React.FC<{
       {!!refusal.conflict?.alternatives?.length && onPick && (
         <div className="ally-lists__nearby">
           <span className="ally-small">{t().form.freeNearby}</span>
-          <div className="ally-chips">
+          <div className="ally-lists__chips">
             {refusal.conflict.alternatives.map(a => (
               <ToggleChip key={a.id} outline onClick={() => onPick(a)}>
                 <span aria-hidden="true">{noYear(a.title)}</span>

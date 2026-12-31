@@ -42,10 +42,13 @@ const CrisisNumbersTable: React.FC<{ botId: string }> = ({ botId }) => {
           {C.loadFailed}
         </p>
       ) : isLoading || !numbers ? null : numbers.length === 0 ? (
-        <p className="ally-small">{C.noNumbers}</p>
+        <p className="ds-type-body-compact text-ds-muted">{C.noNumbers}</p>
       ) : (
         <>
-          <table className="ally-table ally-small" data-testid="crisis-numbers-table">
+          <table
+            className="ally-table ds-type-body-compact text-ds-muted"
+            data-testid="crisis-numbers-table"
+          >
             <thead>
               <tr>
                 <th scope="col">{C.number}</th>
