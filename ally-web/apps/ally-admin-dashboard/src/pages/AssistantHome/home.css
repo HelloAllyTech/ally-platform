@@ -1029,14 +1029,17 @@
   gap: 4px 12px;
 }
 .ally-checkup__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.ally-checkup__chips .ally-chip {
+.ally-checkup__chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ds-space-1);
 }
 .ally-checkup__chips button[data-variant] {
   color: var(--ds-muted);

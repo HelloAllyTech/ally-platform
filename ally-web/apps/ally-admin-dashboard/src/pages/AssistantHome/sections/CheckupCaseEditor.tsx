@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 
-import { Button, Checkbox, Dropdown, Field, Input, RadioGroup } from "@ally-ui-mono/design-system";
+import {
+  Button,
+  Checkbox,
+  Dropdown,
+  Field,
+  Input,
+  RadioGroup,
+  Tag,
+} from "@ally-ui-mono/design-system";
 
 import { HOME, fill } from "../copy";
 
@@ -30,10 +38,10 @@ const ChipsInput: React.FC<{
   return (
     <Field label={label} hint={hint}>
       {value.length > 0 && (
-        <ul className="ally-chips ally-checkup__chips" aria-label={label}>
+        <ul className="ally-checkup__chips" aria-label={label}>
           {value.map(line => (
-            <li key={line} className="ally-chip ally-chip--outline">
-              <span>{line}</span>
+            <li key={line} className="ally-checkup__chip">
+              <Tag>{line}</Tag>
               {!disabled && !fixed.includes(line) && (
                 <Button
                   variant="ghost"
