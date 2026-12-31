@@ -31,11 +31,16 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
   others 3, the average 3.7 (`short_of`). What the critic only doubts is passed on and shown, not a bar of its own. It runs on another company's model than the writer and sees the
   facts, not the team's reasoning.
 - **Claims.** The evaluator lists claims that no fact states, or that a fact says about other people, another
-  language or role. Each one is put right before the PRD can pass, whatever the marks. One that only lacks a
+  language or role. When the marks are good, code has the writer put just those right (`repair`), and
+  a judge says only whether they are: one that reads it all again finds others for ever. One that only lacks a
   source is advice: in a trial the judge found three of those in every version.
 - **The groundwork** (`to_do_first`). A first version waits until analytics, web and one of manual, wiki or code
   were asked, and problem, options, measure and experience (or premortem) were heard. The lead is sent back
   twice at most.
+- **The order of thinking** (`in_order`). Asked in one turn, the specialists still build on each other: the desks,
+  the problem, the options, then the rest.
+- **The challenge.** Before the first version a sceptic reads the direction once: is it the cause, is there a
+  simpler way, is something proven tied to a guess? The lead may still go on as it was.
 - **A reason to close** (`close_supported`). Until three versions were judged, another model reads whether the
   facts carry the reason. "Already fixed" without the fix, or "something else is more urgent", does not hold
   ([FP-0485]: not finding something is no proof). It too sends back twice at most.
@@ -70,6 +75,10 @@ Thirteen sessions, two PRDs. What the logs showed, and what changed:
 - The evaluator read the idea a session started from as part of the PRD, and refused good versions for words no
   rewrite could change. It now gets it as `ideaItStartedFrom`, and only the PRD's own words can hold it back.
 - Its answers were cut off at 2,000 tokens and the evaluation was lost. It has 6,000.
+- Texts of the one page were cut at 400 characters, in the middle of a sentence. `whole` ends them with a
+  sentence, and the writer is told the room.
+- In three trials the lead chose a way, and the evaluator doubted that choice (cause, solution, worth) in every
+  version. Hence the challenge, before the money is spent.
 - Still open: several sessions can work on the same cause without knowing of each other.
 
 ## Decisions

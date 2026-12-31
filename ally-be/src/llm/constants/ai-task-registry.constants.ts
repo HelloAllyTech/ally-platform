@@ -3037,7 +3037,9 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       "(role drafter, up to 30 turns) puts questions to five research desks (role researcher, the Hub agent's answer graph: " +
       'Analytics Agent, Product Manual, developer wiki, code, web), consults up to seven specialists (role drafter, one ' +
       'call each: problem, options, size, slice, experience, measure, premortem), has the PRD written up to four times ' +
-      '(role drafter) and marked by an independent evaluator (role critic, beside the reviewer and the critic). Only a ' +
+      '(role drafter) and marked by an independent evaluator (role critic, beside the reviewer and the critic). ' +
+      'The same role challenges the direction once before the first version, checks repaired claims and an early wish to close. ' +
+      'Only a ' +
       'version that reaches the marks set in code is shown; otherwise the session closes with none. About $1 a session, ' +
       'inside the run cap. The orchestrator, specialists and writer use GENERATOR_WRITER_MODEL (gemini-3.1-pro-preview) ' +
       'unless Settings picks another. ' +

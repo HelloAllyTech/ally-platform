@@ -33,8 +33,19 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
+from typing import (
+    Any,
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Set,
+    Tuple,
+)
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
@@ -50,8 +61,11 @@ from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
 from app.core.product_hub.generator.one_page import WONT_DO
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.session_skills import (
+    CLAIMS_SCHEMA,
+    CLAIMS_SYSTEM,
     CLOSE_SCHEMA,
     CLOSE_SYSTEM,
+    DIRECTION_SYSTEM,
     EVALUATOR_SYSTEM,
     MARKS,
     ORCHESTRATOR_SYSTEM,
@@ -62,6 +76,7 @@ from app.core.product_hub.generator.session_skills import (
     unsupported_of,
 )
 from app.core.product_hub.generator.signals import shown
+from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
 #: Below this a session does not start: the draft is written the short way.
@@ -73,6 +88,11 @@ MAX_VERSIONS = 4
 QUESTIONS_PER_CALL = 5
 #: How often the lead is sent back for the groundwork, and for a reason to close.
 SENT_BACK = 2
+#: Specialists build on each other: the problem, then the options, then the rest.
+PLACES = {"problem": 1, "options": 2}
+LAST_PLACE = 3
+#: Calls of one turn start within this of each other.
+SAME_TURN_S = 0.02
 #: After this many judged versions a session may close on the marks alone.
 TRIED = 3
 #: ally-be's cap on a draft's signals (GENERATOR_LIMITS.SIGNALS_MAX), less one for
@@ -98,7 +118,9 @@ and keep the rules the product has on purpose. Where the team calls something a 
 or unknown, say so too. The team's words are not a source: cite the signals behind \
 them (`claims` holds only what a signal states; what nobody knows is said in the text, \
 never listed there), and never write "the research", "the team" or "the specialist" in \
-the proposal. Write for a busy owner: each part short, exact, and in agreement with \
+the proposal. Every text of the one page (`because`, `how`, `why`, the answer to \
+the objection…) has room for 400 characters, about 60 words: what is longer is cut \
+off. Write for a busy owner: each part short, exact, and in agreement with \
 every other part.
 """
 #: Told to the writer for a second or later version.
@@ -107,6 +129,15 @@ AGAIN_WRITE = """
 `lastVersion` was not good enough. `direction` and `whatMustChange` say what to \
 change. Change that, and everything that has to change with it, so the parts still \
 agree. Keep what was good.
+"""
+
+#: Told to the writer when a version is good enough but for some of its statements.
+REPAIR_WRITE = """
+
+`lastVersion` is good and stays as it is, but for the statements in `whatMustChange`, \
+which the facts don't carry. Say exactly what the facts say instead, about exactly the \
+people they are about, or call it a guess, or leave it out, everywhere it is said. \
+Change nothing else.
 """
 
 Writer = Callable[..., Awaitable[Optional[Dict[str, Any]]]]
@@ -146,6 +177,9 @@ class Session:
     #: Desks that were asked, and how often the lead was sent back, by what for.
     asked: Set[str] = field(default_factory=set)
     sent_back: Dict[str, int] = field(default_factory=dict)
+    challenged: bool = False
+    #: What is being worked on, as (place in the order, done).
+    working: List[Tuple[int, asyncio.Event]] = field(default_factory=list)
     judged: int = 0
     writing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -206,6 +240,10 @@ class Session:
         return json.dumps(body, ensure_ascii=False)
 
     async def ask(self, desk: str, questions: List[str]) -> str:
+        async with self.in_order(0):
+            return await self._ask(desk, questions)
+
+    async def _ask(self, desk: str, questions: List[str]) -> str:
         desks = desks_of(self.run)
         if desk not in desks:
             return self.reply({"error": f"Desks: {', '.join(desks) or 'none'}."})
@@ -279,7 +317,28 @@ class Session:
         self.looked_up += 1
         self.signals[ref] = fact_signal(self.run, ref, fact["quote"])
 
+    @asynccontextmanager
+    async def in_order(self, place: int) -> AsyncIterator[None]:
+        """Lets what is asked for in the same turn go first when this builds on it.
+        Asked side by side, no specialist had read another (trials, 12-31)."""
+        done = asyncio.Event()
+        mine = (place, done)
+        self.working.append(mine)
+        try:
+            await asyncio.sleep(SAME_TURN_S)
+            for before, ready in list(self.working):
+                if before < place:
+                    await ready.wait()
+            yield
+        finally:
+            done.set()
+            self.working.remove(mine)
+
     async def consult(self, specialist: str, task: str) -> str:
+        async with self.in_order(PLACES.get(specialist, LAST_PLACE)):
+            return await self._consult(specialist, task)
+
+    async def _consult(self, specialist: str, task: str) -> str:
         who = SPECIALISTS.get(specialist)
         if not who:
             return self.reply({"error": f"Specialists: {', '.join(SPECIALISTS)}."})
@@ -356,6 +415,12 @@ class Session:
                 error = f"{MAX_VERSIONS} versions are written. Close, or publish."
                 return self.reply({"error": error})
             direction = str(direction or "").strip()[:4000]
+            if not self.versions and not self.challenged and self.can_think():
+                self.challenged = True
+                no = await self.challenge(direction)
+                if no:
+                    self.note("direction_refused", direction=direction[:LOG_TEXT], **no)
+                    return self.reply({"error": "Not written yet: think again.", **no})
             last = self.draft
             draft = await self.write(
                 self.signals,
@@ -374,7 +439,7 @@ class Session:
                 self.note("write", failed=True)
                 return self.reply({"error": "The writer gave nothing. Try once more."})
             self.versions += 1
-            draft = only_counted(draft)
+            draft = with_sources(only_counted(draft))
             more = {}
             figure = await ask_today(self.run, self.key, draft)
             if figure:
@@ -403,6 +468,22 @@ class Session:
             return self.reply(
                 {"version": self.versions, "written": page_of(draft), **more}
             )
+
+    async def challenge(self, direction: str) -> Optional[Dict[str, str]]:
+        """None when the way chosen stands up before anything is written; else why
+        not. Once per session: the lead may know better and write it all the same."""
+        value = await think(
+            self.run,
+            f"direction:{self.key}",
+            "critic",
+            DIRECTION_SYSTEM,
+            "submit_direction",
+            CLOSE_SCHEMA,
+            "Should this be written as directed?",
+            {"direction": direction, **self.case(), "research": self.research()},
+            None,
+        )
+        return refusal_of(value)
 
     async def evaluate(self, because: str = "") -> str:
         async with self.writing:
@@ -444,9 +525,15 @@ class Session:
                 return self.reply({"error": "The evaluator could not read it."})
             self.judged += 1
             marks = marks_of(value)
-            lacks = [*short_of(marks), *unsupported_of(value, page)]
+            lacks, claims = short_of(marks), unsupported_of(value, page)
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
+            if claims and not lacks:
+                mended = await self.repair(draft, claims)
+                if mended:
+                    draft, verdict = mended
+                    claims = []
+            lacks += claims
             self.verdict, self.good = verdict, not lacks
             if verdict["passed"]:
                 self.draft = draft
@@ -492,6 +579,55 @@ class Session:
             if WONT_DO in (verdict.get("failed") or []):
                 out["note"] = "No rewrite of this same idea can pass. Close."
             return self.reply(out)
+
+    async def repair(
+        self, draft: Dict[str, Any], claims: List[str]
+    ) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+        """A version whose marks are good, with what the facts don't carry put right.
+        None when it did not work out: then the claims keep it back. The new version is
+        asked about these claims only: a judge that reads all of it again finds others,
+        for ever (three trials, 12-31)."""
+        new = await self.write(
+            self.signals,
+            {**self.research(thinking=False), "direction": "Put these right."},
+            SESSION_ASK + REPAIR_WRITE,
+            {"lastVersion": page_of(draft), "whatMustChange": claims},
+        )
+        if not new:
+            self.note("repair", failed=True)
+            return None
+        new = with_sources(only_counted(new))
+        (new, verdict), value = await asyncio.gather(
+            self.review(self.key, new, self.theme),
+            think(
+                self.run,
+                f"claims:{self.key}",
+                "critic",
+                CLAIMS_SYSTEM,
+                "submit_claims",
+                CLAIMS_SCHEMA,
+                "Is each of these put right in the proposal?",
+                {
+                    "claims": [{"n": n, "was": c} for n, c in enumerate(claims, 1)],
+                    "proposal": judged_page(new),
+                    "signals": [
+                        {"ref": r, "source": s.get("source"), "text": shown(s)}
+                        for r, s in self.signals.items()
+                    ],
+                },
+                None,
+            ),
+        )
+        left = value.get("stillThere") if value else None
+        ok = left == [] and verdict["passed"]
+        self.note(
+            "repair",
+            claims=[c[:LOG_TEXT] for c in claims],
+            stillThere=left,
+            passed=ok,
+            reason=None if verdict["passed"] else str(verdict.get("reason"))[:300],
+        )
+        return (new, verdict) if ok else None
 
     async def publish(self, because: str = "") -> str:
         async with self.writing:
@@ -543,13 +679,14 @@ class Session:
             },
             None,
         )
-        # A judge that failed keeps nobody in the room.
-        if not value or value.get("holds") != "no":
-            return None
-        return {
-            "why": str(value.get("why") or "")[:600],
-            "instead": str(value.get("instead") or "")[:600],
-        }
+        return refusal_of(value)
+
+
+def refusal_of(value: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """Why, and what instead. A judge that failed keeps nobody in the room."""
+    if not value or value.get("holds") != "no":
+        return None
+    return {k: str(value.get(k) or "")[:600] for k in ("why", "instead")}
 
 
 def _quotes(answer: Dict[str, Any]) -> List[str]:
@@ -562,6 +699,14 @@ def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
         for k in ("title", "summary", "onePage", "miniPrd", "prd", "questions")
         if draft.get(k)
     }
+
+
+def with_sources(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """Without listed claims that cite nothing ("No source gives a baseline"): the
+    evaluator reads every sentence for those, and one of them cost a whole version."""
+    bare = [c["text"] for c in unsourced(draft)]
+    kept = [c for c in draft.get("claims") or [] if c.get("text") not in bare]
+    return {**draft, "claims": kept} if kept else draft
 
 
 def judged_page(draft: Dict[str, Any]) -> Dict[str, Any]:

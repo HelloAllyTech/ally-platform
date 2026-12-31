@@ -8,7 +8,7 @@ import pytest
 from langgraph.store.memory import InMemoryStore
 
 from app.core.product_hub.generator import memory as mem
-from app.core.product_hub.generator.one_page import one_page_fault, read_one_page
+from app.core.product_hub.generator.one_page import one_page_fault, read_one_page, whole
 from app.core.product_hub.generator.schemas import GeneratorRunRequest
 from tests.core.product_hub.generator_fakes import RuleModel, one_page
 from tests.core.product_hub.test_generator_asking import go, idea, planted, reasons
@@ -244,3 +244,10 @@ def test_a_metric_that_should_fall_must_fall():
     assert fault("10") is None
     assert "should go down from 30" in fault("40")
     assert one_page_fault(req, None, day)
+
+
+def test_a_long_text_ends_with_a_sentence():
+    said = "One thing is true. " * 30
+    assert whole(said).endswith("true.") and 380 < len(whole(said)) <= 400
+    assert whole("word " * 200).endswith("word…") and len(whole("word " * 200)) <= 400
+    assert whole("Short, and left alone") == "Short, and left alone"

@@ -232,6 +232,9 @@ class RuleModel(BaseChatModel):
     #: the claims its evaluator finds no fact for, per version.
     close_holds: List[str] = Field(default_factory=list)
     unsupported: List[Any] = Field(default_factory=list)
+    still_there: List[int] = Field(default_factory=list)
+    #: What the sceptic says of the direction before the first version.
+    way_holds: List[str] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -245,6 +248,7 @@ class RuleModel(BaseChatModel):
         clone.critic_no = self.critic_no
         clone.marks, clone.turns = self.marks, self.turns
         clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
+        clone.way_holds = self.way_holds
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -279,6 +283,14 @@ class RuleModel(BaseChatModel):
             args["repairedBy"] = "facts"
             args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
+        if "submit_claims" in b:
+            args = {"why": "Read.", "stillThere": self.still_there}
+            return _ai(calls=[{"name": "submit_claims", "args": args}])
+        if "submit_direction" in b:
+            holds = self.way_holds.pop(0) if self.way_holds else "yes"
+            args = {"why": "It hides the cause.", "holds": holds}
+            args["instead"] = "Repair the cause."
+            return _ai(calls=[{"name": "submit_direction", "args": args}])
         if "submit_close" in b:
             holds = self.close_holds.pop(0) if self.close_holds else "yes"
             args = {"why": "So it is.", "holds": holds, "instead": "Ask the code."}

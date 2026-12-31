@@ -185,8 +185,15 @@ async def test_a_claim_without_a_fact_is_put_right_first():
     assert '"ideaItStartedFrom"' in model.asked["submit_evaluation"][0]
     claim["claim"] = "Retyping is what stops them"
     p, model, _, s, _ = await hold(unsupported=[[claim]])
-    assert s["versions"] == 2 and len(p.drafts) == 1
+    assert len(p.drafts) == 1 and s["versions"] == 1
+    assert whats(s)[-3:] == ["repair", "evaluate", "publish"]
     assert "not in the facts" in model.asked["submit_draft"][1]
+    # Not put right: it keeps the version back, and the next one is told.
+    _, model, _, s, _ = await hold(unsupported=[[claim]], still_there=[1])
+    assert s["versions"] == 2 and "not in the facts" in model.asked["submit_draft"][2]
+    # With weak marks there is nothing to repair yet.
+    _, _, _, s, _ = await hold(unsupported=[[claim]], marks=[{"cause": 3}, 5])
+    assert "repair" not in whats(s) and s["versions"] == 2
     # One that only lacks a source is said, and holds nothing back.
     _, _, _, s, _ = await hold(unsupported=[[{**claim, "kind": "no_source"}]])
     assert s["versions"] == 1 and s["outcome"] == "published"
@@ -233,3 +240,23 @@ def test_every_specialist_concludes_last_and_cites():
         order = list(who.schema["properties"])
         assert order[-3:] == ["conclusion", "refs", "askNext"]
         assert json.dumps(who.schema)
+
+
+@pytest.mark.asyncio
+async def test_a_direction_is_challenged_once_before_it_is_written():
+    _, model, _, s, _ = await hold(way_holds=["no", "no"])
+    assert whats(s).count("direction_refused") == 1 and s["outcome"] == "published"
+    assert whats(s).index("direction_refused") < whats(s).index("write")
+    assert "Do as options says." in model.asked["submit_direction"][0]
+
+
+@pytest.mark.asyncio
+async def test_specialists_of_one_turn_build_on_each_other():
+    # Asked for backwards, and before the desks, in one turn.
+    _, model, _, s, _ = await hold(turns=[FIRST[::-1]])
+    done = [x for x in whats(s) if x.startswith("skill:")]
+    assert done[:2] == ["skill:problem", "skill:options"]
+    assert "Do as problem says." in model.asked["submit_options"][0]
+    assert "Do as options says." in model.asked["submit_measure"][0]
+    firsts = [whats(s).index(f"research:{d}") for d in ("analytics", "web")]
+    assert max(firsts) < whats(s).index("skill:problem")
