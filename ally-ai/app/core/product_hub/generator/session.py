@@ -81,6 +81,8 @@ SIGNALS_MAX = 59
 FACTS_MAX = 40
 #: The orchestrator speaks in tool calls: short answers, kept cheap to reserve.
 TURN_TOKENS = 6000
+#: Nine marks with their reasons don't fit the critic's 2,000: they were cut off.
+EVALUATION_TOKENS = 6000
 LOG_TEXT = 500
 
 CLOSED = "session closed"
@@ -94,8 +96,10 @@ A team has worked on this problem before you. `research.found` is what was looke
 wants written. Follow the direction where the facts carry it. Build on what exists, \
 and keep the rules the product has on purpose. Where the team calls something a guess \
 or unknown, say so too. The team's words are not a source: cite the signals behind \
-them, and never write "the research", "the team" or "the specialist" in the proposal. \
-Write for a busy owner: each part short, exact, and in agreement with every other part.
+them (`claims` holds only what a signal states; what nobody knows is said in the text, \
+never listed there), and never write "the research", "the team" or "the specialist" in \
+the proposal. Write for a busy owner: each part short, exact, and in agreement with \
+every other part.
 """
 #: Told to the writer for a second or later version.
 AGAIN_WRITE = """
@@ -408,6 +412,7 @@ class Session:
                 return self.reply(
                     {"error": "This version was evaluated.", "lacks": self.lacks}
                 )
+            case, page = self.case(), judged_page(self.draft)
             (draft, verdict), value = await asyncio.gather(
                 self.review(self.key, self.draft, self.theme),
                 think(
@@ -419,8 +424,10 @@ class Session:
                     evaluation_schema(),
                     "May this proposal go to the product owner?",
                     {
-                        "proposal": judged_page(self.draft),
-                        **self.case(),
+                        "proposal": page,
+                        # Its words are not the proposal's: no rewrite can change them.
+                        "ideaItStartedFrom": case.pop("problem"),
+                        **case,
                         "signals": [
                             {"ref": r, "source": s.get("source"), "text": shown(s)}
                             for r, s in self.signals.items()
@@ -428,6 +435,7 @@ class Session:
                         "found": self.found,
                     },
                     None,
+                    EVALUATION_TOKENS,
                 ),
             )
             if not value or str(verdict.get("reason") or "").startswith("not reviewed"):
@@ -436,7 +444,7 @@ class Session:
                 return self.reply({"error": "The evaluator could not read it."})
             self.judged += 1
             marks = marks_of(value)
-            lacks = [*short_of(marks), *unsupported_of(value)]
+            lacks = [*short_of(marks), *unsupported_of(value, page)]
             if not verdict["passed"]:
                 lacks.insert(0, str(verdict.get("reason") or "a check failed"))
             self.verdict, self.good = verdict, not lacks
@@ -455,7 +463,7 @@ class Session:
                 for k, v in marks.items()
                 if v < 5 and (value.get(k) or {}).get("fix")
             ]
-            fixes += unsupported_of(value, wrong=False)
+            fixes += unsupported_of(value, page, wrong=False)
             asked = list(verdict.get("critic_asked") or [])
             weakest = str(value.get("biggestWeakness") or "")
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
@@ -586,10 +594,13 @@ async def think(
     ask: str,
     body: Dict[str, Any],
     level: Optional[str],
+    max_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     """One structured call on a role's model with another system. {} when it failed."""
     started = time.monotonic()
-    more = {"thinking_level": level} if level else {}
+    more: Dict[str, Any] = {"thinking_level": level} if level else {}
+    if max_tokens:
+        more["max_tokens"] = max_tokens
     role = run.roles[role_name].model_copy(
         update={
             "system": system,

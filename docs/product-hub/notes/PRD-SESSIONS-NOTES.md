@@ -67,6 +67,9 @@ Thirteen sessions, two PRDs. What the logs showed, and what changed:
 - The evaluator read the company metric's own fields as the number of the work and called it a contradiction.
   It now gets `judged_page`, without them.
 - A desk that broke looked like one that found nothing. It is asked again, and then said to have broken.
+- The evaluator read the idea a session started from as part of the PRD, and refused good versions for words no
+  rewrite could change. It now gets it as `ideaItStartedFrom`, and only the PRD's own words can hold it back.
+- Its answers were cut off at 2,000 tokens and the evaluation was lost. It has 6,000.
 - Still open: several sessions can work on the same cause without knowing of each other.
 
 ## Decisions

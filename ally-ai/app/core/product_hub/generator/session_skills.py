@@ -7,6 +7,8 @@ work live here, one skill each, so one can be measured and rewritten without the
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Tuple
 
@@ -379,6 +381,12 @@ changed nothing. Someone asks whether this one may go to the product owner. You 
 the proposal, the notes and facts behind it, finished work near it and what else \
 waits. You don't know who wrote it or how hard it was, and it does not matter.
 
+Judge `proposal` and nothing else. `ideaItStartedFrom` is the rough idea the work \
+began with: often wrong, or about something else than what the facts then showed. A \
+proposal that leaves it behind for good reason, solves less of it, or contradicts it \
+is right to do so. Its words are never a claim of the proposal and never a \
+contradiction in it.
+
 Give each mark from 1 to 5, by these examples; 2 and 4 lie between them:
 
 """
@@ -488,7 +496,7 @@ def evaluation_schema() -> Dict[str, Any]:
                 "items": {
                     "type": "object",
                     "properties": {
-                        "claim": {**text, "description": "Its exact words."},
+                        "claim": {**text, "description": "The proposal's exact words."},
                         "signalSays": {
                             **text,
                             "description": "What the facts say instead, or nothing.",
@@ -523,17 +531,32 @@ def marks_of(value: Dict[str, Any]) -> Dict[str, int]:
     return out
 
 
-def unsupported_of(value: Dict[str, Any], wrong: bool = True) -> List[str]:
+def _plain(text: str) -> str:
+    return " ".join(re.sub(r"[^\w%]+", " ", text.lower()).split())
+
+
+def _said_in(claim: str, page: str) -> bool:
+    """Whether the proposal has these words; a quote may leave some out ("...")."""
+    parts = [p for p in map(_plain, re.split(r"\.{3}|…", claim)) if len(p) > 12]
+    return any(p[:80] in page for p in parts) if parts else _plain(claim) in page
+
+
+def unsupported_of(
+    value: Dict[str, Any], proposal: Dict[str, Any], wrong: bool = True
+) -> List[str]:
     """Claims the facts speak against, each put right before it goes on; or, with
-    `wrong` False, those that only lack a source: advice for the next version."""
+    `wrong` False, those that only lack a source: advice for the next version. Only the
+    proposal's own words hold it back: a judge quoted the idea it came from."""
+    page = _plain(json.dumps(proposal, ensure_ascii=False))
     raw = value.get("unsupported")
     out = []
     for x in raw if isinstance(raw, list) else []:
-        if ((x if isinstance(x, dict) else {}).get("kind") in WRONG_KINDS) != wrong:
+        x = x if isinstance(x, dict) else {}
+        claim = str(x.get("claim") or "").strip()
+        says = str(x.get("signalSays") or "").strip()
+        if (x.get("kind") in WRONG_KINDS) != wrong:
             continue
-        claim = str((x if isinstance(x, dict) else {}).get("claim") or "").strip()
-        says = str((x if isinstance(x, dict) else {}).get("signalSays") or "").strip()
-        if claim:
+        if claim and _said_in(claim, page):
             out.append(
                 f'not in the facts: "{claim[:200]}". '
                 f"They say: {says[:200] or 'nothing'}"

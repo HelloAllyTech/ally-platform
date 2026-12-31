@@ -179,9 +179,14 @@ async def test_closing_needs_a_reason_that_the_facts_carry():
 async def test_a_claim_without_a_fact_is_put_right_first():
     claim = {"claim": "Everyone loses work", "signalSays": "One person did."}
     claim["kind"] = "overstated"
+    # Only what the proposal itself says counts, not the idea it came from.
+    _, model, _, s, _ = await hold(unsupported=[[claim]])
+    assert s["versions"] == 1 and s["outcome"] == "published"
+    assert '"ideaItStartedFrom"' in model.asked["submit_evaluation"][0]
+    claim["claim"] = "Retyping is what stops them"
     p, model, _, s, _ = await hold(unsupported=[[claim]])
     assert s["versions"] == 2 and len(p.drafts) == 1
-    assert "Everyone loses work" in model.asked["submit_draft"][1]
+    assert "not in the facts" in model.asked["submit_draft"][1]
     # One that only lacks a source is said, and holds nothing back.
     _, _, _, s, _ = await hold(unsupported=[[{**claim, "kind": "no_source"}]])
     assert s["versions"] == 1 and s["outcome"] == "published"
