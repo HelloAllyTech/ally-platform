@@ -222,9 +222,10 @@ const WhyList: React.FC<{
         )}
         <details className="ally-home__details">
           <summary>
-            {HOME.why.toggle} <span className="ally-small">“{why.question}”</span>
+            {HOME.why.toggle}{" "}
+            <span className="ds-type-body-compact text-ds-muted">“{why.question}”</span>
           </summary>
-          <div className="ally-home__details-body ally-small">
+          <div className="ally-home__details-body ds-type-body-compact text-ds-muted">
             {why.topic && <p>{fill(HOME.why.avoid, { topic: why.topic })}</p>}
             {why.declined && !why.topic && <p>{HOME.why.declined}</p>}
             <p className="ally-field__label">{HOME.why.passages}</p>
@@ -392,7 +393,7 @@ export const TryIt: React.FC<{
       <div className="ally-home__panel-head">
         <div>
           <h2 className="ally-heading ally-home__panel-title">{HOME.tryPanel.title}</h2>
-          <p className="ally-small">{HOME.tryPanel.hint}</p>
+          <p className="ds-type-body-compact text-ds-muted">{HOME.tryPanel.hint}</p>
         </div>
         <div className="ally-btn-row">
           {messages.length > 0 && (

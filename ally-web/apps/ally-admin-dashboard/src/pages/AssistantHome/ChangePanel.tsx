@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 
-import { AssistantLine, Button, Tabs, Textarea, ToggleChip } from "@ally-ui-mono/design-system";
+import {
+  AssistantLine,
+  Button,
+  Card,
+  Tabs,
+  Textarea,
+  ToggleChip,
+} from "@ally-ui-mono/design-system";
 import {
   ProposedChange,
   useApplyChangeMutation,
@@ -157,37 +164,39 @@ export const ChangePanel: React.FC<{
             {proposing.isLoading && <AssistantLine working>{COPY.working.thinking}</AssistantLine>}
             {proposal?.refused && <AssistantLine>{proposal.message}</AssistantLine>}
             {proposal && !proposal.refused && (
-              <section className="ally-card ally-change__proposal" data-testid="change-proposal">
-                {proposal.message && <p className="ally-body">{proposal.message}</p>}
-                {proposal.changes.length > 0 && (
-                  <>
-                    <h3 className="ally-heading">{t.proposal}</h3>
-                    {proposal.changes.map(change => (
-                      <ChangeCard key={`${change.field}-${show(change.after)}`} change={change} />
-                    ))}
-                    <div className="ally-btn-row">
-                      <Button
-                        variant="primary"
-                        type="button"
-                        onClick={() => void applyIt()}
-                        disabled={applying.isLoading}
-                      >
-                        {t.apply}
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        type="button"
-                        onClick={() => {
-                          setProposal(null);
-                          setAsked(null);
-                        }}
-                      >
-                        {c.notThis}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </section>
+              <Card data-testid="change-proposal">
+                <section className="ally-change__proposal">
+                  {proposal.message && <p className="ally-body">{proposal.message}</p>}
+                  {proposal.changes.length > 0 && (
+                    <>
+                      <h3 className="ally-heading">{t.proposal}</h3>
+                      {proposal.changes.map(change => (
+                        <ChangeCard key={`${change.field}-${show(change.after)}`} change={change} />
+                      ))}
+                      <div className="ally-btn-row">
+                        <Button
+                          variant="primary"
+                          type="button"
+                          onClick={() => void applyIt()}
+                          disabled={applying.isLoading}
+                        >
+                          {t.apply}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          type="button"
+                          onClick={() => {
+                            setProposal(null);
+                            setAsked(null);
+                          }}
+                        >
+                          {c.notThis}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              </Card>
             )}
             {error && (
               <p className="ally-error" role="alert">
@@ -230,7 +239,7 @@ export const ChangePanel: React.FC<{
                 ))}
               </ul>
               {confirming && (
-                <div className="ally-card ally-change__confirm" role="group">
+                <Card role="group">
                   <p className="ally-body">{fill(t.undoConfirm, { change: confirming.summary })}</p>
                   <div className="ally-btn-row">
                     <Button
@@ -249,7 +258,7 @@ export const ChangePanel: React.FC<{
                       {t.cancel}
                     </Button>
                   </div>
-                </div>
+                </Card>
               )}
             </section>
           )}

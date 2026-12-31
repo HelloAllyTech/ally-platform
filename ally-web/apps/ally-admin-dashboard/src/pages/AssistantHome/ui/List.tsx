@@ -123,7 +123,7 @@ export const InlineConfirm: React.FC<{
   onCancel: () => void;
 }> = ({ question, confirmLabel, cancelLabel, onConfirm, onCancel }) => (
   <div className="ally-inline-confirm" role="group" aria-label={question}>
-    <p className="ally-small">{question}</p>
+    <p className="ds-type-body-compact text-ds-muted">{question}</p>
     <div className="ally-btn-row">
       <Button variant="danger" type="button" onClick={onConfirm}>
         {confirmLabel}
