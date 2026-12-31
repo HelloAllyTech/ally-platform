@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
+import { Button } from "@ally-ui-mono/design-system";
 import { useGetGoLiveChecklistQuery } from "@api";
 import { ChatbotStatus } from "@types";
 
@@ -128,14 +129,15 @@ const EngineSettings: React.FC<Pick<SectionProps, "bot" | "tryIt">> = ({ bot, tr
   return (
     <Group title={s.engineTitle} hint={s.engineHint} testId="settings-engine">
       <div>
-        <button
+        <Button
           type="button"
-          className="ally-link"
+          variant="link"
+          size="sm"
           aria-expanded={open}
           onClick={() => setOpen(o => !o)}
         >
           {open ? s.engineHide : s.engineShow}
-        </button>
+        </Button>
       </div>
       {open && (
         <div className="ally-home__classic">
@@ -208,13 +210,9 @@ export const SettingsSection: React.FC<SectionProps> = props => {
       {canManage && (
         <Group title={s.archiveTitle} testId="settings-remove">
           <div>
-            <button
-              type="button"
-              className="ally-link ally-home__danger"
-              onClick={() => setRemoving(true)}
-            >
+            <Button type="button" variant="danger" size="sm" onClick={() => setRemoving(true)}>
               {HOME.overview.remove}
-            </button>
+            </Button>
             {removing && (
               <RemoveDialog
                 bot={bot}
