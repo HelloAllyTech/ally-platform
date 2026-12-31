@@ -40,9 +40,11 @@ export const HandOverAbility: React.FC<{ botId: string; canManage: boolean }> = 
           })
         }
       />
-      {!canManage && <p className="ally-small">{t().handoverAbilityOwners}</p>}
+      {!canManage && (
+        <p className="ds-type-body-compact text-ds-muted">{t().handoverAbilityOwners}</p>
+      )}
       {isError && (
-        <p className="ally-small" role="alert">
+        <p className="ds-type-body-compact text-ds-muted" role="alert">
           {t().handoverAbilityFailed}
         </p>
       )}

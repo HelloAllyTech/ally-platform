@@ -37,9 +37,9 @@ export const RemoveDialog: React.FC<{
     <Sheet side="center" label={title} onClose={onClose} testId="remove-dialog">
       <div className="ally-remove">
         <h2 className="ally-heading">{title}</h2>
-        <p className="ally-small">{t.removeBody}</p>
+        <p className="ds-type-body-compact">{t.removeBody}</p>
         {failed && (
-          <p className="ally-small ally-remove__error" role="alert">
+          <p className="ds-type-body-compact ally-remove__error" role="alert">
             {t.removeFailed}
           </p>
         )}

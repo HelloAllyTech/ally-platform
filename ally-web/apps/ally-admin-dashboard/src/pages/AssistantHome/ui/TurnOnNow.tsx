@@ -80,7 +80,7 @@ export const TurnOnButton: React.FC<{ botId: string }> = ({ botId }) => {
         </span>
       )}
       {t.problem && (
-        <span className="ally-error ally-small" role="alert">
+        <span className="ds-type-body-compact ally-turn-on__error" role="alert">
           {t.problem}
         </span>
       )}
@@ -188,7 +188,7 @@ export const ResumeNow: React.FC<{ botId: string; label: string }> = ({ botId, l
   return (
     <div data-testid="resume-now">
       {problem && (
-        <p className="ally-error ally-small" role="alert">
+        <p className="ds-type-body-compact ally-turn-on__error" role="alert">
           {problem}
         </p>
       )}

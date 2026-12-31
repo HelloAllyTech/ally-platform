@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { Button } from "@ally-ui-mono/design-system";
+import { Button, Card } from "@ally-ui-mono/design-system";
 import { useGetAssistantPlanQuery } from "@api";
 import type { AssistantPlan } from "@api";
 import { TE1_COPY } from "@components/assistant-workspace/te1/copy";
@@ -106,7 +106,7 @@ export const PlanParts: React.FC<{ plan: AssistantPlan; addedHeading?: string }>
       )}
 
       {plan.not_on && (
-        <p className="ally-small ally-plan__note" role="note" data-testid="plan-not-on">
+        <p className="ally-plan__note ds-type-body-compact" role="note" data-testid="plan-not-on">
           {rich(P.notOn)}
         </p>
       )}
@@ -142,45 +142,42 @@ export const PlanCard: React.FC<{
   const fresh =
     draft && Boolean(createdAt) && Date.now() - new Date(createdAt as string).getTime() < DAY_MS;
   return (
-    <section
-      className="ally-card ally-home__group ally-plan"
-      data-testid="plan-card"
-      data-block="plan"
-      aria-labelledby="plan-title"
-    >
-      <p className="ally-plan__eyebrow">{fresh ? P.eyebrowNew : P.eyebrowLater}</p>
-      <h3 className="ally-plan__title" id="plan-title">
-        {P.title}
-      </h3>
-      <p className="ally-small ally-plan__lead">
-        {plan.template
-          ? rich(fillIn(P.madeFrom, { template: plan.template.name }))
-          : P.madeFromNone}
-      </p>
-
-      <PlanParts plan={plan} />
-
-      {canEdit && (
-        <div className="ally-btn-row ally-plan__actions">
-          {onChange && (
-            <Button variant="primary" type="button" onClick={onChange}>
-              {P.change}
-            </Button>
-          )}
-          {plan.template && !plan.gone && (
-            <Button variant="ghost" type="button" onClick={() => setPutBack(true)}>
-              {P.putBack}
-            </Button>
-          )}
-        </div>
-      )}
-      {canEdit && plan.gone && (
-        <p className="ally-small ally-plan__gone" data-testid="plan-gone">
-          {TE1_COPY.putBack.gone}
+    <Card data-testid="plan-card" data-block="plan">
+      <section className="ally-home__group ally-plan" aria-labelledby="plan-title">
+        <p className="ally-plan__eyebrow">{fresh ? P.eyebrowNew : P.eyebrowLater}</p>
+        <h3 className="ally-plan__title" id="plan-title">
+          {P.title}
+        </h3>
+        <p className="ally-plan__lead ds-type-body-compact">
+          {plan.template
+            ? rich(fillIn(P.madeFrom, { template: plan.template.name }))
+            : P.madeFromNone}
         </p>
-      )}
 
-      {putBack && <PutBackDialog botId={botId} live={live} onClose={() => setPutBack(false)} />}
-    </section>
+        <PlanParts plan={plan} />
+
+        {canEdit && (
+          <div className="ally-btn-row ally-plan__actions">
+            {onChange && (
+              <Button variant="primary" type="button" onClick={onChange}>
+                {P.change}
+              </Button>
+            )}
+            {plan.template && !plan.gone && (
+              <Button variant="ghost" type="button" onClick={() => setPutBack(true)}>
+                {P.putBack}
+              </Button>
+            )}
+          </div>
+        )}
+        {canEdit && plan.gone && (
+          <p className="ally-plan__gone ds-type-body-compact" data-testid="plan-gone">
+            {TE1_COPY.putBack.gone}
+          </p>
+        )}
+
+        {putBack && <PutBackDialog botId={botId} live={live} onClose={() => setPutBack(false)} />}
+      </section>
+    </Card>
   );
 };

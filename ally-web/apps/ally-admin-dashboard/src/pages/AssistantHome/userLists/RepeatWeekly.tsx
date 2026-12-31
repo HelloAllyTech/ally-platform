@@ -156,22 +156,22 @@ export const RepeatWeekly: React.FC<{
     summary = <p className="ally-error">{refusal.message}</p>;
   } else if (missing.length) {
     summary = (
-      <p className="ally-small">
+      <p className="ds-type-body-compact text-ds-muted">
         {fill(t().repeat.fillFirst, {
           detail: lower(details.find(f => f.key === missing[0])?.label ?? ""),
         })}
       </p>
     );
   } else if (!ready) {
-    summary = <p className="ally-small">{t().repeat.nothing}</p>;
+    summary = <p className="ds-type-body-compact text-ds-muted">{t().repeat.nothing}</p>;
   } else if (!preview) {
-    summary = <p className="ally-small">{t().repeat.checking}</p>;
+    summary = <p className="ds-type-body-compact text-ds-muted">{t().repeat.checking}</p>;
   } else if (preview.count === 0) {
     summary = (
       <>
-        <p className="ally-small">{t().repeat.nothing}</p>
+        <p className="ds-type-body-compact text-ds-muted">{t().repeat.nothing}</p>
         {preview.skipped > 0 && (
-          <p className="ally-small">
+          <p className="ds-type-body-compact text-ds-muted">
             {preview.skipped === 1
               ? t().repeat.skippedOne
               : fill(t().repeat.skipped, { n: preview.skipped })}
@@ -197,7 +197,7 @@ export const RepeatWeekly: React.FC<{
         </p>
         {preview.first.length > 0 && (
           <div className="ally-repeat__first ds-type-body-compact">
-            <span className="ally-small">{t().repeat.first}</span>
+            <span className="ds-type-body-compact text-ds-muted">{t().repeat.first}</span>
             <ul>
               {preview.first.map(line => (
                 <li key={line}>{noYear(line)}</li>

@@ -104,12 +104,14 @@ export const ListsSection: React.FC<
       ) : isLoading ? (
         <ListsSkeleton />
       ) : isError ? (
-        <div className="ally-card ally-lists__problem" role="alert">
-          <p>{t().table.loadFailed}</p>
-          <Button variant="secondary" type="button" onClick={() => void refetch()}>
-            {t().table.retry}
-          </Button>
-        </div>
+        <Card role="alert">
+          <div className="ally-lists__problem">
+            <p>{t().table.loadFailed}</p>
+            <Button variant="secondary" type="button" onClick={() => void refetch()}>
+              {t().table.retry}
+            </Button>
+          </div>
+        </Card>
       ) : (
         <>
           <ListTabs
@@ -195,7 +197,7 @@ const StartChoices: React.FC<{
               🧩
             </span>
             <span className="ally-lists__start-title ds-type-h4">{TEMPLATE_COPY.tools.title}</span>
-            <span className="ally-small">{TEMPLATE_COPY.tools.hint}</span>
+            <span className="ds-type-body-compact text-ds-muted">{TEMPLATE_COPY.tools.hint}</span>
           </span>
         </OptionCard>
       </div>
@@ -207,7 +209,7 @@ const StartChoices: React.FC<{
             ✦
           </span>
           <span className="ally-lists__start-title ds-type-h4">{t().empty.readyMade}</span>
-          <span className="ally-small">{t().empty.readyMadeHint}</span>
+          <span className="ds-type-body-compact text-ds-muted">{t().empty.readyMadeHint}</span>
         </span>
       </OptionCard>
     </div>
@@ -218,7 +220,7 @@ const StartChoices: React.FC<{
             +
           </span>
           <span className="ally-lists__start-title ds-type-h4">{t().empty.scratch}</span>
-          <span className="ally-small">{t().empty.scratchHint}</span>
+          <span className="ds-type-body-compact text-ds-muted">{t().empty.scratchHint}</span>
         </span>
       </OptionCard>
     </div>
@@ -356,7 +358,7 @@ export const BuiltInPanel: React.FC<{
         <Card>
           <div className="ally-tools__card">
             <h3 className="ally-home__group-title">{t().tools.pages}</h3>
-            <p className="ally-small">{t().tools.pagesBody}</p>
+            <p className="ds-type-body-compact text-ds-muted">{t().tools.pagesBody}</p>
             {how && documentCount !== null && (
               <p className="ally-body">
                 {documentCount === 1
@@ -386,7 +388,7 @@ export const BuiltInPanel: React.FC<{
         <Card>
           <div className="ally-tools__card">
             <h3 className="ally-home__group-title">{t().tools.handover}</h3>
-            <p className="ally-small">{t().tools.handoverBody}</p>
+            <p className="ds-type-body-compact text-ds-muted">{t().tools.handoverBody}</p>
             <HandOverAbility botId={bot.id} canManage={canManage} />
             {!standalone && (
               <div>
@@ -415,26 +417,28 @@ const Choices: React.FC<{ list: UserList; canEdit: boolean; onEdit: (field: stri
   return (
     <>
       {fields.map(field => (
-        <div key={field.key} className="ally-card ally-tools__choices" data-testid="list-choices">
-          <div className="ally-tools__choices-head">
-            <h3 className="ally-home__group-title">
-              {fill(t().choices.title, { detail: lower(field.label) })}
-            </h3>
-            {canEdit && (
-              <Button variant="secondary" type="button" onClick={() => onEdit(field.key)}>
-                {t().choices.edit}
-              </Button>
-            )}
+        <Card key={field.key} data-testid="list-choices">
+          <div className="ally-tools__choices">
+            <div className="ally-tools__choices-head">
+              <h3 className="ally-home__group-title">
+                {fill(t().choices.title, { detail: lower(field.label) })}
+              </h3>
+              {canEdit && (
+                <Button variant="secondary" type="button" onClick={() => onEdit(field.key)}>
+                  {t().choices.edit}
+                </Button>
+              )}
+            </div>
+            <p className="ds-type-body-compact text-ds-muted">{t().choices.hint}</p>
+            <ul className="ally-tools__chips">
+              {(field.options.values ?? []).map(value => (
+                <li key={value} className="ally-tools__chip ds-type-body-compact">
+                  {human(value)}
+                </li>
+              ))}
+            </ul>
           </div>
-          <p className="ally-small">{t().choices.hint}</p>
-          <ul className="ally-tools__chips">
-            {(field.options.values ?? []).map(value => (
-              <li key={value} className="ally-tools__chip ds-type-body-compact">
-                {human(value)}
-              </li>
-            ))}
-          </ul>
-        </div>
+        </Card>
       ))}
     </>
   );

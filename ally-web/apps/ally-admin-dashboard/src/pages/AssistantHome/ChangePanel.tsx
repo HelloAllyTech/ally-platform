@@ -125,7 +125,7 @@ export const ChangePanel: React.FC<{
           {HOME.tryPanel.close}
         </Button>
       </header>
-      <p className="ally-small ally-change__subtitle">{c.subtitle}</p>
+      <p className="ally-change__subtitle ds-type-body-compact text-ds-muted">{c.subtitle}</p>
       <Tabs
         variant="segmented"
         label={t.title}
@@ -143,14 +143,14 @@ export const ChangePanel: React.FC<{
         <>
           <div className="ally-change__limits">
             <Collapsed summary={c.canTitle}>
-              <ul className="ally-small">
+              <ul className="ds-type-body-compact text-ds-muted">
                 {c.can.map(item => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </Collapsed>
             <Collapsed summary={c.cantTitle}>
-              <ul className="ally-small">
+              <ul className="ds-type-body-compact text-ds-muted">
                 {c.cant.map(item => (
                   <li key={item}>{item}</li>
                 ))}

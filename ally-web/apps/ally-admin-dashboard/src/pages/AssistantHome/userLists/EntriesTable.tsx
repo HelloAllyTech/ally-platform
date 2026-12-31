@@ -204,7 +204,9 @@ export const EntriesTable: React.FC<{
     body = (
       <div className="ally-lists__nothing" data-testid="entries-empty">
         <p className="ally-lists__nothing-title ds-type-h4">{t().table.emptyTitle}</p>
-        <p className="ally-small">{dated ? t().table.emptyDated : t().table.emptyBody}</p>
+        <p className="ds-type-body-compact text-ds-muted">
+          {dated ? t().table.emptyDated : t().table.emptyBody}
+        </p>
         {canEdit && (
           <div className="ally-btn-row">
             <Button variant="primary" type="button" onClick={() => setEditing({ kind: "add" })}>
@@ -326,7 +328,7 @@ export const EntriesTable: React.FC<{
         {body}
         {entries.length > 0 && (
           <div className="ally-lists__paging">
-            <span className="ally-small">
+            <span className="ds-type-body-compact text-ds-muted">
               {fill(t().table.showing, { shown: entries.length, total })}
             </span>
             {cursor && (
@@ -531,7 +533,7 @@ const RemoveEntry: React.FC<{
             )}
           </div>
         ) : (
-          <p className="ally-small">{fill(t().remove.body, { title })}</p>
+          <p className="ds-type-body-compact text-ds-muted">{fill(t().remove.body, { title })}</p>
         )}
         {failed && (
           <p className="ally-error" role="alert">

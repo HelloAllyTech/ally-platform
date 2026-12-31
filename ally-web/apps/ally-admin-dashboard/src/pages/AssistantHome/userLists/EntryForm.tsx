@@ -206,7 +206,7 @@ export const EntryForm: React.FC<{
             <Button variant="secondary" type="button" onClick={onClose}>
               {t().form.cancel}
             </Button>
-            <span className="ally-small" aria-live="polite">
+            <span className="ds-type-body-compact text-ds-muted" aria-live="polite">
               {saved ? t().form.saved : ""}
             </span>
             {onDelete && (
@@ -284,7 +284,8 @@ export const FieldInput: React.FC<{
   const hintId = `${id}-hint`;
   const label = field.required ? (
     <>
-      {field.label} <span className="ally-small">{UX3_COPY.plural.required}</span>
+      {field.label}{" "}
+      <span className="ds-type-body-compact text-ds-muted">{UX3_COPY.plural.required}</span>
     </>
   ) : (
     field.label
@@ -487,7 +488,7 @@ const FieldError: React.FC<{
       <p className="ally-error">{refusal.message}</p>
       {!!refusal.conflict?.alternatives?.length && onPick && (
         <div className="ally-lists__nearby">
-          <span className="ally-small">{t().form.freeNearby}</span>
+          <span className="ds-type-body-compact text-ds-muted">{t().form.freeNearby}</span>
           <div className="ally-lists__chips">
             {refusal.conflict.alternatives.map(a => (
               <ToggleChip key={a.id} outline onClick={() => onPick(a)}>

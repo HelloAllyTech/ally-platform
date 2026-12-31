@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import { Button, Input } from "@ally-ui-mono/design-system";
+import { Button, Card, Input } from "@ally-ui-mono/design-system";
 import { listRefusalOf, useCreateUserListMutation } from "@api";
 import type { UserList } from "@types";
 
@@ -48,40 +48,40 @@ export const NewListForm: React.FC<{
   };
 
   return (
-    <form
-      className="ally-card ally-setup__step ally-lists__scratch"
-      onSubmit={submit}
-      data-testid="new-list"
-    >
-      <h2 className="ally-setup__title">{t().scratch.title}</h2>
-      <div className="ally-field">
-        <label htmlFor="new-list-name">{t().scratch.name}</label>
-        <Input
-          ref={input}
-          id="new-list-name"
-          maxLength={120}
-          placeholder={t().scratch.placeholder}
-          value={name}
-          aria-describedby="new-list-hint"
-          onChange={e => setName(e.target.value)}
-        />
-        <span id="new-list-hint" className="ally-field__hint">
-          {t().scratch.hint}
-        </span>
-      </div>
-      {error && (
-        <p className="ally-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="ally-btn-row">
-        <Button variant="primary" type="submit" disabled={!name.trim() || isLoading}>
-          {isLoading ? t().form.saving : t().scratch.create}
-        </Button>
-        <Button variant="secondary" type="button" onClick={() => onClose()}>
-          {t().form.cancel}
-        </Button>
-      </div>
-    </form>
+    <div className="ally-lists__scratch">
+      <Card>
+        <form className="ally-setup__step" onSubmit={submit} data-testid="new-list">
+          <h2 className="ally-setup__title">{t().scratch.title}</h2>
+          <div className="ally-field">
+            <label htmlFor="new-list-name">{t().scratch.name}</label>
+            <Input
+              ref={input}
+              id="new-list-name"
+              maxLength={120}
+              placeholder={t().scratch.placeholder}
+              value={name}
+              aria-describedby="new-list-hint"
+              onChange={e => setName(e.target.value)}
+            />
+            <span id="new-list-hint" className="ally-field__hint">
+              {t().scratch.hint}
+            </span>
+          </div>
+          {error && (
+            <p className="ally-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="ally-btn-row">
+            <Button variant="primary" type="submit" disabled={!name.trim() || isLoading}>
+              {isLoading ? t().form.saving : t().scratch.create}
+            </Button>
+            <Button variant="secondary" type="button" onClick={() => onClose()}>
+              {t().form.cancel}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
   );
 };

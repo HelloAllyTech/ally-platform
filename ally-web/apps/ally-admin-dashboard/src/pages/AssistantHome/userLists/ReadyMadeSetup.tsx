@@ -229,50 +229,58 @@ const Choose: React.FC<{
               const main = item.lists[item.lists.length - 1];
               const partner = item.lists.length > 1 ? item.lists[0] : null;
               return (
-                <li key={item.name} className={`ally-card ally-setup__card${own ? " is-had" : ""}`}>
-                  <div className="ally-setup__card-head">
-                    <h4 className="ally-setup__card-title">{item.title}</h4>
-                    {partner && (
-                      <span className="ally-setup__badge ds-type-caption">
-                        {fill(t().setup.comesWith, { list: partner.name })}
-                      </span>
-                    )}
-                  </div>
-                  <p className="ally-small">{item.one_liner}</p>
-                  {item.examples.length > 0 && (
-                    <div className="ally-setup__asks ds-type-body-compact">
-                      <span className="ally-setup__mini">{t().setup.peopleAsk}</span>
-                      <ul>
-                        {item.examples.slice(0, 3).map(q => (
-                          <li key={q}>“{q}”</li>
-                        ))}
-                      </ul>
+                <li key={item.name} className={`ally-setup__item${own ? " is-had" : ""}`}>
+                  <Card>
+                    <div className="ally-setup__card">
+                      <div className="ally-setup__card-head">
+                        <h4 className="ally-setup__card-title">{item.title}</h4>
+                        {partner && (
+                          <span className="ally-setup__badge ds-type-caption">
+                            {fill(t().setup.comesWith, { list: partner.name })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="ds-type-body-compact text-ds-muted">{item.one_liner}</p>
+                      {item.examples.length > 0 && (
+                        <div className="ally-setup__asks ds-type-body-compact">
+                          <span className="ally-setup__mini">{t().setup.peopleAsk}</span>
+                          <ul>
+                            {item.examples.slice(0, 3).map(q => (
+                              <li key={q}>“{q}”</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <div className="ally-setup__keeps">
+                        <span className="ally-setup__mini">{t().setup.keeps}</span>
+                        <p className="ds-type-body-compact text-ds-muted">
+                          {main.fields.map(f => f.label).join(" · ")}
+                        </p>
+                      </div>
+                      {failed === item.name && (
+                        <p className="ally-error" role="alert">
+                          {t().setup.failed}
+                        </p>
+                      )}
+                      <div className="ally-setup__card-foot">
+                        {own ? (
+                          <span className="ds-type-body-compact text-ds-muted">
+                            {t().setup.have}
+                          </span>
+                        ) : (
+                          <Button
+                            variant="primary"
+                            type="button"
+                            disabled={isLoading}
+                            aria-label={`${t().setup.use}: ${item.title}`}
+                            onClick={() => void use(item)}
+                          >
+                            {isLoading && picked === item.name ? t().setup.adding : t().setup.use}
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  <div className="ally-setup__keeps">
-                    <span className="ally-setup__mini">{t().setup.keeps}</span>
-                    <p className="ally-small">{main.fields.map(f => f.label).join(" · ")}</p>
-                  </div>
-                  {failed === item.name && (
-                    <p className="ally-error" role="alert">
-                      {t().setup.failed}
-                    </p>
-                  )}
-                  <div className="ally-setup__card-foot">
-                    {own ? (
-                      <span className="ally-small">{t().setup.have}</span>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        type="button"
-                        disabled={isLoading}
-                        aria-label={`${t().setup.use}: ${item.title}`}
-                        onClick={() => void use(item)}
-                      >
-                        {isLoading && picked === item.name ? t().setup.adding : t().setup.use}
-                      </Button>
-                    )}
-                  </div>
+                  </Card>
                 </li>
               );
             })}
