@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 12px;
   font-family: var(--ally-font-ui);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-ea__head {
   display: flex;
@@ -20,15 +20,15 @@
 .ally-ea__empty,
 .ally-ea__hint {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   line-height: 1.45;
 }
 .ally-ea__notice {
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ea__notice--error {
   border-color: var(--ds-danger);
@@ -47,19 +47,19 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-md);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ea__item--off .ally-ea__q,
 .ally-ea__item--off .ally-ea__answers {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-ea__q {
   font-weight: 600;
 }
 .ally-ea__also {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ea__answers {
   display: flex;
@@ -80,9 +80,9 @@
 .ally-ea__tag {
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-sm);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-ea__row {
   display: flex;
@@ -101,9 +101,9 @@
   align-items: flex-start;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid var(--ally-line-strong);
+  border: 1px solid var(--ds-line-strong);
   border-radius: var(--ally-radius-md);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ea__form-actions {
   display: flex;
@@ -118,5 +118,5 @@
 
 .ally-ea__lead {
   margin: 0 0 8px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }

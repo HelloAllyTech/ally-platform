@@ -14,17 +14,17 @@
 .ally-parts__title {
   margin: 0;
   font: 600 13px/1.3 var(--ally-font-ui);
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-parts__count {
   margin: 0;
   font: 500 13px/1.3 var(--ally-font-ui);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
 }
 .ally-parts__botwide {
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px solid var(--ally-ws-line, var(--ally-line));
+  border-top: 1px solid var(--ally-ws-line, var(--ds-line));
 }
 .ally-parts__mark {
   flex: none;
@@ -33,13 +33,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-parts__mark[data-mark="done"] {
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 .ally-parts__mark[data-mark="needs"] {
-  color: var(--ally-accent);
+  color: var(--ds-accent);
   font-weight: 700;
 }
 
@@ -58,7 +58,7 @@
   margin: 0;
 }
 .ally-part__slot--ai {
-  border-top: 1px solid var(--ally-ws-line, var(--ally-line));
+  border-top: 1px solid var(--ally-ws-line, var(--ds-line));
   padding-top: 16px;
 }
 
@@ -66,5 +66,5 @@
 .ally-parts__waiting {
   margin: 0;
   padding: 0 10px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }

@@ -8,8 +8,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--ally-bg);
-  color: var(--ally-ink);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
 }
 .ally-ws [hidden] {
   display: none !important;
@@ -21,12 +21,12 @@
   align-items: center;
   gap: 8px 16px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 .ally-ws__tab:focus-visible,
 .ally-ws__divider:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 .ally-ws__head-actions {
@@ -50,7 +50,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 
 .ally-ws__body {
@@ -73,20 +73,20 @@
   display: flex;
   gap: 6px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-ws__tab {
   padding: 6px 12px;
-  border: 1px solid var(--ally-line-strong);
-  background: var(--ally-surface);
-  color: var(--ally-ink-2);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink-2);
   font: 500 13px/1.2 var(--ally-font-ui);
   cursor: pointer;
 }
 .ally-ws__tab[aria-selected="true"] {
-  background: var(--ally-ink);
-  border-color: var(--ally-ink);
-  color: var(--ally-surface);
+  background: var(--ds-ink);
+  border-color: var(--ds-ink);
+  color: var(--ds-surface);
 }
 .ally-ws__pane {
   flex: 1 1 0;
@@ -98,7 +98,7 @@
   /* The containing block of the visually hidden labels inside (position: absolute), so they
      scroll inside the pane instead of making the page itself scroll (P8). */
   position: relative;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ws__panes:not(.ally-ws__panes--tabs) .ally-ws__pane {
   min-width: 320px;
@@ -119,12 +119,12 @@
   content: "";
   position: absolute;
   inset: 0 3.5px;
-  background: var(--ally-line);
+  background: var(--ds-line);
 }
 .ally-ws__divider:hover::after,
 .ally-ws__divider:focus-visible::after {
   inset: 0 3px;
-  background: var(--ally-line-strong);
+  background: var(--ds-line-strong);
 }
 
 /* The slim form strip. */
@@ -132,8 +132,8 @@
   flex: 0 0 220px;
   min-height: 0;
   overflow: auto;
-  border-right: 1px solid var(--ally-line);
-  background: var(--ally-sunken);
+  border-right: 1px solid var(--ds-line);
+  background: var(--ds-line);
 }
 
 /* The form. */
@@ -149,18 +149,18 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-ws__jump-link {
   font: 500 13px/1.6 var(--ally-font-ui);
-  color: var(--ally-accent);
+  color: var(--ds-accent);
 }
 .ally-ws__section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   scroll-margin-top: 8px;
 }
 .ally-ws__section-title {
@@ -170,7 +170,7 @@
 /* Good Bots phase 2: the one question a group answers, under its name. */
 .ally-ws__section-question {
   margin: -8px 0 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font: 400 14px/1.4 var(--ally-font-ui);
 }
 .ally-ws__field {
@@ -182,8 +182,8 @@
 .ally-ws__field[data-copilot-changed],
 [data-field][data-copilot-changed] {
   border-radius: var(--ally-radius-sm);
-  outline: 2px solid var(--ally-accent);
-  background: var(--ally-accent-soft);
+  outline: 2px solid var(--ds-accent);
+  background: var(--ds-accent-soft);
 }
 .ally-ws__field-head {
   display: flex;
@@ -225,7 +225,7 @@
 .ally-ws__hint,
 .ally-ws__status {
   margin: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ws__status:empty {
   display: none;
@@ -234,7 +234,7 @@
   font: 500 12px/1.4 var(--ally-font-ui);
 }
 .ally-ws__tag--quiet {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ws__held,
 .ally-ws__confirm,
@@ -243,9 +243,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border: 1px solid var(--ally-line-strong);
-  border-left: 3px solid var(--ally-accent);
-  background: var(--ally-sunken);
+  border: 1px solid var(--ds-line-strong);
+  border-left: 3px solid var(--ds-accent);
+  background: var(--ds-line);
 }
 .ally-ws__held p,
 .ally-ws__confirm p,
@@ -279,19 +279,19 @@
   gap: 6px;
   margin: 0;
   padding: 6px 16px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-ws__note-mark {
   flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-ws__note-text {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 
 /* History and Waiting. */
@@ -305,8 +305,8 @@
   gap: 12px;
   padding: 12px 16px;
   overflow: auto;
-  background: var(--ally-surface);
-  border-left: 1px solid var(--ally-line-strong);
+  background: var(--ds-surface);
+  border-left: 1px solid var(--ds-line-strong);
   box-shadow: var(--ally-shadow-float);
 }
 .ally-ws__drawer-head {
@@ -335,7 +335,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-ws__row-main {
   display: flex;
@@ -348,7 +348,7 @@
   font-weight: 600;
 }
 .ally-ws__row-meta {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ws__toast {
   z-index: 10;
@@ -390,7 +390,7 @@
 .ally-ws__banner {
   margin: 0;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
   background: var(--ds-sunken);
   font: 400 14px/1.4 var(--ally-font-ui);
 }
@@ -456,12 +456,12 @@
 }
 .ally-ws__testcol {
   border-left: 1px solid var(--ally-ws-line);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
   overflow: auto;
   position: relative;
 }
 .ally-ws__main {
-  background: var(--ally-bg);
+  background: var(--ds-paper);
 }
 .ally-ws__main-head {
   display: flex;
@@ -492,7 +492,7 @@
   inset: 0 auto 0 0;
   width: 240px;
   z-index: 6;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
   border-right: 1px solid var(--ally-ws-line);
   border-radius: 0 var(--ally-radius-lg) var(--ally-radius-lg) 0;
   box-shadow: var(--ally-shadow-float);
@@ -507,7 +507,7 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--ally-radius-sm);
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   font: 500 14px/1.3 var(--ally-font-ui);
   text-align: left;
 }
@@ -515,8 +515,8 @@
   background: color-mix(in srgb, var(--ds-ink) 5%, transparent);
 }
 .ally-ws .ally-ws-nav__item[aria-current="page"] {
-  background: var(--ally-surface);
-  color: var(--ally-ink);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
   box-shadow: var(--ally-shadow-hover);
 }
 .ally-ws-nav__icon {
@@ -530,16 +530,16 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ws-nav__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-ws-nav__done {
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 
 /* Edit by hand. */
@@ -553,11 +553,11 @@
 .ally-ws__hand-title {
   margin: 0;
   font: 600 18px/1.3 var(--ally-font-ui);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-ws__hand-lead {
   margin: 4px 0 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
 }
 .ally-ws--builder .ally-ws__form {
   padding: 0;
@@ -565,7 +565,7 @@
 .ally-ws--builder .ally-ws__section {
   border: 1px solid var(--ally-ws-line);
   border-radius: var(--ally-radius-lg);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
   padding: 16px;
 }
 
@@ -588,16 +588,16 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--ally-ws-line);
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ws .ally-ws__bottom-tab {
   height: 48px;
   border-radius: 0;
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font: 500 14px/1.2 var(--ally-font-ui);
 }
 .ally-ws .ally-ws__bottom-tab[aria-selected="true"] {
-  color: var(--ally-ink);
+  color: var(--ds-ink);
   font-weight: 600;
   background-image: linear-gradient(var(--ds-accent), var(--ds-accent));
   background-repeat: no-repeat;
@@ -607,15 +607,15 @@
 
 .ally-ws .ally-ws-nav__item:focus-visible,
 .ally-ws .ally-ws__bottom-tab:focus-visible {
-  outline: 2px solid var(--ally-accent);
+  outline: 2px solid var(--ds-accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .ally-ws .ally-ws-nav__item {
     transition:
-      background-color 120ms var(--ally-ease),
-      box-shadow 120ms var(--ally-ease);
+      background-color 120ms var(--ds-ease-liquid),
+      box-shadow 120ms var(--ds-ease-liquid);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -662,7 +662,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  border: 1px solid var(--ally-line);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-sm);
 }
 .ally-ws__step.is-invalid {
@@ -680,7 +680,7 @@
   align-self: start;
   padding: 12px;
   border-radius: var(--ally-radius-sm);
-  background: var(--ally-accent-soft);
+  background: var(--ds-accent-soft);
 }
 .ally-ws__bubble {
   padding: 8px 12px;
@@ -700,7 +700,7 @@
 /* Good Bots phase 5: a practice step's own parts, and how it shows in the preview. */
 .ally-ws__practice {
   padding-top: 6px;
-  border-top: 1px dashed var(--ally-line);
+  border-top: 1px dashed var(--ds-line);
 }
 .ally-ws__practice-pair {
   display: flex;
@@ -715,7 +715,7 @@
   gap: 4px;
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px dashed var(--ally-line);
+  border-top: 1px dashed var(--ds-line);
 }
 /* Good Bots phase 5: the follow-ups preview's check-ins and rules. */
 .ally-ws__follow-ups {
@@ -741,7 +741,7 @@
 /* A check-in that would not be sent: outlined, not faded, so its words stay readable. */
 .ally-ws__bubble.is-skipped {
   background: transparent;
-  border: 1px dashed var(--ally-line);
+  border: 1px dashed var(--ds-line);
 }
 .ally-ws__follow-up-rules {
   margin: 0;
@@ -757,8 +757,8 @@
 
 /* Good Bots phase 3: the progress strip across the top. */
 .ally-ws-strip {
-  border-bottom: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-surface);
   padding: 0 16px;
   overflow-x: auto;
 }
@@ -777,15 +777,15 @@
 }
 .ally-ws-strip__step--done .ally-ws-strip__mark,
 .ally-ws-strip__step--live .ally-ws-strip__mark {
-  color: var(--ally-good);
+  color: var(--ds-success);
 }
 .ally-ws-strip__step--blocks .ally-ws-strip__mark {
-  color: var(--ally-danger);
+  color: var(--ds-danger);
   font-weight: 600;
 }
 .ally-ws-strip [aria-current="step"] {
   font-weight: 600;
-  text-decoration: underline 2px var(--ally-accent);
+  text-decoration: underline 2px var(--ds-accent);
   text-underline-offset: 6px;
 }
 
@@ -798,13 +798,13 @@
   min-width: 0;
   padding: 4px 10px;
   border-radius: var(--ally-radius-pill);
-  background: var(--ally-sunken);
-  color: var(--ally-ink);
+  background: var(--ds-line);
+  color: var(--ds-ink);
   font: 500 13px/1.3 var(--ally-font-ui);
   white-space: nowrap;
 }
 .ally-ws-progress__count {
-  color: var(--ally-muted);
+  color: var(--ds-muted);
   font-weight: 400;
 }
 .ally-ws-progress__dot {
@@ -812,7 +812,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ally-danger);
+  background: var(--ds-danger);
 }
 
 /* Good Bots phase 3: the form pane (navigator beside the section) and the pane toggles. */
@@ -835,7 +835,7 @@
   gap: 2px;
 }
 .ally-ws__pane-toggles [aria-pressed="true"] {
-  text-decoration: underline 2px var(--ally-accent);
+  text-decoration: underline 2px var(--ds-accent);
   text-underline-offset: 6px;
 }
 
@@ -845,8 +845,8 @@
  * section where there is room, over the page below that, and a full-screen sheet on a phone.
  */
 .ally-ws--shell {
-  border: 1px solid var(--ally-line);
-  background: var(--ally-surface);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
 }
 .ally-ws__shell-status {
   display: flex;
@@ -890,7 +890,7 @@
 }
 .ally-ws--shell .ally-ws__section + .ally-ws__section {
   padding-top: 24px;
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 /*
  * TE1 UI (W7, for a field of its own): the field's name is its label, set as the lever parts'
@@ -898,7 +898,7 @@
  * shown only over parts with names of their own, keeps the small heading.
  */
 .ally-ws--shell .ally-ws__field:not(.ally-ws__lever) > .ally-ws__field-head > .ally-label {
-  color: var(--ally-ink-2);
+  color: var(--ds-ink-2);
   font: 500 14px/1.4 var(--ally-font-ui);
   letter-spacing: normal;
   text-transform: none;
@@ -915,11 +915,11 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ws__side--docked {
   flex: 0 0 clamp(360px, 32%, 460px);
-  border-left: 1px solid var(--ally-line);
+  border-left: 1px solid var(--ds-line);
 }
 .ally-ws__side--over {
   position: fixed;
@@ -928,7 +928,7 @@
   bottom: 0;
   z-index: 40;
   width: min(460px, 92vw);
-  border-left: 1px solid var(--ally-line);
+  border-left: 1px solid var(--ds-line);
   box-shadow: var(--ally-shadow-float);
 }
 .ally-ws__side--sheet {
@@ -947,13 +947,13 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px 10px 20px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 .ally-ws__side-title {
   flex: 1 1 auto;
   margin: 0;
   font: 600 16px/1.3 var(--ally-font-ui);
-  color: var(--ally-ink);
+  color: var(--ds-ink);
 }
 .ally-ws__side-body {
   display: flex;
@@ -988,7 +988,7 @@
 .ally-ws__side .ally-copilot__head {
   justify-content: flex-start;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--ally-line);
+  border-bottom: 1px solid var(--ds-line);
 }
 /* A phone: the section flows with the page; the panel is a full-screen sheet over it. */
 .ally-ws.ally-ws--shell-phone,
@@ -1019,13 +1019,13 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 /* PL1: the part list, at the split's left while the parts layout is on. */
 .ally-ws__col-split--parts {
   flex: 0 0 220px;
   padding: 12px 8px;
-  border-right: 1px solid var(--ally-line);
+  border-right: 1px solid var(--ds-line);
   overflow-y: auto;
 }
 .ally-ws__col-split--preview {
@@ -1049,13 +1049,13 @@
   bottom: 0;
   left: 3px;
   width: 1px;
-  background: var(--ally-line);
+  background: var(--ds-line);
 }
 .ally-ws__split-handle:hover::before,
 .ally-ws__split-handle:focus-visible::before {
   left: 2px;
   width: 3px;
-  background: var(--ally-accent);
+  background: var(--ds-accent);
 }
 .ally-ws__split-handle:focus-visible {
   outline: none;
@@ -1074,7 +1074,7 @@
 }
 .ally-ws__split-form {
   flex-direction: column;
-  background: var(--ally-surface);
+  background: var(--ds-surface);
 }
 .ally-ws__toc {
   position: relative;
@@ -1092,8 +1092,8 @@
   padding: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--ally-surface);
-  border: 1px solid var(--ally-line);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
   border-radius: var(--ally-radius-sm);
   box-shadow: var(--ds-shadow-float);
 }
@@ -1133,7 +1133,7 @@
   flex: none;
   min-width: 0;
   overflow: hidden;
-  color: var(--ally-faint);
+  color: var(--ds-muted);
   font: 400 13px/1.3 var(--ally-font-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1147,7 +1147,7 @@
 
 /* The split screen's form is one long scroll of every section; the menu only jumps within it. */
 .ally-ws__long-part + .ally-ws__long-part {
-  border-top: 1px solid var(--ally-line);
+  border-top: 1px solid var(--ds-line);
 }
 
 /*
