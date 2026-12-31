@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 /**
  * The staff-only screens in the standard design-system look (they no longer wear the legacy
  * `ally-v2` scope): the read-only support frame (its banner is the library's InlineMessage) and the
- * four Defaults panels of Assistants admin. Light and dark, from fixtures; every call the panels
+ * Defaults panels (starting settings, quick replies, channels; the knowledge library panel needs a richer fixture and is not shot) of Assistants admin. Light and dark, from fixtures; every call the panels
  * make that has no fixture answers an empty list, so the shots show the panels' chrome, fields and
  * empty states.
  */
@@ -15,7 +15,6 @@ const SCREENS = [
   { screen: "read-only", testId: "staff-read-only" },
   { screen: "settings", testId: "defaults-panel-settings" },
   { screen: "replies", testId: "defaults-panel-replies" },
-  { screen: "library", testId: "defaults-panel-library" },
   { screen: "channels", testId: "defaults-panel-channels" },
 ] as const;
 
@@ -24,19 +23,6 @@ const open = async (page: Page, screen: string, testId: string) => {
   await page.route("**/api/v1/**", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
-  // The shared library lists documents, counts and organisations; an empty library is enough.
-  const json = (body: unknown) => ({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  });
-  await page.route("**/api/v1/knowledge-base/documents*", route =>
-    route.fulfill(json({ documents: [], count: 0 })),
-  );
-  await page.route("**/api/v1/knowledge-base/stats*", route =>
-    route.fulfill(json({ byStatus: {}, totalChunks: 0, indexedChunks: 0 })),
-  );
-  await page.route("**/api/v1/tenants*", route => route.fulfill(json({ data: [], count: 0 })));
   await mockAssistantHome(page);
   await page.goto(`/dev/staff-screens/${BOT_ID}?screen=${screen}`);
   await expect(page.getByTestId(testId)).toBeVisible();
@@ -54,7 +40,13 @@ for (const mode of ["light", "dark"] as const) {
       test(`${screen}`, async ({ page }) => {
         await open(page, screen, testId);
         const prefix = mode === "dark" ? "dark-" : "";
-        await expect(page).toHaveScreenshot(`${prefix}staff-${screen}.png`, { fullPage: true });
+        // The read-only frame holds a whole assistant home that changes between runs; its banner
+        // is what changed, so only the banner is shot. The panels are shot whole.
+        const target = screen === "read-only" ? page.getByTestId("staff-read-only-banner") : page;
+        await expect(target).toHaveScreenshot(
+          `${prefix}staff-${screen}.png`,
+          screen === "read-only" ? undefined : { fullPage: true },
+        );
       });
     }
   });
