@@ -11,7 +11,6 @@ export const GOOD_BOTS_SURFACES: readonly string[] = [
   "pages/AssistantHome/",
   "pages/AssistantsAdmin/designSystem/",
   "pages/Onboarding/",
-  "botPage/",
 ];
 
 /** The only files allowed to hold raw colours, radii, shadows and font stacks: the tokens. */
