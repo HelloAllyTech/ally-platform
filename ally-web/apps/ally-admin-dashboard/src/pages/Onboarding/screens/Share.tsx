@@ -5,9 +5,9 @@ import { Link } from "react-router-dom";
 import {
   AssistantLine,
   Button,
-  ChoiceInput,
   PrimaryAction,
   Question,
+  RadioCard,
   Textarea,
   useEnterToSubmit,
 } from "@ally-ui-mono/design-system";
@@ -17,6 +17,8 @@ import { reasonOf } from "../../AssistantHome/checkupCases";
 import { TEMPLATE_COPY } from "../../Templates/copy";
 import { COPY } from "../copy";
 import { parseEmails } from "../flow";
+
+import "./share.css";
 
 import type { CheckupResult } from "../../../types/checkup";
 import type { BotDraftView } from "../types";
@@ -101,27 +103,29 @@ export const ShareScreen: React.FC<{
     <>
       {line && <AssistantLine>{line}</AssistantLine>}
       <Question title={COPY.share.title}>
-        <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="ally-options">
+        <fieldset className="ob-share__options">
           <legend className="sr-only">{COPY.share.title}</legend>
           {options.map(option => (
-            <label
+            <div
               key={option.id}
-              className="ally-option"
+              className="ob-share__option"
               data-checked={access === option.id}
-              style={option.disabled ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+              data-disabled={option.disabled || undefined}
             >
-              <ChoiceInput
-                type="radio"
+              <RadioCard
+                variant="row"
                 name="access"
+                value={option.id}
                 checked={access === option.id}
                 disabled={option.disabled}
                 onChange={() => setAccess(option.id)}
-              />
-              <span className="ally-option__text">
-                <span>{option.label}</span>
-                <span className="ally-option__hint">{option.help}</span>
-              </span>
-            </label>
+              >
+                <span className="ob-share__text">
+                  <span className="ds-type-label">{option.label}</span>
+                  <span className="ds-type-caption ob-share__hint">{option.help}</span>
+                </span>
+              </RadioCard>
+            </div>
           ))}
         </fieldset>
         {access === "invite" && (

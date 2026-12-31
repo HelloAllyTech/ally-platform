@@ -1,0 +1,29 @@
+/* Who can open the bot: one bordered row per choice, the chosen one tinted. */
+.ob-share__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2, 8px);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.ob-share__option {
+  padding: var(--ds-space-3, 12px) var(--ds-space-4, 16px);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface);
+}
+.ob-share__option[data-checked="true"] {
+  border-color: var(--ds-ink);
+  background: var(--ds-accent-soft);
+}
+.ob-share__option[data-disabled] {
+  opacity: 0.55;
+}
+.ob-share__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ob-share__hint {
+  color: var(--ds-muted);
+}
