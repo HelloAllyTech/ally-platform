@@ -88,6 +88,9 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
     no longer decides: the plan sees what waits and what was tried.
   - Half the desks' answers were dropped because the model retold what it read. The source's own passage is kept in
     its place when it says the same (`own_words`), long files included.
+  - The code desk read its files, then answered in plain words that nobody receives. Every desk step is now a tool.
+  - Two ideas were about one organisation with a few dozen people. A need is one met in many, and its number is
+    counted over all of them.
   - The live models were not the ones the trials ran on. They are now (`GENERATOR_WRITER_MODEL`, its critic, and
     `GENERATOR_DESK_MODEL`).
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the

@@ -776,7 +776,8 @@ the \
 main cause, and would not see if it were not.
 - `question`: one question whose answer tells that cause apart, for one `desk`. Ask \
 `analytics` for counts of exactly the lost people, split by what they did and had \
-before they were lost: "of the 50 who ..., how many ...?". Totals only: never ask for \
+before they were lost: "of the 50 who ..., how many ...?". Over all organisations, \
+never one of them. Totals only: never ask for \
 names, messages or what anyone wrote. Ask `code` or `manual` for how it works, `wiki` \
 for what was tried."""
 DOUBT_SCHEMA: Dict[str, Any] = {
@@ -817,7 +818,8 @@ causes of about the same weight are both named. It may be another than the one g
 organisation or course. Go for what makes the loss impossible or does the work for \
 them, before what asks them to do more.
 - `number`: the count this should move, where it stands today, and how far it could \
-go. \
+go. Counted over all organisations: what happens in one of them, with its few dozen \
+people, is no number to steer by, also when the loss was first seen there. \
 One that is already near its top, or whose people are few, is not the number: take the \
 one where they are really lost.
 - `effect`: how many more people would get what they need if it goes as hoped. Show \

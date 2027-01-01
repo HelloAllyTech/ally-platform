@@ -144,7 +144,9 @@ async def ask_desk(
         call_tool=call,
         submit=SUBMIT,
         max_steps=skill.max_steps,
-        require_tool=False,
+        # Left free, the code desk read its files and then answered in plain words,
+        # which nobody receives: 27 of 40 times in a trial (01-01).
+        require_tool=True,
         clean=lambda s: s if isinstance(s, dict) else None,
     )
     try:
