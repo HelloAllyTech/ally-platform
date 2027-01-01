@@ -414,6 +414,8 @@ FLOOR = 3
 FLOOR_AVERAGE = 3.4
 #: The share of the people it helped that a new version has to keep.
 KEEPS_MIN = 0.7
+#: Fewer than this is the estimate moving, not the page (8, then 4, of the same page).
+KEEPS_LESS = 10
 
 EVALUATOR_SYSTEM = (
     """\
@@ -1187,7 +1189,7 @@ def made_smaller(value: Dict[str, Any], before: int) -> List[str]:
     a page went from all organisations to two and then to one, and was closed as too
     small (two of three sessions, 01-01)."""
     helped = _count(value.get("helped"))
-    if helped >= KEEPS_MIN * before:
+    if helped >= KEEPS_MIN * before or before - helped < KEEPS_LESS:
         return []
     return [
         f"This version helps {helped} people, the last one {before}. Go back to "
