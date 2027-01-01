@@ -78,6 +78,7 @@ from app.core.product_hub.generator.session_skills import (
     OWN_WORK,
     PERSON_SCHEMA,
     PERSON_SYSTEM,
+    REPAIR_TOO,
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
@@ -571,6 +572,9 @@ class Session:
             lacks, claims = short_of(marks), unsupported_of(value, page)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
+            elif value.get("alsoRepairs") == "yes":
+                # Kept back until it is taken out, which a repair of the text can do.
+                claims.append(REPAIR_TOO)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
             doubt = doubt_of(marks)
             failed = (

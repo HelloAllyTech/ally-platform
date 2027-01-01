@@ -138,6 +138,10 @@ Trial sessions showed two faults, both mended. The judge of closing refused to l
 ready: now a question needs no such judgement. And one question asked a person for a count: now a small check
 (`for_a_person`) says whether it is a person's to know, and refuses counts and how the product works.
 
+A second trial showed two more. A good question was thrown away for its length or one word of ours, and the idea closed without
+a trace: it is now written once more, told what to put right (`_faults` in `asking.py`). And a published PRD held repairs beside
+the product change: the evaluator now says so (`alsoRepairs`), and the version stays back until they are taken out.
+
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.
 - Three side by side: they share GitHub's code searches a minute and the providers' limits. A run that looks

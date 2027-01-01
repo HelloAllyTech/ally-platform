@@ -461,6 +461,10 @@ also when the change is behind the screen and they notice its effect. `own_work`
 all that comes out is knowledge or order for our own team: an audit, a trace, a test \
 bench, a report, a count, a clean-up. Such work may be right to do, but it is a task \
 and not a proposal.
+- `alsoRepairs`: yes when building this includes making something that exists work as \
+it was meant to (fixing a crash, an error, a wrong provider), beside the change people \
+get. No when it only says that the repair happens elsewhere, and when the change is \
+what people see or can do while it is broken.
 - `biggestWeakness`: the one thing that, repaired, would help most. Say whether better \
 writing repairs it, more facts, or another idea.
 
@@ -475,6 +479,12 @@ OWN_WORK = "own_work"
 TASK_ONLY = (
     "Nothing changes for anyone who uses Ally: this is a task for the team. Propose "
     "what people get, or close and name the one thing that has to be found out first."
+)
+
+REPAIR_TOO = (
+    "It also repairs something that is broken. Repairs have their own queue: take the "
+    "repair out of what is built, its scope and its effort, say under what is not "
+    "included that it happens there, and let the number be one that the rest moves."
 )
 
 #: What the facts speak against. Only these keep a version back: a judge asked for
@@ -680,6 +690,7 @@ def evaluation_schema() -> Dict[str, Any]:
             },
             **{k: mark for k in MARKS},
             "changes": {"type": "string", "enum": ["product", OWN_WORK]},
+            "alsoRepairs": {"type": "string", "enum": ["yes", "no"]},
             "wouldPassAs": {
                 "type": "string",
                 "description": "The smaller, sharper proposal these facts already "
@@ -697,6 +708,7 @@ def evaluation_schema() -> Dict[str, Any]:
             "unsupported",
             *MARKS,
             "changes",
+            "alsoRepairs",
             "wouldPassAs",
             "biggestWeakness",
             "repairedBy",

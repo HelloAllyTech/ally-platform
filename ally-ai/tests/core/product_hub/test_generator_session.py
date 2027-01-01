@@ -419,3 +419,25 @@ async def test_one_missing_fact_goes_to_a_person_and_the_idea_waits():
         p, model, _, s, _ = await hold(turns=[FIRST, [turn]], over=over)
         assert p.held == [] and "submit_question" not in model.log
         assert reasons(p)[0].startswith("its session found no PRD")
+
+
+@pytest.mark.asyncio
+async def test_a_repair_is_taken_out_of_a_proposal_before_it_goes_on():
+    p, model, _, s, _ = await hold(also_repairs="yes")
+    [mended] = [e for e in s["log"] if e["what"] == "repair"]
+    assert mended["claims"][0].startswith("It also repairs something")
+    assert len(p.drafts) == 1
+    # Not taken out: it stays back.
+    p, _, _, s, _ = await hold(also_repairs="yes", still_there=[1])
+    assert p.drafts == [] and s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_a_question_with_a_fault_is_written_once_more():
+    close = ("close_session", {**UNSURE, "askAPerson": "Do trainers retype them?"})
+    limits = {"askLimits": {"perIdea": 2, "perRun": 3}}
+    long = {"question": "Why do you retype them? " * 20}
+    p, model, _, _, _ = await hold(turns=[FIRST, [close]], over=limits, question=long)
+    first, again = model.asked["submit_question"]
+    assert "lastTry" not in first and "longer than 300 characters" in again
+    assert p.held == []
