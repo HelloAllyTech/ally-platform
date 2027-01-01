@@ -95,7 +95,8 @@ any one of them can be argued around:
 unreachable until someone deliberately lists it. Deliberately excluded — tables holding
 credentials or hashes; every table carrying conversation or message content (help-seeker
 speech is PHI-adjacent by default here); and the audit log, which carries IP addresses and
-user agents.
+user agents. How often a screen is used is answered from daily counts per API route, which
+hold no person and no organisation; consent that people gave for messages is not readable.
 
 **2. Denied columns.** Identifiers that may never appear in a query *at all*, even inside an
 aggregate: secrets and tokens, direct personal contact details, and the free-text columns

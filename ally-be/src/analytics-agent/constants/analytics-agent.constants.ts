@@ -56,6 +56,14 @@
  * rather than being pointed at the raw table directly.
  */
 export const ALLOWED_TABLES: Readonly<Record<string, string>> = Object.freeze({
+  // How the product is used and set up (01-01, product owner). The first holds no person at all;
+  // the other two are views with only the columns a count needs (migration 1996861000000).
+  endpoint_usage_daily:
+    "How often each API route was called on a UTC day: the nearest thing to page visits. It never says who called or from which organisation, and includes Ally's own staff.",
+  analytics_agent_event_library:
+    'The events a roleplay can detect, one row per event somebody made: who made it and when, never its words.',
+  analytics_agent_tenant_reminders:
+    'Per organisation, whether the reminders Ally sends its learners are on.',
   // Identity, tenancy, reference data
   analytics_agent_users:
     'Platform accounts — one row per person. Contact columns are not readable.',

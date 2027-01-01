@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // `@constants` first: the admin app's barrel does module-load-time work.
 import "@constants";
@@ -132,6 +132,8 @@ describe("rules as sentences", () => {
 });
 
 describe("what the assistant can do", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("knows which details it can fill, and which list a booking goes into", () => {
     expect(fillable(APPOINTMENTS).map(f => f.key)).toEqual(["slot", "service", "status"]);
     expect(fillable(SLOTS)).toEqual([]);
@@ -139,6 +141,8 @@ describe("what the assistant can do", () => {
   });
 
   it("gives an example of what it might say, from the list", () => {
+    // The year is left out only while it is this year: on the real clock this broke on 1 January.
+    vi.useFakeTimers({ now: NOW });
     const said = examplesFor(APPOINTMENTS, [SLOTS, APPOINTMENTS], "Thu 19 Nov 2026, 11:00");
     expect(said.create).toBe("“Done: you're booked for Thu 19 Nov, 11:00.”");
     expect(said.find).toBe("“Here's what I found in Appointments.”");
