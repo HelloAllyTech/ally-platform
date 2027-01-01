@@ -465,7 +465,7 @@ class Session:
         )
 
     async def counted(self, counts: Any) -> List[Dict[str, Any]]:
-        """What the chosen design is to move, with its value today. Picked while writing,
+        """What the chosen design is to move, and its value today. Found while writing,
         three of four such numbers had no value and nobody left to ask (01-01)."""
         asked = {
             str(c["question"]).strip()[:500]: str(c.get("what") or "").strip()[:300]

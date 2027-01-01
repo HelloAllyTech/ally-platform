@@ -576,10 +576,21 @@ async def test_three_designs_are_compared_and_the_best_is_worked_out(monkeypatch
     for tool in ("publish_prd", "submit_draft"):
         said = model.asked[tool][0]
         assert "They get 1." in said and "Do it for them." in said, tool
-    # Its number is counted before a word is written.
-    assert made["numbers"] and "People who come back" in model.asked["submit_draft"][0]
+    # Its number is asked for before a word is written; the offline data has none.
+    asked = [e.get("asked") for e in s["log"] if e["what"] == "research:analytics"]
+    assert ["How many practise again within a week?"] in asked and not made["numbers"]
     # It was compared: no sceptic asks for less.
     assert "submit_direction" not in model.asked
+    real = session.ask_desk
+
+    async def knows(run, key, name, skill, questions, frame):
+        skill = session.desks_of(run)["code"] if name == "analytics" else skill
+        return await real(run, key, name, skill, questions, frame)
+
+    monkeypatch.setattr(session, "ask_desk", knows)
+    _, model, _, _, _ = await led()
+    wrote = model.asked["submit_draft"][0]
+    assert "People who come back" in wrote and '"today": "Some people do."' in wrote
     _, model, _, s, _ = await led(picks="None of them")
     assert [e for e in s["log"] if e["what"] == "design"][0]["best"] == "Design 0"
 

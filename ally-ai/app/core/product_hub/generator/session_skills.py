@@ -595,7 +595,8 @@ for them. The number of this work is the one where they are lost, and its target
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
 number that is already high is the wrong number. It counts what people do, come back \
 for or do better: one of `design.numbers`, counted for this, in exactly the words its \
-`today` counts, with that value and ref as `from`. Never what the release does by itself: "a card is shown" or "a step \
+`today` counts, with that value and ref as `from`. Never what the release does by \
+itself: "a card is shown" or "a step \
 is skipped" is true the day it ships and says nothing about them.
 
 The page is that design, written down. `outcome`, `userStories`, `sees` and \
