@@ -17,6 +17,7 @@ describe('SchemaCatalogService', () => {
     // Looked for as 'COMPLETED', finished roleplays came back as 0.
     expect(text).toContain("Completed or finished = status 'ENDED'");
     expect(text).toMatch(/Stalled or stuck = .* more than 30 days ago/);
+    expect(text).toContain('Organisations have no messaging consent setting');
     expect(text).toContain('TABLE scenarios');
     expect(text).toContain('"createdBy" integer NOT NULL');
   });

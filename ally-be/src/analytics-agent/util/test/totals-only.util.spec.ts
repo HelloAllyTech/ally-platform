@@ -46,6 +46,26 @@ describe('totals only (questions another agent asks)', () => {
     );
   });
 
+  it('counts how often a screen is used, who makes events and which reminders are on', () => {
+    ok(
+      `SELECT SUM(hits) AS calls, MIN(day) AS counted_since FROM endpoint_usage_daily
+        WHERE method = 'GET' AND route LIKE '%customer-statistics%'`,
+    );
+    ok(
+      `SELECT COUNT(*) AS organisations FROM analytics_agent_tenant_reminders WHERE engagement_reminders_on`,
+    );
+    const events =
+      'FROM analytics_agent_event_library WHERE "deletedAt" IS NULL';
+    ok(
+      `SELECT COUNT(*) AS events, COUNT(DISTINCT "createdBy") AS people ${events}`,
+    );
+    // Who made them is a person: never without how many, and never one by one.
+    refused(`SELECT COUNT(*) AS events ${events}`);
+    refused(
+      `SELECT tenant_id, COUNT(*) AS n FROM analytics_agent_tenant_reminders GROUP BY tenant_id`,
+    );
+  });
+
   it('refuses a person, their id, their name or a listing', () => {
     refused(
       `SELECT counselor_id, COUNT(*) AS n FROM ${S} GROUP BY counselor_id`,

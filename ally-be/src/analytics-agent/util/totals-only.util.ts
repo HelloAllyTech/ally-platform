@@ -39,7 +39,7 @@ const LANGUAGE_KEY =
   /(?:\b[a-z_][a-z0-9_]*\s*\.\s*)?"?\bmetadata\b"?\s*->>\s*'languageId'/gi;
 /** Relations with no person in them: every other `analytics_agent_*` view, and the plain ones named. */
 const NO_PEOPLE =
-  /^analytics_agent_(tenants|scenario_tenants|track_tenants|case_tenants|llm_usage)$/i;
+  /^analytics_agent_(tenants|tenant_reminders|scenario_tenants|track_tenants|case_tenants|llm_usage)$/i;
 const readsPeople = (text: string): boolean =>
   (text.match(/\banalytics_agent_\w+/gi) ?? []).some((t) => !NO_PEOPLE.test(t));
 /** Listing functions: they put many rows' values in one cell. */
