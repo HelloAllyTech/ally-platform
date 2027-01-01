@@ -13,6 +13,8 @@ export const TOTALS_ONLY = Object.freeze({
   MAX_ROWS: 24,
   MAX_COLUMNS: 6,
   MAX_CELL_CHARS: 80,
+  /** Plans asked for one question: a broken rule or a question back leaves room for another. */
+  ATTEMPTS: 3,
 });
 
 export const TOTALS_ONLY_RULES =
@@ -20,7 +22,11 @@ export const TOTALS_ONLY_RULES =
   'or the group it is broken down by. Never select a person, their name or an id, and never read ' +
   `free text. At most ${TOTALS_ONLY.MAX_ROWS} rows. Whenever the figures are about learners or other ` +
   'people, also return how many distinct people each row covers, in a column named "people". Say the ' +
-  'period in the query (the last 90 days unless the question names one).';
+  'period in the query (the last 90 days unless the question names one; none for how things stand today). Another program asks, so ' +
+  'nobody can answer a question back: never return intent="clarify". Take the most usual meaning, ' +
+  'and let the column names say what was counted. When only part can be counted, count that part. ' +
+  'Refuse only when nothing in the catalogue comes close, and name in `message` the nearest thing ' +
+  'that can be counted.';
 
 const USERS = 'analytics_agent_users';
 /** Relations that hold what people typed. */
@@ -28,6 +34,9 @@ const TEXT_TABLES = /\bkb_retriev|\banalytics_agent_kb_|\bblogs\b/i;
 /** Columns that name a person or hold words they wrote, whichever table they are in. */
 const PERSON_COLUMNS =
   /\b(username|user_name|full_name|first_name|last_name|externalid|profileimageurl|metadata|query|comments?|description|reason)\b/i;
+/** The one key of `metadata` that may be read: which language a roleplay was held in. */
+const LANGUAGE_KEY =
+  /(?:\b[a-z_][a-z0-9_]*\s*\.\s*)?"?\bmetadata\b"?\s*->>\s*'languageId'/gi;
 /** Relations with no person in them: every other `analytics_agent_*` view, and the plain ones named. */
 const NO_PEOPLE =
   /^analytics_agent_(tenants|scenario_tenants|track_tenants|case_tenants|llm_usage)$/i;
@@ -97,7 +106,9 @@ function withoutAggregates(expr: string): string {
 
 /** Why a query is not totals only, before it runs. */
 export function checkTotalsQuery(sql: string): TotalsCheck {
-  const text = stripStringLiterals(sql).replace(/"/g, ' ');
+  const text = stripStringLiterals(
+    sql.replace(LANGUAGE_KEY, ' language_key '),
+  ).replace(/"/g, ' ');
   if (TEXT_TABLES.test(text))
     return no(
       'that table holds what people typed, which this caller may not read',
@@ -106,6 +117,10 @@ export function checkTotalsQuery(sql: string): TotalsCheck {
     return no('use one SELECT, without UNION');
   if (!AGGREGATES.test(text)) return no('the query has no aggregate');
   if (LISTS.test(text)) return no("a cell may not list several rows' values");
+  if (/\bsettings\b/i.test(text))
+    return no(
+      'nothing says which keys "settings" has, and a guessed one counts 0',
+    );
   const named = text.match(PERSON_COLUMNS);
   if (named) return no(`the column "${named[0]}" can name a person`);
   if (new RegExp(`\\b${USERS}\\b`, 'i').test(text)) {

@@ -71,7 +71,9 @@ from app.core.product_hub.generator.session_skills import (
     LOOSE_KINDS,
     MARKS,
     ORCHESTRATOR_SYSTEM,
+    OWN_WORK,
     SPECIALISTS,
+    TASK_ONLY,
     doubt_of,
     evaluation_schema,
     marks_of,
@@ -111,7 +113,8 @@ TURN_TOKENS = 6000
 EVALUATION_TOKENS = 6000
 LOG_TEXT = 500
 
-CLOSED = "session closed"
+#: Not "session closed", as before 12-31: ally-be gives those one more go.
+CLOSED = "its session found no PRD"
 NOT_JUDGED = "not reviewed (session"
 
 #: Told to the writer.
@@ -303,6 +306,7 @@ class Session:
                 {
                     "found": a["found"],
                     "answer": (a["answer"] or " ".join(_quotes(a)))[:LOG_TEXT],
+                    **({"whyNot": a["whyNot"][:LOG_TEXT]} if a.get("whyNot") else {}),
                 }
                 for a in answers
             ],
@@ -315,6 +319,7 @@ class Session:
                         "found": a["found"],
                         "answer": a["answer"] or " ".join(_quotes(a)),
                         "refs": [f["ref"] for f in a["facts"]],
+                        **({"whyNot": a["whyNot"]} if a.get("whyNot") else {}),
                     }
                     for a in answers
                 ]
@@ -540,6 +545,8 @@ class Session:
             self.judged += 1
             marks = marks_of(value)
             lacks, claims = short_of(marks), unsupported_of(value, page)
+            if value.get("changes") == OWN_WORK:
+                lacks.insert(0, TASK_ONLY)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
             doubt = doubt_of(marks)
             failed = (

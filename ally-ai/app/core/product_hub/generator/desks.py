@@ -113,9 +113,12 @@ def _tools_of(run: HubRun, skill: Skill) -> List[Any]:
 async def ask_desk(
     run: HubRun, key: str, name: str, skill: Skill, questions: List[str], frame: str
 ) -> List[Dict[str, Any]]:
-    """One desk's answers: {desk, question, found, answer, facts}."""
+    """One desk's answers: {desk, question, found, answer, facts}, and `whyNot` when the
+    Analytics Agent said why a number can't be had."""
     started = time.monotonic()
     figures: List[Dict[str, Any]] = []
+    #: What the Analytics Agent said when it could not count something.
+    whys: List[str] = []
 
     async def call(tool: str, args: Dict[str, Any]) -> Dict[str, Any]:
         if skill.places and args.get("where") not in skill.places:
@@ -123,6 +126,9 @@ async def ask_desk(
         res = await run.call_tool(tool, args)
         if tool == ASK_TOOL and isinstance(res, dict) and res.get("ok"):
             figures.extend(res.get("items") or [])
+        elif tool == ASK_TOOL and isinstance(res, dict) and res.get("reason"):
+            asked = str(args.get("question") or "")[:160]
+            whys.append(f"{asked} {str(res['reason'])[:200]}")
         return res
 
     job = AnswerJob(
@@ -172,6 +178,7 @@ async def ask_desk(
                 "found": a["found"] if ok else "no",
                 "answer": str(a.get("answer") or "").strip()[:800] if ok else "",
                 "facts": facts if ok else [],
+                **({"whyNot": " | ".join(whys)[:600]} if whys and not ok else {}),
             }
         )
     # A figure the Analytics Agent gave is kept with its question, whatever the desk

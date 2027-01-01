@@ -30,6 +30,22 @@ describe('totals only (questions another agent asks)', () => {
     );
   });
 
+  it('reads the language of a roleplay, and nothing else of its metadata', () => {
+    const by = (key: string) =>
+      `SELECT COALESCE(l.value, 'en') AS language, COUNT(DISTINCT s."counselorId") AS people
+         FROM ${S} s LEFT JOIN languages l ON l.id = NULLIF(s.metadata->>'${key}', '')::int
+        WHERE s.status = 'ENDED' GROUP BY 1 LIMIT 20`;
+    ok(by('languageId'));
+    ok(by('languageId').replace('s.metadata', 's."metadata"'));
+    refused(by('caseNotes'));
+    refused(
+      `SELECT COUNT(*) AS n FROM analytics_agent_tenants t WHERE t.settings->>'reminders' = 'true'`,
+    );
+    refused(
+      by('languageId').replace('WHERE', "WHERE s.metadata->>'x' = '' AND"),
+    );
+  });
+
   it('refuses a person, their id, their name or a listing', () => {
     refused(
       `SELECT counselor_id, COUNT(*) AS n FROM ${S} GROUP BY counselor_id`,

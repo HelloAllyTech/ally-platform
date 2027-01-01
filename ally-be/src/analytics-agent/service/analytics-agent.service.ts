@@ -24,6 +24,7 @@ import {
 import {
   checkTotalsQuery,
   checkTotalsResult,
+  TOTALS_ONLY,
   TOTALS_ONLY_RULES,
   totalsLines,
 } from '../util/totals-only.util';
@@ -237,7 +238,7 @@ export class AnalyticsAgentService {
   /**
    * A question another agent asks (the Hub's, 12-23): figures about groups, never about a person.
    * The same planner, catalogue, guard and read-only run as `ask`, with the totals-only rules on
-   * the query and again on its rows (`totals-only.util.ts`), one retry when the plan breaks one.
+   * the query and again on its rows (`totals-only.util.ts`), and another try when the plan breaks one or asks back.
    * No narration: the rows are written out in code, so no model reads them before the checks.
    */
   async askTotals(rawQuestion: string): Promise<AnalyticsTotalsAnswer> {
@@ -261,8 +262,18 @@ export class AnalyticsAgentService {
     };
     let last = '';
     let sql = '';
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < TOTALS_ONLY.ATTEMPTS; attempt++) {
       const { plan } = await this.planViaAi(asked, catalog, history);
+      if (plan.intent === 'clarify') {
+        // Another agent asks: nobody is there to answer, and the question went unanswered.
+        last = plan.message || 'The question can be read in several ways.';
+        history.push({
+          question: asked,
+          sql: '',
+          answer: `Nobody can answer you. Take the most usual meaning, and name the columns by what they count. You asked: ${last}`,
+        });
+        continue;
+      }
       if (plan.intent !== 'sql')
         return refuse(plan.message || 'Analytics cannot answer that.');
       sql = quoteMixedCaseColumns(plan.sql, columnNames);

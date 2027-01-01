@@ -1409,3 +1409,17 @@ export function goalSpecOf(
     .map((x) => ({ id: x.id, statement: x.statement }));
   return { lanes, nonGoals };
 }
+
+/** Whether an Analytics answer ("label: value, …" lines) has numbers, and every one is 0. */
+export function onlyZeros(lines: readonly string[]): boolean {
+  const numbers = lines
+    .flatMap((l) => [...l.matchAll(/:\s*(-?[\d.]+)%?\s*(?=,|;|$)/g)])
+    .map((m) => Number(m[1]))
+    .filter((n) => !Number.isNaN(n));
+  // A withheld group has people in it: too few to show, but not none.
+  return (
+    numbers.length > 0 &&
+    numbers.every((n) => n === 0) &&
+    !lines.some((l) => l.includes('figures withheld'))
+  );
+}

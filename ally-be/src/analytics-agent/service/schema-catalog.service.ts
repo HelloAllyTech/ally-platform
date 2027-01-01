@@ -7,6 +7,8 @@ import {
   DENIED_COLUMN_PATTERNS,
 } from '../constants/analytics-agent.constants';
 
+import { CATALOG_WORDS } from '../constants/analytics-words.constants';
+
 export interface CatalogColumn {
   name: string;
   type: string;
@@ -144,6 +146,9 @@ export class SchemaCatalogService {
       'Columns not listed for a table do not exist or are not readable. Some',
       'columns are camelCase and must be double-quoted in SQL (e.g. "occurredAt");',
       'snake_case columns need no quoting.',
+      '',
+      'WHAT WORDS MEAN HERE:',
+      ...CATALOG_WORDS.map((words) => `- ${words}`),
       '',
       ...lines,
     ].join('\n');

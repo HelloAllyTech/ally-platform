@@ -259,10 +259,18 @@ class HubRun:
             self.refusals.append({"tool": name, "reason": str(res["refused"])[:200]})
         if isinstance(res, dict) and isinstance(res.get("source"), str):
             self.tool_sources[name] = res["source"]
+        self._count_tools(res.pop("toolSpendUsd", None) if type(res) is dict else None)
         _collect_refs(
             res, name, self.returned_refs, self.tool_texts, self.returned_seen
         )
         return res
+
+    def _count_tools(self, usd: Any) -> None:
+        """ally-be pays for some tools (Analytics, web) on this run's cap: `usd` so far.
+        Sessions went a quarter over it when only the models were counted."""
+        if isinstance(usd, (int, float)) and usd > 0:
+            left = max(0.0, self.request.budget_usd - float(usd))
+            self.guard.cap_usd = min(self.guard.cap_usd, left)
 
     async def embed(self, texts: List[str]) -> List[List[float]]:
         """Embed through the guard: reserve, call, price, book `llm_usage`."""

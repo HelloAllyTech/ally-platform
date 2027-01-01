@@ -106,6 +106,7 @@ import {
   askedToday,
   leftOutToday,
   neverJudged,
+  onlyZeros,
   NOT_WRITTEN,
   dailyRunCapUsd,
   fitWaitingCards,
@@ -1578,7 +1579,9 @@ export class HubGeneratorService
             items.flatMap((x) => [x.sourceRef, fenceScrub(x.sourceRef)]),
           ),
         ]);
-        return { ok: true, source, items };
+        // What the tools of this run cost so far: ally-ai takes it off what it may still spend.
+        const toolSpendUsd = (await this.store.run(r.id))?.toolSpendUsd ?? 0;
+        return { ok: true, source, items, toolSpendUsd };
       },
     });
     return [
@@ -1784,6 +1787,13 @@ export class HubGeneratorService
       });
     // No rows can mean the question missed the data, so it is never read as "nobody does this".
     if (!out.lines.length) throw new AgentGatewayRefusal('analytics_no_rows');
+    // Nor can a row of nothing but zeros: on 12-31 "0 completed roleplays, 0 people" stood beside
+    // 3,082 in the same session, and the idea was closed on it.
+    if (onlyZeros(out.lines))
+      throw new AgentGatewayRefusal('analytics_only_zeros', {
+        reason:
+          'Every number came back 0, so the question probably missed the data. Ask for one plain count.',
+      });
     const now = new Date().toISOString();
     return [
       {
