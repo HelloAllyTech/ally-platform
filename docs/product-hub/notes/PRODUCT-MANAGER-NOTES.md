@@ -76,6 +76,9 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   lost reach each design's first moment (a design behind a login nobody had used was picked once). The evaluator
   then lists what the page lost of the design (`watered_down`): "made for you, press launch" had become "a guided
   path".
+- **A result is what people do.** Three of four good pages counted what the release does ("feedback shown before the
+  rating"), true the day it ships. The evaluator names what people then do and the page is written for that
+  (`moves_by_itself`).
 - **What is built is decided on the page.** `left_open` finds sentences that leave a part of the build "unknown"
   or "to be decided" and the page waits until they are settled. Why people leave may stay unknown.
 - **The first live plan (01-01) ended with no PRD from four sessions**, where trials had five of six. What it changed:

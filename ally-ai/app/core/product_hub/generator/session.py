@@ -113,6 +113,7 @@ from app.core.product_hub.generator.session_skills import (
     evaluation_schema,
     left_open,
     made_smaller,
+    moves_by_itself,
     marks_of,
     repairs_of,
     short_of,
@@ -848,6 +849,9 @@ class Session:
                 if self.versions == 1:
                     better = [*lacks, *too_small(value), *watered_down(value)]
                 lacks = [*below_floor(marks), *made_smaller(value, self.helped)]
+                # Worth one more version; after that it is only mended.
+                own = moves_by_itself(value)
+                lacks += own if self.versions == 1 else []
                 self.helped = max(self.helped, int(value.get("helped") or 0))
                 claims += left_open(page)
             if value.get("changes") == OWN_WORK:
@@ -868,6 +872,7 @@ class Session:
             )
             if self.led:
                 loose += [*watered_down(value), *undecided_of(value)]
+                loose += moves_by_itself(value)
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.

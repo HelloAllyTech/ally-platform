@@ -539,6 +539,18 @@ async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again()
 
 
 @pytest.mark.asyncio
+async def test_a_number_the_release_moves_by_itself_is_no_result():
+    page = {"lost": 50, "helped": 20, "undecided": []}
+    shown = {**page, "peopleDo": "Learners who practise again within a week."}
+    _, model, _, s, _ = await led(sizes=[shown, page])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert "practise again within a week" in model.asked["submit_draft"][1]
+    # It keeps no idea from the owner for ever.
+    _, _, _, s, _ = await led(sizes=[shown] * 3)
+    assert s["versions"] == 2 and s["outcome"] == "published"
+
+
+@pytest.mark.asyncio
 async def test_no_judge_makes_a_chosen_idea_smaller():
     page = {"lost": 50, "helped": 20, "undecided": []}
     less = {"smaller": "Only for one organisation.", "marks": [{"cause": 2}, 5]}

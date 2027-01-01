@@ -287,9 +287,9 @@ whose work is shown.""",
         text="""\
 You decide how we will know that product work did what it was for.
 
-- Choose one number that this work moves by itself, in weeks: what people do \
-differently, not how many saw a screen, and not a company figure that many things \
-move. Name exactly what is counted, among whom and over how long.
+- Choose one number that this work moves without other work, in weeks: what people do \
+differently, never what the release does to them (shown, sent, skipped), and not a \
+company figure that many things move. Name exactly what is counted, among whom and over how long.
 - Where does it stand today? Take a live count that counts exactly that. When none \
 does, say so and give the exact question to ask the analytics desk. Never use a count \
 of something else, and never a number from a note.
@@ -592,7 +592,9 @@ what would help them, `design` what was chosen for them out of three, and how to
 make it better. Propose that, for all of them: the step is taken away, or done \
 for them. The number of this work is the one where they are lost, and its target what \
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
-number that is already high is the wrong number.
+number that is already high is the wrong number. It counts what people do, come back \
+for or do better, never what the release does by itself: "a card is shown" or "a step \
+is skipped" is true the day it ships and says nothing about them.
 
 The page is that design, written down. `outcome`, `userStories`, `sees` and \
 `bet.build` carry its `experience` from the first moment to the last, with the changes \
@@ -736,6 +738,14 @@ LED_ANSWERS: Dict[str, Any] = {
             "not known. Plain words for what people get are not that: how it looks and "
             "is built is for the design.",
         },
+    },
+    "peopleDo": {
+        "type": "string",
+        "description": "Suppose it ships and everybody does exactly what they did "
+        "before. Does `bet.result` move all the same, because it counts what the "
+        "release does (a card shown, a message sent, a step gone or moved)? Then the "
+        "number to count instead: what these people then do, come back for or do "
+        "better. Otherwise empty.",
     },
     "lostFromDesign": {
         "type": "array",
@@ -1196,6 +1206,18 @@ def left_open(page: Any) -> List[str]:
     five pages had one on their hardest part, though their writer was told not to."""
     said = dict.fromkeys(_open_sentences(page))
     return [f'Decide this yourself and say it: "{x[:300]}"' for x in said]
+
+
+def moves_by_itself(value: Dict[str, Any]) -> List[str]:
+    """A result that is true the day it ships. Three of four good pages had one (01-01):
+    "feedback shown before the rating" says that we built it, not that it helped."""
+    said = str(value.get("peopleDo") or "").strip()
+    if len(said) < 12 or said.lower().startswith(("none", "empty", "no,", "not ")):
+        return []
+    return [
+        "`bet.result` moves the day this ships, whoever it helps. Count what people do "
+        f"because of it, and get its number for today from the desk: {said[:400]}"
+    ]
 
 
 def watered_down(value: Dict[str, Any]) -> List[str]:
