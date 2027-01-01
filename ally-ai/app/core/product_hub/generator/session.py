@@ -75,7 +75,12 @@ from app.core.product_hub.generator.session_skills import (
     CLOSE_SCHEMA,
     CLOSE_SYSTEM,
     CLOSINGS,
+    DIAGNOSIS_PARTS,
+    DIAGNOSIS_SCHEMA,
+    DIAGNOSIS_SYSTEM,
     DIRECTION_SYSTEM,
+    DOUBT_SCHEMA,
+    DOUBT_SYSTEM,
     EVALUATOR_SYSTEM,
     LED_DIRECTION,
     LED_JUDGING,
@@ -92,8 +97,8 @@ from app.core.product_hub.generator.session_skills import (
     SPECIALISTS,
     TASK_ONLY,
     TODAY_ASKS,
-    TURN,
     UNKNOWN,
+    Specialist,
     doubt_of,
     evaluation_schema,
     marks_of,
@@ -105,6 +110,9 @@ from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
+#: The causes weighed before a session on a chosen idea starts.
+CAUSES_MAX = 5
+DOUBT_PARTS = ("cause", "ifTrue", "desk", "question")
 #: How much of each part of an opportunity goes into a question (500 at most).
 TODAY_PART = 180
 #: Below this a session does not start: the draft is written the short way.
@@ -199,6 +207,8 @@ class Session:
     idea: Optional[CandidateIn] = None
     found: List[Dict[str, Any]] = field(default_factory=list)
     thinking: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    #: Why people are lost there, for an idea a plan chose ({} until it is known).
+    diagnosis: Dict[str, Any] = field(default_factory=dict)
     draft: Optional[Dict[str, Any]] = None
     verdict: Optional[Dict[str, Any]] = None
     #: Whether the last version reached the mark, and what it lacks when not.
@@ -285,12 +295,20 @@ class Session:
         """What was decided before the session, for who judges and who writes."""
         o = self.idea.opportunity if self.idea else None
         shown_of = {"who", "need", "effect", "brief"}
-        return {"chosen": o.model_dump(include=shown_of)} if o else {}
+        if not o:
+            return {}
+        return {"chosen": o.model_dump(include=shown_of), **self.diagnosis}
 
     def opportunity(self) -> Dict[str, Any]:
         """All the product manager found, its doubts too: for the team."""
         o = self.idea.opportunity if self.idea else None
-        return {"opportunity": o.model_dump(by_alias=True)} if o else {}
+        if not o:
+            return {}
+        return {"opportunity": o.model_dump(by_alias=True), **self.diagnosis}
+
+    def specialists(self) -> Dict[str, Specialist]:
+        """Nobody to cut a first slice for a chosen idea: each one cut it to a pilot."""
+        return {k: v for k, v in SPECIALISTS.items() if not (self.led and k == "slice")}
 
     def research(self, thinking: bool = True) -> Dict[str, Any]:
         """What was found, and (not for a judge) what the specialists concluded."""
@@ -312,6 +330,65 @@ class Session:
         # Its own questions are still the lead's to ask.
         self.asked.discard("code")
         return {"today": said["answers"]} if said.get("answers") else {}
+
+    async def diagnose(self, today: Dict[str, Any]) -> None:
+        """Why people are lost there, by our data, before anyone designs for it."""
+        if not self.led or not self.can_think():
+            return
+        desks = desks_of(self.run)
+        body = {**self.case(), **self.opportunity(), **today}
+        doubts = await self._diagnosis("doubt", DOUBT_SYSTEM, DOUBT_SCHEMA, body)
+        causes = [
+            {k: str(c.get(k) or "").strip()[:500] for k in DOUBT_PARTS}
+            for c in (doubts.get("causes") or [])[:CAUSES_MAX]
+            if isinstance(c, dict) and c.get("desk") in desks and c.get("question")
+        ]
+        if not causes or not self.can_think():
+            return
+        had, asked = len(self.found), set(self.asked)
+        by_desk: Dict[str, List[str]] = {}
+        for c in causes:
+            by_desk.setdefault(c["desk"], []).append(c["question"])
+        await asyncio.gather(*(self._ask(d, q) for d, q in by_desk.items()))
+        self.asked = asked
+        found = self.found[had:]
+        if not found or not self.can_think():
+            return
+        value = await self._diagnosis(
+            "settle",
+            DIAGNOSIS_SYSTEM,
+            DIAGNOSIS_SCHEMA,
+            {**body, "causes": causes, "found": found},
+        )
+        said = {k: str(value.get(k) or "").strip()[:900] for k in DIAGNOSIS_PARTS}
+        if not said["cause"] or not said["way"]:
+            return
+        weighed = [
+            {
+                **{k: str(c.get(k) or "")[:500] for k in ("cause", "verdict")},
+                "explains": str(c.get("explains") or "")[:600],
+                "refs": [r for r in c.get("refs") or [] if r in self.signals],
+            }
+            for c in (value.get("causes") or [])[:CAUSES_MAX]
+            if isinstance(c, dict)
+        ]
+        self.diagnosis = {"diagnosis": {**said, "causes": weighed}}
+        self.note("diagnosis", **{k: v[:LOG_TEXT] for k, v in said.items()})
+
+    async def _diagnosis(
+        self, name: str, system: str, schema: Dict[str, Any], body: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        return await think(
+            self.run,
+            f"{name}:{self.key}",
+            "drafter",
+            system,
+            f"submit_{name}",
+            schema,
+            "Why are these people lost at this moment?",
+            body,
+            "medium",
+        )
 
     def first_look(self) -> Dict[str, Any]:
         """For the lead alone: what is left to propose, when the note is a repair."""
@@ -449,9 +526,10 @@ class Session:
             return await self._consult(specialist, task)
 
     async def _consult(self, specialist: str, task: str) -> str:
-        who = SPECIALISTS.get(specialist)
+        who = self.specialists().get(specialist)
         if not who:
-            return self.reply({"error": f"Specialists: {', '.join(SPECIALISTS)}."})
+            error = f"Specialists: {', '.join(self.specialists())}."
+            return self.reply({"error": error})
         if not self.can_think():
             return self.reply({"error": "No budget left for thinking."})
         value = await think(
@@ -687,8 +765,6 @@ class Session:
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.
             wont = WONT_DO in (verdict.get("failed") or [])
-            if not lacks and self.led and doubt == "cause" and self.versions == 1:
-                lacks.append(f"{TURN}{why['cause']}")
             if not lacks and not wont and (failed or claims or loose or asked or doubt):
                 mended = await self.repair(
                     draft,
@@ -1053,9 +1129,9 @@ def _tools(s: Session) -> List[StructuredTool]:
             "consult",
             "Give one specialist a task. They read the whole case file; say what you "
             "want from them and what you doubt.\n"
-            + "\n".join(f"- {n}: {x.does}" for n, x in SPECIALISTS.items()),
+            + "\n".join(f"- {n}: {x.does}" for n, x in s.specialists().items()),
             lambda specialist="", task="": s.consult(specialist, task),
-            specialist={"type": "string", "enum": list(SPECIALISTS)},
+            specialist={"type": "string", "enum": list(s.specialists())},
             task=text,
         ),
         tool(
@@ -1095,6 +1171,7 @@ def _tools(s: Session) -> List[StructuredTool]:
 async def lead(s: Session) -> Optional[str]:
     """The orchestrator's loop. What broke it, or None."""
     today = await s.today()
+    await s.diagnose(today)
     case = json.dumps(
         {**s.case(), **s.opportunity(), **today, **s.first_look()}, ensure_ascii=False
     )

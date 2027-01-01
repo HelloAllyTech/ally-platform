@@ -55,8 +55,13 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   found, and what the owner said no to; `learned` adds measured results and the owner's answers.
 
 - **What our own product does today is looked up first.** The code desk is asked about the moment an
-  opportunity is about before the lead starts, and an unknown about our own screens marks a proposal down. When
-  the facts favour another cause, the first version goes back to be turned towards it.
+  opportunity is about before the lead starts, and an unknown about our own screens marks a proposal down.
+- **The cause is diagnosed before anyone designs.** `Session.diagnose`: three to five rival causes, one question
+  each to the desk that can tell them apart, then a verdict with counts. Its cause, people, way and number replace
+  the plan's guess for the lead, the writer and the judge. Before this, three of three trial sessions met a
+  stronger cause only after writing, and closed or shrank to a pilot.
+- **No pilots.** A chosen idea has no `slice` specialist, and a release for one organisation or course is marked
+  down: at our size it reaches a handful and proves nothing.
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal

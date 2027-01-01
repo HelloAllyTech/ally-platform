@@ -523,11 +523,12 @@ new experience from start to end. Small is the code, never the change people fee
 never unknown: the code desk reads the screens, the role checks and the switches. Ask \
 until you can say exactly what people see, what they can do, and what is missing. A \
 proposal that says "it is unknown whether they can already" is not ready.
-- The cause you were given is a guess. Hold every number against it: would these \
-people ever reach the thing you want to build? When a number speaks for another cause \
-(hardly anyone who was lost even tried), turn: the need stays, and the proposal meets \
-it where those people really are. Never go on with the old way and call the number a \
-risk.
+- `diagnosis` weighed the causes against our data before you started. Build on it: its \
+`cause`, `people`, `way` and `number` replace those of the opportunity where they \
+differ. Turn from it only for a fact it did not have. With `goOn` "no", check its one \
+deciding fact and close.
+- The first release goes to everyone at that step. A pilot in one organisation or one \
+course is no proposal at our size: it reaches a handful and proves nothing.
 - The proposal is at least as big as `effect`. A version that reaches a handful, or \
 adds a card or a message beside what exists, is not what was chosen.
 - When the step turns out to be lost because something does not work, making it work \
@@ -545,7 +546,8 @@ chosen on. Judge this proposal as the answer to it, and read the marks so:
 signals. `problem` asks whether the proposal understands these people at that moment; \
 it is below 4 only when it does not, or a signal speaks against it.
 - `worth`: if this goes as hoped, does it give these people what the need was chosen \
-for? About the chosen `effect` or more is a 4 or 5. A part of them, or a part of the \
+for? About the chosen `effect` (the one of `diagnosis`, where there is one) or more \
+is a 4 or 5. A part of them, or a part of the \
 need, is a 3. A few people, or a small addition beside what exists, is a 2, however \
 tidy. Its arithmetic has to be there and hold.
 - `solution`: would these people be glad of it, and is it better than the other ways \
@@ -553,8 +555,15 @@ it names? The cautious way is not the better one.
 - Ally is young: tens of organisations, hundreds of learners. Ten learners can be a \
 large share. Judge the share, and never ask for more certainty than such numbers can \
 give: a plain comparison with before, said honestly, is a good measure.
-- `cause` is a 2 when a number in the signals says that most of these people would \
-never reach what is built: naming it as a risk answers nothing.
+- `cause`: `diagnosis`, where there is one, weighed the rival causes against our data \
+before anything was written. A proposal that meets the cause it found, for the people \
+it counted, is a 4. That a rival it found to fall, to explain fewer, or to be unknown \
+might still matter is for `biggestGap`, not for the mark. It is a 2 when the proposal \
+meets another cause, or when a number says that most of these people would never reach \
+what is built.
+- A number that is near its top already leaves nothing to win: a few points on it are \
+a 2 for `worth`. So is a pilot in one organisation or course, and `wouldPassAs` never \
+asks for one.
 - How Ally's own product works today can be looked up. A proposal that leaves it \
 unknown has at most a 3 for `evidence` and for `solution`, and `fix` names what to \
 look up.
@@ -579,12 +588,99 @@ TODAY_ASKS = (
     "From the code: which parts of this exist already, which role may use each, and "
     "which switch turns it on? {way}",
 )
-#: One weak cause may pass with a doubt (`doubt_of`), but not before the lead has tried
-#: to turn the proposal to what the facts speak for.
-TURN = (
-    "The facts speak for another cause as well. Turn the proposal so that it meets the "
-    "need under that one too, or show with a fact that it is not so: "
-)
+#: Before the lead starts on an idea a plan chose. Three of three sessions in a trial
+#: set out from the plan's guess at the cause, met a stronger one at the end, and closed
+#: or shrank. A cause is cheap to test, and dear to find out about after writing.
+DOUBT_SYSTEM = """\
+You find out why people are lost at one moment of a product, before anyone designs \
+anything. You get what the head of product chose to work on (`opportunity`), and what \
+the code says happens there today (`today`). Its `cause` is a guess. Name the rival \
+causes and how to tell them apart with data that exists.
+
+- Three to five causes that differ in kind, the given one first. Always weigh: they \
+never came or never tried; they tried and something failed; there was nothing for them \
+to go on to, or nobody set it up; they could not find it or were not allowed; they \
+went on, but it did not count; they saw no reason to.
+- `ifTrue`: what we would see in the numbers, the screens or the rules if this were \
+the \
+main cause, and would not see if it were not.
+- `question`: one question whose answer tells that cause apart, for one `desk`. Ask \
+`analytics` for counts of exactly the lost people, split by what they did and had \
+before they were lost: "of the 50 who ..., how many ...?". Totals only: never ask for \
+names, messages or what anyone wrote. Ask `code` or `manual` for how it works, `wiki` \
+for what was tried."""
+DOUBT_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "causes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "cause": {"type": "string"},
+                    "ifTrue": {"type": "string"},
+                    "desk": {
+                        "type": "string",
+                        "enum": ["analytics", "code", "manual", "wiki"],
+                    },
+                    "question": {"type": "string"},
+                },
+                "required": ["cause", "ifTrue", "desk", "question"],
+            },
+        }
+    },
+    "required": ["causes"],
+}
+DIAGNOSIS_SYSTEM = """\
+You settle why people are lost at one moment of a product, and what that means for \
+what to build. You get what was chosen to work on (`opportunity`), the causes that \
+could explain it with the question asked about each (`causes`), and what the desks \
+found (`found`, `today`). Only what they found counts.
+
+- For each cause: does it `hold`, `fall`, or is it `unknown`; how many of the lost \
+people it explains, with the count; and the refs that say so.
+- `cause`: what loses most of them, as the counts say, in one plain sentence. Two \
+causes of about the same weight are both named. It may be another than the one given.
+- `people`: who exactly is lost to it, and how many now.
+- `way`: what would have to be different for those people, given that cause. Change \
+`opportunity.way` when it would not reach them. Everyone at that step, never one \
+organisation or course. Go for what makes the loss impossible or does the work for \
+them, before what asks them to do more.
+- `number`: the count this should move, where it stands today, and how far it could \
+go. \
+One that is already near its top, or whose people are few, is not the number: take the \
+one where they are really lost.
+- `effect`: how many more people would get what they need if it goes as hoped. Show \
+the \
+arithmetic from `people`.
+- `goOn`: "yes"; or "no" when the facts show that hardly anyone is lost here, that it \
+exists already, or that all of it is a bug. Then `why` says so with the count. What \
+is merely unknown is a "yes"."""
+DIAGNOSIS_PARTS = ("cause", "people", "way", "number", "effect", "goOn", "why")
+DIAGNOSIS_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "causes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "cause": {"type": "string"},
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["holds", "falls", "unknown"],
+                    },
+                    "explains": {"type": "string"},
+                    "refs": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["cause", "verdict", "explains", "refs"],
+            },
+        },
+        **{k: {"type": "string"} for k in DIAGNOSIS_PARTS},
+        "goOn": {"type": "string", "enum": ["yes", "no"]},
+    },
+    "required": ["causes", *DIAGNOSIS_PARTS],
+}
 
 #: The evaluator's word for work that changes nothing for the people who use Ally. An
 #: audit of 30 cases was published as a PRD (12-31), its number the cases it had read.

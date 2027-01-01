@@ -268,6 +268,33 @@ class RuleModel(BaseChatModel):
 
     # --- policies --------------------------------------------------------------
 
+    @staticmethod
+    def _why_lost(name: str, messages) -> Dict[str, Any]:
+        """Two causes, of which the one that wasn't given holds."""
+        if name == "submit_doubt":
+            one = {"ifTrue": "We would see it.", "question": "Of them, how many?"}
+            return {
+                "causes": [
+                    {**one, "cause": "No export.", "desk": "code"},
+                    {**one, "cause": "Nobody came.", "desk": "analytics"},
+                    {**one, "cause": "The moon.", "desk": "oracle"},
+                ]
+            }
+        ref = {"refs": ["made-up"]}
+        return {
+            "causes": [
+                {"cause": "No export.", "verdict": "falls", "explains": "2", **ref},
+                {"cause": "Nobody came.", "verdict": "holds", "explains": "30", **ref},
+            ],
+            "cause": "Most never came.",
+            "people": "Thirty who never came.",
+            "way": "Start it for them.",
+            "number": "People who start: 10 of 40.",
+            "effect": "Ten more.",
+            "goOn": "yes",
+            "why": "The counts say so.",
+        }
+
     def _answer(self, messages) -> AIMessage:
         b = set(self.bound)
         for tool in b:
@@ -276,6 +303,9 @@ class RuleModel(BaseChatModel):
             return self._lead(messages)
         if "submit_answers" in b:
             return self._desk(messages)
+        if "submit_doubt" in b or "submit_settle" in b:
+            [name] = b
+            return _ai(calls=[{"name": name, "args": self._why_lost(name, messages)}])
         if "submit_evaluation" in b:
             m = self.marks.pop(0) if len(self.marks) > 1 else self.marks[0]
             args = {

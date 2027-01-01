@@ -491,3 +491,28 @@ async def test_a_reader_who_finds_it_thin_does_not_end_an_idea_chosen_for_a_goal
     assert alone["outcome"] == "closed" and s["outcome"] == "published"
     # It is mended where it can be.
     assert "not carried by its sources" in model.asked["submit_draft"][1]
+
+
+@pytest.mark.asyncio
+async def test_the_cause_is_weighed_before_anyone_designs(monkeypatch):
+    with_codebase(monkeypatch)
+    _, model, _, s, _ = await led()
+    # What exists today, then a question for each cause; only then the lead.
+    assert whats(s).index("diagnosis") < whats(s).index("skill:problem")
+    settled = model.asked["submit_settle"][0]
+    assert "Nobody came." in settled and "The moon." not in settled
+    for tool in ("publish_prd", "submit_draft", "submit_evaluation"):
+        said = model.asked[tool][0]
+        assert "Start it for them." in said and "made-up" not in said, tool
+    # An idea no plan chose starts as it did.
+    _, model, _, s, _ = await hold()
+    assert "diagnosis" not in whats(s) and "submit_doubt" not in model.asked
+
+
+@pytest.mark.asyncio
+async def test_nobody_cuts_an_idea_chosen_for_a_goal_to_a_pilot():
+    cut = [("consult", {"specialist": "slice", "task": "Cut it."})]
+    _, _, _, s, _ = await led(turns=[cut, FIRST])
+    assert "skill:slice" not in whats(s) and s["outcome"] == "published"
+    _, _, _, s, _ = await hold(turns=[cut, FIRST])
+    assert "skill:slice" in whats(s)
