@@ -1,3 +1,4 @@
+import { type GoalOpportunity, opportunityOf } from './manage.rules';
 import type { AgentsBudgetService } from 'src/llm-agent/service/agents-budget.service';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, parseOnePage } from '../shelf/one-page.rules';
@@ -659,6 +660,8 @@ export interface GateCandidate {
   laneId: string | null;
   score: number;
   signals: GateSignal[];
+  /** 01-01: what a goal's review found, when it comes from one (`manage.rules.ts`). */
+  opportunity?: GoalOpportunity;
 }
 
 /** Piece 12: the Opportunity case a run sent, and the idea types. */
@@ -1258,6 +1261,7 @@ export function gateCandidates(
   accepted: GateCandidate[];
   dropped: { themeKey: string; title: string | null; reason: string }[];
 } {
+  const metricIds = new Set((ctx.metrics ?? []).map((m) => m.id));
   const out: ReturnType<typeof gateCandidates> = { accepted: [], dropped: [] };
   const list = Array.isArray(raw) ? raw : [];
   for (const item of list) {
@@ -1325,6 +1329,7 @@ export function gateCandidates(
           .slice(0, L.CARD_LABELS_MAX)
       : [];
     const score = Number(c.score);
+    const opportunity = opportunityOf(c.opportunity, metricIds);
     out.accepted.push({
       themeKey,
       title,
@@ -1337,6 +1342,7 @@ export function gateCandidates(
       laneId: c.bucket === 'lane' ? laneId : null,
       score: Number.isFinite(score) ? Math.round(score * 1000) / 1000 : 0,
       signals,
+      ...(opportunity ? { opportunity } : {}),
     });
   }
   return out;

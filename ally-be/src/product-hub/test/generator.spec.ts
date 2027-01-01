@@ -1,4 +1,5 @@
 import type { HubMetric } from '../shelf/metrics.rules';
+import { MANAGE_ROOM } from '../generator/manage.rules';
 import { ONE_PAGE_LIMITS } from '../shelf/one-page.rules';
 import { directPage, METRIC, rawPage } from './shelf.fixtures';
 import { testJobs } from './piece-world';
@@ -1446,12 +1447,14 @@ describe('Hub agent generator (chunk 13g)', () => {
         ok: true,
         lines: ['period: Last 90 days, completed: 0, rate: none, people: 0'],
       });
-      await expect(ask('How many?')).rejects.toMatchObject({
+      await expect(ask('How many finished?')).rejects.toMatchObject({
         reason: 'analytics_only_zeros',
       });
       for (let n = 5; n < GENERATOR_LIMITS.ANALYTICS_QUESTIONS_PER_RUN; n++)
-        await ask('How many?');
-      await expect(ask('How many?')).rejects.toMatchObject({
+        await ask(`How many in week ${n}?`);
+      // The same question again is no new one: its answer is picked up.
+      await ask('How many in week 5?');
+      await expect(ask('How many more?')).rejects.toMatchObject({
         reason: 'analytics_question_limit',
       });
       (w.store.runs[0].settings as any).sources = {
@@ -2818,6 +2821,195 @@ describe('The shelf', () => {
       directResult: true,
       waitingPrds: [],
       questionLimits: { min: 0 },
+    });
+  });
+
+  describe('the product manager’s run (01-01)', () => {
+    const statements = [
+      {
+        id: 'c1',
+        section: 'Challenge',
+        sectionKey: 'challenge',
+        status: 'decided',
+        statement: 'People start and stop.',
+        ownersOwnEdit: true,
+      },
+    ];
+    const plan = {
+      strategy: {
+        challenge: 'People start and stop.',
+        approach: 'Bring them back.',
+        limits: ['No leaderboards.'],
+      },
+      learned: [{ what: 'They stop early.', suggest: 'Look there.' }],
+    };
+    const managed = () => {
+      const w = world({ candidates: true, metrics: [METRIC] });
+      (w.service as any).strategy.statements = jest.fn(async () => ({
+        version: 1,
+        statements,
+      }));
+      return w;
+    };
+
+    it('starts from the strategy and its goals, with what its last run learned', async () => {
+      const w = managed();
+      (w.store as any).lastPlan = async () => plan;
+      await w.service.runNow(OWNER);
+      const body = w.posted[0];
+      expect(body.mode).toBe('candidates');
+      expect(body.manage).toEqual({
+        statements: [
+          {
+            id: 'c1',
+            section: 'Challenge',
+            status: 'decided',
+            says: 'People start and stop.',
+            ownersOwnEdit: true,
+          },
+        ],
+        room: MANAGE_ROOM,
+        last: plan.strategy,
+        learned: plan.learned,
+      });
+      expect(body.metrics).toEqual([
+        expect.objectContaining({ id: METRIC.id }),
+      ]);
+      expect(body.strategy).toMatchObject(plan.strategy);
+    });
+
+    it('without a metric or a strategy it starts from the notes, as before', async () => {
+      const bare = world({ candidates: true });
+      await bare.service.runNow(OWNER);
+      expect(bare.posted[0].manage).toBeUndefined();
+      const w = managed();
+      (w.service as any).strategy.statements = jest.fn(async () => ({
+        version: 1,
+        statements: [],
+      }));
+      await w.service.runNow(OWNER);
+      expect(w.posted[0].manage).toBeUndefined();
+    });
+
+    it('keeps the plan and each opportunity, and hands it to the session that works it out', async () => {
+      const w = managed();
+      const run = (await w.service.runNow(OWNER))!;
+      const given = (measureId: string, title: string) => ({
+        themeKey: `goal-${title}`,
+        title,
+        problem: 'They finish and see nothing to do.',
+        why: 'The largest step.',
+        size: 'Forty people',
+        evidence: '1 fact',
+        labels: [],
+        bucket: 'lane',
+        laneId: null,
+        score: 1,
+        signals: [
+          {
+            ref: 's1',
+            source: 'notes',
+            sourceRef: `note:${w.personNote}`,
+            noteId: w.personNote,
+            quote: 'setup took forever',
+          },
+        ],
+        opportunity: { measureId, cause: 'The page ends.', effect: 7 },
+      });
+      const out = await w.tool(GENERATOR_TOOLS.SUBMIT).run(
+        {
+          runId: run.id,
+          spendUsd: 0.1,
+          drafts: [],
+          candidates: [
+            given(METRIC.id, 'Know what to do next'),
+            given('not-a-metric', 'Bring a colleague along'),
+          ],
+          report: { plan },
+        },
+        w.ctxOf(run.id, GENERATOR_TOOLS.SUBMIT),
+      );
+      expect(out.ok).toBe(true);
+      expect((w.store.runs[0].report as any).plan).toEqual(plan);
+      const cards = w.store.insertCandidates.mock.calls[0];
+      const kept = (cards as unknown[]).flat().filter((c: any) => c?.title) as {
+        opportunity?: unknown;
+      }[];
+      expect(kept[0].opportunity).toMatchObject({
+        measureId: METRIC.id,
+        cause: 'The page ends.',
+        effect: '',
+      });
+      // It names no metric this run was given, so it is an ordinary candidate.
+      expect(kept[1].opportunity).toBeUndefined();
+    });
+
+    it('a new plan replaces what the last one chose and nobody started on', async () => {
+      const w = managed();
+      const run = (await w.service.runNow(OWNER))!;
+      const waits = (id: string, card: Record<string, unknown>) =>
+        w.store.drafts.push({
+          id,
+          themeKey: id,
+          state: 'candidate',
+          reaction: null,
+          card: { score: 9, ...card },
+        } as any);
+      waits('led', { opportunity: { measureId: METRIC.id } });
+      waits('from-notes', {});
+      const send = (candidates: unknown[], runId: string) =>
+        w
+          .tool(GENERATOR_TOOLS.SUBMIT)
+          .run(
+            { runId, spendUsd: 0, drafts: [], candidates, report: { plan } },
+            w.ctxOf(runId, GENERATOR_TOOLS.SUBMIT),
+          );
+      const state = (id: string) =>
+        w.store.drafts.find((d) => d.id === id)!.state;
+      await send(
+        [
+          {
+            themeKey: 'goal-next',
+            title: 'Know what to do next',
+            problem: 'They finish and see nothing to do.',
+            why: 'The largest step.',
+            size: 'Forty people',
+            evidence: '1 fact',
+            labels: [],
+            bucket: 'lane',
+            laneId: null,
+            score: 1,
+            signals: [
+              {
+                ref: 's1',
+                source: 'notes',
+                sourceRef: `note:${w.personNote}`,
+                noteId: w.personNote,
+                quote: 'setup took forever',
+              },
+            ],
+            opportunity: { measureId: METRIC.id },
+          },
+        ],
+        run.id,
+      );
+      expect(state('led')).toBe('lapsed');
+      expect(state('from-notes')).toBe('candidate');
+    });
+
+    it('a session gets the review behind its idea, which counts as chosen', async () => {
+      const w = shelfWorld();
+      const opportunity = { measureId: METRIC.id, cause: 'The page ends.' };
+      w.store.drafts[0].card = {
+        ...(w.store.drafts[0].card as any),
+        opportunity,
+      };
+      await w.service.tick(NOW);
+      const sent = w.posted.flatMap((b) => b.candidates!);
+      expect(sent.filter((c) => c.opportunity)).toEqual([
+        expect.objectContaining({ opportunity, picked: true }),
+      ]);
+      expect(sent.filter((c) => !c.opportunity && c.picked)).toEqual([]);
     });
   });
 

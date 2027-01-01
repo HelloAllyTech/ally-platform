@@ -47,6 +47,10 @@ DEFAULT_PRICES: Dict[str, ModelPrice] = {
     EMBEDDING_MODEL: ModelPrice(input_per_m=0.15, output_per_m=0.0),
 }
 
+#: ally-be: the Analytics Agent still works on this question (each call waits ~45 s).
+NOT_YET = "analytics_not_yet"
+ASK_AGAIN = 10
+
 USAGE_TASK = LLMTask.PRODUCT_HUB_GENERATOR.value
 FEATURE = "product-hub"
 #: 12-23: why a theme or draft that doesn't fit Settings' definitions isn't proposed.
@@ -251,10 +255,14 @@ class HubRun:
         """A read tool through the gateway; refusals are answers (reported)."""
         from app.core.strategy_agent.gateway import GatewayError
 
-        try:
-            res = await self.gateway.call(name, args)
-        except GatewayError as e:
-            res = {"ok": False, "error": str(e)[:200]}
+        for _ in range(ASK_AGAIN):
+            try:
+                res = await self.gateway.call(name, args)
+            except GatewayError as e:
+                res = {"ok": False, "error": str(e)[:200]}
+            # It takes longer than one call may: the same question picks it up.
+            if not isinstance(res, dict) or res.get("refused") != NOT_YET:
+                break
         if isinstance(res, dict) and res.get("refused"):
             self.refusals.append({"tool": name, "reason": str(res["refused"])[:200]})
         if isinstance(res, dict) and isinstance(res.get("source"), str):

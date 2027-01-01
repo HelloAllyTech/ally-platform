@@ -19,6 +19,7 @@ jest.mock('langchain', () => ({
 
 import { Logger } from '@nestjs/common';
 import { createAgent } from 'langchain';
+import { TOTALS_ONLY_ASKING } from '../../util/totals-only-guard.util';
 import {
   createDatalyzeSkillMiddleware,
   DATALYZE_SKILL_NAME,
@@ -66,5 +67,26 @@ describe('invokeAnalyticalAgent', () => {
       expect.anything(),
     );
     expect(result.response).toEqual({ response: '113 learners' });
+  });
+
+  it('checks every query for totals only when another agent asks', async () => {
+    const invoke = jest.fn(async ({ messages }: { messages: unknown[] }) => ({
+      messages,
+      structuredResponse: { response: '113 learners' },
+    }));
+    (createAgent as jest.Mock).mockClear().mockReturnValue({ invoke });
+    await invokeAnalyticalAgent(
+      'How many learners?',
+      [],
+      undefined,
+      undefined,
+      { totalsOnly: true },
+    );
+    const given = (createAgent as jest.Mock).mock.calls[0][0] as {
+      middleware: { name: string }[];
+      systemPrompt: string;
+    };
+    expect(given.middleware.map((m) => m.name)).toContain('TotalsOnlyGuard');
+    expect(given.systemPrompt).toContain(TOTALS_ONLY_ASKING);
   });
 });

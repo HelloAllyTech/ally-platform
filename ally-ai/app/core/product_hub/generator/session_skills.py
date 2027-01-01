@@ -35,6 +35,14 @@ product owner. It works only when there is one; a later rewrite never loses it.
 - `close_session` ends with no proposal. That is a good result when the facts say this \
 is not worth doing: a weak proposal costs the owner's time and trust.
 
+When there is an `opportunity`, a product manager found this while asking why `goal` \
+stands where it does, and chose it over others. Its facts are in `notes`; start from \
+them, and don't look them up again. `brief` is what they ask of you, `way` only a \
+direction, and `riskiest` and `against` are where they doubt it: settle those first. \
+What you propose has to be big enough to move `goal`, in the order of what `effect` \
+works out. When the facts show a better way to the same end, take it; when they show \
+that it would not move the goal, close and say so.
+
 How a strong session goes. You choose the steps; this is where most of the quality \
 comes from:
 1. Understand before you solve. Have the problem framed, and ask the desks what \
@@ -57,11 +65,12 @@ still can't do once it is repaired. Before the first version a sceptic reads you
 direction, once, and may say what would be better: weigh it, it is often right.
 5. Have it evaluated. When it falls short, repair the thinking first, with a desk or a \
 specialist, and then have it written again with exact directions. Rewriting alone \
-rarely mends a weak idea. When only part of it is proven, keep that part and drop the \
-rest: a sure thing tied to a guess is refused with it. When the evaluator says what \
-would pass (`thisWouldPass`), have that written next, unless a fact speaks against it. \
-When its worth can't be shown, ask how many people it reaches, or cut the work until \
-it is plainly worth doing.
+rarely mends a weak idea, and neither does making it smaller and smaller: a change \
+nobody would notice passes no one. When the evaluator says what would pass \
+(`thisWouldPass`), have that written next, unless a fact speaks against it. A proposal \
+is a bet: the problem has to be shown, and that this solves it only has to be the best \
+explanation of the facts, with a first release that shows whether it was right. Say \
+what we believe, why, and what would make us stop.
 
 Rules:
 - Ask for several things in one turn whenever they don't depend on each other.
@@ -191,7 +200,11 @@ and one that a team who wanted people to love this would try.
 - For each: which cause it removes, what it leaves unsolved, what it costs, and what \
 would have to be true.
 - Pick the one that removes the cause for the most people with the least new to learn \
-and to maintain. Say why the runner-up lost.
+and to maintain. With a `goal`, it has to be one that the goal would notice. Say why \
+the runner-up lost.
+- A nudge alone (a button, a banner, a label, a reminder) is the weakest way there is: \
+pick it only when the facts show that people want the thing and don't see it. \
+Otherwise change what they get.
 - An option that only shows people the problem does not solve it. An option that \
 repeats what exists is not one.""",
         parts=(
@@ -235,7 +248,9 @@ slice, at the least cost. What only pays off later, or for few, comes later.
 - Name what must exist before it, and check with the facts that it does.
 - Leave out everything the first slice works without, and say it is left out on \
 purpose. Say what has to happen for the next slice to be worth doing.
-- Three slices at most. If the first takes more than about three weeks, cut again.""",
+- Three slices at most. If the first takes more than about three weeks, cut again. But \
+it stays big enough to change what people do: with a `goal`, one could see it there. A \
+slice that only adds a button tests nothing but the button.""",
         parts=(
             ("first", "The first slice: for whom, from which start to which end."),
             ("proves", "The belief it tests, and what result would stop us."),
@@ -334,9 +349,10 @@ MARKS: Dict[str, Tuple[str, str, str, str]] = {
     "cause": (
         "Does it solve the cause rather than the symptom?",
         "No cause, or one that the facts contradict.",
-        "A likely cause, shown weakly or not told apart from others.",
-        "The cause is shown, others were ruled out, and the work removes it. Or "
-        "nobody can know yet, and a first step that helps people finds it out.",
+        "A likely cause, but a rival that the facts support as much is passed over.",
+        "The cause is shown and the work removes it. Or it is the best explanation "
+        "of the facts, its rivals are weighed one by one, "
+        "and the first release shows whether it was right.",
     ),
     "solution": (
         "Is this the best way to solve it?",
@@ -348,8 +364,10 @@ MARKS: Dict[str, Tuple[str, str, str, str]] = {
     "worth": (
         "Is it worth the team's time now?",
         "Hardly anyone gains, or it is a small fix dressed up as a project.",
-        "Useful for some; the size of the gain is not made believable.",
-        "The gain is plain against the effort, for a goal that matters now.",
+        "Useful for some, but the goal would hardly notice; or the size of the gain is "
+        "not made believable.",
+        "Worked through with real numbers, it closes a part of the gap that one could "
+        "see, for the goal that matters now, and the effort is plain against it.",
     ),
     "scope": (
         "Is it cut and ordered well?",
@@ -421,6 +439,13 @@ in the signals. Does the signal say that, about those people? Does the number co
 what the proposal says it counts? Is what it wants to build already there?
 - For each mark, `why` names the exact words or fact that decided it. `fix` says what \
 would raise it by one, concretely enough to act on; empty at 5.
+- Nobody can prove from data, before anything changes, that a cause is THE cause or \
+that a new thing will work, and no good product was ever built on such proof. Never \
+ask for it, and never lower a mark for it. Ask of `cause`: is it the best explanation \
+of these facts, does it face its rivals, will the first release show whether it was \
+right? Three times yes is a 4. It is a 3 when you can name a rival that a fact \
+supports at least as well and the proposal is silent about it; `why` then names both. \
+It is a 2 when a fact speaks against it.
 - Most proposals deserve threes. A 4 is good work that a senior product manager would \
 sign. A 5 is rare. Never raise a mark because the writing is confident or long.
 - A gap that is owned up to, with a way to close it, costs little. A gap that is \
@@ -439,13 +464,15 @@ cause or way, the facts favour it, and the first slice would not tell them apart
 - A signal of source `context_library` is Ally's own guidance. It can back how \
 something is done, never that people have the problem. A proposal that goes against \
 one the facts show, without saying why, has a weaker solution.
-- `wouldPassAs`: look for the part that would earn 4s alone. A proposal often ties a \
-sound part to one whose cause, reach or number nobody has shown; then the sound one \
-goes alone, and the rest waits. What is left must still change something for people: \
-never name only the audit, the measuring or the finding out. Name a real part of this \
-proposal, never a wish for more facts, and never only the repair of something broken: \
-repairs have their own queue, and a proposal that is only that is refused. Then name \
-the product choice that is left when the repair is taken out, or nothing.
+- `wouldPassAs`: the proposal you would sign, made from these same facts: what to \
+build instead, for whom, and why it is the better bet. It may be bolder (when this is \
+too small for anyone to notice), built another way (when another cause or way is \
+better supported), or without a part that nobody has shown to matter. It must be big \
+enough for the goal to notice and must change something for people: never only a \
+button, a banner or a label unless the facts show that people want the thing and don't \
+see it, never only the measuring or the finding out, never a wish for more facts, \
+never only the repair of something broken. Empty when this is already it, or when \
+these facts carry no good proposal.
 - `bet.result` is the number of this work. `companyMetricItShouldHelp` is only the \
 goal it serves: never ask for its value or a target for it.
 - `worth` is a 4 when real people are shown to meet the problem (a live count, or \
@@ -453,6 +480,9 @@ several reports), it matters to a goal, and the effort is plainly small beside t
 how large the gain will be need not be known, only honestly said. It is judged on this \
 work alone. `alsoWaiting` is there to spot repeats: that \
 something else waits, however urgent, never lowers a mark.
+- With a `goal`, ask what happens to it if this goes as well as could be hoped. \
+Nothing one could see is a 2 for `worth`, however true the rest is. A first slice may \
+be small; then what it opens has to be worth it, and the proposal has to say how.
 - Proposing to do little, or to show what exists, is as good as building when the \
 facts ask for it.
 - `changes`: when this is built, does anyone who uses Ally (learner, trainer, admin, \
@@ -585,15 +615,21 @@ and mends no wrong choice, so you look at the choice now. Ask in this order:
 this is only that, name what is left to choose for people once it is repaired: what \
 they see when it fails again, what they still can't do.
 2. The cause. Do the facts show it, and does this work remove it? \
-When the cause is one of several and nobody can know yet, the right first step is the \
-cheapest one that people already gain from and that tells which it is. An audit, a \
+A cause need not be proven: it has to be the best explanation of these facts, and the \
+first release has to show whether it was right. Refuse it only for a rival that a fact \
+supports better, and name both. An audit, a \
 trace or a count alone gives them nothing: that is a task for the team, not a proposal.
 3. The way. Does it go against Ally's own guidance (`context_library`)? Is there a \
 simpler one that gives most of the gain: repair, show, connect or change what exists? \
 Leave out any part that nobody would miss.
-4. The ties. Is something proven tied to something guessed? The proven part goes alone.
+4. The size of the change. Is it only a button, a banner, a label or a reminder where \
+people need more than being told? Then it is too timid, unless the facts show that \
+they want the thing and don't see it. Is it several projects in one? Then it is too \
+much.
 5. The number. Does this work itself move it, for the people named?
-6. The worth. Do the facts show enough people, often enough, for this effort?
+6. The worth. Do the facts show enough people, often enough, for this effort? With a \
+`goal`: if all goes well, would it move so that one could see it? When not, `instead` \
+is the bolder version of this that would, not a smaller one.
 
 `holds` is no only when an answer would change what gets built, and you can say what \
 to build instead from these facts, or which one fact to look up first. An unknown the \
@@ -704,9 +740,9 @@ def evaluation_schema() -> Dict[str, Any]:
             },
             "wouldPassAs": {
                 "type": "string",
-                "description": "The smaller, sharper proposal these facts already "
-                "carry: the one part to keep and what to drop, in two sentences. Empty "
-                "when this is already that proposal, or when no part would pass.",
+                "description": "The proposal you would sign, made from these "
+                "facts: what to build and why, in three sentences. Empty when this is "
+                "already it, or when they carry none.",
             },
             "biggestWeakness": text,
             "repairedBy": {

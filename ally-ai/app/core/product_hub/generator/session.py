@@ -61,7 +61,12 @@ from app.core.agent_parts.guarded import BudgetSpent, GuardMiddleware
 from app.core.product_hub.generator.asking import ask as ask_person
 from app.core.product_hub.generator.asking import kinds_left
 from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
-from app.core.product_hub.generator.one_page import WONT_DO, whole
+from app.core.product_hub.generator.one_page import (
+    PAGE_MISSING,
+    WONT_DO,
+    one_page_fault,
+    whole,
+)
 from app.core.product_hub.generator.runtime import HubRun
 from app.core.product_hub.generator.schemas import CandidateIn
 from app.core.product_hub.generator.session_skills import (
@@ -232,7 +237,7 @@ class Session:
                 for r, s in self.signals.items()
                 if r not in looked
             ][:20],
-            "strategyGoals": [g.statement for g in self.run.request.strategy.goals],
+            **self.why_here(),
             **({"finishedWorkNearby": self.near} if self.near else {}),
             **(
                 {
@@ -245,6 +250,29 @@ class Session:
                 else {}
             ),
         }
+
+    def why_here(self) -> Dict[str, Any]:
+        """The strategy, and the goal this problem was chosen for."""
+        s = self.run.request.strategy
+        out: Dict[str, Any] = {}
+        if s.approach:
+            out["strategy"] = {
+                "challenge": s.challenge,
+                "approach": s.approach,
+                "limits": s.limits,
+            }
+        else:
+            out["strategyGoals"] = [g.statement for g in s.goals]
+        o = self.idea.opportunity if self.idea else None
+        for m in self.run.request.metrics if o else ():
+            if m.id == o.measure_id:
+                out["goal"] = m.model_dump(by_alias=True, exclude={"id", "goal_id"})
+        return out
+
+    def opportunity(self) -> Dict[str, Any]:
+        """What the product manager found, for the team; never for the evaluator."""
+        o = self.idea.opportunity if self.idea else None
+        return {"opportunity": o.model_dump(by_alias=True)} if o else {}
 
     def research(self, thinking: bool = True) -> Dict[str, Any]:
         """What was found, and (not for a judge) what the specialists concluded."""
@@ -404,6 +432,7 @@ class Session:
             f"Your task: {str(task or '').strip()[:1500] or who.does}",
             {
                 **self.case(),
+                **self.opportunity(),
                 "research": self.research(),
                 **({"currentVersion": page_of(self.draft)} if self.draft else {}),
             },
@@ -488,6 +517,7 @@ class Session:
             if not draft:
                 self.note("write", failed=True)
                 return self.reply({"error": "The writer gave nothing. Try once more."})
+            draft = await self.completed(draft, direction)
             self.versions += 1
             self.smaller = ""
             draft = with_sources(only_counted(draft))
@@ -535,6 +565,21 @@ class Session:
             None,
         )
         return refusal_of(value)
+
+    async def completed(self, draft: Dict[str, Any], direction: str) -> Dict[str, Any]:
+        """With the parts of its page the writer left out: judging a page without them
+        cost a whole evaluation to say so (four sessions, 01-01)."""
+        fault = one_page_fault(self.run.request, draft.get("onePage"))
+        if not self.run.request.metrics or not (fault or "").startswith(PAGE_MISSING):
+            return draft
+        self.note("complete", missing=str(fault)[:LOG_TEXT])
+        again = await self.write(
+            self.signals,
+            {**self.research(), "direction": direction, **self.no_repairs()},
+            SESSION_ASK + AGAIN_WRITE,
+            {"lastVersion": page_of(draft), "whatMustChange": [fault]},
+        )
+        return again or draft
 
     async def evaluate(self, because: str = "") -> str:
         async with self.writing:
@@ -600,7 +645,7 @@ class Session:
                     [
                         *failed,
                         *([f"{doubt}: {why[doubt]}"] if doubt else []),
-                        *([f"Stronger alone: {smaller}"] if smaller else []),
+                        *([f"Stronger as: {smaller}"] if smaller else []),
                         *loose,
                         *asked,
                     ],
@@ -632,7 +677,7 @@ class Session:
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
             if lacks and smaller:
                 self.smaller = smaller
-                self.lacks.insert(0, f"Write only this, and drop the rest: {smaller}")
+                self.lacks.insert(0, f"This would pass: {smaller}")
             self.note(
                 "evaluate",
                 version=self.versions,
@@ -748,7 +793,7 @@ class Session:
             ):
                 self.smaller_said = True
                 no = {
-                    "why": "The evaluator named a smaller proposal. Nobody wrote it.",
+                    "why": "The evaluator named one that would pass. Nobody wrote it.",
                     "instead": self.smaller,
                 }
                 self.note("close_refused", reason=reason[:LOG_TEXT], **no)
@@ -920,36 +965,39 @@ async def think(
     return out.value if out.status == "ok" and isinstance(out.value, dict) else {}
 
 
+def agent_tool(
+    name: str, says: str, does: Callable[..., Awaitable[str]], **args: Any
+) -> StructuredTool:
+    async def go(**kwargs: Any) -> str:
+        return await does(**kwargs)
+
+    return StructuredTool.from_function(
+        coroutine=go,
+        name=name,
+        description=says,
+        args_schema={"type": "object", "properties": args, "required": list(args)},
+    )
+
+
+def research_tool(s: Session) -> StructuredTool:
+    desks = desks_of(s.run)
+    return agent_tool(
+        "research",
+        "Put up to five questions to one desk. Call it for several desks in the "
+        "same turn.\n" + "\n".join(f"- {n}: {d.asks}" for n, d in desks.items()),
+        lambda desk="", questions=(): s.ask(desk, list(questions or [])),
+        desk={"type": "string", "enum": list(desks)},
+        questions={"type": "array", "items": {"type": "string"}},
+    )
+
+
 def _tools(s: Session) -> List[StructuredTool]:
     text = {"type": "string"}
     #: Kept in the log only. (Gemini refuses a tool that takes nothing.)
     why = {**text, "description": "Why now, in one sentence."}
-    desks = desks_of(s.run)
-
-    def tool(name: str, says: str, does: Callable[..., Awaitable[str]], **args: Any):
-        async def go(**kwargs: Any) -> str:
-            return await does(**kwargs)
-
-        return StructuredTool.from_function(
-            coroutine=go,
-            name=name,
-            description=says,
-            args_schema={
-                "type": "object",
-                "properties": args,
-                "required": list(args),
-            },
-        )
-
+    tool = agent_tool
     return [
-        tool(
-            "research",
-            "Put up to five questions to one desk. Call it for several desks in the "
-            "same turn.\n" + "\n".join(f"- {n}: {d.asks}" for n, d in desks.items()),
-            lambda desk="", questions=(): s.ask(desk, list(questions or [])),
-            desk={"type": "string", "enum": list(desks)},
-            questions={"type": "array", "items": text},
-        ),
+        research_tool(s),
         tool(
             "consult",
             "Give one specialist a task. They read the whole case file; say what you "
@@ -995,11 +1043,32 @@ def _tools(s: Session) -> List[StructuredTool]:
 
 async def lead(s: Session) -> Optional[str]:
     """The orchestrator's loop. What broke it, or None."""
+    case = json.dumps(
+        {**s.case(), **s.opportunity(), **s.first_look()}, ensure_ascii=False
+    )
+    return await run_agent(
+        s,
+        f"lead:{s.key}",
+        ORCHESTRATOR_SYSTEM,
+        _tools(s),
+        f"Lead the session on this problem.\n\n{case}",
+    )
+
+
+async def run_agent(
+    s: Session,
+    name: str,
+    system: str,
+    tools: List[StructuredTool],
+    content: str,
+    max_tokens: int = TURN_TOKENS,
+) -> Optional[str]:
+    """An agent that works with these tools until `s.done`. What broke it, or None."""
     run = s.run
     role = run.roles["drafter"].model_copy(
         update={
-            "system": ORCHESTRATOR_SYSTEM,
-            "max_tokens": TURN_TOKENS,
+            "system": system,
+            "max_tokens": max_tokens,
             "thinking_level": "low",
         }
     )
@@ -1021,7 +1090,7 @@ async def lead(s: Session) -> Optional[str]:
     )
     agent = create_agent(
         model=built[0][1],
-        tools=_tools(s),
+        tools=tools,
         system_prompt=role.system,
         middleware=middleware,
         name="product_hub_prd_session",
@@ -1030,14 +1099,7 @@ async def lead(s: Session) -> Optional[str]:
     error = None
     try:
         await agent.ainvoke(
-            {
-                "messages": [
-                    HumanMessage(
-                        content="Lead the session on this problem.\n\n"
-                        + json.dumps({**s.case(), **s.first_look()}, ensure_ascii=False)
-                    )
-                ]
-            },
+            {"messages": [HumanMessage(content=content)]},
             config={"recursion_limit": 6 * MAX_TURNS + 8},
         )
     except BudgetSpent:
@@ -1045,7 +1107,7 @@ async def lead(s: Session) -> Optional[str]:
     except Exception as e:  # noqa: BLE001 - what was made so far still counts
         error = type(e).__name__
     run.step(
-        f"lead:{s.key}",
+        name,
         error or "ok",
         started,
         cost_usd=round(sum(c["costUsd"] for c in guard.calls), 4),
@@ -1059,7 +1121,7 @@ async def screen(s: Session) -> None:
     """The first look, before the research: a repair, or work nobody outside the team
     would notice, closes here. One a person chose or answered about always goes on."""
     req, c = s.run.request, s.idea
-    if c and (c.owner_comment or c.answers):
+    if c and (c.owner_comment or c.answers or c.opportunity):
         return
     if c and (req.owner_chosen if c.picked is None else c.picked):
         return

@@ -830,6 +830,10 @@ def result_fault(
     return None
 
 
+#: How the fault of a page with empty parts starts.
+PAGE_MISSING = "The page is missing"
+
+
 def one_page_fault(
     req: HasMetrics,
     one_page: Any,
@@ -856,7 +860,7 @@ def one_page_fault(
     }
     missing = [k for k, x in said.items() if not x]
     if missing:
-        return f"The page is missing: {', '.join(missing)}."
+        return f"{PAGE_MISSING}: {', '.join(missing)}."
     by = _day(bet.get("by"))
     today = today or today_utc()
     if by is None or not today < by <= today + timedelta(days=BET_DAYS_MAX):

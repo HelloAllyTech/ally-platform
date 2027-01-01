@@ -120,7 +120,9 @@ export class ShelfStore implements ShelfStorePort {
   async backlog() {
     const [row] = await this.db.query(
       `SELECT count(*)::int AS "n" FROM "product_hub_generated_drafts"
-        WHERE "state" = 'candidate' AND "draftRunId" IS NULL`,
+        WHERE "state" = 'candidate' AND "draftRunId" IS NULL
+          -- 01-01: opportunities chosen for a goal. Notes waiting are read by the next plan.
+          AND "card" ? 'opportunity'`,
     );
     return Number(row?.n ?? 0);
   }

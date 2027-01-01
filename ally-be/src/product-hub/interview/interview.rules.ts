@@ -195,6 +195,8 @@ export interface StrategyStatement {
   sectionKey?: string;
   status: 'unknown' | 'hypothesis' | 'decided';
   statement: string;
+  /** The owner wrote it themselves, rather than answering a question. */
+  ownersOwnEdit?: boolean;
 }
 
 export interface ConflictFacts {

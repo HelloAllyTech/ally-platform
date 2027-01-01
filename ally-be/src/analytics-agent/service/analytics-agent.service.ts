@@ -28,6 +28,9 @@ import {
   TOTALS_ONLY_RULES,
   totalsLines,
 } from '../util/totals-only.util';
+import { priceModelCall } from 'src/llm/util/call-price.util';
+import { resultFieldsFromRun } from '../util/analytics-agent-result.util';
+import { invokeAnalyticalAgent } from './new-analytical-agent.service';
 import { SchemaCatalogService } from './schema-catalog.service';
 import { SqlExecutorService } from './sql-executor.service';
 
@@ -46,6 +49,15 @@ export const ANALYTICS_AGENT_ANSWER_PROMPT_CODES = [
 export type AnalyticsTotalsAnswer =
   | { ok: true; lines: string[]; sql: string }
   | { ok: false; reason: string };
+
+/** What `askTotalsInDepth` gives: the agent's words about figures checked in code. */
+export type AnalyticsDepthAnswer = { costUsd?: number } & (
+  | { ok: true; text: string }
+  | { ok: false; reason: string }
+);
+
+/** The longest one question may take; most take one to two minutes. */
+const IN_DEPTH_TIMEOUT_MS = 5 * 60_000;
 
 /** ally-ai's planning response. */
 interface AiPlanResponse {
@@ -312,6 +324,59 @@ export class AnalyticsAgentService {
       });
     }
     return refuse(last, sql);
+  }
+
+  /**
+   * The same kind of question, put to the analytical agent the dashboard uses (01-01). It reads what
+   * the data means before it queries the warehouse and may take several queries and a minute or two;
+   * `askTotals` turns a question into one query at once. Totals only all the same: every query and
+   * every result is checked in code (`totals-only-guard.util.ts`) before a model reads it.
+   */
+  async askTotalsInDepth(rawQuestion: string): Promise<AnalyticsDepthAnswer> {
+    const question = (rawQuestion ?? '').trim();
+    if (!question) return { ok: false, reason: 'Ask a question first.' };
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), IN_DEPTH_TIMEOUT_MS);
+    try {
+      const run = await invokeAnalyticalAgent(
+        question,
+        [],
+        undefined,
+        undefined,
+        { totalsOnly: true, signal: stop.signal },
+      );
+      const fields = resultFieldsFromRun(run);
+      const tokens = run.config.tokens;
+      const costUsd =
+        priceModelCall({
+          model: run.config.model,
+          inputTokens: tokens?.inputTokens,
+          outputTokens: tokens?.outputTokens,
+          cachedTokens: tokens?.cachedInputTokens,
+        }).usd ?? 0;
+      // Without a query that ran, its words are about the data, and no figure of it.
+      const ok =
+        fields.outcome === AnalyticsAgentOutcome.ANSWER &&
+        run.sqlQueries.some((q) => q.status === 'success') &&
+        !run.response.needsUserInput;
+      void this.audit(undefined, {
+        outcome: ok
+          ? AnalyticsAgentOutcome.ANSWER
+          : AnalyticsAgentOutcome.REJECTED,
+        caller: 'agent',
+        question,
+        sql: run.queries
+          .map((q) => q.sql)
+          .filter(Boolean)
+          .join('\n\n'),
+        durationMs: run.durationMs,
+      });
+      return ok
+        ? { ok, text: run.response.response, costUsd }
+        : { ok: false, reason: run.response.response, costUsd };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** Runs a query `askTotals` answered with again, through the same checks; no model is asked. */

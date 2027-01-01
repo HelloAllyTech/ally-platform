@@ -283,7 +283,7 @@ async def test_a_smaller_proposal_that_would_pass_is_written_before_closing():
     )
     done = whats(s)
     assert done.count("close_refused") == 1 and done.count("write") == 2
-    assert "drop the rest: Only the export." in model.asked["submit_draft"][1]
+    assert "This would pass: Only the export." in model.asked["submit_draft"][1]
     assert s["outcome"] == "closed"
 
 

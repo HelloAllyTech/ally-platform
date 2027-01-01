@@ -32,6 +32,10 @@ import {
   DATALYZE_SKILL_NAME,
 } from '../util/datalyze-skill.util';
 import { createPersonalDataGuardMiddleware } from '../util/personal-data-guard.util';
+import {
+  createTotalsOnlyGuardMiddleware,
+  TOTALS_ONLY_ASKING,
+} from '../util/totals-only-guard.util';
 
 const logger = new Logger('AnalyticalAgent');
 
@@ -618,6 +622,8 @@ export async function invokeAnalyticalAgent(
   history: AnalyticalAgentHistoryTurn[] = [],
   userId?: string,
   chatId?: string,
+  /** Another agent asks: figures about groups only, checked in code on every query. */
+  options: { totalsOnly?: boolean; signal?: AbortSignal } = {},
 ) {
   const runId = randomUUID().slice(0, 8);
   logger.log(
@@ -626,13 +632,16 @@ export async function invokeAnalyticalAgent(
   const startedAtMs = Date.now();
   const tools = await getMcpClient().listTools();
 
-  const systemPrompt = AGENT_SYSTEM_PROMPT.replace(
+  const basePrompt = AGENT_SYSTEM_PROMPT.replace(
     '{{AVAILABLE_TABLES}}',
     Object.keys(AVAILABLE_TABLES).join('\n'),
   ).replace('{{TODAY}}', () =>
     // IST, the zone the warehouse's *_date_ist columns use; en-CA formats as YYYY-MM-DD.
     new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
   );
+  const systemPrompt = options.totalsOnly
+    ? `${basePrompt}${TOTALS_ONLY_ASKING}`
+    : basePrompt;
   const agent = createAgent({
     model: getLlm(),
     systemPrompt,
@@ -643,6 +652,7 @@ export async function invokeAnalyticalAgent(
     middleware: [
       ...createDatalyzeSkillMiddleware(),
       createPersonalDataGuardMiddleware(),
+      ...(options.totalsOnly ? [createTotalsOnlyGuardMiddleware()] : []),
     ],
   });
 
@@ -658,6 +668,7 @@ export async function invokeAnalyticalAgent(
       {
         recursionLimit: RECURSION_LIMIT,
         callbacks: [traceHandler],
+        ...(options.signal ? { signal: options.signal } : {}),
       },
     );
   } catch (err) {

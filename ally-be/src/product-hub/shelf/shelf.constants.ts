@@ -13,8 +13,8 @@ export const SHELF = {
    * many sessions run side by side; they share GitHub's code searches a minute and the providers' limits.
    */
   SESSIONS: 3,
-  /** Researched problems kept unwritten: with fewer, the agent looks for more, once a day. */
-  BACKLOG_MIN: 20,
+  /** Opportunities chosen for a goal and not started on: with fewer, it plans again, once a day. */
+  BACKLOG_MIN: 4,
   /**
    * PRDs tried in a day at most, whatever becomes of them. A session costs about $1, also one that
    * closes with nothing, so this only stops a loop gone wrong: the month's budget is the real limit (01-01, owner: PRDs

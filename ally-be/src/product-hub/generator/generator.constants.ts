@@ -249,8 +249,9 @@ export const GENERATOR_TOOL_DEFS: Record<
     description:
       'Look up what Ally already has. where: manual (the Product Manual: what people can see and do today, ' +
       'screen by screen), product (capabilities, screens, AI tasks, tables; often only names), ' +
-      'wiki (how a feature works), changes (pull requests merged in the last four months) or code (the ' +
-      'lines that mention the words). Finding nothing is not proof that something does not exist.',
+      'wiki (how a feature works), changes (pull requests merged in the last four months) code (the ' +
+      'lines that mention the words) or file (a part of one file, to see how it works: its path as code gives ' +
+      'it, "ally-be/src/…/x.ts", with ":120" to start at a line). Finding nothing is not proof that something does not exist.',
     input_schema: {
       type: 'object',
       properties: {
@@ -258,7 +259,7 @@ export const GENERATOR_TOOL_DEFS: Record<
         query: {
           type: 'string',
           description:
-            'Two to four plain words, e.g. "supervisor weekly report"',
+            'Two to four plain words, e.g. "supervisor weekly report"; for file, the path',
         },
       },
       required: ['where', 'query'],
@@ -307,6 +308,9 @@ const SOURCE_TOOL: Record<HubAgentSource, string | null> = {
   codebase: GENERATOR_TOOLS.CODEBASE,
   context_library: GENERATOR_TOOLS.CONTEXT_LIBRARY,
 };
+/** The Analytics Agent is still working on this question: ask it again (ally-ai's desk does). */
+export const ANALYTICS_NOT_YET = 'analytics_not_yet';
+
 /** The analytics switch gives two: the fixed figures, and a question to the Analytics Agent. */
 export const toolsOfSource = (source: HubAgentSource): string[] => {
   const first = SOURCE_TOOL[source];
@@ -615,10 +619,17 @@ export const GENERATOR_LIMITS = {
   CODEBASE_SEARCHES_PER_RUN: 40,
   /** Context Library searches one run may make; the shared lookup allows as many. */
   CONTEXT_SEARCHES_PER_RUN,
-  /** Questions to the Analytics Agent a run may ask, and what each is counted as costing. */
-  ANALYTICS_QUESTIONS_PER_RUN: 20,
+  /**
+   * Questions to the Analytics Agent a run may ask. What each cost is added to the run's spend; one
+   * whose cost isn't known counts as `ANALYTICS_QUESTION_USD`.
+   */
+  ANALYTICS_QUESTIONS_PER_RUN: 80,
   ANALYTICS_QUESTION_USD: 0.02,
-  ANALYTICS_QUESTION_MAX: 300,
+  ANALYTICS_QUESTION_MAX: 600,
+  /** 01-01: asked at the same time by one run; the others wait their turn. */
+  ANALYTICS_AT_ONCE: 6,
+  /** How long one call waits for an answer that is being worked out before it says "not yet". */
+  ANALYTICS_WAIT_MS: 45_000,
   /** Under ally-ai's 60 s for one tool call. */
   ANALYTICS_QUESTION_TIMEOUT_MS: 45_000,
   /** PM Agent filings copied in as notes per tick. */

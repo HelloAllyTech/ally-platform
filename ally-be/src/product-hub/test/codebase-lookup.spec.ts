@@ -165,3 +165,37 @@ it('shows the lines of code that matched, and says when it has only a name', asy
   expect(code.items[0].text).toContain('7: const MAX = 3;');
   expect(code.items[1].text).toContain('was not read');
 });
+
+it('reads a part of one file, never a settings file or a path that climbs out', async () => {
+  const readFile = jest.fn(async () => ({
+    ok: true,
+    content: '120: const a = 1;',
+    startLine: 120,
+    endLine: 279,
+    totalLines: 400,
+  }));
+  const look = (path: string) =>
+    lookUpCodebase(reader({ readFile }), 'file', path);
+  const out = await look('ally-be/src/user/user.service.ts:120');
+  expect(readFile).toHaveBeenCalledWith(
+    'ally-be',
+    'src/user/user.service.ts',
+    undefined,
+    { startLine: 120, endLine: 279 },
+  );
+  expect(out).toMatchObject({
+    ok: true,
+    items: [
+      {
+        sourceRef: 'codebase:code/ally-be/src/user/user.service.ts',
+        text: '120: const a = 1;',
+      },
+    ],
+  });
+  for (const path of ['ally-be/.env', 'ally-be/../infra/x.ts', 'weekly report'])
+    expect(await look(path)).toEqual({
+      ok: false,
+      error: 'file_path_required',
+    });
+  expect(readFile).toHaveBeenCalledTimes(1);
+});
