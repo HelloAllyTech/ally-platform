@@ -412,6 +412,8 @@ DOUBT_AVERAGE = 3.8
 #: For an idea a plan chose (`below_floor`).
 FLOOR = 3
 FLOOR_AVERAGE = 3.4
+#: The share of the people it helped that a new version has to keep.
+KEEPS_MIN = 0.7
 
 EVALUATOR_SYSTEM = (
     """\
@@ -529,7 +531,9 @@ settled, and have it written.
 pilot, no smaller group to please a judge: when one doubts that people will get there, \
 change the design so that they needn't.
 - After a version is judged, mend what it says and write once more when that makes it \
-better. Then publish the best one, its doubts beside it: the owner weighs a doubt, \
+better: the same design for the same people. Never "v1 is only for"; a version that \
+helps fewer than the last one does not count. Then publish the best one, its doubts \
+beside it: the owner weighs a doubt, \
 nobody else. Close only when a fact shows that it exists already, that hardly anyone \
 is lost there, or that all of it is a bug; never because a mark is low or a cause is \
 not proven.
@@ -565,14 +569,17 @@ meets another cause, or when a number says that most of these people would never
 what is built.
 - A number that is near its top already leaves nothing to win: a few points on it are \
 a 2 for `worth`. So is a pilot in one organisation or course.
-- `wouldPassAs` helps at least as many people as this page does (`wouldPassHelps` says \
-how many): the same need met better, never a smaller group or a part of it to be surer.
+- For whom it is, and how much of it is built, is settled: three designs were compared \
+before this was written. You are not asked for another (`wouldPassAs` is not among \
+your answers). `fix`, `biggestWeakness` and `biggestGap` say how to make this one work \
+better for the same people, never to cut it, to try it with fewer, or to leave a part \
+for later.
 - How Ally's own product works today can be looked up. A proposal that leaves it \
 unknown has at most a 3 for `evidence` and for `solution`, and `fix` names what to \
 look up.
 - Making something that exists work, as part of meeting the need, belongs here: \
 `repairs` stays empty unless the whole proposal is one.
-- `wouldPassAs` serves the same people and is never smaller than what was chosen."""
+- `helped` counts everyone the page is for and is likely to help, by its arithmetic."""
 
 #: For the writer of a chosen idea.
 LED_WRITE = """
@@ -732,10 +739,6 @@ LED_ANSWERS: Dict[str, Any] = {
             "would feel, and that the proposal leaves out or says only vaguely: what "
             "it was, and what the proposal says instead.",
         },
-    },
-    "wouldPassHelps": {
-        "type": "integer",
-        "description": "How many of those lost the proposal in `wouldPassAs` helps.",
     },
 }
 
@@ -1033,6 +1036,15 @@ CLOSE_SCHEMA: Dict[str, Any] = {
 }
 
 
+#: Not asked about a chosen idea: its designs were compared before it was written.
+WOULD_PASS = {
+    "type": "string",
+    "description": "The proposal you would sign, made from these facts: what to build "
+    "and why, in three sentences. Empty when this is already it, or when they carry "
+    "none.",
+}
+
+
 def evaluation_schema(led: bool = False) -> Dict[str, Any]:
     text = {"type": "string"}
     more = LED_ANSWERS if led else {}
@@ -1076,12 +1088,7 @@ def evaluation_schema(led: bool = False) -> Dict[str, Any]:
                 "type": "array",
                 "items": {**text, "description": "The proposal's exact words."},
             },
-            "wouldPassAs": {
-                "type": "string",
-                "description": "The proposal you would sign, made from these "
-                "facts: what to build and why, in three sentences. Empty when this is "
-                "already it, or when they carry none.",
-            },
+            **({} if led else {"wouldPassAs": WOULD_PASS}),
             "biggestWeakness": text,
             "repairedBy": {
                 "type": "string",
@@ -1095,7 +1102,7 @@ def evaluation_schema(led: bool = False) -> Dict[str, Any]:
             *MARKS,
             "changes",
             "repairs",
-            "wouldPassAs",
+            *([] if led else ["wouldPassAs"]),
             "biggestWeakness",
             "repairedBy",
             *more,
@@ -1135,12 +1142,17 @@ def watered_down(value: Dict[str, Any]) -> List[str]:
     return [f"The page lost a part of the design. Put it back: {x}" for x in said if x]
 
 
-def narrower(value: Dict[str, Any]) -> bool:
-    """Whether what the judge of a chosen idea would sign instead helps fewer people.
-    Each judge offered a smaller group to be surer, the lead wrote it, and after four
-    versions nothing was left (three of three sessions, 01-01)."""
-    other = value.get("wouldPassHelps")
-    return other is not None and _count(other) < _count(value.get("helped"))
+def made_smaller(value: Dict[str, Any], before: int) -> List[str]:
+    """What a new version lost of the people the last one helped. Mended for its marks,
+    a page went from all organisations to two and then to one, and was closed as too
+    small (two of three sessions, 01-01)."""
+    helped = _count(value.get("helped"))
+    if helped >= KEEPS_MIN * before:
+        return []
+    return [
+        f"This version helps {helped} people, the last one {before}. Go back to "
+        "everyone it was for, and mend the design for them instead."
+    ]
 
 
 def _count(value: Any) -> int:

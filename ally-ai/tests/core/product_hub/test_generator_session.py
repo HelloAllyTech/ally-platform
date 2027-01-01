@@ -540,11 +540,13 @@ async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again()
 async def test_no_judge_makes_a_chosen_idea_smaller():
     page = {"lost": 50, "helped": 20, "undecided": []}
     less = {"smaller": "Only for one organisation.", "marks": [{"cause": 2}, 5]}
-    _, model, _, s, _ = await led(sizes=[{**page, "wouldPassHelps": 5}], **less)
+    _, model, _, s, _ = await led(sizes=[page], **less)
     assert "Only for one" not in model.asked["submit_draft"][1]
-    less["marks"] = [{"cause": 2}, 5]
-    _, model, _, s, _ = await led(sizes=[{**page, "wouldPassHelps": 30}], **less)
-    assert "Only for one" in model.asked["submit_draft"][1]
+    # A version for fewer people does not count, whatever its marks are.
+    fewer = [{**page, "helped": 40}, page, page]
+    _, _, _, s, _ = await led(sizes=fewer, marks=[{"cause": 2}, 5, 5])
+    judged = [e for e in s["log"] if e["what"] == "evaluate"]
+    assert not judged[1]["passed"] and "the last one 40" in judged[1]["lacks"][0]
 
 
 @pytest.mark.asyncio

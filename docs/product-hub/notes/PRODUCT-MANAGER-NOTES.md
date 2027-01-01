@@ -69,7 +69,9 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
 - **Marks no longer decide for a chosen idea.** A middling mark, or a target that helps under a fifth of the
   people lost (`too_small`), sends it back once; then anything above a floor (`below_floor`) goes to the owner
   with its weakest mark as a doubt. What the facts contradict, a bug, and what the owner ruled out still stop it.
-  An alternative from the judge that helps fewer people is not passed on (`narrower`).
+- **The judge of a chosen idea proposes nothing.** Asked what it would sign, it named fewer people each time, the
+  lead wrote that, and the next reading called it too small. Now it only says what would make this design work
+  better, and a version that helps under 70% of those the last one helped does not count (`made_smaller`).
 - **A design starts where people are, and its page carries it.** The one who picks first counts how many of the
   lost reach each design's first moment (a design behind a login nobody had used was picked once). The evaluator
   then lists what the page lost of the design (`watered_down`): "made for you, press launch" had become "a guided

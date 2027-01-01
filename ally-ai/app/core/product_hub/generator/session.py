@@ -109,8 +109,8 @@ from app.core.product_hub.generator.session_skills import (
     below_floor,
     doubt_of,
     evaluation_schema,
+    made_smaller,
     marks_of,
-    narrower,
     repairs_of,
     short_of,
     too_small,
@@ -141,6 +141,8 @@ MIN_USD = 0.6
 RESERVE_USD = 0.65
 MAX_TURNS = 30
 MAX_VERSIONS = 4
+#: Of a chosen idea: written, mended, and once more when facts still speak against it.
+LED_VERSIONS = 3
 LIBRARY_CODES = re.compile(r"\s*[(\[][A-Z]{2}-\d{3,}(?:[,;]\s*[A-Z]{2}-\d{3,})*[)\]]")
 #: What writing and evaluating one more version takes.
 VERSION_USD = 0.3
@@ -254,6 +256,8 @@ class Session:
     #: The smaller proposal the evaluator says would pass, until it is written.
     smaller: str = ""
     smaller_said: bool = False
+    #: The most people a version helped, for an idea a plan chose.
+    helped: int = 0
     #: What is being worked on, as (place in the order, done).
     working: List[Tuple[int, asyncio.Event]] = field(default_factory=list)
     judged: int = 0
@@ -685,8 +689,9 @@ class Session:
                 return self.reply(
                     {"error": "Too early to write.", "stillToDo": missing}
                 )
-            if self.versions >= MAX_VERSIONS:
-                error = f"{MAX_VERSIONS} versions are written. Close, or publish."
+            most = LED_VERSIONS if self.led else MAX_VERSIONS
+            if self.versions >= most:
+                error = f"{most} versions are written. Close, or publish."
                 return self.reply({"error": error})
             direction = str(direction or "").strip()[:4000]
             if not self.versions and not self.challenged and self.can_think():
@@ -696,6 +701,7 @@ class Session:
                     self.note("direction_refused", direction=direction[:LOG_TEXT], **no)
                     return self.reply({"error": "Not written yet: think again.", **no})
             last = self.draft
+            again = AGAIN_WRITE + (LED_MEND if self.led else "")
             draft = await self.write(
                 self.signals,
                 {
@@ -704,7 +710,7 @@ class Session:
                     "direction": direction,
                     **self.no_repairs(),
                 },
-                self.write_ask() + (AGAIN_WRITE if last else ""),
+                self.write_ask() + (again if last else ""),
                 (
                     {
                         "lastVersion": page_of(last),
@@ -838,7 +844,8 @@ class Session:
                 # What one more version should mend, but not what keeps it back.
                 if self.versions == 1:
                     better = [*lacks, *too_small(value), *watered_down(value)]
-                lacks = below_floor(marks)
+                lacks = [*below_floor(marks), *made_smaller(value, self.helped)]
+                self.helped = max(self.helped, int(value.get("helped") or 0))
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
             elif not self.led:
@@ -851,11 +858,12 @@ class Session:
             )
             loose = unsupported_of(value, page, LOOSE_KINDS)
             loose += verdict.get("loose") or []
-            smaller = str(value.get("wouldPassAs") or "").strip()[:800]
+            # A model may answer what it was not asked.
+            smaller = (
+                "" if self.led else str(value.get("wouldPassAs") or "").strip()[:800]
+            )
             if self.led:
                 loose += [*watered_down(value), *undecided_of(value)]
-                if narrower(value):
-                    smaller = ""
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.
