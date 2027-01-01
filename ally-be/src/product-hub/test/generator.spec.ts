@@ -2853,7 +2853,7 @@ describe('The shelf', () => {
     for (const [open, shelf] of [
       [10, {}],
       [9, { peopleWaiting: jest.fn(async () => 1) }],
-      [0, { writesSince: jest.fn(async () => 60) }],
+      [0, { writesSince: jest.fn(async () => SHELF.WRITES_PER_DAY) }],
     ] as [number, Record<string, jest.Mock>][]) {
       const w = shelfWorld(shelf);
       w.store.open = open;
