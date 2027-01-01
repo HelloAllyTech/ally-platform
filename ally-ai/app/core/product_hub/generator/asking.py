@@ -301,6 +301,34 @@ def _plain(value: Any, most: int) -> str:
     return "" if len(text) > most or SYSTEM_WORDS.search(text) else text
 
 
+def _faults(v: Dict[str, Any]) -> List[str]:
+    """What keeps a question that is worth asking from being asked, for one more try."""
+    if v.get("worthAsking") != "yes":
+        return []
+    options = v.get("suggestedAnswers")
+    texts = [
+        ("question", v.get("question"), QUESTION_MAX),
+        *(
+            ("a suggested answer", x, OPTION_MAX)
+            for x in (options if isinstance(options, list) else [])
+        ),
+    ]
+    out = []
+    for name, value, most in texts:
+        text = str(value or "").strip()
+        word = SYSTEM_WORDS.search(text)
+        if not text:
+            out.append(f"{name} is empty")
+        elif len(text) > most:
+            out.append(f"{name} is longer than {most} characters: ask one thing")
+        elif word:
+            out.append(f'{name} says "{word.group(0)}": use an everyday word')
+    good = [x for x in options or [] if _plain(x, OPTION_MAX)]
+    if len(good) < 2 and not out:
+        out.append("suggestedAnswers needs two to four short answers")
+    return out[:4]
+
+
 async def ask(
     run: HubRun,
     c: CandidateIn,
@@ -372,19 +400,27 @@ async def _ask(
         ],
         "goals": [g.statement for g in req.strategy.goals],
     }
-    out = await run.guard.structured(
-        "drafter", role, ASK_PERSON + json.dumps(body, ensure_ascii=False)
-    )
-    if out.status == "budget":
-        run.stopped_for_budget = True
-    v = out.value if out.status == "ok" and out.value else {}
+    cost, v = 0.0, {}
+    for _ in range(2):
+        out = await run.guard.structured(
+            "drafter", role, ASK_PERSON + json.dumps(body, ensure_ascii=False)
+        )
+        cost += out.cost_usd
+        if out.status == "budget":
+            run.stopped_for_budget = True
+        v = out.value if out.status == "ok" and out.value else {}
+        faults = _faults(v)
+        if not faults:
+            break
+        # A good question was lost for one word, or for its length, without a trace.
+        body["lastTry"] = {"question": v.get("question"), "putRight": faults}
     worth, kind = v.get("worthAsking"), v.get("kind")
     why = str(v.get("why") or "").strip()[:300]
     run.step(
         f"ask:{c.theme_key}",
         out.status,
         started,
-        cost_usd=round(out.cost_usd, 4),
+        cost_usd=round(cost, 4),
         model=out.model,
         worth=worth,
         kind=kind,

@@ -639,7 +639,9 @@ def build_drafter_graph(
 
         if direct and look and can_run(run):
             return await hold_session(
-                Session(run, key, theme, dict(signals), near, write, look)
+                Session(
+                    run, key, theme, dict(signals), near, write, look, ideas.get(key)
+                )
             )
         signals.update(await look_up(run, key, theme, signals))
         draft = await write(signals)

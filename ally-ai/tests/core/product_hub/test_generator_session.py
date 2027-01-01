@@ -13,6 +13,7 @@ from app.core.product_hub.generator.session_skills import (
     MARKS,
     SPECIALISTS,
     marks_of,
+    repairs_of,
     short_of,
 )
 from tests.core.product_hub.generator_fakes import RuleModel
@@ -35,6 +36,7 @@ FIRST = [
 
 
 async def hold(**model):
+    idea = counted(**model.pop("idea", {}))
     over = {
         "metrics": [METRIC],
         "directResult": True,
@@ -42,7 +44,7 @@ async def hold(**model):
         **model.pop("over", {}),
     }
     rule = RuleModel(page=page(**UNCOUNTED), **model)
-    result, gw, rule = await run_week(InMemoryStore(), body(counted(), **over), rule)
+    result, gw, rule = await run_week(InMemoryStore(), body(idea, **over), rule)
     p = submitted(gw)
     return p, rule, gw, p.report.sessions.get(KEY), result
 
@@ -371,3 +373,87 @@ async def test_the_lead_hears_why_a_number_cannot_be_had(monkeypatch):
     [desk] = [x for x in s["log"] if x["what"] == "research:analytics"]
     said = [a["whyNot"] for a in desk["answers"] if a["found"] == "no"]
     assert said and all("roleplays per person are" in x for x in said)
+
+
+@pytest.mark.asyncio
+async def test_a_first_look_closes_what_only_our_team_would_notice():
+    seen = {"why": "A log setting.", "kind": "own_work", "forPeople": "Nothing."}
+    p, model, _, s, _ = await hold(screen=seen)
+    assert p.drafts == [] and whats(s) == ["close"] and s["outcome"] == "closed"
+    assert reasons(p) == ["its session found no PRD: A log setting."]
+    assert "publish_prd" not in ",".join(model.log)
+    # A repair can hide something for people: the lead hears it, and goes on.
+    some = {**seen, "kind": "bug", "more": "yes", "forPeople": "See why."}
+    p, model, _, s, _ = await hold(screen=some)
+    assert whats(s)[0] == "screen" and len(p.drafts) == 1
+    assert "See why." in model.asked["submit_draft"][0]
+    # One a person chose is never closed by it.
+    p, model, _, s, _ = await hold(screen=seen, idea={"picked": True})
+    assert len(p.drafts) == 1 and "submit_screen" not in model.log
+
+
+UNSURE = {"reason": "Nobody knows.", "kind": "unknown"}
+
+
+@pytest.mark.asyncio
+async def test_one_missing_fact_goes_to_a_person_and_the_idea_waits():
+    close = ("close_session", {**UNSURE, "askAPerson": "Do trainers retype them?"})
+    limits = {"askLimits": {"perIdea": 2, "perRun": 3}}
+    p, model, _, s, _ = await hold(turns=[FIRST, [close]], over=limits)
+    [held] = p.held
+    assert held.questions and s["outcome"] == "closed" and p.drafts == []
+    assert s["log"][-1]["askAPerson"] == "Do trainers retype them?"
+    assert "Do trainers retype them?" in model.asked["submit_question"][0]
+    # It needs no second opinion on closing: nothing is lost by waiting.
+    assert "submit_close" not in model.log
+    # A count is for our data: nobody is asked, and the wish to close is judged.
+    p, model, _, s, _ = await hold(
+        turns=[FIRST, [close]], over=limits, person_knows="no"
+    )
+    assert p.held == [] and "submit_close" in model.log
+    assert whats(s)[-2:] == ["not_for_a_person", "close"]
+    # Nobody may be asked, or nothing was named: it closes as before.
+    for turn, over in (
+        (close, {"askLimits": None}),
+        (("close_session", {**UNSURE, "askAPerson": "None."}), limits),
+        (("close_session", {"reason": "It exists.", "kind": "exists"}), limits),
+    ):
+        p, model, _, s, _ = await hold(turns=[FIRST, [turn]], over=over)
+        assert p.held == [] and "submit_question" not in model.log
+        assert reasons(p)[0].startswith("its session found no PRD")
+
+
+@pytest.mark.asyncio
+async def test_a_repair_is_taken_out_of_a_proposal_before_it_goes_on():
+    title = (await hold())[0].drafts[0].title
+    p, model, _, s, _ = await hold(repairs=[title, "Never said."])
+    [mended] = [e for e in s["log"] if e["what"] == "repair"]
+    assert mended["claims"][0].startswith("It also repairs something")
+    assert title in model.asked["submit_claims"][0]
+    assert "Never said." not in model.asked["submit_claims"][0]
+    assert len(p.drafts) == 1
+    # Not taken out: it stays back.
+    p, _, _, s, _ = await hold(repairs=[title], still_there=[1])
+    assert p.drafts == [] and s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_a_question_with_a_fault_is_written_once_more():
+    close = ("close_session", {**UNSURE, "askAPerson": "Do trainers retype them?"})
+    limits = {"askLimits": {"perIdea": 2, "perRun": 3}}
+    long = {"question": "Why do you retype them? " * 20}
+    p, model, _, _, _ = await hold(turns=[FIRST, [close]], over=limits, question=long)
+    first, again = model.asked["submit_question"]
+    assert "lastTry" not in first and "longer than 300 characters" in again
+    assert p.held == []
+
+
+def test_a_repair_named_under_what_is_left_out_is_no_repair():
+    left_out = "Fixing the provider bug happens in the bug queue."
+    page = {
+        "onePage": {"bet": {"build": "fix the provider bug and show the text"}},
+        "miniPrd": {"notIncluded": [left_out], "userStories": []},
+    }
+    assert repairs_of({"repairs": [left_out]}, page) == []
+    [one] = repairs_of({"repairs": [left_out, "fix the provider bug"]}, page)
+    assert one.endswith('It says: "fix the provider bug"')
