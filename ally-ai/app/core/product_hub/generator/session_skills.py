@@ -289,7 +289,8 @@ You decide how we will know that product work did what it was for.
 
 - Choose one number that this work moves without other work, in weeks: what people do \
 differently, never what the release does to them (shown, sent, skipped), and not a \
-company figure that many things move. Name exactly what is counted, among whom and over how long.
+company figure that many things move. Name exactly what is counted, among whom and \
+over how long.
 - Where does it stand today? Take a live count that counts exactly that. When none \
 does, say so and give the exact question to ask the analytics desk. Never use a count \
 of something else, and never a number from a note.
