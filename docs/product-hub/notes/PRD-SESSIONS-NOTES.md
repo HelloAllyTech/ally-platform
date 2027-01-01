@@ -143,6 +143,7 @@ a trace: it is now written once more, told what to put right (`_faults` in `aski
 the product change: the evaluator now quotes each (`repairs`; a plain yes or no missed
 them in a third trial), and the version stays back until they are taken out. When the first look said "bug", the writer is
 told from the start to leave the repair out (`leaveOut`).
+In the fourth trial two of four sessions published, neither with a repair in what it builds.
 
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.

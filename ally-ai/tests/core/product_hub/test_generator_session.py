@@ -13,6 +13,7 @@ from app.core.product_hub.generator.session_skills import (
     MARKS,
     SPECIALISTS,
     marks_of,
+    repairs_of,
     short_of,
 )
 from tests.core.product_hub.generator_fakes import RuleModel
@@ -445,3 +446,14 @@ async def test_a_question_with_a_fault_is_written_once_more():
     first, again = model.asked["submit_question"]
     assert "lastTry" not in first and "longer than 300 characters" in again
     assert p.held == []
+
+
+def test_a_repair_named_under_what_is_left_out_is_no_repair():
+    left_out = "Fixing the provider bug happens in the bug queue."
+    page = {
+        "onePage": {"bet": {"build": "fix the provider bug and show the text"}},
+        "miniPrd": {"notIncluded": [left_out], "userStories": []},
+    }
+    assert repairs_of({"repairs": [left_out]}, page) == []
+    [one] = repairs_of({"repairs": [left_out, "fix the provider bug"]}, page)
+    assert one.endswith('It says: "fix the provider bug"')

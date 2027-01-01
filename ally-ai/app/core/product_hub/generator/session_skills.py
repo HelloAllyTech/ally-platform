@@ -772,9 +772,26 @@ def unsupported_of(
     return out[:3]
 
 
+def _built(proposal: Dict[str, Any]) -> Dict[str, Any]:
+    def part(*path: str) -> Any:
+        at: Any = proposal
+        for key in path:
+            at = at.get(key) if isinstance(at, dict) else None
+        return at
+
+    return {
+        "title": part("title"),
+        "build": part("onePage", "bet", "build"),
+        "sees": part("onePage", "sees"),
+        "outcome": part("prd", "outcome"),
+        "stories": part("miniPrd", "userStories"),
+    }
+
+
 def repairs_of(value: Dict[str, Any], proposal: Dict[str, Any]) -> List[str]:
     """The repairs the proposal promises, in its own words: one thing to put right."""
-    page = _plain(json.dumps(proposal, ensure_ascii=False))
+    # Only what gets built: "what is left out" names the repair, as it should.
+    page = _plain(json.dumps(_built(proposal), ensure_ascii=False))
     raw = value.get("repairs")
     said = [str(x or "").strip() for x in (raw if isinstance(raw, list) else [])]
     said = [x[:160] for x in said if x and _said_in(x, page)][:4]
