@@ -55,6 +55,9 @@ owner's own edit beats an answer), and the one question, in plain words with two
 three possible answers, that would settle it. Only real ones that would change what \
 gets built; repetition is no conflict.
 
+The owner reads all of it on a page: outside `statementIds`, say what a statement \
+says, never its id.
+
 Rules:
 - In `learned`, `ownerSaid` is the owner's answer to a question of yours, newer than \
 `statements`: it settles that conflict. `result` is what a released bet really did.
@@ -213,6 +216,8 @@ again unless the review answers why it ended.
 in a way that can mislead, a belief the facts speak against, a goal that can't be \
 moved until something else is. For each, `suggest` what the owner could decide. Empty \
 when there is nothing. You never change the strategy yourself.
+- The owner reads `plan`, `why`, `tasks` and `learned` on a page without the list: \
+call an opportunity by what it is about, never by its number.
 
 {_DATA}\
 """

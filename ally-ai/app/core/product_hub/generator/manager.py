@@ -100,6 +100,25 @@ def tried_of(run: HubRun, goal: Optional[str] = None) -> Dict[str, Any]:
     return {"tried": shown} if shown else {}
 
 
+def spoken(value: Any, names: Dict[str, str], pattern: str) -> Any:
+    """The same with what only the model sees (an id, a place in a list) said in words:
+    the owner reads it on Strategy › Plan."""
+    if isinstance(value, str):
+        return re.sub(
+            pattern,
+            lambda m: f"“{names[m[1]][:90]}”" if m[1] in names else m[0],
+            value,
+        )
+    if isinstance(value, list):
+        return [spoken(v, names, pattern) for v in value]
+    if isinstance(value, dict):
+        return {
+            k: v if k == "statementIds" else spoken(v, names, pattern)
+            for k, v in value.items()
+        }
+    return value
+
+
 def clean_strategy(
     value: Dict[str, Any], measures: Dict[str, Dict[str, Any]], statements: List[Any]
 ) -> Optional[Dict[str, Any]]:
@@ -122,11 +141,16 @@ def clean_strategy(
         {**c, "statementIds": [i for i in c.get("statementIds") or [] if i in ids]}
         for c in value.get("conflicts") or []
     ]
-    return {
-        **value,
-        "goals": goals[:GOALS_MAX],
-        "conflicts": [c for c in conflicts if len(c["statementIds"]) >= 2],
-    }
+    said = {str(s["id"]): str(s.get("says") or s["id"]) for s in statements}
+    return spoken(
+        {
+            **value,
+            "goals": goals[:GOALS_MAX],
+            "conflicts": [c for c in conflicts if len(c["statementIds"]) >= 2],
+        },
+        said,
+        r"\b(s\d+)\b",
+    )
 
 
 async def set_strategy(
@@ -328,6 +352,8 @@ async def choose(
         "high",
         REVIEW_TOKENS,
     )
+    titles = {str(i): str(o.get("title")) for i, (_, o) in enumerate(numbered, 1)}
+    value = spoken(value, titles, r"(?i)\bopportunity #?(\d+)\b")
     chosen, seen = [], set()
     for c in value.get("chosen") or []:
         n = c.get("opportunity")

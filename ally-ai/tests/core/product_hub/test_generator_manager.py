@@ -11,7 +11,7 @@ from langchain_core.messages import ToolMessage
 from langgraph.store.memory import InMemoryStore
 from pydantic import Field
 
-from app.core.product_hub.generator.manager import clean_strategy
+from app.core.product_hub.generator.manager import clean_strategy, spoken
 from app.core.product_hub.generator.manager_skills import GOALS_MAX
 from tests.core.product_hub.generator_fakes import RuleModel, _ai, _payload
 from tests.core.product_hub.test_generator import (
@@ -234,3 +234,18 @@ def test_goals_are_counted_metrics_and_at_most_one_is_not_yet():
     kept = clean_strategy(value, {m["id"]: m for m in given}, [])
     ids = [g["measure"]["id"] for g in kept["goals"]]
     assert ids == [UUIDS[0], UUIDS[1], UUIDS[3], UUIDS[4]] and len(ids) == GOALS_MAX
+
+
+def test_the_owner_reads_words_and_not_numbers():
+    said = spoken(
+        {"why": "Statement s24 wins over s99.", "statementIds": ["s24"]},
+        {"s24": "Sales comes first"},
+        r"\b(s\d+)\b",
+    )
+    assert said == {
+        "why": "Statement “Sales comes first” wins over s99.",
+        "statementIds": ["s24"],
+    }
+    titles = {"1": "Start at once", "12": "Come back"}
+    pattern = r"(?i)\bopportunity #?(\d+)\b"
+    assert spoken(["Opportunity 12 first"], titles, pattern) == ["“Come back” first"]

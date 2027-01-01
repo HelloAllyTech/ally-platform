@@ -209,6 +209,8 @@ describe("the shelf", () => {
   it("writes units, sentences and reasons plainly", () => {
     expect(withUnit(1200, "minutes")).toBe("1,200 minutes");
     expect(withUnit(3, "")).toBe("3");
+    expect(withUnit(1, "organisations")).toBe("1 organisation");
+    expect(withUnit(1, "out of 5")).toBe("1 out of 5");
     expect(betSentence(betFixture(), metricFixture())).toContain(
       "should go from 40% to 60% by 31 Mar 2027",
     );

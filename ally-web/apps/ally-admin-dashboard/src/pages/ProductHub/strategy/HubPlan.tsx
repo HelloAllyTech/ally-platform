@@ -85,7 +85,7 @@ const PlanPage: React.FC<{ plan: Plan | null }> = ({ plan }) => {
         {plan.limits.length > 0 && (
           <div>
             <h4 className="m-0 text-sm font-semibold text-typography-900">{c.limits}</h4>
-            <ul className="m-0 mt-1 pl-5 text-sm text-typography-700">
+            <ul className="m-0 mt-1 list-disc pl-5 text-sm text-typography-700">
               {plan.limits.map(l => (
                 <li key={l}>{l}</li>
               ))}
