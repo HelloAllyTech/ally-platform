@@ -58,22 +58,29 @@ from langchain_core.messages import HumanMessage
 from langchain_core.tools import StructuredTool
 
 from app.core.agent_parts.guarded import BudgetSpent, GuardMiddleware
+from app.core.product_hub.generator.asking import ask as ask_person
+from app.core.product_hub.generator.asking import kinds_left
 from app.core.product_hub.generator.desks import ask_desk, desks_of, fact_signal
 from app.core.product_hub.generator.one_page import WONT_DO, whole
 from app.core.product_hub.generator.runtime import HubRun
+from app.core.product_hub.generator.schemas import CandidateIn
 from app.core.product_hub.generator.session_skills import (
     CLAIMS_SCHEMA,
     CLAIMS_SYSTEM,
     CLOSE_SCHEMA,
     CLOSE_SYSTEM,
+    CLOSINGS,
     DIRECTION_SYSTEM,
     EVALUATOR_SYSTEM,
     LOOSE_KINDS,
     MARKS,
     ORCHESTRATOR_SYSTEM,
     OWN_WORK,
+    SCREEN_SCHEMA,
+    SCREEN_SYSTEM,
     SPECIALISTS,
     TASK_ONLY,
+    UNKNOWN,
     doubt_of,
     evaluation_schema,
     marks_of,
@@ -172,6 +179,8 @@ class Session:
     near: List[Dict[str, Any]]
     write: Writer
     review: Reviewer
+    #: The idea as ally-be sent it: a person can be asked about it.
+    idea: Optional[CandidateIn] = None
     found: List[Dict[str, Any]] = field(default_factory=list)
     thinking: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     draft: Optional[Dict[str, Any]] = None
@@ -185,6 +194,10 @@ class Session:
     looked_up: int = 0
     done: bool = False
     closed: Optional[str] = None
+    #: The one thing a person has to say before this can be proposed.
+    unknown: str = ""
+    #: What the first look says people would get, when the note reads as our own work.
+    for_people: str = ""
     log: List[Dict[str, Any]] = field(default_factory=list)
     started_usd: float = 0.0
     #: Desks that were asked, and how often the lead was sent back, by what for.
@@ -234,6 +247,15 @@ class Session:
         return {
             "found": self.found,
             **({"thinking": self.thinking} if thinking and self.thinking else {}),
+        }
+
+    def first_look(self) -> Dict[str, Any]:
+        """For the lead alone: what is left to propose, when the note is a repair."""
+        if not self.for_people:
+            return {}
+        return {
+            "firstLook": "The note reads as a repair or as our own work, which is no "
+            f"proposal. What people could get, if the facts bear it: {self.for_people}"
         }
 
     def note(self, what: str, **more: Any) -> None:
@@ -692,15 +714,17 @@ class Session:
             self.note("publish", version=version, because=because[:LOG_TEXT])
             return self.reply({"published": True, "version": version})
 
-    async def close(self, reason: str) -> str:
+    async def close(self, reason: str, kind: str = "", person: str = "") -> str:
         async with self.writing:
             if self.best:
                 return self.reply(
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
+            unknown = self.askable(kind, person)
             if (
                 self.smaller
+                and not unknown
                 and not self.smaller_said
                 and self.versions < MAX_VERSIONS
                 and self.run.guard.remaining_usd > VERSION_USD
@@ -713,16 +737,26 @@ class Session:
                 self.note("close_refused", reason=reason[:LOG_TEXT], **no)
                 return self.reply({"error": "Not closed.", **no})
             if self.judged < TRIED and self.can_think():
-                no = await self.close_supported(reason)
+                no = await self.close_supported(reason, unknown)
                 if no and self.send_back("close"):
                     self.note("close_refused", reason=reason[:LOG_TEXT], **no)
                     return self.reply({"error": "Not closed.", **no})
             self.closed = reason[:400] or "nothing was good enough"
-            self.done = True
-            self.note("close", reason=self.closed)
+            self.unknown, self.done = unknown, True
+            more = {"askAPerson": unknown} if unknown else {}
+            self.note("close", reason=self.closed, kind=kind, **more)
             return self.reply({"closed": True})
 
-    async def close_supported(self, reason: str) -> Optional[Dict[str, str]]:
+    def askable(self, kind: str, person: str) -> str:
+        """The one thing a person would know, when one may still be asked."""
+        person = re.sub(r"\s+", " ", str(person or "")).strip()[:300]
+        if kind != UNKNOWN or person.lower().strip(".") in ("", "none"):
+            return ""
+        return person if kinds_left(self.run, self.idea) else ""
+
+    async def close_supported(
+        self, reason: str, unknown: str = ""
+    ) -> Optional[Dict[str, str]]:
         """None when the facts carry the reason to close; else why not, and what now."""
         value = await think(
             self.run,
@@ -734,6 +768,7 @@ class Session:
             "May this session end without a proposal?",
             {
                 "reasonGiven": reason or "none",
+                "askAPerson": unknown or "none",
                 **self.case(),
                 "found": self.found,
                 "askedOf": sorted(self.asked),
@@ -912,9 +947,13 @@ def _tools(s: Session) -> List[StructuredTool]:
         tool(
             "close_session",
             "End with no proposal, and say why in one or two plain sentences: the fact "
-            "that decides it, not what else is more urgent.",
-            lambda reason="": s.close(reason),
+            "that decides it, not what else is more urgent. `kind`: why nothing is "
+            "proposed. `askAPerson`: with kind 'unknown', the one thing everything "
+            "hangs on that a person would know; otherwise 'none'.",
+            lambda reason="", kind="", askAPerson="": s.close(reason, kind, askAPerson),
             reason=text,
+            kind={"type": "string", "enum": list(CLOSINGS)},
+            askAPerson=text,
         ),
     ]
 
@@ -960,7 +999,7 @@ async def lead(s: Session) -> Optional[str]:
                 "messages": [
                     HumanMessage(
                         content="Lead the session on this problem.\n\n"
-                        + json.dumps(s.case(), ensure_ascii=False)
+                        + json.dumps({**s.case(), **s.first_look()}, ensure_ascii=False)
                     )
                 ]
             },
@@ -981,6 +1020,38 @@ async def lead(s: Session) -> Optional[str]:
     return error
 
 
+async def screen(s: Session) -> None:
+    """The first look, before the research: a repair, or work nobody outside the team
+    would notice, closes here. One a person chose or answered about always goes on."""
+    req, c = s.run.request, s.idea
+    if c and (c.owner_comment or c.answers):
+        return
+    if c and (req.owner_chosen if c.picked is None else c.picked):
+        return
+    value = await think(
+        s.run,
+        f"screen:{s.key}",
+        "critic",
+        SCREEN_SYSTEM,
+        "submit_screen",
+        SCREEN_SCHEMA,
+        "What kind of problem is this?",
+        s.case(),
+        None,
+    )
+    kind = value.get("kind")
+    if kind not in ("bug", OWN_WORK):
+        return
+    people = str(value.get("forPeople") or "").strip()
+    why = str(value.get("why") or "").strip()[:400]
+    if value.get("more") == "yes" and people:
+        s.for_people = people[:400]
+        s.note("screen", kind=kind, why=why, forPeople=s.for_people)
+        return
+    s.closed, s.done = why or "only our own team would notice", True
+    s.note("close", reason=s.closed, kind=kind, by="screen")
+
+
 def can_run(run: HubRun) -> bool:
     return (
         bool(desks_of(run))
@@ -995,7 +1066,8 @@ async def hold_session(s: Session) -> Dict[str, Any]:
     s.started_usd = run.guard.spent_usd
     # Ideas of one run share the tools' limits a minute.
     async with run.session_slots:
-        broke = await lead(s)
+        await screen(s)
+        broke = None if s.done else await lead(s)
         if not s.done and s.draft and not s.verdict:
             # The lead stopped between writing and evaluating.
             await s.evaluate()
@@ -1019,6 +1091,17 @@ async def hold_session(s: Session) -> Dict[str, Any]:
     if outcome == "closed":
         why = s.closed or f"nothing was good enough: {'; '.join(s.lacks[:2])}"
         verdict = {"passed": False, "reason": f"{CLOSED}: {why}"[:600]}
+        if s.unknown and s.idea:
+            # Waits for the answer instead of ending, when a good question can be asked.
+            earlier = s.idea.draft.model_dump(by_alias=True) if s.idea.draft else None
+            asked = await ask_person(
+                run,
+                s.idea,
+                f"One thing is missing that everything hangs on: {s.unknown}",
+                list(s.signals.values()),
+                s.draft or earlier,
+            )
+            verdict = asked if asked.get("held") else verdict
     else:
         verdict = {"passed": False, "reason": f"{NOT_JUDGED}: {broke or 'no draft'})"}
     return {"verdicts": {key: verdict}}

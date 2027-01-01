@@ -235,6 +235,8 @@ class RuleModel(BaseChatModel):
     still_there: List[int] = Field(default_factory=list)
     smaller: str = ""
     changes: str = "product"
+    #: The first look, before the lead starts.
+    screen: Dict[str, Any] = Field(default_factory=dict)
     #: What the sceptic says of the direction before the first version.
     way_holds: List[str] = Field(default_factory=list)
 
@@ -295,6 +297,11 @@ class RuleModel(BaseChatModel):
             args = {"why": "It hides the cause.", "holds": holds}
             args["instead"] = "Repair the cause."
             return _ai(calls=[{"name": "submit_direction", "args": args}])
+        if "submit_screen" in b:
+            args = {"why": "Read.", "forPeople": "Work kept.", "kind": "product"}
+            args["more"] = "no"
+            args.update(self.screen)
+            return _ai(calls=[{"name": "submit_screen", "args": args}])
         if "submit_close" in b:
             holds = self.close_holds.pop(0) if self.close_holds else "yes"
             args = {"why": "So it is.", "holds": holds, "instead": "Ask the code."}
@@ -535,7 +542,7 @@ class RuleModel(BaseChatModel):
         if last == "evaluate_prd" and body.get("goodEnough"):
             return _ai(calls=[{"name": "publish_prd"}])
         if names.count("write_prd") >= 2 and last != "write_prd":
-            args = {"reason": "It stayed thin."}
+            args = {"reason": "It stayed thin.", "kind": "few_people"}
             return _ai(calls=[{"name": "close_session", "args": args}])
         if last == "write_prd":
             return _ai(calls=[{"name": "evaluate_prd"}])

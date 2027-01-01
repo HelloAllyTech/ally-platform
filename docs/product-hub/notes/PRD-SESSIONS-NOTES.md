@@ -20,10 +20,12 @@ ally-be: `generator.service.ts` (`draftLiked`, `start`), `generator.store.ts` (`
 ## How a session goes
 ```
 too few PRDs wait -> one run per idea, up to SHELF.SESSIONS (3) side by side
+  first look (repair or our own work, and nothing more for people? -> closed)
   orchestrator -> research (analytics | manual | wiki | code | web)   several at once
                -> consult (problem | options | size | slice | experience | measure | premortem)
                -> write_prd (up to 4 versions) -> evaluate_prd
                -> publish_prd, or close_session with the reason
+                  (one fact a person knows is missing -> they are asked, and the idea waits)
 ```
 The orchestrator chooses the steps. Code keeps these, whatever it says:
 - **The mark.** Only a version that passed the reviewer, the critic and the evaluator is published, and of
@@ -51,6 +53,12 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
 - **A reason to close** (`close_supported`). Until three versions were judged, another model reads whether the
   facts carry the reason. "Already fixed" without the fix, or "something else is more urgent", does not hold
   ([FP-0485]: not finding something is no proof). It too sends back twice at most.
+- **The first look** (`screen`). One call before the research: a bug or our own work closes, for cents. When it leaves
+  people stuck all the same, or hides a need of theirs, the session goes on and the lead is told what is left to propose
+  (`firstLook`). An idea someone chose, commented on or answered about always goes on.
+- **One missing fact** (`askable`). Closing names its kind. With `unknown` and the one thing a person would know, the
+  existing question flow (`asking.py`) writes them a question and holds the idea; the answer comes back as evidence for a new
+  session. It keeps that flow's limits (`askLimits`), and when no good question comes out the session closes as before.
 - **The budget.** Research and thinking stop while there is still money to write and evaluate. A session need
   not spend it all. Under `MIN_USD` no session starts: the PRD is written the short way, as before.
 - **The facts.** A desk's fact is kept only when its tool returned that ref and those words. Facts are
@@ -117,6 +125,13 @@ Longer sessions, better researched, and still few PRDs. Read from their logs:
   answer now carries `toolSpendUsd`.
 - Ideas that closed after a version was written get one more session (`recheckOld`), since they were judged without
   the numbers.
+
+## The third round (01-01)
+All fifteen sessions of the day before gave one PRD, for about $24. Seven were about repairs or work of our own, and four of
+those used most of a budget to find that out: hence the first look. Others ended on a fact nobody but a person could give, and
+the idea was lost with it: hence the question. Trying the first look on 14 made-up problems, three times each, it
+judged all of them as expected; asked in free words whether anything was left for people it did not, so that is a
+yes or no (`more`).
 
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.

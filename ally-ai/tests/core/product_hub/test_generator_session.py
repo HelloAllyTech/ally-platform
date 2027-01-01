@@ -35,6 +35,7 @@ FIRST = [
 
 
 async def hold(**model):
+    idea = counted(**model.pop("idea", {}))
     over = {
         "metrics": [METRIC],
         "directResult": True,
@@ -42,7 +43,7 @@ async def hold(**model):
         **model.pop("over", {}),
     }
     rule = RuleModel(page=page(**UNCOUNTED), **model)
-    result, gw, rule = await run_week(InMemoryStore(), body(counted(), **over), rule)
+    result, gw, rule = await run_week(InMemoryStore(), body(idea, **over), rule)
     p = submitted(gw)
     return p, rule, gw, p.report.sessions.get(KEY), result
 
@@ -371,3 +372,43 @@ async def test_the_lead_hears_why_a_number_cannot_be_had(monkeypatch):
     [desk] = [x for x in s["log"] if x["what"] == "research:analytics"]
     said = [a["whyNot"] for a in desk["answers"] if a["found"] == "no"]
     assert said and all("roleplays per person are" in x for x in said)
+
+
+@pytest.mark.asyncio
+async def test_a_first_look_closes_what_only_our_team_would_notice():
+    seen = {"why": "A log setting.", "kind": "own_work", "forPeople": "Nothing."}
+    p, model, _, s, _ = await hold(screen=seen)
+    assert p.drafts == [] and whats(s) == ["close"] and s["outcome"] == "closed"
+    assert reasons(p) == ["its session found no PRD: A log setting."]
+    assert "publish_prd" not in ",".join(model.log)
+    # A repair can hide something for people: the lead hears it, and goes on.
+    some = {**seen, "kind": "bug", "more": "yes", "forPeople": "See why."}
+    p, model, _, s, _ = await hold(screen=some)
+    assert whats(s)[0] == "screen" and len(p.drafts) == 1
+    # One a person chose is never closed by it.
+    p, model, _, s, _ = await hold(screen=seen, idea={"picked": True})
+    assert len(p.drafts) == 1 and "submit_screen" not in model.log
+
+
+UNSURE = {"reason": "Nobody knows.", "kind": "unknown"}
+
+
+@pytest.mark.asyncio
+async def test_one_missing_fact_goes_to_a_person_and_the_idea_waits():
+    close = ("close_session", {**UNSURE, "askAPerson": "Do trainers retype them?"})
+    limits = {"askLimits": {"perIdea": 2, "perRun": 3}}
+    p, model, _, s, _ = await hold(turns=[FIRST, [close]], over=limits)
+    [held] = p.held
+    assert held.questions and s["outcome"] == "closed" and p.drafts == []
+    assert s["log"][-1]["askAPerson"] == "Do trainers retype them?"
+    assert "Do trainers retype them?" in model.asked["submit_question"][0]
+    assert "Do trainers retype them?" in model.asked["submit_close"][0]
+    # Nobody may be asked, or nothing was named: it closes as before.
+    for turn, over in (
+        (close, {"askLimits": None}),
+        (("close_session", {**UNSURE, "askAPerson": "None."}), limits),
+        (("close_session", {"reason": "It exists.", "kind": "exists"}), limits),
+    ):
+        p, model, _, s, _ = await hold(turns=[FIRST, [turn]], over=over)
+        assert p.held == [] and "submit_question" not in model.log
+        assert reasons(p)[0].startswith("its session found no PRD")
