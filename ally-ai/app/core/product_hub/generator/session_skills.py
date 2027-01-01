@@ -597,7 +597,9 @@ they come, what they see first, what they do, what they have at the end. "A guid
 path", "a clearer flow" or "better guidance" says nothing a team could build. \
 `direction` adds facts and detail; it takes no part of the design away.
 
-Decide every question of what is built, and say what the product does today as the \
+Decide every question of what is built (this replaces the rule to write what is \
+unknown in its section: why people leave may be unknown, what we make is not), and say \
+what the product does today as the \
 code says it: nothing on the page is \
 "unknown", "to be settled" or "either … or". A rival cause is faced in the design \
 (what happens for those people?), not handed on as a risk. A forecast is our \
@@ -1133,6 +1135,44 @@ def undecided_of(value: Dict[str, Any]) -> List[str]:
     """What the page leaves open. Mended where it can be; it keeps no page back."""
     said = [str(x).strip()[:300] for x in (value.get("undecided") or [])[:4]]
     return [f'Decide this, or look it up: "{x}"' for x in said if x]
+
+
+#: What the page says of the thing that gets built, and words that leave it open there.
+#: Why people leave, or what a number is, may be unknown: that stays honest.
+BUILT = (
+    "outcome",
+    "scope_boundary",
+    "small_enough_to_build_in_one_go",
+    "sees",
+    "userStories",
+    "build",
+)
+_OPEN = re.compile(
+    r"unknown|(needs?|has|have|remains?|still|yet) (to be )?(deciding|decided|settled|"
+    r"confirmed)|to be (decided|settled|confirmed)|before build\b|not yet proved",
+    re.I,
+)
+
+
+def _open_sentences(page: Any) -> List[str]:
+    if isinstance(page, list):
+        return [x for v in page for x in _open_sentences(v)]
+    out: List[str] = []
+    for k, v in page.items() if isinstance(page, dict) else ():
+        if k in BUILT:
+            texts = [t for t in (v if isinstance(v, list) else [v]) if t]
+            said = [x for t in texts for x in re.split(r"(?<=[.;])\s+", str(t))]
+            out += [x for x in said if _OPEN.search(x)]
+        else:
+            out += _open_sentences(v)
+    return out
+
+
+def left_open(page: Any) -> List[str]:
+    """Sentences that hand a decision about what is built to whoever builds it. Two of
+    five pages had one on their hardest part, though their writer was told not to."""
+    said = dict.fromkeys(_open_sentences(page))
+    return [f'Decide this yourself and say it: "{x[:300]}"' for x in said]
 
 
 def watered_down(value: Dict[str, Any]) -> List[str]:

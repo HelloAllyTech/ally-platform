@@ -109,6 +109,7 @@ from app.core.product_hub.generator.session_skills import (
     below_floor,
     doubt_of,
     evaluation_schema,
+    left_open,
     made_smaller,
     marks_of,
     repairs_of,
@@ -846,6 +847,7 @@ class Session:
                     better = [*lacks, *too_small(value), *watered_down(value)]
                 lacks = [*below_floor(marks), *made_smaller(value, self.helped)]
                 self.helped = max(self.helped, int(value.get("helped") or 0))
+                claims += left_open(page)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
             elif not self.led:
@@ -984,11 +986,13 @@ class Session:
         )
         left = value.get("stillThere") if value else None
         wrong = [n for n in left or [] if n <= len(claims)]
-        ok = left is not None and not wrong and verdict["passed"]
+        still_open = left_open(judged_page(new)) if self.led else []
+        ok = left is not None and not (wrong or still_open) and verdict["passed"]
         self.note(
             "repair",
             claims=[c[:LOG_TEXT] for c in items],
             stillThere=left,
+            leftOpen=still_open,
             passed=ok,
             reason=None if verdict["passed"] else str(verdict.get("reason"))[:300],
         )

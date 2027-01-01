@@ -76,6 +76,8 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   lost reach each design's first moment (a design behind a login nobody had used was picked once). The evaluator
   then lists what the page lost of the design (`watered_down`): "made for you, press launch" had become "a guided
   path".
+- **What is built is decided on the page.** `left_open` finds sentences that leave a part of the build "unknown"
+  or "to be decided" and the page waits until they are settled. Why people leave may stay unknown.
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal

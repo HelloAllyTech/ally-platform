@@ -12,6 +12,7 @@ from app.core.product_hub.generator.fake_gateway import tool_defs
 from app.core.product_hub.generator.session_skills import (
     MARKS,
     SPECIALISTS,
+    left_open,
     marks_of,
     repairs_of,
     short_of,
@@ -591,3 +592,19 @@ async def test_the_page_carries_the_design_it_was_chosen_for():
     _, model, _, s, _ = await led(sizes=[page, page])
     assert s["versions"] == 2 and s["outcome"] == "published"
     assert whats(s)[-3:] == ["repair", "evaluate", "publish"]
+
+
+def test_what_is_built_is_decided_on_the_page():
+    page = {
+        "miniPrd": {
+            "clear_why": "Why they leave is still unknown.",
+            "outcome": "They get a card. What it shows is unknown and needs deciding.",
+        },
+        "onePage": {"sees": ["A card.", "How it is sent is to be decided."]},
+    }
+    assert left_open(page) == [
+        'Decide this yourself and say it: "What it shows is unknown and needs '
+        'deciding."',
+        'Decide this yourself and say it: "How it is sent is to be decided."',
+    ]
+    assert left_open({"outcome": "The next practice has started before they go."}) == []
