@@ -140,7 +140,9 @@ ready: now a question needs no such judgement. And one question asked a person f
 
 A second trial showed two more. A good question was thrown away for its length or one word of ours, and the idea closed without
 a trace: it is now written once more, told what to put right (`_faults` in `asking.py`). And a published PRD held repairs beside
-the product change: the evaluator now says so (`alsoRepairs`), and the version stays back until they are taken out.
+the product change: the evaluator now quotes each (`repairs`; a plain yes or no missed
+them in a third trial), and the version stays back until they are taken out. When the first look said "bug", the writer is
+told from the start to leave the repair out (`leaveOut`).
 
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.

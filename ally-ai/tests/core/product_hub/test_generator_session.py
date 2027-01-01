@@ -385,6 +385,7 @@ async def test_a_first_look_closes_what_only_our_team_would_notice():
     some = {**seen, "kind": "bug", "more": "yes", "forPeople": "See why."}
     p, model, _, s, _ = await hold(screen=some)
     assert whats(s)[0] == "screen" and len(p.drafts) == 1
+    assert "See why." in model.asked["submit_draft"][0]
     # One a person chose is never closed by it.
     p, model, _, s, _ = await hold(screen=seen, idea={"picked": True})
     assert len(p.drafts) == 1 and "submit_screen" not in model.log
@@ -423,12 +424,15 @@ async def test_one_missing_fact_goes_to_a_person_and_the_idea_waits():
 
 @pytest.mark.asyncio
 async def test_a_repair_is_taken_out_of_a_proposal_before_it_goes_on():
-    p, model, _, s, _ = await hold(also_repairs="yes")
+    title = (await hold())[0].drafts[0].title
+    p, model, _, s, _ = await hold(repairs=[title, "Never said."])
     [mended] = [e for e in s["log"] if e["what"] == "repair"]
     assert mended["claims"][0].startswith("It also repairs something")
+    assert title in model.asked["submit_claims"][0]
+    assert "Never said." not in model.asked["submit_claims"][0]
     assert len(p.drafts) == 1
     # Not taken out: it stays back.
-    p, _, _, s, _ = await hold(also_repairs="yes", still_there=[1])
+    p, _, _, s, _ = await hold(repairs=[title], still_there=[1])
     assert p.drafts == [] and s["outcome"] == "closed"
 
 

@@ -235,7 +235,7 @@ class RuleModel(BaseChatModel):
     still_there: List[int] = Field(default_factory=list)
     smaller: str = ""
     changes: str = "product"
-    also_repairs: str = "no"
+    repairs: List[str] = Field(default_factory=list)
     #: Whether what is unknown is for a person to answer.
     person_knows: str = "yes"
     #: The first look, before the lead starts.
@@ -290,7 +290,7 @@ class RuleModel(BaseChatModel):
             args["repairedBy"] = "facts"
             args["wouldPassAs"] = self.smaller
             args["changes"] = self.changes
-            args["alsoRepairs"] = self.also_repairs
+            args["repairs"] = self.repairs
             args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
         if "submit_claims" in b:

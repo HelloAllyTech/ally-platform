@@ -74,11 +74,11 @@ from app.core.product_hub.generator.session_skills import (
     EVALUATOR_SYSTEM,
     LOOSE_KINDS,
     MARKS,
+    NO_REPAIRS,
     ORCHESTRATOR_SYSTEM,
     OWN_WORK,
     PERSON_SCHEMA,
     PERSON_SYSTEM,
-    REPAIR_TOO,
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
@@ -87,6 +87,7 @@ from app.core.product_hub.generator.session_skills import (
     doubt_of,
     evaluation_schema,
     marks_of,
+    repairs_of,
     short_of,
     unsupported_of,
 )
@@ -260,6 +261,12 @@ class Session:
             "firstLook": "The note reads as a repair or as our own work, which is no "
             f"proposal. What people could get, if the facts bear it: {self.for_people}"
         }
+
+    def no_repairs(self) -> Dict[str, str]:
+        """For the writer: it reads the bug in every note, and wrote its repair in."""
+        if not self.for_people:
+            return {}
+        return {"leaveOut": NO_REPAIRS + self.for_people}
 
     def note(self, what: str, **more: Any) -> None:
         spent = round(self.run.guard.spent_usd - self.started_usd, 4)
@@ -467,7 +474,7 @@ class Session:
             last = self.draft
             draft = await self.write(
                 self.signals,
-                {**self.research(), "direction": direction},
+                {**self.research(), "direction": direction, **self.no_repairs()},
                 SESSION_ASK + (AGAIN_WRITE if last else ""),
                 (
                     {
@@ -572,9 +579,9 @@ class Session:
             lacks, claims = short_of(marks), unsupported_of(value, page)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
-            elif value.get("alsoRepairs") == "yes":
-                # Kept back until it is taken out, which a repair of the text can do.
-                claims.append(REPAIR_TOO)
+            else:
+                # Kept back until they are taken out, which a repair of the text can do.
+                claims += repairs_of(value, page)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
             doubt = doubt_of(marks)
             failed = (
@@ -665,7 +672,11 @@ class Session:
         items = [*claims, *doubts][:8]
         new = await self.write(
             self.signals,
-            {**self.research(thinking=False), "direction": "Put these right."},
+            {
+                **self.research(thinking=False),
+                "direction": "Put these right.",
+                **self.no_repairs(),
+            },
             SESSION_ASK + REPAIR_WRITE,
             {"lastVersion": page_of(draft), "whatMustChange": items},
         )

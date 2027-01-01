@@ -461,10 +461,11 @@ also when the change is behind the screen and they notice its effect. `own_work`
 all that comes out is knowledge or order for our own team: an audit, a trace, a test \
 bench, a report, a count, a clean-up. Such work may be right to do, but it is a task \
 and not a proposal.
-- `alsoRepairs`: yes when building this includes making something that exists work as \
-it was meant to (fixing a crash, an error, a wrong provider), beside the change people \
-get. No when it only says that the repair happens elsewhere, and when the change is \
-what people see or can do while it is broken.
+- `repairs`: read the title, `bet.build`, `outcome`, the scope and `userStories` once \
+more for this alone, and quote each place that promises to make something that exists \
+work as it was meant to: "fix the known crash", "no longer stops on an error", "change \
+the failing provider". Empty when there is none. What people see or can do while it is \
+broken is no repair, and neither is saying that the repair happens elsewhere.
 - `biggestWeakness`: the one thing that, repaired, would help most. Say whether better \
 writing repairs it, more facts, or another idea.
 
@@ -485,6 +486,13 @@ REPAIR_TOO = (
     "It also repairs something that is broken. Repairs have their own queue: take the "
     "repair out of what is built, its scope and its effort, say under what is not "
     "included that it happens there, and let the number be one that the rest moves."
+)
+
+NO_REPAIRS = (
+    "The notes are about something broken. Its repair has its own queue and is never "
+    "part of this proposal: not in the title, what is built, the scope or the stories, "
+    "and no number may depend on it. Say under what is not included that it happens "
+    "there. What is proposed is what people get beside it: "
 )
 
 #: What the facts speak against. Only these keep a version back: a judge asked for
@@ -690,7 +698,10 @@ def evaluation_schema() -> Dict[str, Any]:
             },
             **{k: mark for k in MARKS},
             "changes": {"type": "string", "enum": ["product", OWN_WORK]},
-            "alsoRepairs": {"type": "string", "enum": ["yes", "no"]},
+            "repairs": {
+                "type": "array",
+                "items": {**text, "description": "The proposal's exact words."},
+            },
             "wouldPassAs": {
                 "type": "string",
                 "description": "The smaller, sharper proposal these facts already "
@@ -708,7 +719,7 @@ def evaluation_schema() -> Dict[str, Any]:
             "unsupported",
             *MARKS,
             "changes",
-            "alsoRepairs",
+            "repairs",
             "wouldPassAs",
             "biggestWeakness",
             "repairedBy",
@@ -759,6 +770,16 @@ def unsupported_of(
                 f"They say: {says[:200] or 'nothing'}"
             )
     return out[:3]
+
+
+def repairs_of(value: Dict[str, Any], proposal: Dict[str, Any]) -> List[str]:
+    """The repairs the proposal promises, in its own words: one thing to put right."""
+    page = _plain(json.dumps(proposal, ensure_ascii=False))
+    raw = value.get("repairs")
+    said = [str(x or "").strip() for x in (raw if isinstance(raw, list) else [])]
+    said = [x[:160] for x in said if x and _said_in(x, page)][:4]
+    quoted = "; ".join(f'"{x}"' for x in said)
+    return [f"{REPAIR_TOO} It says: {quoted}"] if said else []
 
 
 def doubt_of(marks: Dict[str, int]) -> str:
