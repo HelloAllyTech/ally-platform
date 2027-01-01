@@ -1,3 +1,4 @@
+import { planView } from '../generator/manage.rules';
 import {
   BadRequestException,
   ConflictException,
@@ -113,6 +114,12 @@ export class HubShelfService {
   ) {}
 
   /** `on: false`: no metric yet, so the Hub still works the old way. */
+  /** 01-01: what the agent works towards now; null before its first plan. */
+  async plan() {
+    const row = (await this.drafts.planNow?.()) ?? null;
+    return { plan: row && planView(row, await this.metrics.current()) };
+  }
+
   async shelf(userId: number, now = new Date()) {
     const canDecide = (await this.decisions.ownerIds()).includes(userId);
     const metrics = await this.metrics.current();

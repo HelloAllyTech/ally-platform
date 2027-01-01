@@ -13,6 +13,7 @@ import { StrategyRankingManager } from "@pages/ProductStrategy/settings/Strategy
 
 import { HUB_STRATEGY_POLL_MS, useHubStrategy, useStrategyView } from "./access";
 import { strategyHubCopy as c } from "./copy";
+import { HubPlan } from "./HubPlan";
 import { StrategyQuestionsMoved } from "./QuestionsMoved";
 import { StrategyPane } from "./StrategyPane";
 import { useStrategyAgentSocket } from "../../../hooks/useStrategyAgentSocket";
@@ -89,6 +90,7 @@ export const HubStrategyPage: React.FC = () => {
     // Owner, 2026-12-19: Strategy's questions are answered in Decisions, and nowhere else.
     body = <StrategyQuestionsMoved />;
   } else if (view === "targets") body = <TargetsView />;
+  else if (view === "plan") body = <HubPlan />;
   else if (view === "goals") body = <HubStrategyGoals />;
   else if (view === "settings") body = <SettingsView state={state} />;
   else body = <StrategyView isOwner={isOwner} />;

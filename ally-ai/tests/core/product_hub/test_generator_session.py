@@ -12,6 +12,7 @@ from app.core.product_hub.generator.fake_gateway import tool_defs
 from app.core.product_hub.generator.session_skills import (
     MARKS,
     SPECIALISTS,
+    left_open,
     marks_of,
     repairs_of,
     short_of,
@@ -283,7 +284,7 @@ async def test_a_smaller_proposal_that_would_pass_is_written_before_closing():
     )
     done = whats(s)
     assert done.count("close_refused") == 1 and done.count("write") == 2
-    assert "drop the rest: Only the export." in model.asked["submit_draft"][1]
+    assert "This would pass: Only the export." in model.asked["submit_draft"][1]
     assert s["outcome"] == "closed"
 
 
@@ -457,3 +458,153 @@ def test_a_repair_named_under_what_is_left_out_is_no_repair():
     assert repairs_of({"repairs": [left_out]}, page) == []
     [one] = repairs_of({"repairs": [left_out, "fix the provider bug"]}, page)
     assert one.endswith('It says: "fix the provider bug"')
+
+
+OPPORTUNITY = {
+    "measureId": "m1",
+    "who": "Forty people a month",
+    "need": "They lose their work.",
+    "effect": "Ten more a month",
+    "against": "They may not mind.",
+}
+
+
+async def led(**model):
+    return await hold(idea={"opportunity": OPPORTUNITY}, **model)
+
+
+@pytest.mark.asyncio
+async def test_an_idea_chosen_for_a_goal_is_judged_as_the_answer_to_it():
+    p, model, _, s, _ = await led(repairs=["offline"])
+    # What was decided before is not decided again, and what speaks against it is for
+    # the team, not for the judge.
+    judged, asked = model.asked["submit_evaluation"][0], model.asked["publish_prd"][0]
+    assert '"chosen"' in judged and "Ten more a month" in judged
+    assert "They may not mind." not in judged and "They may not mind." in asked
+    # Making something work belongs to it.
+    assert s["outcome"] == "published" and len(p.drafts) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_reader_who_finds_it_thin_does_not_end_an_idea_chosen_for_a_goal():
+    _, _, _, alone, _ = await hold(say_no={"supported": 99})
+    _, model, _, s, _ = await led(say_no={"supported": 99})
+    assert alone["outcome"] == "closed" and s["outcome"] == "published"
+    # It is mended where it can be.
+    assert "not carried by its sources" in model.asked["submit_draft"][1]
+
+
+@pytest.mark.asyncio
+async def test_the_cause_is_weighed_before_anyone_designs(monkeypatch):
+    with_codebase(monkeypatch)
+    _, model, _, s, _ = await led()
+    # What exists today, then a question for each cause; only then the lead.
+    assert whats(s).index("diagnosis") < whats(s).index("skill:problem")
+    settled = model.asked["submit_settle"][0]
+    assert "Nobody came." in settled and "The moon." not in settled
+    for tool in ("publish_prd", "submit_draft", "submit_evaluation"):
+        said = model.asked[tool][0]
+        assert "Start it for them." in said and "made-up" not in said, tool
+    # An idea no plan chose starts as it did.
+    _, model, _, s, _ = await hold()
+    assert "diagnosis" not in whats(s) and "submit_doubt" not in model.asked
+
+
+@pytest.mark.asyncio
+async def test_nobody_cuts_an_idea_chosen_for_a_goal_to_a_pilot():
+    cut = [("consult", {"specialist": "slice", "task": "Cut it."})]
+    _, _, _, s, _ = await led(turns=[cut, FIRST])
+    assert "skill:slice" not in whats(s) and s["outcome"] == "published"
+    _, _, _, s, _ = await hold(turns=[cut, FIRST])
+    assert "skill:slice" in whats(s)
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again():
+    small = {"lost": 50, "helped": 2, "undecided": []}
+    _, model, _, s, _ = await led(sizes=[small, {**small, "helped": 20}])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert "it helps 2 of the 50 people" in model.asked["submit_draft"][1]
+    # What it leaves open is mended, and keeps it back from nobody.
+    open_end = {**small, "helped": 20, "undecided": ["Whether we make one."]}
+    _, model, _, s, _ = await led(sizes=[open_end])
+    assert s["versions"] == 1 and s["outcome"] == "published"
+    assert "Whether we make" in model.asked["submit_draft"][1]
+    # Where nobody was counted, nothing is held against it; nor for other ideas.
+    _, _, _, s, _ = await led(sizes=[{"lost": 0, "helped": 0}])
+    assert s["versions"] == 1
+    _, _, _, s, _ = await hold(sizes=[small])
+    assert s["versions"] == 1
+
+
+@pytest.mark.asyncio
+async def test_no_judge_makes_a_chosen_idea_smaller():
+    page = {"lost": 50, "helped": 20, "undecided": []}
+    less = {"smaller": "Only for one organisation.", "marks": [{"cause": 2}, 5]}
+    _, model, _, s, _ = await led(sizes=[page], **less)
+    assert "Only for one" not in model.asked["submit_draft"][1]
+    # A version for fewer people does not count, whatever its marks are.
+    fewer = [{**page, "helped": 40}, page, page]
+    _, _, _, s, _ = await led(sizes=fewer, marks=[{"cause": 2}, 5, 5])
+    judged = [e for e in s["log"] if e["what"] == "evaluate"]
+    assert not judged[1]["passed"] and "the last one 40" in judged[1]["lacks"][0]
+
+
+@pytest.mark.asyncio
+async def test_three_designs_are_compared_and_the_best_is_worked_out(monkeypatch):
+    with_codebase(monkeypatch)
+    _, model, _, s, _ = await led()
+    [made] = [e for e in s["log"] if e["what"] == "design"]
+    assert made["best"] == "Design 1" and len(made["names"]) == 3
+    # What others did is read before anyone designs.
+    assert {"research:web", "research:library"} <= set(
+        whats(s)[: whats(s).index("design")]
+    )
+    for tool in ("publish_prd", "submit_draft"):
+        said = model.asked[tool][0]
+        assert "They get 1." in said and "Do it for them." in said, tool
+    # It was compared: no sceptic asks for less.
+    assert "submit_direction" not in model.asked
+    _, model, _, s, _ = await led(picks="None of them")
+    assert [e for e in s["log"] if e["what"] == "design"][0]["best"] == "Design 0"
+
+
+@pytest.mark.asyncio
+async def test_a_middling_mark_sends_a_chosen_idea_back_once_and_then_goes_on():
+    p, model, _, s, _ = await led(marks=[{"cause": 3, "solution": 3}, {"cause": 3}])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    # The owner reads the doubt.
+    assert "cause" in str(p.drafts[0].one_page.critic.open).lower()
+    p, _, _, s, _ = await led(marks=[{"cause": 2}])
+    assert p.drafts == [] and s["outcome"] == "closed"
+    # Any other idea needs its evidence first, as before.
+    _, _, _, s, _ = await hold(marks=[{"cause": 3, "solution": 3}])
+    assert s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_the_page_carries_the_design_it_was_chosen_for():
+    page = {"lost": 50, "helped": 30, "lostFromDesign": ["The cohort is made already."]}
+    _, model, _, s, _ = await led(sizes=[page, {**page, "lostFromDesign": []}])
+    asked = model.asked["submit_draft"]
+    assert s["versions"] == 2 and "The cohort is made already." in asked[-1]
+    # Lost again in the second one: it is put back, not sent round once more.
+    _, model, _, s, _ = await led(sizes=[page, page])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert whats(s)[-3:] == ["repair", "evaluate", "publish"]
+
+
+def test_what_is_built_is_decided_on_the_page():
+    page = {
+        "miniPrd": {
+            "clear_why": "Why they leave is still unknown.",
+            "outcome": "They get a card. What it shows is unknown and needs deciding.",
+        },
+        "onePage": {"sees": ["A card.", "How it is sent is to be decided."]},
+    }
+    assert left_open(page) == [
+        'Decide this yourself and say it: "What it shows is unknown and needs '
+        'deciding."',
+        'Decide this yourself and say it: "How it is sent is to be decided."',
+    ]
+    assert left_open({"outcome": "The next practice has started before they go."}) == []

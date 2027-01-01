@@ -118,6 +118,104 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
     if (ds?.isInitialized) await ds.destroy();
   });
 
+  it('01-01: after a plan, only what it chose for a goal is picked, newest plan first', async () => {
+    const started = async (report: object | null) => {
+      const r = await store.insertRun({
+        trigger: 'manual',
+        scheduledFor: null,
+        requestedBy: user,
+        status: 'running',
+        capUsd: 1,
+        maxDrafts: 1,
+        inputCounts: {},
+        inputRefs: { mode: 'candidates' },
+        settings: {},
+      });
+      runs.push(r!.id);
+      await store.finishRun(r!.id, {
+        status: 'finished',
+        stopReason: 'candidates_written',
+        report: report as Record<string, unknown> | null,
+      });
+      return r!.id;
+    };
+    const plan = (challenge: string) => ({ plan: { strategy: { challenge } } });
+    const first = await started(plan('first'));
+    const second = await started(plan('second'));
+    // A run with no plan doesn't hide the last one.
+    await started({ themes: [] });
+    try {
+      expect(await store.lastPlan()).toEqual(plan('second').plan);
+      const cand = (themeKey: string, score: number, led: boolean) => ({
+        themeKey,
+        title: `[TEST] ${themeKey}`,
+        problem: 'A test problem.',
+        why: 'Why it matters.',
+        size: 'Small',
+        evidence: '1 fact',
+        labels: [],
+        bucket: 'lane' as const,
+        laneId: null,
+        score,
+        signals: [],
+        ...(led ? { opportunity: { measureId: 'm' } as never } : {}),
+      });
+      const write = (run: string, cards: ReturnType<typeof cand>[]) =>
+        store.transaction((m) =>
+          store.insertCandidates(m, run, cards, new Map()),
+        );
+      const [old] = await write(first, [cand('pg-old-plan', 1, true)]);
+      const [top, next, noted] = await write(second, [
+        cand('pg-plan-1', 1, true),
+        cand('pg-plan-2', 0.99, true),
+        cand('pg-from-notes', 1e9, false),
+      ]);
+      const picked = async () =>
+        (await store.likedToDraft(200)).map((d) => d.id);
+      await store.pickStrongest(1);
+      expect(await picked()).toContain(top.draftId);
+      expect(await picked()).not.toContain(next.draftId);
+      await store.pickStrongest(200);
+      expect(await picked()).toEqual(
+        expect.arrayContaining([next.draftId, old.draftId]),
+      );
+      expect(await picked()).not.toContain(noted.draftId);
+      await ds.query(
+        `UPDATE "product_hub_generated_drafts" SET "state" = 'dropped', "dropReason" = 'it is a bug'
+          WHERE "id" = $1`,
+        [next.draftId],
+      );
+      // The page: the work of this plan alone, strongest first, without what it replaced.
+      const now = await store.planNow();
+      expect(now!.plan).toEqual(plan('second').plan);
+      expect(now!.work.map((w) => [w.id, w.state, w.measureId])).toEqual([
+        [top.draftId, expect.any(String), 'm'],
+        [next.draftId, 'dropped', 'm'],
+      ]);
+      const tried = await store.tried(50);
+      expect(tried[0]).toEqual({
+        title: '[TEST] pg-plan-2',
+        state: 'dropped',
+        measureId: 'm',
+        why: 'it is a bug',
+      });
+      expect(tried.map((t) => t.title)).not.toContain('[TEST] pg-plan-1');
+      expect((await store.draft(top.draftId))!.card).toMatchObject({
+        opportunity: { measureId: 'm' },
+      });
+    } finally {
+      const made = runs.splice(-3);
+      await ds.query(
+        `DELETE FROM "product_hub_generated_drafts" WHERE "runId" = ANY($1)`,
+        [made],
+      );
+      await ds.query(
+        `DELETE FROM "product_hub_generation_runs" WHERE "id" = ANY($1)`,
+        [made],
+      );
+    }
+  });
+
   it('pieces 8-9: candidates are written, reacted to once, taken by one run, drafted in place, and a 👎 is feedback', async () => {
     const run = await store.insertRun({
       trigger: 'candidate',

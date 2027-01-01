@@ -13,6 +13,7 @@ export const CODEBASE_PLACES = [
   'manual',
   'product',
   'code',
+  'file',
   'wiki',
   'changes',
 ] as const;
@@ -20,7 +21,12 @@ export type CodebasePlace = (typeof CODEBASE_PLACES)[number];
 
 export type CodebaseReader = Pick<
   CodeToolsService,
-  'knowledge' | 'searchCode' | 'searchMergedPulls' | 'wikiSearch' | 'wikiRead'
+  | 'knowledge'
+  | 'searchCode'
+  | 'readFile'
+  | 'searchMergedPulls'
+  | 'wikiSearch'
+  | 'wikiRead'
 >;
 
 /** The Product Manual as the interview's researcher reads it: hits, then a page by its slug. */
@@ -36,6 +42,13 @@ const REPO_MAPS = 3;
 const CODE_HITS = 8;
 const WIKI_PAGES = 2;
 const TEXT_MAX = 700;
+/** 01-01: lines of one file one look gives, and the most text of them. */
+const FILE_LINES = 160;
+const FILE_TEXT = 7000;
+/** `ally-be/src/x.ts`, or `ally-be/src/x.ts:120` to start at a line. */
+const FILE_AT = /^([\w.-]+)\/([\w./@()[\]-]+?)(?::(\d{1,6}))?$/;
+/** Files that hold settings rather than how the product works. */
+const NOT_READ = /(^|\/)(\.env[^/]*|[^/]*\.(pem|key|p12|lock))$/i;
 const MANUAL_TEXT = 1500;
 const PAGE_PARTS = 6;
 /** One sentence at most. */
@@ -225,6 +238,28 @@ export async function lookUpCodebase(
                 : '. What it says there was not read.'),
           ),
         ),
+    };
+  }
+
+  if (place === 'file') {
+    const at = FILE_AT.exec(query.trim());
+    if (!at || at[2].split('/').includes('..') || NOT_READ.test(at[2]))
+      return { ok: false, error: 'file_path_required' };
+    const [, repo, path] = at;
+    const startLine = Math.max(1, Number(at[3] ?? 1));
+    const out = await code.readFile(repo, path, undefined, {
+      startLine,
+      endLine: startLine + FILE_LINES - 1,
+    });
+    if (!out?.ok) return failed(out);
+    const part = item(
+      `code/${repo}/${path}`,
+      `${repo}: ${path}, lines ${out.startLine ?? startLine} to ${out.endLine} of ${out.totalLines}`,
+      '',
+    );
+    return {
+      ok: true,
+      items: [{ ...part, text: String(out.content ?? '').slice(0, FILE_TEXT) }],
     };
   }
 

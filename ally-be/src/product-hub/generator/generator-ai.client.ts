@@ -1,3 +1,8 @@
+import type {
+  GoalOpportunity,
+  manageInput,
+  StrategyPage,
+} from './manage.rules';
 import type { PastBet } from '../outcomes/bet-result.rules';
 import type { OnePage } from '../shelf/one-page.rules';
 import type { MiniPrd } from './mini-prd.rules';
@@ -63,7 +68,11 @@ export interface GenerationRunRequest {
   }[];
   opportunities: PackedOpportunity[];
   people: { userId: number; name: string; expertise: string[] }[];
-  strategy: { goals: { id: string; statement: string }[] };
+  strategy: {
+    goals: { id: string; statement: string }[];
+  } & Partial<StrategyPage>;
+  /** 01-01, in `candidates`: start from the strategy and its goals, not from the notes. */
+  manage?: ReturnType<typeof manageInput>;
   prdSections: string[];
   /** 12-23: what the Hub's words mean and what makes an opportunity good, for every role. */
   definitions?: string;
@@ -162,8 +171,9 @@ export interface GenerationRunRequest {
     problem: string;
     bucket: string;
     laneId: string | null;
-    /** 12-25: a person picked it, not the agent. */
+    /** 12-25: a person picked it, or (01-01) the product manager's run did; not the ranking. */
     picked: boolean;
+    opportunity?: GoalOpportunity;
     /** 12-29: proposed before and written again on purpose; `draft` is that version. */
     again?: true;
     /** 12-29: what the product owner said when they sent it back. */

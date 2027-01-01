@@ -453,6 +453,12 @@ describePg('The shelf, in Postgres (12-29)', () => {
       await shelf.writesSince(new Date(Date.now() - 60_000)),
     ];
     await draft('candidate', null);
+    const led = await draft('candidate', null);
+    // 01-01: only what was chosen for a goal counts.
+    await q.query(
+      `UPDATE "product_hub_generated_drafts" SET "card" = '{"opportunity":{}}' WHERE "id" = $1`,
+      [led],
+    );
     await run('candidate');
     expect(await shelf.peopleWaiting()).toBe(people);
     expect(await shelf.backlog()).toBe(before + 1);

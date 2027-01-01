@@ -1,3 +1,9 @@
+import {
+  manageInput,
+  planOf,
+  strategyPageOf,
+  TRIED_READ,
+} from './manage.rules';
 import { asMeasured } from './connectors/quality-judges.connector';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import {
@@ -66,6 +72,7 @@ import {
   type GenerationRunRequest,
   type GeneratorAiPort,
 } from './generator-ai.client';
+import { AnalyticsDesk } from './analytics-desk';
 import {
   CODEBASE_PLACES,
   lookUpCodebase,
@@ -76,6 +83,7 @@ import type { HubGeneratorGatewayPort } from './generator-gateway.port';
 import { GENERATOR_WEB, type GeneratorWebPort } from './generator-web';
 import { HubWatchListService } from '../watch-list/watch.service';
 import {
+  ANALYTICS_NOT_YET,
   GENERATOR_LIMITS as L,
   GENERATOR_CASE_DRAFTS,
   GENERATOR_FIGURES,
@@ -106,7 +114,6 @@ import {
   askedToday,
   leftOutToday,
   neverJudged,
-  onlyZeros,
   NOT_WRITTEN,
   dailyRunCapUsd,
   fitWaitingCards,
@@ -341,7 +348,7 @@ export class HubGeneratorService
   private readonly codeSearches = new Map<string, number>();
   private readonly librarySearches = new Map<string, number>();
   /** Questions each run has asked the Analytics Agent. */
-  private readonly analyticsQuestions = new Map<string, number>();
+  private desk?: AnalyticsDesk;
 
   constructor(
     @Inject(GENERATOR_STORE) private readonly store: GeneratorStorePort,
@@ -665,7 +672,7 @@ export class HubGeneratorService
       this.webSearches.delete(run.id);
       this.codeSearches.delete(run.id);
       this.librarySearches.delete(run.id);
-      this.analyticsQuestions.delete(run.id);
+      this.desk?.forget(run.id);
     }
   }
 
@@ -826,6 +833,19 @@ export class HubGeneratorService
     )
       return skip('nothing_to_read');
     packed.refs.mode = mode;
+    // 01-01: with metrics, a run that looks for problems starts from the strategy and its goals.
+    const lastPlan = metrics
+      ? ((await this.store.lastPlan?.().catch(() => null)) ?? null)
+      : null;
+    const manage =
+      metrics && mode === 'candidates' && packed.statements.length
+        ? manageInput(packed.statements, lastPlan, {
+            tried: (await this.store.tried?.(TRIED_READ).catch(() => [])) ?? [],
+            results: await this.pastBets(),
+            ownerSaid: await this.ownerSaid(),
+          })
+        : null;
+    if (manage) packed.refs.metrics = metrics!;
     const definitions = await this.definitions?.current('all');
     if (definitions?.version) packed.refs.rulesVersion = definitions.version;
 
@@ -911,7 +931,19 @@ export class HubGeneratorService
         feedback: packed.feedback,
         opportunities: packed.opportunities,
         people: packed.people,
-        strategy: { goals: packed.goals },
+        strategy: {
+          goals: packed.goals,
+          ...(strategyPageOf(lastPlan) ?? {}),
+        },
+        ...(manage
+          ? {
+              manage,
+              metrics: await this.metricsFor(metrics!, now),
+              waitingPrds: ((await this.store.waitingPrds?.()) ?? []).map(
+                ({ title, summary }) => ({ title, summary }),
+              ),
+            }
+          : {}),
         prdSections: [...GENERATOR_PRD_SECTIONS],
         ...(definitions
           ? {
@@ -965,19 +997,7 @@ export class HubGeneratorService
                     waitingPrds: ((await this.store.waitingPrds?.()) ?? [])
                       .filter((p) => !chosen.some((c) => c.id === p.id))
                       .map(({ title, summary }) => ({ title, summary })),
-                    metrics: (
-                      (await this.metrics?.forWriting?.(now)) ?? metrics
-                    ).map((m) => ({
-                      id: m.id,
-                      name: m.name,
-                      unit: m.unit,
-                      value: m.value,
-                      measuredAt: m.measuredOn,
-                      direction: m.direction,
-                      how: m.how,
-                      goalId: m.goalId,
-                      madeOf: m.madeOf ?? '',
-                    })),
+                    metrics: await this.metricsFor(metrics, now),
                     pastBets: await this.pastBets(),
                     ownerSaid: await this.ownerSaid(),
                   }
@@ -1123,7 +1143,7 @@ export class HubGeneratorService
     refs.people = [...people];
     refs.candidates = Object.fromEntries(liked.map((c) => [c.id, c.themeKey]));
     refs.agentPicked = liked
-      .filter((c) => c.reactedBy == null)
+      .filter((c) => c.reactedBy == null && !c.card?.opportunity)
       .map((c) => c.id);
   }
 
@@ -1272,7 +1292,8 @@ export class HubGeneratorService
         problem: c.card?.problem ?? c.summary,
         bucket: c.bucket ?? 'lane',
         laneId: c.laneId ?? null,
-        picked: c.reactedBy != null,
+        picked: c.reactedBy != null || !!c.card?.opportunity,
+        ...(c.card?.opportunity ? { opportunity: c.card.opportunity } : {}),
         // 12-29: written before, and wanted again.
         ...(c.againAt ? { again: true as const } : {}),
         ...(c.againAt && c.againComment
@@ -1309,6 +1330,24 @@ export class HubGeneratorService
         })),
       });
     return out;
+  }
+
+  /** The metrics as a run reads them, with what each is made of. */
+  private async metricsFor(
+    metrics: readonly HubMetric[],
+    now: Date,
+  ): Promise<NonNullable<GenerationRunRequest['metrics']>> {
+    return ((await this.metrics?.forWriting?.(now)) ?? metrics).map((m) => ({
+      id: m.id,
+      name: m.name,
+      unit: m.unit,
+      value: m.value,
+      measuredAt: m.measuredOn,
+      direction: m.direction,
+      how: m.how,
+      goalId: m.goalId,
+      madeOf: m.madeOf ?? '',
+    }));
   }
 
   /** The run's inputs, and the refs its gate checks against. `further`: times the usual lookback. */
@@ -1501,6 +1540,7 @@ export class HubGeneratorService
       opportunities,
       people,
       goals,
+      statements,
       refs,
     };
   }
@@ -1740,10 +1780,24 @@ export class HubGeneratorService
     }));
   }
 
+  private analyticsDesk(): AnalyticsDesk {
+    this.desk ??= new AnalyticsDesk(
+      this.analyticsAgent!,
+      {
+        atOnce: L.ANALYTICS_AT_ONCE,
+        waitMs: L.ANALYTICS_WAIT_MS,
+        quickTimeoutMs: L.ANALYTICS_QUESTION_TIMEOUT_MS,
+      },
+      (m) => this.logger.warn(`[PRODUCT_HUB_GENERATOR] ${m}`),
+    );
+    return this.desk;
+  }
+
   /**
-   * One question to the Analytics Agent, answered with totals only: it checks its query and rows in
-   * code (`askTotals`), so nothing about one person reaches the model. The answer is cited with its
-   * question, so a reader sees what was asked.
+   * One question to the Analytics Agent, answered with totals only: every query and its rows are
+   * checked in code, so nothing about one person reaches the model. The answer is cited with its
+   * question, so a reader sees what was asked. One still being worked out is refused with
+   * `ANALYTICS_NOT_YET`, and the same question asked again picks it up (`analytics-desk.ts`).
    */
   private async askAnalytics(
     i: Record<string, unknown>,
@@ -1756,44 +1810,28 @@ export class HubGeneratorService
     if (!question) throw new AgentGatewayRefusal('question_required');
     if (!this.analyticsAgent)
       throw new AgentGatewayRefusal('analytics_unavailable');
-    const used = this.analyticsQuestions.get(c.runId) ?? 0;
-    if (used >= L.ANALYTICS_QUESTIONS_PER_RUN)
-      throw new AgentGatewayRefusal('analytics_question_limit');
-    const run = await this.store.run(c.runId);
-    if (run && run.capUsd - run.toolSpendUsd < L.MIN_RUN_USD)
-      throw new AgentGatewayRefusal('budget_spent');
-    this.analyticsQuestions.set(c.runId, used + 1);
-    await this.store.addToolSpend(c.runId, L.ANALYTICS_QUESTION_USD);
-    let timer: NodeJS.Timeout | undefined;
-    const out = await Promise.race([
-      this.analyticsAgent.askTotals(question),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('no answer in time')),
-          L.ANALYTICS_QUESTION_TIMEOUT_MS,
-        );
-      }),
-    ])
-      .catch((e): { ok: false; reason: string } => {
-        this.logger.warn(
-          `[PRODUCT_HUB_GENERATOR] run=${c.runId} analytics question failed: ${(e as Error)?.message}`,
-        );
-        return { ok: false, reason: 'the Analytics Agent did not answer' };
-      })
-      .finally(() => clearTimeout(timer));
-    if (!out.ok)
-      throw new AgentGatewayRefusal('analytics_cannot_answer', {
-        reason: text(out.reason, 200),
-      });
-    // No rows can mean the question missed the data, so it is never read as "nobody does this".
-    if (!out.lines.length) throw new AgentGatewayRefusal('analytics_no_rows');
-    // Nor can a row of nothing but zeros: on 12-31 "0 completed roleplays, 0 people" stood beside
-    // 3,082 in the same session, and the idea was closed on it.
-    if (onlyZeros(out.lines))
-      throw new AgentGatewayRefusal('analytics_only_zeros', {
-        reason:
-          'Every number came back 0, so the question probably missed the data. Ask for one plain count.',
-      });
+    const desk = this.analyticsDesk();
+    // Asking for an answer that is being worked out is no new question.
+    if (!desk.knows(c.runId, question)) {
+      if (desk.asked(c.runId) >= L.ANALYTICS_QUESTIONS_PER_RUN)
+        throw new AgentGatewayRefusal('analytics_question_limit');
+      const run = await this.store.run(c.runId);
+      if (run && run.capUsd - run.toolSpendUsd < L.MIN_RUN_USD)
+        throw new AgentGatewayRefusal('budget_spent');
+    }
+    const got = await desk.ask(c.runId, question);
+    if (!got) throw new AgentGatewayRefusal(ANALYTICS_NOT_YET);
+    const { answer, charge } = got;
+    if (charge)
+      await this.store.addToolSpend(
+        c.runId,
+        answer.costUsd ?? L.ANALYTICS_QUESTION_USD,
+      );
+    if (!answer.ok)
+      throw new AgentGatewayRefusal(
+        answer.code,
+        answer.reason ? { reason: text(answer.reason, 400) } : {},
+      );
     const now = new Date().toISOString();
     return [
       {
@@ -1803,8 +1841,8 @@ export class HubGeneratorService
           .slice(0, 16)}`,
         title: question,
         text: text(
-          `${question} Answer on ${now.slice(0, 10)}: ${out.lines.join('; ')}.`,
-          1200,
+          `${question} Answer on ${now.slice(0, 10)}: ${answer.text}`,
+          2000,
         ),
         seenAt: now,
       },
@@ -2091,7 +2129,7 @@ export class HubGeneratorService
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
     this.librarySearches.delete(run.id);
-    this.analyticsQuestions.delete(run.id);
+    this.desk?.forget(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted written=${written.length} dropped=${gate.dropped.length} held=${aside.held.length} stopped=${aside.stopped.length}`,
     );
@@ -2154,6 +2192,7 @@ export class HubGeneratorService
       (run.inputRefs?.notes ?? []).map((n) => [n.id, n.authorUserId]),
     );
     const agentReport = (input.report ?? {}) as Record<string, unknown>;
+    const plan = planOf(agentReport.plan);
     // 12-28: every card waits its turn; only a fresher one on the same theme replaces it.
     const waiting = (
       await this.store.openCandidates(L.CANDIDATES_LIST_MAX)
@@ -2161,8 +2200,17 @@ export class HubGeneratorService
       id: d.id,
       themeKey: d.themeKey,
       score: Number((d.card as { score?: unknown } | null)?.score) || 0,
+      led: !!(d.card as { opportunity?: unknown } | null)?.opportunity,
     }));
     const fit = fitWaitingCards(waiting, gate.accepted, L.CANDIDATES_LIST_MAX);
+    // 01-01: a new plan weighed every goal again, so what the last one chose and nobody started
+    // on goes; an empty plan decides nothing.
+    if (plan && fit.write.length)
+      fit.retire.push(
+        ...waiting.filter(
+          (w) => w.led && !fit.retire.some((r) => r.id === w.id),
+        ),
+      );
     const written = await this.store.transaction(async (m) => {
       await this.store.lapseCandidates(
         m,
@@ -2194,6 +2242,7 @@ export class HubGeneratorService
             agentInputs: bounded(agentReport.inputs, 4000),
             themes: bounded(agentReport.themes, 20_000),
             belowBar: bounded(agentReport.belowBar, 10_000),
+            ...(plan ? { plan } : {}),
             candidates: out.map((w) => ({
               ...w,
               title:
@@ -2240,7 +2289,7 @@ export class HubGeneratorService
     this.webSearches.delete(run.id);
     this.codeSearches.delete(run.id);
     this.librarySearches.delete(run.id);
-    this.analyticsQuestions.delete(run.id);
+    this.desk?.forget(run.id);
     this.logger.info(
       `[PRODUCT_HUB_GENERATOR] run=${run.id} submitted candidates=${written.length} dropped=${gate.dropped.length}`,
     );

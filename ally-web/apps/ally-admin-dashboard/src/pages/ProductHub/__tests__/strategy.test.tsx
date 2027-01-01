@@ -20,6 +20,7 @@ const s = vi.hoisted(() => ({
   badge: 2,
   weightsSkip: [] as unknown[],
   socket: [] as boolean[],
+  plan: null as unknown,
 }));
 
 vi.mock("@pages/Opportunity/access/useRoadmapAccess", () => ({
@@ -70,6 +71,11 @@ vi.mock("@pages/ProductStrategy/settings/ProductGoalsManager", () => ({
   ProductGoalsManager: () => <div data-testid="product-goals" />,
 }));
 
+vi.mock("@api/productHubShelf", async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useGetHubPlanQuery: () => ({ data: { plan: s.plan }, isLoading: false, isError: false }),
+}));
+
 const { strategyViewsFor } = await import("../strategy/access");
 const { StrategyPane } = await import("../strategy/StrategyPane");
 const { HubStrategyPage } = await import("../strategy/HubStrategyPage");
@@ -94,13 +100,20 @@ describe("which views someone gets", () => {
     expect(strategyViewsFor(true, true)).toEqual([
       "questions",
       "strategy",
+      "plan",
       "targets",
       "goals",
       "settings",
     ]);
-    expect(strategyViewsFor(true, false)).toEqual(["questions", "strategy", "targets", "settings"]);
-    expect(strategyViewsFor(false, true)).toEqual(["strategy", "goals"]);
-    expect(strategyViewsFor(false, false)).toEqual(["strategy"]);
+    expect(strategyViewsFor(true, false)).toEqual([
+      "questions",
+      "strategy",
+      "plan",
+      "targets",
+      "settings",
+    ]);
+    expect(strategyViewsFor(false, true)).toEqual(["strategy", "plan", "goals"]);
+    expect(strategyViewsFor(false, false)).toEqual(["strategy", "plan"]);
   });
 });
 
@@ -112,7 +125,7 @@ describe("Strategy's views in the panel", () => {
       within(pane)
         .getAllByRole("link")
         .map(a => a.textContent),
-    ).toEqual(["Questions2", "The strategy", "Targets", "Goals", "Settings"]);
+    ).toEqual(["Questions2", "The strategy", "Plan", "Targets", "Goals", "Settings"]);
     expect(screen.getByLabelText("2 questions waiting on you").textContent).toBe("2");
     expect(screen.getByTestId("hub-strategy-view-goals").getAttribute("aria-current")).toBe("page");
     // The first view is the page's own address, without ?view=.
@@ -121,7 +134,7 @@ describe("Strategy's views in the panel", () => {
     );
   });
 
-  it("gives a reader the strategy alone, read-only, and no count", () => {
+  it("gives a reader the strategy and the plan, read-only, and no count", () => {
     s.isOwner = false;
     s.role = "viewer";
     at(`${ROUTES.PRODUCT_HUB}/strategy`, <StrategyPane />);
@@ -130,7 +143,7 @@ describe("Strategy's views in the panel", () => {
       within(pane)
         .getAllByRole("link")
         .map(a => a.textContent),
-    ).toEqual(["The strategy"]);
+    ).toEqual(["The strategy", "Plan"]);
     // The page itself says it is read-only (StrategyView); the panel doesn't repeat it.
     expect(pane.textContent).not.toContain("Only its owner");
   });
@@ -186,5 +199,45 @@ describe("the Strategy page in the Hub", () => {
     at(`${ROUTES.PRODUCT_HUB}/strategy`, <HubStrategyPage />);
     expect(screen.getByRole("note")).toBeTruthy();
     expect(s.socket).not.toContain(true);
+  });
+});
+
+describe("the plan the Hub agent goes by", () => {
+  it("says so before the first one", () => {
+    s.plan = null;
+    at(`${ROUTES.PRODUCT_HUB}/strategy?view=plan`, <HubStrategyPage />);
+    expect(screen.getByText(/No plan yet/)).toBeTruthy();
+  });
+
+  it("shows each goal with its number and the work chosen for it", () => {
+    const goal = { unit: "%", measuredOn: "2027-01-01", why: "It is why they buy." };
+    s.plan = {
+      at: "2027-01-01T05:00:00.000Z",
+      challenge: "Few finish",
+      approach: "Make practice the default.",
+      limits: ["No new languages"],
+      goals: [
+        { id: "m1", name: "Learners who improve", value: 10, ...goal },
+        { id: "m2", name: "Active organisations", value: null, ...goal },
+      ],
+      together: "First practice, then more organisations.",
+      work: [
+        { id: "d1", title: "Practise again", goalId: "m1", why: "Most stop.", stage: "next" },
+        { id: "d2", title: "For a goal since removed", goalId: "gone", why: "", stage: "yes" },
+      ],
+      tasks: [{ what: "Call the quiet ones", why: "They never started." }],
+      learned: [{ what: "Short sessions rate lower", suggest: "" }],
+      conflicts: [{ question: "Who first?", reading: "Training centres" }],
+    };
+    at(`${ROUTES.PRODUCT_HUB}/strategy?view=plan`, <HubStrategyPage />);
+    const plan = screen.getByTestId("hub-plan");
+    const link = within(plan).getByRole("link", { name: "Practise again" });
+    expect(link.getAttribute("href")).toContain("/drafts/d1");
+    expect(link.parentElement?.textContent).toContain("Next in line");
+    for (const t of [/Today: 10/, /No number yet/, /Nothing chosen for this goal/])
+      expect(within(plan).getByText(t)).toBeTruthy();
+    for (const t of ["For a goal since removed", "Call the quiet ones", "Who first?"])
+      expect(within(plan).getByText(t)).toBeTruthy();
+    expect(plan.textContent).not.toContain("Suggested:");
   });
 });

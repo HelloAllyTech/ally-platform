@@ -105,6 +105,7 @@ def _candidate_out(c: Dict[str, Any]) -> CandidateOut:
                 for s in c["signals"]
                 if s.get("bears") != "contradicts"
             ],
+            "opportunity": c.get("opportunity"),
         }
     )
 
@@ -276,6 +277,7 @@ def assemble(
         ],
         dropped=dropped,
         sessions=run.sessions,
+        plan=proposal.get("plan"),
     )
     left = {d.theme_key: d.reason for d in dropped}
     payload = SubmitDrafts(

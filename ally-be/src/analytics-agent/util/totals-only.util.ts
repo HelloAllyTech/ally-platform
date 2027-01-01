@@ -46,7 +46,7 @@ const readsPeople = (text: string): boolean =>
 const LISTS =
   /\b(array_agg|string_agg|json_agg|jsonb_agg|json_object_agg|jsonb_object_agg|json_build_object|jsonb_build_object|row_to_json|to_jsonb?|xmlagg)\s*\(/i;
 const AGGREGATES =
-  /\b(count|sum|avg|min|max|percentile_cont|percentile_disc|stddev|stddev_pop|stddev_samp)\s*\(/i;
+  /\b(count|countif|approx_count_distinct|approx_quantiles|logical_or|logical_and|sum|avg|min|max|percentile_cont|percentile_disc|stddev|stddev_pop|stddev_samp)\s*\(/i;
 /** An id: `id`, `x_id`, `xId`. */
 const ID_COLUMN = /(^|_)(id|uuid)$|[a-z]Id$/;
 const PEOPLE_COLUMN =
@@ -104,8 +104,14 @@ function withoutAggregates(expr: string): string {
   return out;
 }
 
-/** Why a query is not totals only, before it runs. */
-export function checkTotalsQuery(sql: string): TotalsCheck {
+/**
+ * Why a query is not totals only, before it runs. `aboutPeople` says so for a catalogue this file
+ * doesn't know (the warehouse); otherwise the relations it reads tell.
+ */
+export function checkTotalsQuery(
+  sql: string,
+  aboutPeople?: boolean,
+): TotalsCheck {
   const text = stripStringLiterals(
     sql.replace(LANGUAGE_KEY, ' language_key '),
   ).replace(/"/g, ' ');
@@ -163,7 +169,7 @@ export function checkTotalsQuery(sql: string): TotalsCheck {
   }
   // Without it a figure about one person would look like any other (`totalsLines` withholds it).
   if (
-    readsPeople(text) &&
+    (aboutPeople ?? readsPeople(text)) &&
     !(
       /\bcount\s*\(\s*distinct\b/i.test(text) &&
       outerSelectItems(sql).some((item) =>
@@ -226,6 +232,20 @@ const shown = (v: unknown): string => {
   return String(v);
 };
 
+/** Whether a row's figures are about fewer than `MIN_PEOPLE` people. */
+export const coversFew = (
+  columns: string[],
+  row: Record<string, unknown>,
+): boolean =>
+  columns
+    .filter((c) => PEOPLE_COLUMN.test(c))
+    .some(
+      (c) =>
+        isNumeric(row[c]) &&
+        Number(row[c]) > 0 &&
+        Number(row[c]) < TOTALS_ONLY.MIN_PEOPLE,
+    );
+
 /**
  * The rows as plain lines ("language: Hindi, people: 120, average score: 3.4"). A row about fewer
  * than `MIN_PEOPLE` people keeps its group and says so; its figures are withheld.
@@ -235,14 +255,8 @@ export function totalsLines(
   rows: Record<string, unknown>[],
 ): string[] {
   const label = (c: string) => c.replace(/_/g, ' ').trim();
-  const people = columns.filter((c) => PEOPLE_COLUMN.test(c));
   return rows.map((row) => {
-    const few = people.some(
-      (c) =>
-        isNumeric(row[c]) &&
-        Number(row[c]) > 0 &&
-        Number(row[c]) < TOTALS_ONLY.MIN_PEOPLE,
-    );
+    const few = coversFew(columns, row);
     const groups = columns.filter((c) => !isNumeric(row[c]) && row[c] != null);
     if (few)
       return [

@@ -3027,7 +3027,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'The Hub Deep Agent (ally-ai app/core/product_hub/, chunk 13g): groups the notes, rejection feedback and ' +
       'other signals ally-be packs into themes (clustered by meaning in code, a model names each group), ' +
       "researches each theme on the Hub agent's answer graph (one run per theme) through read tools on the agent gateway (Bug Hunter findings, UX signals, Report " +
-      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent for totals (never a person; 20 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
+      'an issue titles, PM Agent findings, the Analytics totals, the web), looks up what Ally already has (product catalogue, code, wiki, merged pull requests: role researcher, one short run per draft), can ask the Analytics Agent, whole (analytical agent, every query checked for totals only, 01-01) or one query when that is down (never a person; 80 questions a run), drafts a PRD with a two-sentence summary, a mini PRD and questions, and ' +
       'a reviewer checks each draft, and each answer against the checklist in Settings (the Opportunity case criteria); ' +
       'answers that fail are rewritten once by the drafter and reviewed again. ' +
       '12-25 (asking.py, lessons.py): when an idea lacks something a person may know, the drafter role decides ' +
@@ -3055,6 +3055,11 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'version that reaches the marks set in code is shown; otherwise the session closes with none. About $1 a session, ' +
       'inside the run cap. The orchestrator, specialists and writer use GENERATOR_WRITER_MODEL (gemini-3.1-pro-preview) ' +
       'unless Settings picks another. ' +
+      '01-01 (manager.py), with metrics and a strategy: a run that looks for problems starts from the goals. The role drafter ' +
+      'writes the strategy as one page with up to four measured goals, the role critic reads it once, one agent per goal (role ' +
+      'drafter, with the same research desks) reviews it, and the role drafter chooses up to four opportunities. About $3 a run. ' +
+      'A session on one of those first weighs the rival causes (role drafter, two calls around questions to the desks), ' +
+      'then designs three ways (role drafter) of which the role critic picks one. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

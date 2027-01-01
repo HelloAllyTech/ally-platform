@@ -20,7 +20,11 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import Field
 
-from app.core.product_hub.generator.session_skills import MARKS, SPECIALISTS
+from app.core.product_hub.generator.session_skills import (
+    DESIGN_PARTS,
+    MARKS,
+    SPECIALISTS,
+)
 
 TOPICS: Dict[str, List[str]] = {
     "offline": [
@@ -235,6 +239,10 @@ class RuleModel(BaseChatModel):
     still_there: List[int] = Field(default_factory=list)
     smaller: str = ""
     changes: str = "product"
+    #: For an idea a plan chose, per version: people lost, helped, and left undecided.
+    sizes: List[Dict[str, Any]] = Field(default_factory=list)
+    #: The name of the design that is picked (the second of three, unless said).
+    picks: str = "Design 1"
     repairs: List[str] = Field(default_factory=list)
     #: Whether what is unknown is for a person to answer.
     person_knows: str = "yes"
@@ -255,7 +263,7 @@ class RuleModel(BaseChatModel):
         clone.critic_no = self.critic_no
         clone.marks, clone.turns = self.marks, self.turns
         clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
-        clone.way_holds = self.way_holds
+        clone.way_holds, clone.sizes = self.way_holds, self.sizes
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -268,6 +276,33 @@ class RuleModel(BaseChatModel):
 
     # --- policies --------------------------------------------------------------
 
+    @staticmethod
+    def _why_lost(name: str, messages) -> Dict[str, Any]:
+        """Two causes, of which the one that wasn't given holds."""
+        if name == "submit_doubt":
+            one = {"ifTrue": "We would see it.", "question": "Of them, how many?"}
+            return {
+                "causes": [
+                    {**one, "cause": "No export.", "desk": "code"},
+                    {**one, "cause": "Nobody came.", "desk": "analytics"},
+                    {**one, "cause": "The moon.", "desk": "oracle"},
+                ]
+            }
+        ref = {"refs": ["made-up"]}
+        return {
+            "causes": [
+                {"cause": "No export.", "verdict": "falls", "explains": "2", **ref},
+                {"cause": "Nobody came.", "verdict": "holds", "explains": "30", **ref},
+            ],
+            "cause": "Most never came.",
+            "people": "Thirty who never came.",
+            "way": "Start it for them.",
+            "number": "People who start: 10 of 40.",
+            "effect": "Ten more.",
+            "goOn": "yes",
+            "why": "The counts say so.",
+        }
+
     def _answer(self, messages) -> AIMessage:
         b = set(self.bound)
         for tool in b:
@@ -276,6 +311,20 @@ class RuleModel(BaseChatModel):
             return self._lead(messages)
         if "submit_answers" in b:
             return self._desk(messages)
+        if "submit_doubt" in b or "submit_settle" in b:
+            [name] = b
+            return _ai(calls=[{"name": name, "args": self._why_lost(name, messages)}])
+        if "submit_designs" in b:
+            one = {k: f"{k} said." for k in DESIGN_PARTS}
+            designs = [
+                {**one, "name": f"Design {i}", "experience": f"They get {i}."}
+                for i in range(4)
+            ]
+            return _ai(calls=[{"name": "submit_designs", "args": {"designs": designs}}])
+        if "submit_pick" in b:
+            args = {"best": self.picks, "why": "It reaches them all."}
+            args.update(improve=["Do it for them."], others=["Design 0 waits."])
+            return _ai(calls=[{"name": "submit_pick", "args": args}])
         if "submit_evaluation" in b:
             m = self.marks.pop(0) if len(self.marks) > 1 else self.marks[0]
             args = {
@@ -291,6 +340,7 @@ class RuleModel(BaseChatModel):
             args["wouldPassAs"] = self.smaller
             args["changes"] = self.changes
             args["repairs"] = self.repairs
+            args.update(self.sizes.pop(0) if self.sizes else {})
             args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
         if "submit_claims" in b:

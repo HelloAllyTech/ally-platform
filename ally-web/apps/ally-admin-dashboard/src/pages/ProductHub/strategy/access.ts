@@ -17,16 +17,18 @@ export const canSeeStrategy = (permissions: string[], features: string[]): boole
   hasPermissions(permissions, [Permissions.VIEW_PRODUCT_ROADMAP]) &&
   hasFeature(features, FeatureToggleKey.PRODUCT_ROADMAP);
 
-export type HubStrategyView = "questions" | "strategy" | "targets" | "goals" | "settings";
+export type HubStrategyView = "questions" | "strategy" | "plan" | "targets" | "goals" | "settings";
 
 /**
  * The views someone gets, in the panel's order. The strategy's owner (`GET /strategy-agent/me`)
  * gets the old page's four; Goals is for the Roadmap's owner role, who edits goals on the old
- * Settings page today. Everyone else reads the strategy.
+ * Settings page today. Everyone else reads the strategy
+ * and the plan the Hub agent goes by (01-01).
  */
 export const strategyViewsFor = (isOwner: boolean, roadmapOwner: boolean): HubStrategyView[] => [
   ...(isOwner ? (["questions"] as const) : []),
   "strategy",
+  "plan",
   ...(isOwner ? (["targets"] as const) : []),
   ...(roadmapOwner ? (["goals"] as const) : []),
   ...(isOwner ? (["settings"] as const) : []),

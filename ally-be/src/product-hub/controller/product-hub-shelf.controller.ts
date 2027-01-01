@@ -57,6 +57,14 @@ export class ProductHubShelfController {
     return this.shelves.shelf(req.user.id);
   }
 
+  @Get('plan')
+  @ApiOperation({
+    summary: 'The strategy, goals and work the Hub agent goes by now',
+  })
+  plan() {
+    return this.shelves.plan();
+  }
+
   @Post('shelf/more')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Write more PRDs today' })

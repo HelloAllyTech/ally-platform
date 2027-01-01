@@ -73,6 +73,35 @@ export interface HubOnePage {
   metric: HubShelfMetric;
 }
 
+/** 01-01: the strategy, the goals and the work the Hub agent goes by now (Strategy › Plan). */
+export interface HubPlan {
+  at: string;
+  challenge: string;
+  approach: string;
+  limits: string[];
+  goals: {
+    id: string;
+    name: string;
+    unit: string;
+    /** Null: nobody has measured it yet. */
+    value: number | null;
+    measuredOn: string | null;
+    why: string;
+  }[];
+  /** How the work fits together. */
+  together: string;
+  work: {
+    id: string;
+    title: string;
+    goalId: string | null;
+    why: string;
+    stage: "next" | "working" | "proposed" | "yes" | "ended";
+  }[];
+  tasks: { what: string; why: string }[];
+  learned: { what: string; suggest: string }[];
+  conflicts: { question: string; reading: string }[];
+}
+
 /** What fills the next free place. */
 export type HubShelfNext =
   | "full"
@@ -294,6 +323,10 @@ export const productHubShelfApi = baseAPI.injectEndpoints({
       // Only the thread: the PRD itself doesn't change. A 409 can be someone else's question.
       invalidatesTags: (_r, error, { id }) => (error && !conflict(error) ? [] : [talkTag(id)]),
     }),
+    getHubPlan: builder.query<{ plan: HubPlan | null }, void>({
+      query: () => ({ url: P.PLAN, method: HttpMethod.GET }),
+      providesTags: [{ type: tag, id: "plan" }],
+    }),
     getHubMetrics: builder.query<HubMetrics, void>({
       query: () => ({ url: P.METRICS, method: HttpMethod.GET }),
       providesTags: [{ type: tag, id: "metrics" }],
@@ -329,6 +362,7 @@ export const {
   useGetHubPrdTalkQuery,
   useAskHubPrdMutation,
   useGetHubMetricsQuery,
+  useGetHubPlanQuery,
   useAddHubMetricMutation,
   useChangeHubMetricMutation,
   useMeasureHubMetricMutation,

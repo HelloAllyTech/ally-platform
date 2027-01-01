@@ -4,6 +4,7 @@ export const strategyHubCopy = {
   views: {
     questions: "Questions",
     strategy: "The strategy",
+    plan: "Plan",
     targets: "Targets",
     goals: "Goals",
     settings: "Settings",
@@ -15,6 +16,29 @@ export const strategyHubCopy = {
   openDecisions: "Open Decisions",
   notOpen: "Strategy isn't open to you. Ask the product owner if you need it.",
   loading: "Loading the strategy",
+  plan: {
+    help: "How the Hub agent reads the strategy now, the numbers it works towards, and what it chose to work on. Every PRD starts here.",
+    none: "No plan yet. The agent writes the first one when it next looks for work.",
+    made: (day: string) => `Written ${day}`,
+    limits: "What it stays within",
+    goals: "Goals",
+    today: (value: string, day: string | null) =>
+      day ? `Today: ${value} (${day})` : `Today: ${value}`,
+    noNumber: "No number yet",
+    nothingFor: "Nothing chosen for this goal now.",
+    stage: {
+      next: "Next in line",
+      working: "Being worked out",
+      proposed: "Waiting for a decision",
+      yes: "Approved",
+      ended: "Not going ahead",
+    },
+    team: "For the team, without building anything",
+    learned: "Learned since the last plan",
+    suggest: (text: string) => `Suggested: ${text}`,
+    open: "Still to settle",
+    openHelp: "Asked in Decisions. Until it is answered, the plan reads it this way.",
+  },
   goals: {
     product: "Product goals",
     productHelp: "The category a PRD is filed under.",

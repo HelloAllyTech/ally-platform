@@ -110,16 +110,22 @@ without knowing will be refused.""",
         asks="The code, the list of what exists, and changes merged in the last four "
         "months: what it does now and what was just shipped.",
         tools=("hub_gen_codebase",),
-        places=("code", "product", "changes"),
+        places=("code", "product", "changes", "file"),
         text="""\
 You read Ally's code, its catalogue of what exists, and the changes merged lately.
 
 - where=changes first: something shipped in the last months may have solved part of \
-this already. Then product for what exists, then code to see how it works now.
+this already. Then product for what exists, then code to find where it is done.
+- A line that mentions a word proves little. Open the two or three files that matter \
+most with where=file (query: the path, then a few words to look for in it), and read \
+what really happens: what the person sees, when, and what happens when it fails. Say \
+it as they would see it, with the condition that decides it. Files that one file \
+names, such as the screen, its copy or its settings, are often where the answer is.
 - Say what the code does, not what a name suggests. A table, file or screen that only \
 shares a word with the problem is not about it. When a tool gives only a name, say \
 that only the name is known.
 - Say which parts a change would touch, so the size of the work can be judged.""",
+        max_steps=14,
     ),
     "web": Skill(
         asks="The internet: how comparable products solve this, and what studies or "

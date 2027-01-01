@@ -34,6 +34,7 @@ from app.core.product_hub.generator.decisions import words_key
 from app.core.product_hub.generator.drafter import build_drafter_graph
 from app.core.product_hub.generator.lesson_care import care
 from app.core.product_hub.generator.lessons import learn, lessons_of
+from app.core.product_hub.generator.manager import manage, themes_of
 from app.core.product_hub.generator.researcher import build_researcher_graph, read_tools
 from app.core.product_hub.generator.reviewer import (
     build_reviewer_graph,
@@ -370,6 +371,7 @@ async def _run(
             and not new_signals
             and not unlearned
             and not req.fresh_look
+            and not req.manage
         ):
             status, note = "quiet", QUIET
         elif run.guard.remaining_usd <= 0:
@@ -378,6 +380,18 @@ async def _run(
             try:
                 state = await draft_candidates(run, memory_themes)
             except Exception as e:  # noqa: BLE001 - submit what finished
+                logger.error(
+                    "product hub generator %s failed: %s", req.run_id, type(e).__name__
+                )
+                error = f"{type(e).__name__}: {e}"[:500]
+                status = "failed"
+            if run.stopped_for_budget and status == "finished":
+                status = "budget_spent"
+        elif req.mode == "candidates" and req.manage:
+            try:
+                proposal = await manage(run)
+                state = {"proposal": proposal, "themes": themes_of(proposal)}
+            except Exception as e:  # noqa: BLE001 - the run still reports why
                 logger.error(
                     "product hub generator %s failed: %s", req.run_id, type(e).__name__
                 )

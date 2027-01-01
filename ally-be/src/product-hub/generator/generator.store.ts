@@ -1,3 +1,8 @@
+import type {
+  GoalOpportunity,
+  PlanRow,
+  TriedOpportunity,
+} from './manage.rules';
 import { spread } from '../ranking/ranking.rules';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, withOnePage } from '../shelf/one-page.rules';
@@ -214,6 +219,8 @@ export interface CandidateCard {
   evidence: string;
   labels: string[];
   score: number;
+  /** 01-01: the goal's review behind it (`manage.rules.ts`). */
+  opportunity?: GoalOpportunity;
 }
 
 export interface DraftSignalRow {
@@ -343,6 +350,12 @@ export interface GeneratorStorePort {
     runId: string,
     topics: NoteTopic[],
   ): Promise<void>;
+  /** 01-01: the plan of the last finished run that kept one (`manage.rules.ts`). */
+  lastPlan?(): Promise<Record<string, unknown> | null>;
+  /** 01-01: the last plan as people read it, with the work it started. */
+  planNow?(): Promise<PlanRow | null>;
+  /** 01-01: what became of the opportunities chosen for a goal, newest first. */
+  tried?(limit: number): Promise<TriedOpportunity[]>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
   draft(id: string): Promise<GeneratedDraftRow | null>;
   /** Piece 9: a weekly run's candidates (state `candidate`), with their signals. */
@@ -834,6 +847,47 @@ export class GeneratorStore implements GeneratorStorePort {
     ]);
   }
 
+  async lastPlan(): Promise<Record<string, unknown> | null> {
+    const [row] = await this.db.query(
+      `SELECT "report"->'plan' AS "plan" FROM "product_hub_generation_runs"
+        WHERE "status" = 'finished' AND jsonb_typeof("report"->'plan') = 'object'
+        ORDER BY "startedAt" DESC LIMIT 1`,
+    );
+    return row?.plan ?? null;
+  }
+
+  async planNow(): Promise<PlanRow | null> {
+    const [row] = await this.db.query(
+      `SELECT r."id", r."startedAt", r."report"->'plan' AS "plan"
+         FROM "product_hub_generation_runs" r
+        WHERE r."status" = 'finished' AND jsonb_typeof(r."report"->'plan') = 'object'
+        ORDER BY r."startedAt" DESC LIMIT 1`,
+    );
+    if (!row) return null;
+    const work = await this.db.query(
+      `SELECT g."id", g."title", g."state", g."draftRunId" IS NOT NULL AS "started",
+              g."card"->'opportunity'->>'measureId' AS "measureId",
+              COALESCE(g."card"->'opportunity'->>'why', g."card"->>'why') AS "why"
+         FROM "product_hub_generated_drafts" g
+        WHERE g."runId" = $1 AND g."card" ? 'opportunity' AND g."state" <> 'lapsed'
+        ORDER BY (g."card"->>'score')::float DESC`,
+      [row.id],
+    );
+    return { at: row.startedAt, plan: row.plan, work };
+  }
+
+  tried(limit: number): Promise<TriedOpportunity[]> {
+    // `lapsed` was never started on; a candidate still waits.
+    return this.db.query(
+      `SELECT g."title", g."state", g."card"->'opportunity'->>'measureId' AS "measureId",
+              NULLIF(concat_ws(' ', g."dropReason", g."reactionReason", g."reactionNote"), '') AS "why"
+         FROM "product_hub_generated_drafts" g
+        WHERE g."card" ? 'opportunity' AND g."state" NOT IN ('candidate', 'lapsed')
+        ORDER BY g."updatedAt" DESC LIMIT $1`,
+      [limit],
+    );
+  }
+
   staleRuns(before: Date): Promise<GenerationRunRow[]> {
     return this.db.query(
       `${RUN_SELECT} WHERE r."status" = 'running' AND r."startedAt" < $1`,
@@ -977,6 +1031,7 @@ export class GeneratorStore implements GeneratorStorePort {
         evidence: c.evidence,
         labels: c.labels,
         score: c.score,
+        ...(c.opportunity ? { opportunity: c.opportunity } : {}),
       };
       const out = await m.query(
         `INSERT INTO "product_hub_generated_drafts"
@@ -1095,6 +1150,20 @@ export class GeneratorStore implements GeneratorStorePort {
 
   async pickStrongest(limit: number): Promise<number> {
     if (limit <= 0) return 0;
+    // 01-01: once the product manager has planned, only what it chose for a goal is worked out, its
+    // newest plan first and in that plan's order. Notes reach a PRD through the plan that read them.
+    const planned: { id: string }[] | null = (await this.lastPlan())
+      ? await this.db.query(
+          `SELECT g."id"
+             FROM "product_hub_generated_drafts" g
+             JOIN "product_hub_generation_runs" r ON r."id" = g."runId"
+            WHERE g."state" = 'candidate' AND g."reaction" IS NULL AND g."card" ? 'opportunity'
+            ORDER BY r."startedAt" DESC, (g."card"->>'score')::float DESC
+            LIMIT $1`,
+          [limit],
+        )
+      : null;
+    if (planned) return this.pick(planned.map((p) => p.id));
     const free: { id: string; score: number; lane: string | null }[] =
       await this.db.query(
         `SELECT g."id", COALESCE((g."rank"->>'score')::float, 0) AS "score", g."rank"->>'lane' AS "lane"
@@ -1113,13 +1182,17 @@ export class GeneratorStore implements GeneratorStorePort {
       taken.map((t) => t.lane),
       limit,
     );
-    if (!picked.length) return 0;
+    return this.pick(picked.map((p) => p.id));
+  }
+
+  private async pick(ids: string[]): Promise<number> {
+    if (!ids.length) return 0;
     const out = await this.db.query(
       `UPDATE "product_hub_generated_drafts"
           SET "reaction" = 'up', "reactedBy" = NULL, "reactedAt" = now(), "updatedAt" = now()
         WHERE "reaction" IS NULL AND "state" = 'candidate' AND "id" = ANY($1::uuid[])
         RETURNING "id"`,
-      [picked.map((p) => p.id)],
+      [ids],
     );
     return returnedRows(out).length;
   }

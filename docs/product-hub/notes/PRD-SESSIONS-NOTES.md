@@ -151,7 +151,7 @@ In the fourth trial two of four sessions published, neither with a repair in wha
   for problems still goes alone.
 - The writer, the orchestrator and the specialists use a stronger model (`GENERATOR_WRITER_MODEL`) unless
   Settings picks one; the desks stay on the everyday one. A session costs about $1, where a PRD cost cents.
-- At most 15 sessions a day (`SHELF.WRITES_PER_DAY`, was 60 when a PRD cost cents): a closed one costs too.
+- At most 100 sessions a day (`SHELF.WRITES_PER_DAY`), only to stop a loop gone wrong: the month's budget is the limit. It was 15 until 01-01; the owner does not want PRDs to wait for the next day.
 - `ONE_PAGE_LIMITS.RULES` is 4: the agent's own waiting PRDs go back in line and get a session each.
 
 ## Order of release

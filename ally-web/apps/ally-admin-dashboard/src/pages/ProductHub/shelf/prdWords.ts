@@ -5,7 +5,10 @@ const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 /** "45%" or "1,200 minutes": a percent sits on its number. */
 export const withUnit = (value: number, unit: string): string => {
   const n = number.format(value);
-  return !unit ? n : unit === "%" ? `${n}%` : `${n} ${unit}`;
+  if (!unit) return n;
+  if (unit === "%") return `${n}%`;
+  // "1 organisation", and "1 out of 5" as it is.
+  return `${n} ${value === 1 ? unit.replace(/^(\w+[^s\W])s$/, "$1") : unit}`;
 };
 
 /** A plain day (YYYY-MM-DD) as "31 Mar 2027": the same day in every time zone. */

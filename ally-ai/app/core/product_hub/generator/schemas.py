@@ -151,6 +151,37 @@ class GoalIn(_Camel):
 
 class StrategyIn(_Camel):
     goals: List[GoalIn] = Field(default_factory=list)
+    #: 01-01: the strategy on one page, as the product manager keeps it (`manager.py`).
+    #: With it, sessions work from this and not from every statement.
+    challenge: str = ""
+    approach: str = ""
+    limits: List[str] = Field(default_factory=list)
+
+
+class StatementIn(_Camel):
+    """01-01: one statement of the owner's strategy, for the product manager."""
+
+    id: str
+    section: str = ""
+    #: `decided`, `hypothesis` or `unknown`.
+    status: str = ""
+    says: str
+    #: The owner wrote it themselves, rather than answering a question.
+    owners_own_edit: bool = False
+
+
+class ManageIn(_Camel):
+    """01-01: the run starts from the strategy and its goals (`manager.py`) instead of
+    grouping notes."""
+
+    statements: List[StatementIn]
+    #: How many opportunities it may choose.
+    room: int = 4
+    #: The strategy page of the last such run, and what was learned since.
+    last: Optional[Dict[str, Any]] = None
+    learned: List[Any] = Field(default_factory=list)
+    #: What earlier plans chose, and what became of it.
+    tried: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class LaneIn(_Camel):
@@ -275,6 +306,24 @@ class HeldDraftIn(_Camel):
     one_page: Optional[Dict[str, Any]] = None
 
 
+class GoalOpportunityIn(_Camel):
+    """01-01: why the product manager chose this: what a goal's review found."""
+
+    #: The measure it serves: one of the request's `metrics`.
+    measure_id: str
+    who: str = ""
+    need: str = ""
+    cause: str = ""
+    way: str = ""
+    effect: str = ""
+    effort: str = ""
+    riskiest: str = ""
+    against: str = ""
+    #: What the product manager asks of the session.
+    brief: str = ""
+    why: str = ""
+
+
 class CandidateIn(_Camel):
     """Piece 9: a 👍 candidate to draft (mode `draft_candidates`)."""
 
@@ -296,6 +345,8 @@ class CandidateIn(_Camel):
     again: bool = False
     #: What the product owner said when they sent it back.
     owner_comment: Optional[str] = None
+    #: It comes from a goal's review, not from a note.
+    opportunity: Optional[GoalOpportunityIn] = None
 
 
 class RoleOverride(_Camel):
@@ -399,6 +450,8 @@ class GeneratorRunRequest(_Camel):
     definition_words: Dict[str, DefinitionWordIn] = Field(default_factory=dict)
     # Additive (see the module docstring).
     gateway_url: Optional[str] = None
+    #: 01-01 (mode `candidates`): start from the goals. Absent: from the notes.
+    manage: Optional[ManageIn] = None
     #: Run now: look at every input again, even with nothing new since the last run.
     fresh_look: bool = False
     prices: Dict[str, ModelPrice] = Field(default_factory=dict)
@@ -675,6 +728,8 @@ class CandidateOut(_Camel):
     #: Its rank score within its bucket (stored for learning, never shown).
     score: float = 0.0
     signals: List[SignalOut]
+    #: 01-01: what the goal's review found, for the session that works it out.
+    opportunity: Optional[GoalOpportunityIn] = None
 
 
 class WatchingOut(_Camel):
@@ -709,6 +764,8 @@ class ReportOut(_Camel):
     dropped: List[DroppedOut] = Field(default_factory=list)
     #: 12-31: what each PRD session did, step by step (session.py), by theme key.
     sessions: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    #: 01-01: the strategy page, each goal's review and the choice (manager.py).
+    plan: Optional[Dict[str, Any]] = None
 
 
 class SubmitDrafts(_Camel):

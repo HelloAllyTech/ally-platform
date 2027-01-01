@@ -616,6 +616,7 @@ def build_reviewer_graph(
     required = {c.key for c in case if c.required}
     optional = set(case_keys) - required
     by_key = {c.theme_key: c for c in req.candidates}
+    led = {c.theme_key for c in req.candidates if c.opportunity}
     #: The themes a person picked; the agent's own picks keep every rule.
     picked = {
         c.theme_key
@@ -1210,6 +1211,13 @@ def build_reviewer_graph(
             str((v.get("not_duplicate") or {}).get("evidence") or ""),
         )
         yes["not_duplicate"] = drop is None
+        # 01-01: the session's evaluator judges the evidence of an idea chosen for a
+        # goal, on a stronger model; this reading asks for what it then mends.
+        loose = []
+        if key in led and not yes["supported"]:
+            yes["supported"] = True
+            said = str((v.get("supported") or {}).get("evidence") or "")[:400]
+            loose = [f"A reader found this not carried by its sources: {said}"]
         reviewer = {
             "supported": yes["supported"],
             "notDuplicate": yes["not_duplicate"],
@@ -1250,6 +1258,7 @@ def build_reviewer_graph(
         verdict = {
             "passed": not failed,
             "failed": failed,
+            "loose": loose,
             "doubts": doubts,
             "reviewer": reviewer,
             "reason": (

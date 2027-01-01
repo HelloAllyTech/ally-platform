@@ -402,7 +402,7 @@ describe('The shelf (12-29)', () => {
     expect(w.store.askForPlaces).toHaveBeenCalledWith('2026-12-31', 17);
     expect(w.placeFree).toHaveBeenCalledWith(true);
     await expect(w.service.more(2)).rejects.toBeInstanceOf(ForbiddenException);
-    for (const o of [{ spent: 100 }, { writes: 60 }]) {
+    for (const o of [{ spent: 100 }, { writes: SHELF.WRITES_PER_DAY }]) {
       const none = world(o);
       await expect(none.service.more(OWNER)).rejects.toBeInstanceOf(
         ConflictException,
