@@ -116,6 +116,7 @@ import {
   neverJudged,
   NOT_WRITTEN,
   dailyRunCapUsd,
+  planRunCapUsd,
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
@@ -787,7 +788,9 @@ export class HubGeneratorService
         trigger === 'daily_min' ||
         // A few PRDs, not a week's work.
         (metrics && trigger === 'candidate')
-        ? dailyRunCapUsd(s)
+        ? metrics
+          ? planRunCapUsd(s)
+          : dailyRunCapUsd(s)
         : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);

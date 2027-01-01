@@ -300,6 +300,13 @@ export const runCapUsd = (s: HubAgentSettings): number =>
 export const dailyRunCapUsd = (s: HubAgentSettings): number =>
   Math.round((runCapUsd(s) / 5) * 1e4) / 1e4;
 
+/**
+ * 01-01: with metrics, a daily run writes the plan and a 👍 run works one idea out. Each took $2.00 to
+ * $2.70 in the trials, more than a fifth of a run's cap, and one cut short ends with no PRD.
+ */
+export const planRunCapUsd = (s: HubAgentSettings): number =>
+  Math.max(dailyRunCapUsd(s), Math.min(runCapUsd(s), L.PLAN_RUN_USD));
+
 /** The sources a run may read, in order. */
 export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
   HUB_AGENT_SOURCES.filter((k) => s.sources[k]);

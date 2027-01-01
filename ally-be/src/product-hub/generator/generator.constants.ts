@@ -545,6 +545,8 @@ export const GENERATOR_PRD_SECTIONS: readonly PrdDocSectionKey[] = [
 export const GENERATOR_LIMITS = {
   /** A run with less than this left this month does not start. */
   MIN_RUN_USD: 0.05,
+  /** What writing the plan, or working one idea out, may cost; never over a run's own cap. */
+  PLAN_RUN_USD: 4,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
   /** 12-25: how many times further back the daily minimum's second look reads. */
