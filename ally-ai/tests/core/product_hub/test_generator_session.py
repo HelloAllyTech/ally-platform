@@ -516,3 +516,19 @@ async def test_nobody_cuts_an_idea_chosen_for_a_goal_to_a_pilot():
     assert "skill:slice" not in whats(s) and s["outcome"] == "published"
     _, _, _, s, _ = await hold(turns=[cut, FIRST])
     assert "skill:slice" in whats(s)
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again():
+    small = {"lost": 50, "helped": 2, "undecided": []}
+    _, model, _, s, _ = await led(sizes=[small, {**small, "helped": 20}])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert "it helps 2 of the 50 people" in model.asked["submit_draft"][1]
+    open_end = {**small, "helped": 20, "undecided": ["Whether we make one."]}
+    _, model, _, s, _ = await led(sizes=[open_end])
+    assert s["versions"] == 2 and "Whether we make" in model.asked["submit_draft"][1]
+    # Where nobody was counted, nothing is held against it; nor for other ideas.
+    _, _, _, s, _ = await led(sizes=[{"lost": 0, "helped": 0}])
+    assert s["versions"] == 1
+    _, _, _, s, _ = await hold(sizes=[small])
+    assert s["versions"] == 1

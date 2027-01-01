@@ -580,6 +580,42 @@ not, `instead` meets the same need where they are. Too small, too cautious or an
 addition beside what exists is the usual mistake. A repair that the experience \
 depends on belongs to it."""
 
+#: For the writer of a chosen idea.
+LED_WRITE = """
+`diagnosis` says why people are lost there, who they are, which number shows it and \
+what would help them. Propose that, for all of them: the step is taken away, or done \
+for them. The number of this work is the one where they are lost, and its target what \
+the work makes likely for them, with the arithmetic in `because`; a few points on a \
+number that is already high is the wrong number. Decide every question of what is \
+built, and say what the product does today as the code says it: nothing on the page is \
+"unknown", "to be settled" or "either … or". A rival cause is faced in the design \
+(what happens for those people?), not handed on as a risk.
+"""
+#: The least part of the people lost at a step that its proposal has to help, as the
+#: plan asks of an opportunity for its goal.
+HELPED_MIN = 0.2
+LED_ANSWERS: Dict[str, Any] = {
+    "lost": {
+        "type": "integer",
+        "description": "How many people are lost at this step now, by `diagnosis` or "
+        "the signals. People, not organisations. 0 when nothing says.",
+    },
+    "helped": {
+        "type": "integer",
+        "description": "Of those, how many more get what they need if the proposal "
+        "meets the target on its own page, by your arithmetic from its numbers. When "
+        "its number counts organisations, the people in them.",
+    },
+    "undecided": {
+        "type": "array",
+        "items": {
+            "type": "string",
+            "description": "The proposal's exact words, where it leaves open what is "
+            "built, or says that how Ally's own product works today is not known.",
+        },
+    },
+}
+
 #: Asked of the code desk before the lead starts, so that no proposal is vague about
 #: what there is today (two of the first published ones were).
 TODAY_ASKS = (
@@ -874,8 +910,9 @@ CLOSE_SCHEMA: Dict[str, Any] = {
 }
 
 
-def evaluation_schema() -> Dict[str, Any]:
+def evaluation_schema(led: bool = False) -> Dict[str, Any]:
     text = {"type": "string"}
+    more = LED_ANSWERS if led else {}
     mark = {
         "type": "object",
         "properties": {
@@ -927,6 +964,7 @@ def evaluation_schema() -> Dict[str, Any]:
                 "type": "string",
                 "enum": ["writing", "facts", "another_idea", "nothing_needed"],
             },
+            **more,
         },
         "required": [
             "checked",
@@ -937,8 +975,35 @@ def evaluation_schema() -> Dict[str, Any]:
             "wouldPassAs",
             "biggestWeakness",
             "repairedBy",
+            *more,
         ],
     }
+
+
+def too_small(value: Dict[str, Any]) -> List[str]:
+    """For a chosen idea: its own numbers help too few of the people lost there, or
+    it leaves open what it builds. A judge told to look for it still passed a page that
+    promised two more learners of fifty, so it answers in numbers and code compares."""
+    out = []
+    lost, helped = (_count(value.get(k)) for k in ("lost", "helped"))
+    if lost and helped < HELPED_MIN * lost:
+        out.append(
+            f"By its own numbers it helps {helped} of the {lost} people "
+            f"lost here. Widen "
+            "what is built until it reaches most of them (take the step "
+            "away, do it for "
+            "them, for everyone at that step), and judge it on the "
+            "number where they are "
+            "lost. A higher target on the same work is no answer."
+        )
+    for x in (value.get("undecided") or [])[:4]:
+        if str(x).strip():
+            out.append(f'Decide this, or look it up: "{str(x).strip()[:300]}"')
+    return out
+
+
+def _count(value: Any) -> int:
+    return int(value) if isinstance(value, (int, float)) and value > 0 else 0
 
 
 def marks_of(value: Dict[str, Any]) -> Dict[str, int]:

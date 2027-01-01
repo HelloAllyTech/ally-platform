@@ -85,6 +85,7 @@ from app.core.product_hub.generator.session_skills import (
     LED_DIRECTION,
     LED_JUDGING,
     LED_LEAD,
+    LED_WRITE,
     LOOSE_KINDS,
     MARKS,
     NO_REPAIRS,
@@ -104,6 +105,7 @@ from app.core.product_hub.generator.session_skills import (
     marks_of,
     repairs_of,
     short_of,
+    too_small,
     unsupported_of,
 )
 from app.core.product_hub.generator.signals import shown
@@ -316,6 +318,9 @@ class Session:
             "found": self.found,
             **({"thinking": self.thinking} if thinking and self.thinking else {}),
         }
+
+    def write_ask(self) -> str:
+        return SESSION_ASK + (LED_WRITE if self.led else "")
 
     async def today(self) -> Dict[str, Any]:
         """What the code says about the moment the idea is about, before the lead
@@ -619,7 +624,7 @@ class Session:
                     "direction": direction,
                     **self.no_repairs(),
                 },
-                SESSION_ASK + (AGAIN_WRITE if last else ""),
+                self.write_ask() + (AGAIN_WRITE if last else ""),
                 (
                     {
                         "lastVersion": page_of(last),
@@ -701,7 +706,7 @@ class Session:
                 "direction": direction,
                 **self.no_repairs(),
             },
-            SESSION_ASK + AGAIN_WRITE,
+            self.write_ask() + AGAIN_WRITE,
             {"lastVersion": page_of(draft), "whatMustChange": [fault]},
         )
         return again or draft
@@ -723,7 +728,7 @@ class Session:
                     "critic",
                     EVALUATOR_SYSTEM + (LED_JUDGING if self.led else ""),
                     "submit_evaluation",
-                    evaluation_schema(),
+                    evaluation_schema(self.led),
                     "May this proposal go to the product owner?",
                     {
                         "proposal": page,
@@ -750,7 +755,9 @@ class Session:
             lacks, claims = short_of(marks), unsupported_of(value, page)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
-            elif not self.led:
+            elif self.led:
+                lacks += too_small(value)
+            else:
                 # Kept back until they are taken out, which a repair of the text can do.
                 claims += repairs_of(value, page)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}

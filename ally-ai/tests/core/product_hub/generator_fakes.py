@@ -235,6 +235,8 @@ class RuleModel(BaseChatModel):
     still_there: List[int] = Field(default_factory=list)
     smaller: str = ""
     changes: str = "product"
+    #: For an idea a plan chose, per version: people lost, helped, and left undecided.
+    sizes: List[Dict[str, Any]] = Field(default_factory=list)
     repairs: List[str] = Field(default_factory=list)
     #: Whether what is unknown is for a person to answer.
     person_knows: str = "yes"
@@ -255,7 +257,7 @@ class RuleModel(BaseChatModel):
         clone.critic_no = self.critic_no
         clone.marks, clone.turns = self.marks, self.turns
         clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
-        clone.way_holds = self.way_holds
+        clone.way_holds, clone.sizes = self.way_holds, self.sizes
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -321,6 +323,7 @@ class RuleModel(BaseChatModel):
             args["wouldPassAs"] = self.smaller
             args["changes"] = self.changes
             args["repairs"] = self.repairs
+            args.update(self.sizes.pop(0) if self.sizes else {})
             args["unsupported"] = self.unsupported.pop(0) if self.unsupported else []
             return _ai(calls=[{"name": "submit_evaluation", "args": args}])
         if "submit_claims" in b:

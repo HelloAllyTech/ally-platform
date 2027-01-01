@@ -62,6 +62,9 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   stronger cause only after writing, and closed or shrank to a pilot.
 - **No pilots.** A chosen idea has no `slice` specialist, and a release for one organisation or course is marked
   down: at our size it reaches a handful and proves nothing.
+- **Too small is counted, not felt.** The evaluator says how many people are lost at the step and how many the
+  page's own target helps; code sends back a version that helps under a fifth (`too_small`), or that leaves open
+  what is built. Told only in words, it passed a target of two more learners out of fifty.
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal
