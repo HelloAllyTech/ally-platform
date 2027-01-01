@@ -577,3 +577,15 @@ async def test_a_middling_mark_sends_a_chosen_idea_back_once_and_then_goes_on():
     # Any other idea needs its evidence first, as before.
     _, _, _, s, _ = await hold(marks=[{"cause": 3, "solution": 3}])
     assert s["outcome"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_the_page_carries_the_design_it_was_chosen_for():
+    page = {"lost": 50, "helped": 30, "lostFromDesign": ["The cohort is made already."]}
+    _, model, _, s, _ = await led(sizes=[page, {**page, "lostFromDesign": []}])
+    asked = model.asked["submit_draft"]
+    assert s["versions"] == 2 and "The cohort is made already." in asked[-1]
+    # Lost again in the second one: it is put back, not sent round once more.
+    _, model, _, s, _ = await led(sizes=[page, page])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert whats(s)[-3:] == ["repair", "evaluate", "publish"]

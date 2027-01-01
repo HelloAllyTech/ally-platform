@@ -87,6 +87,7 @@ from app.core.product_hub.generator.session_skills import (
     EVALUATOR_SYSTEM,
     LED_JUDGING,
     LED_LEAD,
+    LED_MEND,
     LED_WRITE,
     LOOSE_KINDS,
     MARKS,
@@ -115,6 +116,7 @@ from app.core.product_hub.generator.session_skills import (
     too_small,
     undecided_of,
     unsupported_of,
+    watered_down,
     weakest_of,
 )
 from app.core.product_hub.generator.signals import shown
@@ -439,6 +441,11 @@ class Session:
             "design",
             names=[d["name"][:120] for d in designs],
             best=best["name"][:120],
+            reaches=[
+                f"{str(r.get('name'))[:60]}: {r.get('people')}"
+                for r in (picked.get("reaches") or [])[:DESIGNS_MAX]
+                if isinstance(r, dict)
+            ],
             experience=best["experience"][:LOG_TEXT],
             why=design["chosenBecause"][:LOG_TEXT],
             improve=[x[:200] for x in design["improve"]],
@@ -829,7 +836,8 @@ class Session:
             better: List[str] = []
             if self.led:
                 # What one more version should mend, but not what keeps it back.
-                better = [*lacks, *too_small(value)] if self.versions == 1 else []
+                if self.versions == 1:
+                    better = [*lacks, *too_small(value), *watered_down(value)]
                 lacks = below_floor(marks)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
@@ -845,7 +853,7 @@ class Session:
             loose += verdict.get("loose") or []
             smaller = str(value.get("wouldPassAs") or "").strip()[:800]
             if self.led:
-                loose += undecided_of(value)
+                loose += [*watered_down(value), *undecided_of(value)]
                 if narrower(value):
                     smaller = ""
             asked = list(verdict.get("critic_asked") or [])
@@ -934,10 +942,11 @@ class Session:
             self.signals,
             {
                 **self.research(thinking=False),
+                **self.chosen(),
                 "direction": "Put these right.",
                 **self.no_repairs(),
             },
-            SESSION_ASK + REPAIR_WRITE,
+            SESSION_ASK + REPAIR_WRITE + (LED_MEND if self.led else ""),
             {"lastVersion": page_of(draft), "whatMustChange": items},
         )
         if not new:

@@ -70,6 +70,10 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   people lost (`too_small`), sends it back once; then anything above a floor (`below_floor`) goes to the owner
   with its weakest mark as a doubt. What the facts contradict, a bug, and what the owner ruled out still stop it.
   An alternative from the judge that helps fewer people is not passed on (`narrower`).
+- **A design starts where people are, and its page carries it.** The one who picks first counts how many of the
+  lost reach each design's first moment (a design behind a login nobody had used was picked once). The evaluator
+  then lists what the page lost of the design (`watered_down`): "made for you, press launch" had become "a guided
+  path".
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal

@@ -581,10 +581,26 @@ what would help them, `design` what was chosen for them out of three, and how to
 make it better. Propose that, for all of them: the step is taken away, or done \
 for them. The number of this work is the one where they are lost, and its target what \
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
-number that is already high is the wrong number. Decide every question of what is \
-built, and say what the product does today as the code says it: nothing on the page is \
+number that is already high is the wrong number.
+
+The page is that design, written down. `outcome`, `userStories`, `sees` and \
+`bet.build` carry its `experience` from the first moment to the last, with the changes \
+of `improve`, as concretely as it is there: what has been done for the person before \
+they come, what they see first, what they do, what they have at the end. "A guided \
+path", "a clearer flow" or "better guidance" says nothing a team could build. \
+`direction` adds facts and detail; it takes no part of the design away.
+
+Decide every question of what is built, and say what the product does today as the \
+code says it: nothing on the page is \
 "unknown", "to be settled" or "either … or". A rival cause is faced in the design \
-(what happens for those people?), not handed on as a risk.
+(what happens for those people?), not handed on as a risk. A forecast is our \
+estimate: give the number and what it rests on, without excuses.
+"""
+#: The same, when a version is only mended.
+LED_MEND = """
+Every part of `design` that is on the page stays, as concrete as it is. What the facts \
+contradict is put right; a doubt about the design is answered with how it works for \
+those people, never by leaving a part out or naming a smaller group.
 """
 _LOST = {
     "type": "integer",
@@ -608,10 +624,23 @@ among the lost. Use what Ally has (people, content, rules, channels) before new 
 things, and keep the rules it has on purpose: safety, consent, who may see what. A \
 button, a banner, a reminder or a checklist alone is no design. Nor is a report for us.
 
-For each: `helps`, how many of the lost, with the arithmetic and what it rests on; \
+For each: `start`, where the lost people are when it begins, with the count that shows \
+they get there. People who never logged in are not helped by what waits behind the \
+login: begin where they are (their phone, their class, their inbox, the day they are \
+added, a person they meet), or have it happen without them. `helps`, how many of the \
+lost, with the arithmetic and what it rests on; \
 `uses`, what exists, by ref where there is one; `fails`, the strongest way it could \
 fail; `first`, what the first release has, for everyone at that step."""
-DESIGN_PARTS = ("name", "experience", "whyItWorks", "helps", "uses", "fails", "first")
+DESIGN_PARTS = (
+    "name",
+    "start",
+    "experience",
+    "whyItWorks",
+    "helps",
+    "uses",
+    "fails",
+    "first",
+)
 DESIGN_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -636,6 +665,12 @@ at a small company with much to reuse; what would go wrong. The one that is easi
 prove or smallest to build is not better for that. Distrust numbers the designer hoped \
 for.
 
+`reaches`, first and for each design: how many of the lost people are at its first \
+moment, by what the counts say they did until now. A design that waits behind a login \
+or a screen they never opened reaches none of them, whatever it is worth there. The \
+best one reaches most; when only its first moment is wrong, `improve` says where it \
+begins instead.
+
 `best` is its exact name. `why`: in two sentences, why it beats the others. \
 `improve`: up to five changes that make it clearly better, each exact: a part of \
 another design to take in, a step to cut, a case it forgets, a rule of the product it \
@@ -644,12 +679,24 @@ in one sentence."""
 PICK_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
+        "reaches": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "why": {"type": "string"},
+                    "people": {"type": "integer"},
+                },
+                "required": ["name", "why", "people"],
+            },
+        },
         "best": {"type": "string"},
         "why": {"type": "string"},
         "improve": {"type": "array", "items": {"type": "string"}},
         "others": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["best", "why", "improve", "others"],
+    "required": ["reaches", "best", "why", "improve", "others"],
 }
 #: Asked of the desks that look outside, beside the questions about the causes.
 OUTSIDE_ASKS = (
@@ -675,6 +722,15 @@ LED_ANSWERS: Dict[str, Any] = {
             "something is not decided, or that how Ally's own product works today is "
             "not known. Plain words for what people get are not that: how it looks and "
             "is built is for the design.",
+        },
+    },
+    "lostFromDesign": {
+        "type": "array",
+        "items": {
+            "type": "string",
+            "description": "A part of `design.experience` or `improve` that people "
+            "would feel, and that the proposal leaves out or says only vaguely: what "
+            "it was, and what the proposal says instead.",
         },
     },
     "wouldPassHelps": {
@@ -1070,6 +1126,13 @@ def undecided_of(value: Dict[str, Any]) -> List[str]:
     """What the page leaves open. Mended where it can be; it keeps no page back."""
     said = [str(x).strip()[:300] for x in (value.get("undecided") or [])[:4]]
     return [f'Decide this, or look it up: "{x}"' for x in said if x]
+
+
+def watered_down(value: Dict[str, Any]) -> List[str]:
+    """What the page lost of the design that was chosen: in a trial "the cohort is made
+    for you, press launch" was written up as "one guided path"."""
+    said = [str(x).strip()[:400] for x in (value.get("lostFromDesign") or [])[:6]]
+    return [f"The page lost a part of the design. Put it back: {x}" for x in said if x]
 
 
 def narrower(value: Dict[str, Any]) -> bool:
