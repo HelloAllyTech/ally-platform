@@ -3058,7 +3058,8 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       '01-01 (manager.py), with metrics and a strategy: a run that looks for problems starts from the goals. The role drafter ' +
       'writes the strategy as one page with up to four measured goals, the role critic reads it once, one agent per goal (role ' +
       'drafter, with the same research desks) reviews it, and the role drafter chooses up to four opportunities. About $3 a run. ' +
-      'A session on one of those first weighs the rival causes (role drafter, two calls around questions to the desks). ' +
+      'A session on one of those first weighs the rival causes (role drafter, two calls around questions to the desks), ' +
+      'then designs three ways (role drafter) of which the role critic picks one. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +
       '(role scout: groups and researches, no drafting) and a card writer (role carder: one call writes each ' +
       "candidate's why and size); only candidates a product owner gives a 👍 are drafted, in a second run. " +

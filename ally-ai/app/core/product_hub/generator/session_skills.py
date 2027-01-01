@@ -409,6 +409,9 @@ AVERAGE_MIN = 3.7
 #: the same proposal (trials, 12-31), and is for the owner to weigh.
 MAY_DOUBT = ("cause", "solution", "worth")
 DOUBT_AVERAGE = 3.8
+#: For an idea a plan chose (`below_floor`).
+FLOOR = 3
+FLOOR_AVERAGE = 3.4
 
 EVALUATOR_SYSTEM = (
     """\
@@ -511,29 +514,25 @@ LED_LEAD = """
 
 This session has an `opportunity`, so one thing is decided: this need, of these \
 people, is what the team works on now. Your session finds the best way to meet it.
-- Don't spend the session on whether the need is real or the biggest. Look up what \
-decides the way: what happens at that moment today, in the code and on the screen; \
-what was tried; how the best products and studies solved it; who gets past the step \
-and what they did.
-- Have several ways worked out that differ in kind, at least one that takes the step \
-away or does the work for the person, and choose the one these people would be \
-gladdest of. Then cut a first release that gives all of them, or one whole group, the \
-new experience from start to end. Small is the code, never the change people feel.
-- `today` is what the code says about that moment now. How our own product works is \
-never unknown: the code desk reads the screens, the role checks and the switches. Ask \
-until you can say exactly what people see, what they can do, and what is missing. A \
-proposal that says "it is unknown whether they can already" is not ready.
-- `diagnosis` weighed the causes against our data before you started. Build on it: its \
-`cause`, `people`, `way` and `number` replace those of the opportunity where they \
-differ. Turn from it only for a fact it did not have. With `goOn` "no", check its one \
-deciding fact and close.
-- The first release goes to everyone at that step. A pilot in one organisation or one \
-course is no proposal at our size: it reaches a handful and proves nothing.
-- Never make it smaller to get it past a judge. When one doubts that the people will \
-get there, change the design so that they needn't: give it to them without the step \
-they miss. When one asks for a fact, look it up. The group stays all of those lost.
-- The proposal is at least as big as `effect`. A version that reaches a handful, or \
-adds a card or a message beside what exists, is not what was chosen.
+- `today` is what the code says about that moment now. `diagnosis` weighed the causes \
+against our data; its `cause`, `people`, `way` and `number` replace those of the \
+opportunity where they differ. With `goOn` "no", check its one deciding fact and close.
+- `design` is the one chosen out of three that differ in kind, with what the one who \
+chose wants better (`improve`). Your session makes it excellent; it doesn't choose \
+again. Turn from it only for a fact it did not have, to the next best of `others`.
+- Look up what the design still needs: exactly what these people see and may do there \
+now (how our own product works is never unknown: the code desk reads the screens, the \
+role checks and the switches), what it can reuse, how others solved the hard part, and \
+where its number stands today. Then have the experience walked through and the number \
+settled, and have it written.
+- The people stay all of those lost, and the change stays as big as `effect`. No \
+pilot, no smaller group to please a judge: when one doubts that people will get there, \
+change the design so that they needn't.
+- After a version is judged, mend what it says and write once more when that makes it \
+better. Then publish the best one, its doubts beside it: the owner weighs a doubt, \
+nobody else. Close only when a fact shows that it exists already, that hardly anyone \
+is lost there, or that all of it is a bug; never because a mark is low or a cause is \
+not proven.
 - When the step turns out to be lost because something does not work, making it work \
 belongs to the proposal, as part of the experience people get. When that is all, \
 close with kind "bug" and say exactly what breaks, for how many: that is a finding \
@@ -575,26 +574,11 @@ look up.
 `repairs` stays empty unless the whole proposal is one.
 - `wouldPassAs` serves the same people and is never smaller than what was chosen."""
 
-LED_DIRECTION = """
-
-`opportunity` is what the head of product chose, so the need is decided. Look only at \
-the way: is it the best one for these people, is it as big as `effect`, and is it one \
-whole experience? Would those who are lost today ever reach it, by the numbers? If \
-not, `instead` meets the same need where they are. Too small, too cautious or an \
-addition beside what exists is the usual mistake. A repair that the experience \
-depends on belongs to it.
-
-Count: `lost` people at this step now, how many of them the direction would help \
-(`helped`), and how many your `instead` would (`insteadHelps`). `instead` never helps \
-fewer: no pilot, no "first for one organisation", no smaller group to be surer. What \
-is not known for certain is built so that it works either way: when people may never \
-arrive at a screen, the work is done without them. Look-ups are over, so "first check" \
-is no answer."""
-
 #: For the writer of a chosen idea.
 LED_WRITE = """
 `diagnosis` says why people are lost there, who they are, which number shows it and \
-what would help them. Propose that, for all of them: the step is taken away, or done \
+what would help them, `design` what was chosen for them out of three, and how to \
+make it better. Propose that, for all of them: the step is taken away, or done \
 for them. The number of this work is the one where they are lost, and its target what \
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
 number that is already high is the wrong number. Decide every question of what is \
@@ -607,19 +591,71 @@ _LOST = {
     "description": "How many people are lost at this step now, by `diagnosis` or the "
     "signals. People, not organisations. 0 when nothing says.",
 }
-#: What the sceptic answers on a chosen idea.
-LED_DIRECTION_SCHEMA: Dict[str, Any] = {
+DESIGN_SYSTEM = """\
+You are the best product designer these people could have. You get why they are lost \
+(`diagnosis`), what is there today (`today`) and what was found, also outside Ally. \
+Design three ways that would end the loss, different in kind, not three sizes of one:
+
+- one that takes the lost step away, or does it for them, so that they needn't come, \
+find, decide or remember;
+- one that makes the step so worth doing, at that moment, that they want it;
+- one that changes who does it, when it happens or where it reaches them.
+
+Each is a whole experience: say what the person gets from start to end, concretely \
+enough to draw it: what they see first, what has been done for them, what they do, \
+what they have at the end. It works for those who never open the screen, when they are \
+among the lost. Use what Ally has (people, content, rules, channels) before new \
+things, and keep the rules it has on purpose: safety, consent, who may see what. A \
+button, a banner, a reminder or a checklist alone is no design. Nor is a report for us.
+
+For each: `helps`, how many of the lost, with the arithmetic and what it rests on; \
+`uses`, what exists, by ref where there is one; `fails`, the strongest way it could \
+fail; `first`, what the first release has, for everyone at that step."""
+DESIGN_PARTS = ("name", "experience", "whyItWorks", "helps", "uses", "fails", "first")
+DESIGN_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
-        "lost": _LOST,
-        "helped": {"type": "integer"},
-        "why": {"type": "string"},
-        "holds": {"type": "string", "enum": ["yes", "no"]},
-        "instead": {"type": "string"},
-        "insteadHelps": {"type": "integer"},
+        "designs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {k: {"type": "string"} for k in DESIGN_PARTS},
+                "required": list(DESIGN_PARTS),
+            },
+        }
     },
-    "required": ["lost", "helped", "why", "holds", "instead", "insteadHelps"],
+    "required": ["designs"],
 }
+PICK_SYSTEM = """\
+Three designs answer one loss of people in a product. Choose the one to build. You see \
+why people are lost (`diagnosis`), what is there today and what was found.
+
+Compare them on: how many of the lost people it really reaches, by the numbers; \
+whether it removes the cause; whether these people would be glad of it; what it takes, \
+at a small company with much to reuse; what would go wrong. The one that is easiest to \
+prove or smallest to build is not better for that. Distrust numbers the designer hoped \
+for.
+
+`best` is its exact name. `why`: in two sentences, why it beats the others. \
+`improve`: up to five changes that make it clearly better, each exact: a part of \
+another design to take in, a step to cut, a case it forgets, a rule of the product it \
+would break, a fact in `found` it goes against. `others`: why each of the others lost, \
+in one sentence."""
+PICK_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "best": {"type": "string"},
+        "why": {"type": "string"},
+        "improve": {"type": "array", "items": {"type": "string"}},
+        "others": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["best", "why", "improve", "others"],
+}
+#: Asked of the desks that look outside, beside the questions about the causes.
+OUTSIDE_ASKS = (
+    "Which products or studies moved people past this step, what exactly did they "
+    "change, and by how much did it move? {need} They are: {who}",
+)
 #: The least part of the people lost at a step that its proposal has to help, as the
 #: plan asks of an opportunity for its goal.
 HELPED_MIN = 0.2
@@ -1036,11 +1072,12 @@ def undecided_of(value: Dict[str, Any]) -> List[str]:
     return [f'Decide this, or look it up: "{x}"' for x in said if x]
 
 
-def narrower(value: Dict[str, Any], helps: str) -> bool:
-    """Whether what a judge of a chosen idea would have instead helps fewer people.
+def narrower(value: Dict[str, Any]) -> bool:
+    """Whether what the judge of a chosen idea would sign instead helps fewer people.
     Each judge offered a smaller group to be surer, the lead wrote it, and after four
     versions nothing was left (three of three sessions, 01-01)."""
-    return helps in value and _count(value[helps]) < _count(value.get("helped"))
+    other = value.get("wouldPassHelps")
+    return other is not None and _count(other) < _count(value.get("helped"))
 
 
 def _count(value: Any) -> int:
@@ -1126,6 +1163,24 @@ def doubt_of(marks: Dict[str, int]) -> str:
     if len(low) != 1 or low[0] not in MAY_DOUBT or average < DOUBT_AVERAGE:
         return ""
     return low[0] if marks[low[0]] == CORE_MIN - 1 else ""
+
+
+def weakest_of(marks: Dict[str, int]) -> str:
+    """For a chosen idea: the mark the owner should weigh first, or ""."""
+    low = min(MAY_DOUBT, key=lambda k: marks[k])
+    return low if marks[low] < CORE_MIN else ""
+
+
+def below_floor(marks: Dict[str, int]) -> List[str]:
+    """What keeps a page for a chosen idea from the owner, its facts aside. Its need was
+    chosen and its design compared before it was written; the marks of one good page
+    move by a point from reading to reading, so a bar in that range only drew lots
+    (none of six sessions published, then three of three, on the same diagnoses)."""
+    low = [f"{k} is {v}, needs {FLOOR}" for k, v in marks.items() if v < FLOOR]
+    average = sum(marks.values()) / len(marks)
+    if average < FLOOR_AVERAGE:
+        low.append(f"the average is {average:.2f}, needs {FLOOR_AVERAGE:.2f}")
+    return low
 
 
 def short_of(marks: Dict[str, int]) -> List[str]:

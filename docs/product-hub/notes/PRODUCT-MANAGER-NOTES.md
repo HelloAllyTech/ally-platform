@@ -62,12 +62,14 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   stronger cause only after writing, and closed or shrank to a pilot.
 - **No pilots.** A chosen idea has no `slice` specialist, and a release for one organisation or course is marked
   down: at our size it reaches a handful and proves nothing.
-- **Too small is counted, not felt.** A judge says how many people are lost at the step and how many the
-  work helps; code sends back what helps under a fifth (`too_small`), first as a direction (up to three times,
-  before anything is written), then as a page. Told only in words, a judge passed two more learners out of fifty.
-- **No judge may make a chosen idea smaller** (`narrower`). Each judge offered a smaller group to be surer, the
-  lead wrote it, and after four versions nothing was left: three of three sessions closed on diagnoses that were
-  right. An alternative counts only when it helps at least as many people.
+- **Designs are compared, not marked.** `Session.design`: with the cause settled and what others did read, three
+  designs different in kind, and a critic picks one and says what would make it better. The lead works that one
+  out. Before, one idea at a time met a judge with a bar: three of three passed with timid targets, then none of
+  nine once the size was checked, on the same good diagnoses. Each judge asked for a smaller group to be surer.
+- **Marks no longer decide for a chosen idea.** A middling mark, or a target that helps under a fifth of the
+  people lost (`too_small`), sends it back once; then anything above a floor (`below_floor`) goes to the owner
+  with its weakest mark as a doubt. What the facts contradict, a bug, and what the owner ruled out still stop it.
+  An alternative from the judge that helps fewer people is not passed on (`narrower`).
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal

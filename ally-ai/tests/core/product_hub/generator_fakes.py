@@ -20,7 +20,11 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import Field
 
-from app.core.product_hub.generator.session_skills import MARKS, SPECIALISTS
+from app.core.product_hub.generator.session_skills import (
+    DESIGN_PARTS,
+    MARKS,
+    SPECIALISTS,
+)
 
 TOPICS: Dict[str, List[str]] = {
     "offline": [
@@ -237,7 +241,8 @@ class RuleModel(BaseChatModel):
     changes: str = "product"
     #: For an idea a plan chose, per version: people lost, helped, and left undecided.
     sizes: List[Dict[str, Any]] = Field(default_factory=list)
-    way_sizes: List[Dict[str, Any]] = Field(default_factory=list)
+    #: The name of the design that is picked (the second of three, unless said).
+    picks: str = "Design 1"
     repairs: List[str] = Field(default_factory=list)
     #: Whether what is unknown is for a person to answer.
     person_knows: str = "yes"
@@ -259,7 +264,6 @@ class RuleModel(BaseChatModel):
         clone.marks, clone.turns = self.marks, self.turns
         clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
         clone.way_holds, clone.sizes = self.way_holds, self.sizes
-        clone.way_sizes = self.way_sizes
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -310,6 +314,17 @@ class RuleModel(BaseChatModel):
         if "submit_doubt" in b or "submit_settle" in b:
             [name] = b
             return _ai(calls=[{"name": name, "args": self._why_lost(name, messages)}])
+        if "submit_designs" in b:
+            one = {k: f"{k} said." for k in DESIGN_PARTS}
+            designs = [
+                {**one, "name": f"Design {i}", "experience": f"They get {i}."}
+                for i in range(4)
+            ]
+            return _ai(calls=[{"name": "submit_designs", "args": {"designs": designs}}])
+        if "submit_pick" in b:
+            args = {"best": self.picks, "why": "It reaches them all."}
+            args.update(improve=["Do it for them."], others=["Design 0 waits."])
+            return _ai(calls=[{"name": "submit_pick", "args": args}])
         if "submit_evaluation" in b:
             m = self.marks.pop(0) if len(self.marks) > 1 else self.marks[0]
             args = {
@@ -335,7 +350,6 @@ class RuleModel(BaseChatModel):
             holds = self.way_holds.pop(0) if self.way_holds else "yes"
             args = {"why": "It hides the cause.", "holds": holds}
             args["instead"] = "Repair the cause."
-            args.update(self.way_sizes.pop(0) if self.way_sizes else {})
             return _ai(calls=[{"name": "submit_direction", "args": args}])
         if "submit_screen" in b:
             args = {"why": "Read.", "forPeople": "Work kept.", "kind": "product"}

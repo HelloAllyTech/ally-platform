@@ -545,21 +545,35 @@ async def test_no_judge_makes_a_chosen_idea_smaller():
     less["marks"] = [{"cause": 2}, 5]
     _, model, _, s, _ = await led(sizes=[{**page, "wouldPassHelps": 30}], **less)
     assert "Only for one" in model.asked["submit_draft"][1]
-    # The way is sized before it is written, more than once.
-    way = {"lost": 50, "helped": 2, "insteadHelps": 1}
-    write = [("write_prd", {"direction": "Go."})]
-    _, model, _, s, _ = await led(
-        turns=[FIRST, write, write, write],
-        way_sizes=[way, way, {**way, "helped": 30}],
+
+
+@pytest.mark.asyncio
+async def test_three_designs_are_compared_and_the_best_is_worked_out(monkeypatch):
+    with_codebase(monkeypatch)
+    _, model, _, s, _ = await led()
+    [made] = [e for e in s["log"] if e["what"] == "design"]
+    assert made["best"] == "Design 1" and len(made["names"]) == 3
+    # What others did is read before anyone designs.
+    assert {"research:web", "research:library"} <= set(
+        whats(s)[: whats(s).index("design")]
     )
-    refused = [e for e in s["log"] if e["what"] == "direction_refused"]
-    assert len(refused) == 2 and "helps 2 of the 50" in refused[0]["tooSmall"]
-    assert s["outcome"] == "published"
-    # A sceptic who would have fewer people helped is not heard.
-    fewer = {"lost": 50, "helped": 30, "insteadHelps": 5}
-    _, _, _, s, _ = await led(way_sizes=[fewer], way_holds=["no"])
-    assert "direction_refused" not in whats(s)
-    _, _, _, s, _ = await led(
-        way_sizes=[{**fewer, "insteadHelps": 40}], way_holds=["no"]
-    )
-    assert "direction_refused" in whats(s)
+    for tool in ("publish_prd", "submit_draft"):
+        said = model.asked[tool][0]
+        assert "They get 1." in said and "Do it for them." in said, tool
+    # It was compared: no sceptic asks for less.
+    assert "submit_direction" not in model.asked
+    _, model, _, s, _ = await led(picks="None of them")
+    assert [e for e in s["log"] if e["what"] == "design"][0]["best"] == "Design 0"
+
+
+@pytest.mark.asyncio
+async def test_a_middling_mark_sends_a_chosen_idea_back_once_and_then_goes_on():
+    p, model, _, s, _ = await led(marks=[{"cause": 3, "solution": 3}, {"cause": 3}])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    # The owner reads the doubt.
+    assert "cause" in str(p.drafts[0].one_page.critic.open).lower()
+    p, _, _, s, _ = await led(marks=[{"cause": 2}])
+    assert p.drafts == [] and s["outcome"] == "closed"
+    # Any other idea needs its evidence first, as before.
+    _, _, _, s, _ = await hold(marks=[{"cause": 3, "solution": 3}])
+    assert s["outcome"] == "closed"

@@ -75,6 +75,9 @@ from app.core.product_hub.generator.session_skills import (
     CLOSE_SCHEMA,
     CLOSE_SYSTEM,
     CLOSINGS,
+    DESIGN_PARTS,
+    DESIGN_SCHEMA,
+    DESIGN_SYSTEM,
     DIAGNOSIS_PARTS,
     DIAGNOSIS_SCHEMA,
     DIAGNOSIS_SYSTEM,
@@ -82,8 +85,6 @@ from app.core.product_hub.generator.session_skills import (
     DOUBT_SCHEMA,
     DOUBT_SYSTEM,
     EVALUATOR_SYSTEM,
-    LED_DIRECTION,
-    LED_DIRECTION_SCHEMA,
     LED_JUDGING,
     LED_LEAD,
     LED_WRITE,
@@ -91,9 +92,12 @@ from app.core.product_hub.generator.session_skills import (
     MARKS,
     NO_REPAIRS,
     ORCHESTRATOR_SYSTEM,
+    OUTSIDE_ASKS,
     OWN_WORK,
     PERSON_SCHEMA,
     PERSON_SYSTEM,
+    PICK_SCHEMA,
+    PICK_SYSTEM,
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
@@ -101,6 +105,7 @@ from app.core.product_hub.generator.session_skills import (
     TODAY_ASKS,
     UNKNOWN,
     Specialist,
+    below_floor,
     doubt_of,
     evaluation_schema,
     marks_of,
@@ -110,16 +115,21 @@ from app.core.product_hub.generator.session_skills import (
     too_small,
     undecided_of,
     unsupported_of,
+    weakest_of,
 )
 from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
-#: How often a chosen idea's way may be sent back before it is written: thinking again
-#: costs a tenth of writing and judging the wrong thing.
-LED_CHALLENGES = 3
 #: The causes weighed before a session on a chosen idea starts.
 CAUSES_MAX = 5
+DESIGNS_MAX = 3
+DIAGNOSIS_ASKS = {
+    "doubt": "Why may these people be lost at this moment, and how would we tell?",
+    "settle": "Why are these people lost at this moment?",
+    "designs": "What would end this loss? Design three ways.",
+    "pick": "Which of these designs should be built?",
+}
 DOUBT_PARTS = ("cause", "ifTrue", "desk", "question")
 #: How much of each part of an opportunity goes into a question (500 at most).
 TODAY_PART = 180
@@ -237,8 +247,8 @@ class Session:
     #: Desks that were asked, and how often the lead was sent back, by what for.
     asked: Set[str] = field(default_factory=set)
     sent_back: Dict[str, int] = field(default_factory=dict)
-    #: How often the way was put to the sceptic before the first version.
-    challenged: int = 0
+    #: Whether the way was put to a sceptic: once, and never one of three compared.
+    challenged: bool = False
     #: The smaller proposal the evaluator says would pass, until it is written.
     smaller: str = ""
     smaller_said: bool = False
@@ -361,6 +371,11 @@ class Session:
         by_desk: Dict[str, List[str]] = {}
         for c in causes:
             by_desk.setdefault(c["desk"], []).append(c["question"])
+        o = body["opportunity"]
+        parts = {k: str(o.get(k) or "")[:TODAY_PART] for k in ("who", "need")}
+        for desk in ("web", "library"):
+            if desk in desks:
+                by_desk[desk] = [q.format(**parts) for q in OUTSIDE_ASKS]
         await asyncio.gather(*(self._ask(d, q) for d, q in by_desk.items()))
         self.asked = asked
         found = self.found[had:]
@@ -386,20 +401,67 @@ class Session:
         ]
         self.diagnosis = {"diagnosis": {**said, "causes": weighed}}
         self.note("diagnosis", **{k: v[:LOG_TEXT] for k, v in said.items()})
+        if said["goOn"] != "no" and self.can_think():
+            await self.design({**body, **self.diagnosis, "found": found})
+
+    async def design(self, body: Dict[str, Any]) -> None:
+        """Three designs that differ in kind, and the best of them. Comparing says more
+        than a mark does: a judge with one page before it only ever asked for less."""
+        made = await self._diagnosis("designs", DESIGN_SYSTEM, DESIGN_SCHEMA, body)
+        designs = [
+            {k: str(d.get(k) or "").strip()[:1200] for k in DESIGN_PARTS}
+            for d in (made.get("designs") or [])[:DESIGNS_MAX]
+            if isinstance(d, dict) and d.get("name") and d.get("experience")
+        ]
+        if not designs or not self.can_think():
+            return
+        picked = await self._diagnosis(
+            "pick", PICK_SYSTEM, PICK_SCHEMA, {**body, "designs": designs}, "critic"
+        )
+        name = str(picked.get("best") or "").strip().lower()
+        best = next((d for d in designs if d["name"].lower() == name), designs[0])
+        design = {
+            **best,
+            "chosenBecause": str(picked.get("why") or "")[:800],
+            "improve": [str(x)[:500] for x in (picked.get("improve") or [])[:5]],
+            "others": [
+                *(
+                    {"name": d["name"], "experience": d["experience"][:500]}
+                    for d in designs
+                    if d is not best
+                ),
+                *(str(x)[:400] for x in (picked.get("others") or [])[:3]),
+            ],
+        }
+        self.diagnosis = {**self.diagnosis, "design": design}
+        self.challenged = True
+        self.note(
+            "design",
+            names=[d["name"][:120] for d in designs],
+            best=best["name"][:120],
+            experience=best["experience"][:LOG_TEXT],
+            why=design["chosenBecause"][:LOG_TEXT],
+            improve=[x[:200] for x in design["improve"]],
+        )
 
     async def _diagnosis(
-        self, name: str, system: str, schema: Dict[str, Any], body: Dict[str, Any]
+        self,
+        name: str,
+        system: str,
+        schema: Dict[str, Any],
+        body: Dict[str, Any],
+        role: str = "drafter",
     ) -> Dict[str, Any]:
         return await think(
             self.run,
             f"{name}:{self.key}",
-            "drafter",
+            role,
             system,
             f"submit_{name}",
             schema,
-            "Why are these people lost at this moment?",
+            DIAGNOSIS_ASKS[name],
             body,
-            "medium",
+            "medium" if role == "drafter" else None,
         )
 
     def first_look(self) -> Dict[str, Any]:
@@ -590,7 +652,11 @@ class Session:
             out.append(f"research: ask one of {', '.join(inside)}")
         out += [
             f"consult: {x}"
-            for x in ("problem", "options", "measure")
+            for x in (
+                ("measure",)
+                if "design" in self.diagnosis
+                else ("problem", "options", "measure")
+            )
             if x not in self.thinking
         ]
         if not {"experience", "premortem"} & set(self.thinking):
@@ -616,9 +682,8 @@ class Session:
                 error = f"{MAX_VERSIONS} versions are written. Close, or publish."
                 return self.reply({"error": error})
             direction = str(direction or "").strip()[:4000]
-            tries = LED_CHALLENGES if self.led else 1
-            if not self.versions and self.challenged < tries and self.can_think():
-                self.challenged += 1
+            if not self.versions and not self.challenged and self.can_think():
+                self.challenged = True
                 no = await self.challenge(direction)
                 if no:
                     self.note("direction_refused", direction=direction[:LOG_TEXT], **no)
@@ -680,15 +745,14 @@ class Session:
 
     async def challenge(self, direction: str) -> Optional[Dict[str, str]]:
         """None when the way chosen stands up before anything is written; else why
-        not. Once per session (a chosen idea: until it is big enough, three times): the
-        lead may know better and write it all the same."""
+        not. Once per session: the lead may know better and write it all the same."""
         value = await think(
             self.run,
             f"direction:{self.key}",
             "critic",
-            DIRECTION_SYSTEM + (LED_DIRECTION if self.led else ""),
+            DIRECTION_SYSTEM,
             "submit_direction",
-            LED_DIRECTION_SCHEMA if self.led else CLOSE_SCHEMA,
+            CLOSE_SCHEMA,
             "Should this be written as directed?",
             {
                 "direction": direction,
@@ -698,15 +762,7 @@ class Session:
             },
             None,
         )
-        no = refusal_of(value)
-        if not self.led:
-            return no
-        small = too_small(value)
-        if no and narrower(value, "insteadHelps"):
-            no = {"why": no["why"]} if small else None
-        if small:
-            no = {**(no or {}), "tooSmall": small[0]}
-        return no
+        return refusal_of(value)
 
     async def completed(self, draft: Dict[str, Any], direction: str) -> Dict[str, Any]:
         """With the parts of its page the writer left out: judging a page without them
@@ -770,15 +826,18 @@ class Session:
             self.judged += 1
             marks = marks_of(value)
             lacks, claims = short_of(marks), unsupported_of(value, page)
+            better: List[str] = []
+            if self.led:
+                # What one more version should mend, but not what keeps it back.
+                better = [*lacks, *too_small(value)] if self.versions == 1 else []
+                lacks = below_floor(marks)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
-            elif self.led:
-                lacks += too_small(value)
-            else:
+            elif not self.led:
                 # Kept back until they are taken out, which a repair of the text can do.
                 claims += repairs_of(value, page)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
-            doubt = doubt_of(marks)
+            doubt = weakest_of(marks) if self.led else doubt_of(marks)
             failed = (
                 [] if verdict["passed"] else [str(verdict.get("reason") or "a check")]
             )
@@ -787,7 +846,7 @@ class Session:
             smaller = str(value.get("wouldPassAs") or "").strip()[:800]
             if self.led:
                 loose += undecided_of(value)
-                if narrower(value, "wouldPassHelps"):
+                if narrower(value):
                     smaller = ""
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
@@ -829,6 +888,7 @@ class Session:
             ]
             fixes += loose + unsupported_of(value, page, ("no_source",))
             weakest = str(value.get("biggestWeakness") or "")
+            lacks = [*lacks, *better]
             self.lacks = [*lacks, *asked, weakest, *fixes] if lacks else []
             if lacks and smaller:
                 self.smaller = smaller
@@ -845,7 +905,7 @@ class Session:
                 why={k: w[:300] for k, w in why.items()},
             )
             out: Dict[str, Any] = {
-                "goodEnough": self.good,
+                "goodEnough": self.good and not better,
                 "marks": {k: {"mark": marks[k], "why": why[k][:400]} for k in MARKS},
                 "biggestWeakness": weakest,
                 "repairedBy": value.get("repairedBy"),
