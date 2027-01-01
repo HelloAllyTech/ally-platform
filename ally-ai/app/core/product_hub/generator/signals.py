@@ -300,3 +300,23 @@ def normalise(text: str) -> str:
 def quote_in(quote: Optional[str], texts: Iterable[str]) -> bool:
     q = normalise(quote or "")
     return bool(q) and any(q in normalise(t) for t in texts)
+
+
+#: How much of what a model "quoted" has to be in the source's own words near it.
+NEAR_QUOTE = 0.5
+
+
+def own_words(quote: str, text: str, chars: int) -> str:
+    """The passage of `text` a model meant when it did not copy it word for word, or ""
+    when there is none. Live, a desk read the right screen, told it in its own words,
+    and its whole answer was thrown away (01-01)."""
+    meant = {w for w in re.findall(r"\w{3,}", (quote or "").lower())}
+    if not meant or not text:
+        return ""
+    starts = [0, *(m.end() for m in re.finditer(r"\n|(?<=[.;]) ", text))]
+    passages = [text[i : i + chars] for i in starts]
+    score = [len(meant & set(re.findall(r"\w{3,}", p.lower()))) for p in passages]
+    best = max(range(len(passages)), key=lambda i: score[i])
+    if score[best] < NEAR_QUOTE * len(meant):
+        return ""
+    return passages[best].strip()

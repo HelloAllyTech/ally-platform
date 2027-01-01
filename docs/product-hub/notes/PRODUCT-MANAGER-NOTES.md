@@ -78,6 +78,18 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   path".
 - **What is built is decided on the page.** `left_open` finds sentences that leave a part of the build "unknown"
   or "to be decided" and the page waits until they are settled. Why people leave may stay unknown.
+- **The first live plan (01-01) ended with no PRD from four sessions**, where trials had five of six. What it changed:
+  - Two ideas were built already, and a session each found out. The code desk now says what exists of every
+    opportunity before one is chosen (`alreadyThere`); built and switched off is a task.
+  - A session learned that most of the lost never came in, and closed because reminders would not reach them. A way
+    that fails while people are still lost is where the work starts: `goOn` stops only for `exists`, `few_people`
+    or `bug`, and closing for another reason before anything is written is sent back once.
+  - An old, discarded PRD on the same notes blocked a new one as "already proposed". For a chosen idea that memory
+    no longer decides: the plan sees what waits and what was tried.
+  - Half the desks' answers were dropped because the model retold what it read. The source's own passage is kept in
+    its place when it says the same (`own_words`), long files included.
+  - The live models were not the ones the trials ran on. They are now (`GENERATOR_WRITER_MODEL`, its critic, and
+    `GENERATOR_DESK_MODEL`).
 - **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
   other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
 - **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal

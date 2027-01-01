@@ -85,6 +85,7 @@ from app.core.product_hub.generator.session_skills import (
     DOUBT_SCHEMA,
     DOUBT_SYSTEM,
     EVALUATOR_SYSTEM,
+    LED_CLOSINGS,
     LED_JUDGING,
     LED_LEAD,
     LED_MEND,
@@ -102,6 +103,7 @@ from app.core.product_hub.generator.session_skills import (
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
+    STILL_LOST,
     TASK_ONLY,
     TODAY_ASKS,
     UNKNOWN,
@@ -408,7 +410,7 @@ class Session:
         ]
         self.diagnosis = {"diagnosis": {**said, "causes": weighed}}
         self.note("diagnosis", **{k: v[:LOG_TEXT] for k, v in said.items()})
-        if said["goOn"] != "no" and self.can_think():
+        if said["goOn"] not in LED_CLOSINGS and self.can_think():
             await self.design({**body, **self.diagnosis, "found": found})
 
     async def design(self, body: Dict[str, Any]) -> None:
@@ -1019,6 +1021,15 @@ class Session:
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
+            if (
+                self.led
+                and not self.versions
+                and kind not in LED_CLOSINGS
+                and self.diagnosis.get("diagnosis", {}).get("goOn") not in LED_CLOSINGS
+                and self.send_back("gave_up")
+            ):
+                self.note("close_refused", reason=reason[:LOG_TEXT], **STILL_LOST)
+                return self.reply({"error": "Not closed.", **STILL_LOST})
             unknown = await self.for_a_person(self.askable(kind, person))
             if (
                 self.smaller

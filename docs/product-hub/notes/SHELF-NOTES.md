@@ -79,7 +79,8 @@ Branch `feat/product-hub-new-loop`. Stage 1 of the owner's plan (kept privately,
   (`shelf/one-page.rules.ts`): a metric from the list, today's value from our own measurement, a target the
   right way, a date within a year, an objection with its answer, and a critic's word on each check.
   A draft that fails is dropped with the reason and never shown.
-- **The critic** runs on another company's model than the drafter (`GENERATOR_CRITIC_MODELS`).
+- **The critic** runs on another company's model than a drafter picked in Settings (`GENERATOR_CRITIC_MODELS`);
+  beside the default writer it is the model the marks were measured with (01-01).
   It answers yes, fix or no. A no, or a bet it still doubts after the one rewrite, drops the draft. Anything
   else it still wants better is kept in `critic.open`, so the product owner decides knowing it. Tried on real
   models (12-29): with only yes and no it refused every good sample; its second reading judges its own points.

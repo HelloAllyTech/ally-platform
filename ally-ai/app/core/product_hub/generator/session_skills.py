@@ -520,7 +520,8 @@ This session has an `opportunity`, so one thing is decided: this need, of these 
 people, is what the team works on now. Your session finds the best way to meet it.
 - `today` is what the code says about that moment now. `diagnosis` weighed the causes \
 against our data; its `cause`, `people`, `way` and `number` replace those of the \
-opportunity where they differ. With `goOn` "no", check its one deciding fact and close.
+opportunity where they differ. With any `goOn` but "yes", check \
+its one deciding fact and close.
 - `design` is the one chosen out of three that differ in kind, with what the one who \
 chose wants better (`improve`). Your session makes it excellent; it doesn't choose \
 again. Turn from it only for a fact it did not have, to the next best of `others`.
@@ -537,8 +538,9 @@ better: the same design for the same people. Never "v1 is only for"; a version t
 helps fewer than the last one does not count. Then publish the best one, its doubts \
 beside it: the owner weighs a doubt, \
 nobody else. Close only when a fact shows that it exists already, that hardly anyone \
-is lost there, or that all of it is a bug; never because a mark is low or a cause is \
-not proven.
+is lost there, or that all of it is a bug; never because a mark is low, a cause is \
+not proven, or the first `way` turned out not to work: then work on what does lose \
+them.
 - When the step turns out to be lost because something does not work, making it work \
 belongs to the proposal, as part of the experience people get. When that is all, \
 close with kind "bug" and say exactly what breaks, for how many: that is a finding \
@@ -741,7 +743,9 @@ LED_ANSWERS: Dict[str, Any] = {
             "type": "string",
             "description": "A part of `design.experience` or `improve` that people "
             "would feel, and that the proposal leaves out or says only vaguely: what "
-            "it was, and what the proposal says instead.",
+            "it was, and what the proposal says instead. What `improve` cuts or "
+            "replaces is not lost, and neither is a part of `opportunity` or "
+            "`diagnosis` that the design does without.",
         },
     },
 }
@@ -819,9 +823,15 @@ one where they are really lost.
 - `effect`: how many more people would get what they need if it goes as hoped. Show \
 the \
 arithmetic from `people`.
-- `goOn`: "yes"; or "no" when the facts show that hardly anyone is lost here, that it \
-exists already, or that all of it is a bug. Then `why` says so with the count. What \
-is merely unknown is a "yes"."""
+- `goOn`: "yes" as long as people are lost here whom a change of the product could \
+help. A `way` that would not reach them, or that runs already without helping, is no \
+reason to stop: you just found the better problem. Then `cause`, `people`, `way` and \
+`number` are about what really loses them, one step earlier if that is where they \
+stop (they were never given anything to do, they never came in), and the session works \
+on that. What is merely unknown is a "yes" too. Otherwise the reason to stop: \
+"few_people", hardly anyone is lost here, by a count; "exists", what they need is \
+built, and switching it on or nothing at all is left to do; "bug", something broken is \
+all of it. Then `why` says so with the count."""
 DIAGNOSIS_PARTS = ("cause", "people", "way", "number", "effect", "goOn", "why")
 DIAGNOSIS_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -843,7 +853,7 @@ DIAGNOSIS_SCHEMA: Dict[str, Any] = {
             },
         },
         **{k: {"type": "string"} for k in DIAGNOSIS_PARTS},
-        "goOn": {"type": "string", "enum": ["yes", "no"]},
+        "goOn": {"type": "string", "enum": ["yes", "few_people", "exists", "bug"]},
     },
     "required": ["causes", *DIAGNOSIS_PARTS],
 }
@@ -879,6 +889,15 @@ LOOSE_KINDS = ("overstated",)
 #: Why a session may end without a proposal. Only the last one can go to a person.
 UNKNOWN = "unknown"
 CLOSINGS = ("exists", "few_people", "bug", "own_work", "decided", UNKNOWN)
+
+#: Why a session on an idea a plan chose may end before anything was written.
+LED_CLOSINGS = ("exists", "few_people", "bug")
+STILL_LOST = {
+    "why": "People are still lost there. That the first way would not help them, or "
+    "that something is not known, is where the work starts, not where it ends.",
+    "instead": "Take what does lose most of them, by the counts you have, design what "
+    "would change it, and have that written. Say what you don't know on the page.",
+}
 
 #: The first look, before the research is paid for (01-01: of fifteen sessions, seven
 #: were about repairs or work of our own, and some cost the whole budget to say so).

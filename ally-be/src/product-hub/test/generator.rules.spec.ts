@@ -190,8 +190,9 @@ describe('Hub agent rules (chunk 13g)', () => {
       ).toBeNull();
       expect(dailyRunCapUsd(s)).toBe(1.5);
       // A plan, or one idea worked out: enough to end it, and never over a run's cap.
-      expect(planRunCapUsd(s)).toBe(4);
-      expect(planRunCapUsd({ ...s, monthlyUsd: 8 })).toBe(2);
+      expect(planRunCapUsd(s, 'plan')).toBe(7.5);
+      expect(planRunCapUsd(s, 'session')).toBe(6);
+      expect(planRunCapUsd({ ...s, monthlyUsd: 8 }, 'session')).toBe(2);
       expect(runBudget(s, 0, dailyRunCapUsd(s))).toEqual({ budgetUsd: 1.5 });
       expect(patchHubAgentSettings(s, { dailyNotes: false }).dailyNotes).toBe(
         false,

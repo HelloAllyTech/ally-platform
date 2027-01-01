@@ -11,6 +11,7 @@ import type { GenerationRunRequest } from '../generator/generator-ai.client';
 import {
   GENERATOR_TOOLS,
   GENERATOR_LIMITS,
+  GENERATOR_DESK_MODEL,
   GENERATOR_WRITER_MODEL,
   HUB_AGENT_DEFAULTS,
 } from '../generator/generator.constants';
@@ -3212,7 +3213,9 @@ describe('The shelf', () => {
   it('the critic runs on a model from another company than the drafter', async () => {
     for (const [drafter, critic] of [
       ['gemini-3-flash-preview', 'gpt-5.4'],
-      ['gpt-5.4', 'gemini-3-flash-preview'],
+      ['gpt-4.1', 'gemini-3-flash-preview'],
+      // The writer's own default: the pair its marks were measured with (01-01).
+      [GENERATOR_WRITER_MODEL, 'gpt-5.4'],
     ]) {
       const w = world({
         candidates: true,
@@ -3247,7 +3250,7 @@ describe('The shelf', () => {
       model: GENERATOR_WRITER_MODEL,
       backupModel: 'gemini-3-flash-preview',
     });
-    expect(roles!.researcher.model).toBe('gemini-3-flash-preview');
+    expect(roles!.researcher.model).toBe(GENERATOR_DESK_MODEL);
     expect(roles!.critic.model).toBe('gpt-5.4');
     expect(Object.keys(prices!)).toContain(GENERATOR_WRITER_MODEL);
   });

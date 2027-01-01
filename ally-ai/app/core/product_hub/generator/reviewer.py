@@ -802,7 +802,9 @@ def build_reviewer_graph(
         known = remembered_as(memory_themes, state["key"], refs)
         c = by_key.get(state["key"])
         # Written again on purpose: that it was proposed before is no news.
-        if c and c.again and known.get("status") == "drafted":
+        # Nor for one the product manager chose: the plan sees what waits and what was
+        # tried, and an old PRD on the same notes may be long thrown away.
+        if c and (c.again or c.opportunity) and known.get("status") == "drafted":
             return {**known, "status": "watching"}
         return known
 

@@ -3,7 +3,7 @@ the developer wiki, the code and the internet, one agent each.
 
 A desk is a run of the shared answer graph with only its own tool and its own skill
 (`research_skills.SKILLS`). What code holds: a fact is kept only when its ref came back
-from the desk's tool in this run and its quote is the tool's own words (rule 5); an
+from the desk's tool in this run, and only in the tool's own words (rule 5); an
 answer without a fact counts as not found. Facts are what we looked up, never proof that
 someone has the problem, so they are `uncounted`.
 """
@@ -18,7 +18,12 @@ from typing import Any, Dict, List
 from app.core.agent_parts.researcher import SubmitSpec
 from app.core.product_hub.generator.research_skills import SKILLS, Skill
 from app.core.product_hub.generator.runtime import HubRun
-from app.core.product_hub.generator.signals import LIBRARY_TOOL, LOOKUP_TOOL, quote_in
+from app.core.product_hub.generator.signals import (
+    LIBRARY_TOOL,
+    LOOKUP_TOOL,
+    own_words,
+    quote_in,
+)
 from app.core.product_hub.generator.todays_number import ASK_TOOL
 from app.core.product_hub.hub_agent import AnswerJob, build_hub_agent_graph, tool_specs
 
@@ -164,9 +169,12 @@ async def ask_desk(
             if ref.startswith(CODE_LESSON):
                 continue
             quote = str(f.get("quote") or "").strip()[:QUOTE_CHARS]
-            if run.returned_refs.get(ref) in skill.tools and quote_in(
-                quote, run.tool_texts
-            ):
+            if run.returned_refs.get(ref) not in skill.tools:
+                continue
+            if not quote_in(quote, run.tool_texts):
+                # Told in its own words: kept in the source's, when it says so at all.
+                quote = own_words(quote, run.ref_texts.get(ref, ""), QUOTE_CHARS)
+            if quote:
                 facts.append({"ref": ref, "quote": quote})
                 cited.add(ref)
         # Words without a fact are the model's own: the question stays open.

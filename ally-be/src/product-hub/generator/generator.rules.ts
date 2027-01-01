@@ -301,11 +301,17 @@ export const dailyRunCapUsd = (s: HubAgentSettings): number =>
   Math.round((runCapUsd(s) / 5) * 1e4) / 1e4;
 
 /**
- * 01-01: with metrics, a daily run writes the plan and a 👍 run works one idea out. Each took $2.00 to
- * $2.70 in the trials, more than a fifth of a run's cap, and one cut short ends with no PRD.
+ * 01-01: with metrics, a run that looks for problems writes the plan, and may spend a run's whole cap;
+ * one that works an idea out gets $6. The Analytics Agent is most of both: about $0.30 a question, 10
+ * to 25 questions (the first live plan took $8.79). One cut short ends with no plan, or no PRD.
  */
-export const planRunCapUsd = (s: HubAgentSettings): number =>
-  Math.max(dailyRunCapUsd(s), Math.min(runCapUsd(s), L.PLAN_RUN_USD));
+export const planRunCapUsd = (
+  s: HubAgentSettings,
+  what: 'plan' | 'session',
+): number =>
+  what === 'plan'
+    ? runCapUsd(s)
+    : Math.max(dailyRunCapUsd(s), Math.min(runCapUsd(s), L.SESSION_USD));
 
 /** The sources a run may read, in order. */
 export const enabledSources = (s: HubAgentSettings): HubAgentSource[] =>
