@@ -576,6 +576,8 @@ async def test_three_designs_are_compared_and_the_best_is_worked_out(monkeypatch
     for tool in ("publish_prd", "submit_draft"):
         said = model.asked[tool][0]
         assert "They get 1." in said and "Do it for them." in said, tool
+    # Its number is counted before a word is written.
+    assert made["numbers"] and "People who come back" in model.asked["submit_draft"][0]
     # It was compared: no sceptic asks for less.
     assert "submit_direction" not in model.asked
     _, model, _, s, _ = await led(picks="None of them")

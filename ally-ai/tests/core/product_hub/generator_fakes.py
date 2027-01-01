@@ -324,6 +324,8 @@ class RuleModel(BaseChatModel):
         if "submit_pick" in b:
             args = {"best": self.picks, "why": "It reaches them all."}
             args.update(improve=["Do it for them."], others=["Design 0 waits."])
+            ask = "How many practise again within a week?"
+            args["counts"] = [{"what": "People who come back", "question": ask}]
             return _ai(calls=[{"name": "submit_pick", "args": args}])
         if "submit_evaluation" in b:
             m = self.marks.pop(0) if len(self.marks) > 1 else self.marks[0]

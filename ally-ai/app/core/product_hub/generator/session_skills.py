@@ -594,7 +594,8 @@ make it better. Propose that, for all of them: the step is taken away, or done \
 for them. The number of this work is the one where they are lost, and its target what \
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
 number that is already high is the wrong number. It counts what people do, come back \
-for or do better, never what the release does by itself: "a card is shown" or "a step \
+for or do better: one of `design.numbers`, counted for this, in exactly the words its \
+`today` counts, with that value and ref as `from`. Never what the release does by itself: "a card is shown" or "a step \
 is skipped" is true the day it ships and says nothing about them.
 
 The page is that design, written down. `outcome`, `userStories`, `sees` and \
@@ -691,7 +692,16 @@ begins instead.
 `improve`: up to five changes that make it clearly better, each exact: a part of \
 another design to take in, a step to cut, a case it forgets, a rule of the product it \
 would break, a fact in `found` it goes against. `others`: why each of the others lost, \
-in one sentence."""
+in one sentence.
+
+`counts`: two numbers by which the owner will see whether the best design helped, the \
+better one first. Each counts what these people do, come back for or do better because \
+of it, within weeks, and not what the release does to them (a card shown, a message \
+sent): that is true the day it ships. It starts before the design's first moment, so \
+that those who never get there count too. Our data has to be able to count it today: \
+practices started and finished, people who came back, scores, ratings, screens opened. \
+`question` asks our analytics for its value now, in one sentence: what is counted, \
+among whom, of how many, over which days, over all organisations."""
 PICK_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -711,8 +721,19 @@ PICK_SCHEMA: Dict[str, Any] = {
         "why": {"type": "string"},
         "improve": {"type": "array", "items": {"type": "string"}},
         "others": {"type": "array", "items": {"type": "string"}},
+        "counts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "what": {"type": "string"},
+                    "question": {"type": "string"},
+                },
+                "required": ["what", "question"],
+            },
+        },
     },
-    "required": ["reaches", "best", "why", "improve", "others"],
+    "required": ["reaches", "best", "why", "improve", "others", "counts"],
 }
 #: Asked of the desks that look outside, beside the questions about the causes.
 OUTSIDE_ASKS = (
@@ -722,6 +743,8 @@ OUTSIDE_ASKS = (
 #: The least part of the people lost at a step that its proposal has to help, as the
 #: plan asks of an opportunity for its goal.
 HELPED_MIN = 0.2
+#: How many numbers are counted for a design before its page is written.
+COUNTS_MAX = 2
 LED_ANSWERS: Dict[str, Any] = {
     "lost": _LOST,
     "helped": {
