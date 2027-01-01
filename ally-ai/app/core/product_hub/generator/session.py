@@ -83,6 +83,7 @@ from app.core.product_hub.generator.session_skills import (
     DOUBT_SYSTEM,
     EVALUATOR_SYSTEM,
     LED_DIRECTION,
+    LED_DIRECTION_SCHEMA,
     LED_JUDGING,
     LED_LEAD,
     LED_WRITE,
@@ -103,15 +104,20 @@ from app.core.product_hub.generator.session_skills import (
     doubt_of,
     evaluation_schema,
     marks_of,
+    narrower,
     repairs_of,
     short_of,
     too_small,
+    undecided_of,
     unsupported_of,
 )
 from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
+#: How often a chosen idea's way may be sent back before it is written: thinking again
+#: costs a tenth of writing and judging the wrong thing.
+LED_CHALLENGES = 3
 #: The causes weighed before a session on a chosen idea starts.
 CAUSES_MAX = 5
 DOUBT_PARTS = ("cause", "ifTrue", "desk", "question")
@@ -231,7 +237,8 @@ class Session:
     #: Desks that were asked, and how often the lead was sent back, by what for.
     asked: Set[str] = field(default_factory=set)
     sent_back: Dict[str, int] = field(default_factory=dict)
-    challenged: bool = False
+    #: How often the way was put to the sceptic before the first version.
+    challenged: int = 0
     #: The smaller proposal the evaluator says would pass, until it is written.
     smaller: str = ""
     smaller_said: bool = False
@@ -609,8 +616,9 @@ class Session:
                 error = f"{MAX_VERSIONS} versions are written. Close, or publish."
                 return self.reply({"error": error})
             direction = str(direction or "").strip()[:4000]
-            if not self.versions and not self.challenged and self.can_think():
-                self.challenged = True
+            tries = LED_CHALLENGES if self.led else 1
+            if not self.versions and self.challenged < tries and self.can_think():
+                self.challenged += 1
                 no = await self.challenge(direction)
                 if no:
                     self.note("direction_refused", direction=direction[:LOG_TEXT], **no)
@@ -672,14 +680,15 @@ class Session:
 
     async def challenge(self, direction: str) -> Optional[Dict[str, str]]:
         """None when the way chosen stands up before anything is written; else why
-        not. Once per session: the lead may know better and write it all the same."""
+        not. Once per session (a chosen idea: until it is big enough, three times): the
+        lead may know better and write it all the same."""
         value = await think(
             self.run,
             f"direction:{self.key}",
             "critic",
             DIRECTION_SYSTEM + (LED_DIRECTION if self.led else ""),
             "submit_direction",
-            CLOSE_SCHEMA,
+            LED_DIRECTION_SCHEMA if self.led else CLOSE_SCHEMA,
             "Should this be written as directed?",
             {
                 "direction": direction,
@@ -689,7 +698,15 @@ class Session:
             },
             None,
         )
-        return refusal_of(value)
+        no = refusal_of(value)
+        if not self.led:
+            return no
+        small = too_small(value)
+        if no and narrower(value, "insteadHelps"):
+            no = {"why": no["why"]} if small else None
+        if small:
+            no = {**(no or {}), "tooSmall": small[0]}
+        return no
 
     async def completed(self, draft: Dict[str, Any], direction: str) -> Dict[str, Any]:
         """With the parts of its page the writer left out: judging a page without them
@@ -768,6 +785,10 @@ class Session:
             loose = unsupported_of(value, page, LOOSE_KINDS)
             loose += verdict.get("loose") or []
             smaller = str(value.get("wouldPassAs") or "").strip()[:800]
+            if self.led:
+                loose += undecided_of(value)
+                if narrower(value, "wouldPassHelps"):
+                    smaller = ""
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.

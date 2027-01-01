@@ -524,11 +524,42 @@ async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again()
     _, model, _, s, _ = await led(sizes=[small, {**small, "helped": 20}])
     assert s["versions"] == 2 and s["outcome"] == "published"
     assert "it helps 2 of the 50 people" in model.asked["submit_draft"][1]
+    # What it leaves open is mended, and keeps it back from nobody.
     open_end = {**small, "helped": 20, "undecided": ["Whether we make one."]}
     _, model, _, s, _ = await led(sizes=[open_end])
-    assert s["versions"] == 2 and "Whether we make" in model.asked["submit_draft"][1]
+    assert s["versions"] == 1 and s["outcome"] == "published"
+    assert "Whether we make" in model.asked["submit_draft"][1]
     # Where nobody was counted, nothing is held against it; nor for other ideas.
     _, _, _, s, _ = await led(sizes=[{"lost": 0, "helped": 0}])
     assert s["versions"] == 1
     _, _, _, s, _ = await hold(sizes=[small])
     assert s["versions"] == 1
+
+
+@pytest.mark.asyncio
+async def test_no_judge_makes_a_chosen_idea_smaller():
+    page = {"lost": 50, "helped": 20, "undecided": []}
+    less = {"smaller": "Only for one organisation.", "marks": [{"cause": 2}, 5]}
+    _, model, _, s, _ = await led(sizes=[{**page, "wouldPassHelps": 5}], **less)
+    assert "Only for one" not in model.asked["submit_draft"][1]
+    less["marks"] = [{"cause": 2}, 5]
+    _, model, _, s, _ = await led(sizes=[{**page, "wouldPassHelps": 30}], **less)
+    assert "Only for one" in model.asked["submit_draft"][1]
+    # The way is sized before it is written, more than once.
+    way = {"lost": 50, "helped": 2, "insteadHelps": 1}
+    write = [("write_prd", {"direction": "Go."})]
+    _, model, _, s, _ = await led(
+        turns=[FIRST, write, write, write],
+        way_sizes=[way, way, {**way, "helped": 30}],
+    )
+    refused = [e for e in s["log"] if e["what"] == "direction_refused"]
+    assert len(refused) == 2 and "helps 2 of the 50" in refused[0]["tooSmall"]
+    assert s["outcome"] == "published"
+    # A sceptic who would have fewer people helped is not heard.
+    fewer = {"lost": 50, "helped": 30, "insteadHelps": 5}
+    _, _, _, s, _ = await led(way_sizes=[fewer], way_holds=["no"])
+    assert "direction_refused" not in whats(s)
+    _, _, _, s, _ = await led(
+        way_sizes=[{**fewer, "insteadHelps": 40}], way_holds=["no"]
+    )
+    assert "direction_refused" in whats(s)

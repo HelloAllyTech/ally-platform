@@ -237,6 +237,7 @@ class RuleModel(BaseChatModel):
     changes: str = "product"
     #: For an idea a plan chose, per version: people lost, helped, and left undecided.
     sizes: List[Dict[str, Any]] = Field(default_factory=list)
+    way_sizes: List[Dict[str, Any]] = Field(default_factory=list)
     repairs: List[str] = Field(default_factory=list)
     #: Whether what is unknown is for a person to answer.
     person_knows: str = "yes"
@@ -258,6 +259,7 @@ class RuleModel(BaseChatModel):
         clone.marks, clone.turns = self.marks, self.turns
         clone.close_holds, clone.unsupported = self.close_holds, self.unsupported
         clone.way_holds, clone.sizes = self.way_holds, self.sizes
+        clone.way_sizes = self.way_sizes
         return clone
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -333,6 +335,7 @@ class RuleModel(BaseChatModel):
             holds = self.way_holds.pop(0) if self.way_holds else "yes"
             args = {"why": "It hides the cause.", "holds": holds}
             args["instead"] = "Repair the cause."
+            args.update(self.way_sizes.pop(0) if self.way_sizes else {})
             return _ai(calls=[{"name": "submit_direction", "args": args}])
         if "submit_screen" in b:
             args = {"why": "Read.", "forPeople": "Work kept.", "kind": "product"}

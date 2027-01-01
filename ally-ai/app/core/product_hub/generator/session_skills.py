@@ -529,6 +529,9 @@ differ. Turn from it only for a fact it did not have. With `goOn` "no", check it
 deciding fact and close.
 - The first release goes to everyone at that step. A pilot in one organisation or one \
 course is no proposal at our size: it reaches a handful and proves nothing.
+- Never make it smaller to get it past a judge. When one doubts that the people will \
+get there, change the design so that they needn't: give it to them without the step \
+they miss. When one asks for a fact, look it up. The group stays all of those lost.
 - The proposal is at least as big as `effect`. A version that reaches a handful, or \
 adds a card or a message beside what exists, is not what was chosen.
 - When the step turns out to be lost because something does not work, making it work \
@@ -562,8 +565,9 @@ might still matter is for `biggestGap`, not for the mark. It is a 2 when the pro
 meets another cause, or when a number says that most of these people would never reach \
 what is built.
 - A number that is near its top already leaves nothing to win: a few points on it are \
-a 2 for `worth`. So is a pilot in one organisation or course, and `wouldPassAs` never \
-asks for one.
+a 2 for `worth`. So is a pilot in one organisation or course.
+- `wouldPassAs` helps at least as many people as this page does (`wouldPassHelps` says \
+how many): the same need met better, never a smaller group or a part of it to be surer.
 - How Ally's own product works today can be looked up. A proposal that leaves it \
 unknown has at most a 3 for `evidence` and for `solution`, and `fix` names what to \
 look up.
@@ -578,7 +582,14 @@ the way: is it the best one for these people, is it as big as `effect`, and is i
 whole experience? Would those who are lost today ever reach it, by the numbers? If \
 not, `instead` meets the same need where they are. Too small, too cautious or an \
 addition beside what exists is the usual mistake. A repair that the experience \
-depends on belongs to it."""
+depends on belongs to it.
+
+Count: `lost` people at this step now, how many of them the direction would help \
+(`helped`), and how many your `instead` would (`insteadHelps`). `instead` never helps \
+fewer: no pilot, no "first for one organisation", no smaller group to be surer. What \
+is not known for certain is built so that it works either way: when people may never \
+arrive at a screen, the work is done without them. Look-ups are over, so "first check" \
+is no answer."""
 
 #: For the writer of a chosen idea.
 LED_WRITE = """
@@ -591,15 +602,29 @@ built, and say what the product does today as the code says it: nothing on the p
 "unknown", "to be settled" or "either … or". A rival cause is faced in the design \
 (what happens for those people?), not handed on as a risk.
 """
+_LOST = {
+    "type": "integer",
+    "description": "How many people are lost at this step now, by `diagnosis` or the "
+    "signals. People, not organisations. 0 when nothing says.",
+}
+#: What the sceptic answers on a chosen idea.
+LED_DIRECTION_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "lost": _LOST,
+        "helped": {"type": "integer"},
+        "why": {"type": "string"},
+        "holds": {"type": "string", "enum": ["yes", "no"]},
+        "instead": {"type": "string"},
+        "insteadHelps": {"type": "integer"},
+    },
+    "required": ["lost", "helped", "why", "holds", "instead", "insteadHelps"],
+}
 #: The least part of the people lost at a step that its proposal has to help, as the
 #: plan asks of an opportunity for its goal.
 HELPED_MIN = 0.2
 LED_ANSWERS: Dict[str, Any] = {
-    "lost": {
-        "type": "integer",
-        "description": "How many people are lost at this step now, by `diagnosis` or "
-        "the signals. People, not organisations. 0 when nothing says.",
-    },
+    "lost": _LOST,
     "helped": {
         "type": "integer",
         "description": "Of those, how many more get what they need if the proposal "
@@ -610,9 +635,15 @@ LED_ANSWERS: Dict[str, Any] = {
         "type": "array",
         "items": {
             "type": "string",
-            "description": "The proposal's exact words, where it leaves open what is "
-            "built, or says that how Ally's own product works today is not known.",
+            "description": "The proposal's exact words, only where it says itself that "
+            "something is not decided, or that how Ally's own product works today is "
+            "not known. Plain words for what people get are not that: how it looks and "
+            "is built is for the design.",
         },
+    },
+    "wouldPassHelps": {
+        "type": "integer",
+        "description": "How many of those lost the proposal in `wouldPassAs` helps.",
     },
 }
 
@@ -981,9 +1012,9 @@ def evaluation_schema(led: bool = False) -> Dict[str, Any]:
 
 
 def too_small(value: Dict[str, Any]) -> List[str]:
-    """For a chosen idea: its own numbers help too few of the people lost there, or
-    it leaves open what it builds. A judge told to look for it still passed a page that
-    promised two more learners of fifty, so it answers in numbers and code compares."""
+    """For a chosen idea: its own numbers help too few of the people lost there. A
+    judge told to look for it still passed a page that promised two more learners of
+    fifty, so it answers in numbers and code compares."""
     out = []
     lost, helped = (_count(value.get(k)) for k in ("lost", "helped"))
     if lost and helped < HELPED_MIN * lost:
@@ -996,10 +1027,20 @@ def too_small(value: Dict[str, Any]) -> List[str]:
             "number where they are "
             "lost. A higher target on the same work is no answer."
         )
-    for x in (value.get("undecided") or [])[:4]:
-        if str(x).strip():
-            out.append(f'Decide this, or look it up: "{str(x).strip()[:300]}"')
     return out
+
+
+def undecided_of(value: Dict[str, Any]) -> List[str]:
+    """What the page leaves open. Mended where it can be; it keeps no page back."""
+    said = [str(x).strip()[:300] for x in (value.get("undecided") or [])[:4]]
+    return [f'Decide this, or look it up: "{x}"' for x in said if x]
+
+
+def narrower(value: Dict[str, Any], helps: str) -> bool:
+    """Whether what a judge of a chosen idea would have instead helps fewer people.
+    Each judge offered a smaller group to be surer, the lead wrote it, and after four
+    versions nothing was left (three of three sessions, 01-01)."""
+    return helps in value and _count(value[helps]) < _count(value.get("helped"))
 
 
 def _count(value: Any) -> int:
