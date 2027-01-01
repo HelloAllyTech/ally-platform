@@ -1,4 +1,4 @@
-import type { GoalOpportunity } from './manage.rules';
+import type { GoalOpportunity, TriedOpportunity } from './manage.rules';
 import { spread } from '../ranking/ranking.rules';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, withOnePage } from '../shelf/one-page.rules';
@@ -348,6 +348,8 @@ export interface GeneratorStorePort {
   ): Promise<void>;
   /** 01-01: the plan of the last finished run that kept one (`manage.rules.ts`). */
   lastPlan?(): Promise<Record<string, unknown> | null>;
+  /** 01-01: what became of the opportunities chosen for a goal, newest first. */
+  tried?(limit: number): Promise<TriedOpportunity[]>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
   draft(id: string): Promise<GeneratedDraftRow | null>;
   /** Piece 9: a weekly run's candidates (state `candidate`), with their signals. */
@@ -846,6 +848,18 @@ export class GeneratorStore implements GeneratorStorePort {
         ORDER BY "startedAt" DESC LIMIT 1`,
     );
     return row?.plan ?? null;
+  }
+
+  tried(limit: number): Promise<TriedOpportunity[]> {
+    // `lapsed` was never started on; a candidate still waits.
+    return this.db.query(
+      `SELECT g."title", g."state", g."card"->'opportunity'->>'measureId' AS "measureId",
+              NULLIF(concat_ws(' ', g."dropReason", g."reactionReason", g."reactionNote"), '') AS "why"
+         FROM "product_hub_generated_drafts" g
+        WHERE g."card" ? 'opportunity' AND g."state" NOT IN ('candidate', 'lapsed')
+        ORDER BY g."updatedAt" DESC LIMIT $1`,
+      [limit],
+    );
   }
 
   staleRuns(before: Date): Promise<GenerationRunRow[]> {

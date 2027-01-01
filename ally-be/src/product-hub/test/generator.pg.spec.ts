@@ -180,6 +180,19 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
         expect.arrayContaining([next.draftId, old.draftId]),
       );
       expect(await picked()).not.toContain(noted.draftId);
+      await ds.query(
+        `UPDATE "product_hub_generated_drafts" SET "state" = 'dropped', "dropReason" = 'it is a bug'
+          WHERE "id" = $1`,
+        [next.draftId],
+      );
+      const tried = await store.tried(50);
+      expect(tried[0]).toEqual({
+        title: '[TEST] pg-plan-2',
+        state: 'dropped',
+        measureId: 'm',
+        why: 'it is a bug',
+      });
+      expect(tried.map((t) => t.title)).not.toContain('[TEST] pg-plan-1');
       expect((await store.draft(top.draftId))!.card).toMatchObject({
         opportunity: { measureId: 'm' },
       });

@@ -457,3 +457,37 @@ def test_a_repair_named_under_what_is_left_out_is_no_repair():
     assert repairs_of({"repairs": [left_out]}, page) == []
     [one] = repairs_of({"repairs": [left_out, "fix the provider bug"]}, page)
     assert one.endswith('It says: "fix the provider bug"')
+
+
+OPPORTUNITY = {
+    "measureId": "m1",
+    "who": "Forty people a month",
+    "need": "They lose their work.",
+    "effect": "Ten more a month",
+    "against": "They may not mind.",
+}
+
+
+async def led(**model):
+    return await hold(idea={"opportunity": OPPORTUNITY}, **model)
+
+
+@pytest.mark.asyncio
+async def test_an_idea_chosen_for_a_goal_is_judged_as_the_answer_to_it():
+    p, model, _, s, _ = await led(repairs=["offline"])
+    # What was decided before is not decided again, and what speaks against it is for
+    # the team, not for the judge.
+    judged, asked = model.asked["submit_evaluation"][0], model.asked["publish_prd"][0]
+    assert '"chosen"' in judged and "Ten more a month" in judged
+    assert "They may not mind." not in judged and "They may not mind." in asked
+    # Making something work belongs to it.
+    assert s["outcome"] == "published" and len(p.drafts) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_reader_who_finds_it_thin_does_not_end_an_idea_chosen_for_a_goal():
+    _, _, _, alone, _ = await hold(say_no={"supported": 99})
+    _, model, _, s, _ = await led(say_no={"supported": 99})
+    assert alone["outcome"] == "closed" and s["outcome"] == "published"
+    # It is mended where it can be.
+    assert "not carried by its sources" in model.asked["submit_draft"][1]

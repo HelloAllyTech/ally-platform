@@ -207,11 +207,19 @@ async def test_the_last_strategy_and_what_was_learned_are_read():
             "statements": STATEMENTS,
             "last": {"challenge": "The one from before."},
             "learned": [{"what": "They stop early."}],
+            "tried": [
+                {"title": "Tell them", "became": "dropped", "goal": UUIDS[0]},
+                {"title": "Elsewhere", "became": "dropped", "goal": UUIDS[1]},
+            ],
         },
     )
     await run_week(InMemoryStore(), body, model)
     [asked, *_] = model.asked["submit_strategy"]
     assert "The one from before." in asked and "They stop early." in asked
+    # A review reads what was tried for its own goal; the choice reads all of it.
+    review, choice = model.asked["submit_review"][0], model.asked["submit_choice"][0]
+    assert "Tell them" in review and "Elsewhere" not in review
+    assert "Tell them" in choice and "Elsewhere" in choice
 
 
 @pytest.mark.asyncio

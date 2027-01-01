@@ -1,4 +1,9 @@
-import { manageInput, planOf, strategyPageOf } from './manage.rules';
+import {
+  manageInput,
+  planOf,
+  strategyPageOf,
+  TRIED_READ,
+} from './manage.rules';
 import { asMeasured } from './connectors/quality-judges.connector';
 import { fenceScrub } from 'src/strategy-agent/util/strategy-fence.util';
 import {
@@ -834,7 +839,11 @@ export class HubGeneratorService
       : null;
     const manage =
       metrics && mode === 'candidates' && packed.statements.length
-        ? manageInput(packed.statements, lastPlan)
+        ? manageInput(packed.statements, lastPlan, {
+            tried: (await this.store.tried?.(TRIED_READ).catch(() => [])) ?? [],
+            results: await this.pastBets(),
+            ownerSaid: await this.ownerSaid(),
+          })
         : null;
     if (manage) packed.refs.metrics = metrics!;
     const definitions = await this.definitions?.current('all');

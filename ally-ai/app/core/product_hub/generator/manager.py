@@ -92,6 +92,14 @@ def measures_of(run: HubRun) -> List[Dict[str, Any]]:
     return [m.model_dump(by_alias=True) for m in run.request.metrics]
 
 
+def tried_of(run: HubRun, goal: Optional[str] = None) -> Dict[str, Any]:
+    """What earlier plans chose (for this goal), and what became of it."""
+    told = run.request.manage.tried if run.request.manage else []
+    told = [t for t in told if goal is None or t.get("goal") == goal]
+    shown = [{k: v for k, v in t.items() if k != "goal"} for t in told]
+    return {"tried": shown} if shown else {}
+
+
 def clean_strategy(
     value: Dict[str, Any], measures: Dict[str, Dict[str, Any]], statements: List[Any]
 ) -> Optional[Dict[str, Any]]:
@@ -266,6 +274,7 @@ async def review_goal(
                         {"title": w.title, "about": w.summary}
                         for w in run.request.waiting_prds
                     ][:20],
+                    **tried_of(run, m["id"]),
                 },
                 ensure_ascii=False,
             ),
@@ -314,6 +323,7 @@ async def choose(
             "waiting": [
                 {"title": w.title, "about": w.summary} for w in run.request.waiting_prds
             ][:20],
+            **tried_of(run),
         },
         "high",
         REVIEW_TOKENS,

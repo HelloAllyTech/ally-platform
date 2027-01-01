@@ -2855,6 +2855,14 @@ describe('The shelf', () => {
     it('starts from the strategy and its goals, with what its last run learned', async () => {
       const w = managed();
       (w.store as any).lastPlan = async () => plan;
+      (w.store as any).tried = async () => [
+        {
+          title: 'Know what to do next',
+          state: 'dropped',
+          measureId: METRIC.id,
+          why: 'It is a bug.',
+        },
+      ];
       await w.service.runNow(OWNER);
       const body = w.posted[0];
       expect(body.mode).toBe('candidates');
@@ -2871,6 +2879,14 @@ describe('The shelf', () => {
         room: MANAGE_ROOM,
         last: plan.strategy,
         learned: plan.learned,
+        tried: [
+          {
+            title: 'Know what to do next',
+            became: 'dropped',
+            goal: METRIC.id,
+            why: 'It is a bug.',
+          },
+        ],
       });
       expect(body.metrics).toEqual([
         expect.objectContaining({ id: METRIC.id }),

@@ -77,6 +77,9 @@ from app.core.product_hub.generator.session_skills import (
     CLOSINGS,
     DIRECTION_SYSTEM,
     EVALUATOR_SYSTEM,
+    LED_DIRECTION,
+    LED_JUDGING,
+    LED_LEAD,
     LOOSE_KINDS,
     MARKS,
     NO_REPAIRS,
@@ -269,8 +272,19 @@ class Session:
                 out["goal"] = m.model_dump(by_alias=True, exclude={"id", "goal_id"})
         return out
 
+    @property
+    def led(self) -> bool:
+        """Chosen for a goal by the product manager (manager.py)."""
+        return bool(self.idea and self.idea.opportunity)
+
+    def chosen(self) -> Dict[str, Any]:
+        """What was decided before the session, for who judges and who writes."""
+        o = self.idea.opportunity if self.idea else None
+        shown_of = {"who", "need", "effect", "brief"}
+        return {"chosen": o.model_dump(include=shown_of)} if o else {}
+
     def opportunity(self) -> Dict[str, Any]:
-        """What the product manager found, for the team; never for the evaluator."""
+        """All the product manager found, its doubts too: for the team."""
         o = self.idea.opportunity if self.idea else None
         return {"opportunity": o.model_dump(by_alias=True)} if o else {}
 
@@ -503,7 +517,12 @@ class Session:
             last = self.draft
             draft = await self.write(
                 self.signals,
-                {**self.research(), "direction": direction, **self.no_repairs()},
+                {
+                    **self.research(),
+                    **self.chosen(),
+                    "direction": direction,
+                    **self.no_repairs(),
+                },
                 SESSION_ASK + (AGAIN_WRITE if last else ""),
                 (
                     {
@@ -557,11 +576,16 @@ class Session:
             self.run,
             f"direction:{self.key}",
             "critic",
-            DIRECTION_SYSTEM,
+            DIRECTION_SYSTEM + (LED_DIRECTION if self.led else ""),
             "submit_direction",
             CLOSE_SCHEMA,
             "Should this be written as directed?",
-            {"direction": direction, **self.case(), "research": self.research()},
+            {
+                "direction": direction,
+                **self.case(),
+                **self.opportunity(),
+                "research": self.research(),
+            },
             None,
         )
         return refusal_of(value)
@@ -575,7 +599,12 @@ class Session:
         self.note("complete", missing=str(fault)[:LOG_TEXT])
         again = await self.write(
             self.signals,
-            {**self.research(), "direction": direction, **self.no_repairs()},
+            {
+                **self.research(),
+                **self.chosen(),
+                "direction": direction,
+                **self.no_repairs(),
+            },
             SESSION_ASK + AGAIN_WRITE,
             {"lastVersion": page_of(draft), "whatMustChange": [fault]},
         )
@@ -596,7 +625,7 @@ class Session:
                     self.run,
                     f"evaluate:{self.key}",
                     "critic",
-                    EVALUATOR_SYSTEM,
+                    EVALUATOR_SYSTEM + (LED_JUDGING if self.led else ""),
                     "submit_evaluation",
                     evaluation_schema(),
                     "May this proposal go to the product owner?",
@@ -604,6 +633,7 @@ class Session:
                         "proposal": page,
                         # Its words are not the proposal's: no rewrite can change them.
                         "ideaItStartedFrom": case.pop("problem"),
+                        **self.chosen(),
                         **case,
                         "signals": [
                             {"ref": r, "source": s.get("source"), "text": shown(s)}
@@ -624,7 +654,7 @@ class Session:
             lacks, claims = short_of(marks), unsupported_of(value, page)
             if value.get("changes") == OWN_WORK:
                 lacks.insert(0, TASK_ONLY)
-            else:
+            elif not self.led:
                 # Kept back until they are taken out, which a repair of the text can do.
                 claims += repairs_of(value, page)
             why = {k: str((value.get(k) or {}).get("why") or "") for k in MARKS}
@@ -633,6 +663,7 @@ class Session:
                 [] if verdict["passed"] else [str(verdict.get("reason") or "a check")]
             )
             loose = unsupported_of(value, page, LOOSE_KINDS)
+            loose += verdict.get("loose") or []
             smaller = str(value.get("wouldPassAs") or "").strip()[:800]
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
@@ -1049,7 +1080,7 @@ async def lead(s: Session) -> Optional[str]:
     return await run_agent(
         s,
         f"lead:{s.key}",
-        ORCHESTRATOR_SYSTEM,
+        ORCHESTRATOR_SYSTEM + (LED_LEAD if s.led else ""),
         _tools(s),
         f"Lead the session on this problem.\n\n{case}",
     )

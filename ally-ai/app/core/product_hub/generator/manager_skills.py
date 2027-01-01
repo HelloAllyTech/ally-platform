@@ -82,6 +82,10 @@ others mean nothing?
 that would change the work? Is a contradiction passed over in silence?
 5. Usable. Could someone pick between two good ideas with it?
 
+At most one goal may be a measure without a `value` today: nobody can steer by a \
+number that isn't counted. That a better measure waits in `notNow` until it is \
+counted is right, never the thing to fix.
+
 Nobody but the owner can settle a contradiction between the owner's own words. \
 Naming it, reading it one way for now and asking is right, and is never a weakness; \
 only a wrong reading, or one left out, is.
@@ -113,7 +117,9 @@ of people at each step, over the same days and among the same people. One questi
 step, several at once.
 3. Find the weakest step: where the most people are lost, or what separates those who \
 make it from those who don't. Ask for that comparison: among those who got there, how \
-many did X, and among those who didn't? Say that a difference is not yet a cause.
+many did X, and among those who didn't? Say that a difference is not yet a cause. \
+And of those who were lost: did they leave, or did they try again and something did \
+not work? People who want it and can't are another finding than people who stop.
 4. Find out why. What does the product do at that step: what do people see, what is \
 asked of them, what happens next? Ask the manual for what exists and the code for \
 what really happens. What was changed there lately? What exists and is not used? Two \
@@ -157,6 +163,9 @@ in other words before you build on it.
 - `people` are ideas and remarks from people. They show a need; they are not yet the \
 biggest one. Say which of them an opportunity answers.
 - What is in `strategy.limits` rules. `waiting` is already proposed: don't repeat it.
+- `tried`: what was chosen for this goal before and what became of it. A session that \
+closed (`dropped`) says in `why` what it found: start from that, and name the same \
+need again only in a way that answers it. `declined` or `rejected` is the owner's no.
 - Every figure and every claim about today has its ref. Never invent one.
 - Finish with `submit_review`. Every answer shows how much budget is left.
 
@@ -191,6 +200,8 @@ tracking, repairing and checking are never chosen, whatever they unlock: they ar
 `tasks`. Name the few without which a goal can't be steered or people are let down \
 today, the most important first, at most five, each with the goal it unblocks. The \
 team does these beside the plan.
+- `tried` is what was chosen before and what became of it. Don't choose the same \
+again unless the review answers why it ended.
 - Leave out what is already waiting, and what is so small that nobody would miss it. \
 `why` names the fact that decides.
 - `learned`: what these reviews say about the strategy itself. A goal that is measured \

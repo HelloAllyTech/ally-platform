@@ -180,6 +180,8 @@ class ManageIn(_Camel):
     #: The strategy page of the last such run, and what was learned since.
     last: Optional[Dict[str, Any]] = None
     learned: List[Any] = Field(default_factory=list)
+    #: What earlier plans chose, and what became of it.
+    tried: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class LaneIn(_Camel):

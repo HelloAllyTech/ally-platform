@@ -41,6 +41,8 @@ const PART_MAX = 1500;
 export const PLAN_MAX = 120_000;
 /** Opportunities one run may choose: a day's sessions, not a backlog. */
 export const MANAGE_ROOM = 4;
+/** How many of what earlier plans chose the next one reads. */
+export const TRIED_READ = 20;
 
 const record = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v)
@@ -94,11 +96,30 @@ export function planOf(raw: unknown): Record<string, unknown> | null {
     : null;
 }
 
-/** What the run is given: the owner's statements, and its own last page with what it taught. */
+/** An opportunity an earlier plan chose, and what became of it. */
+export interface TriedOpportunity {
+  title: string;
+  /** The draft's state: `dropped` (its session closed), `with_owner`, `accepted`, `declined`… */
+  state: string;
+  measureId: string | null;
+  why: string | null;
+}
+
+/** What the run is given: the owner's statements, its own last page, and what was learned since. */
 export function manageInput(
   statements: readonly StrategyStatement[],
   last: Record<string, unknown> | null,
+  since: {
+    tried?: readonly TriedOpportunity[];
+    results?: readonly unknown[];
+    ownerSaid?: readonly unknown[];
+  } = {},
 ) {
+  const learned = [
+    ...(Array.isArray(last?.learned) ? last.learned : []),
+    ...(since.results ?? []).map((result) => ({ result })),
+    ...(since.ownerSaid ?? []).map((ownerSaid) => ({ ownerSaid })),
+  ];
   return {
     statements: statements.map((s) => ({
       id: s.id,
@@ -109,6 +130,16 @@ export function manageInput(
     })),
     room: MANAGE_ROOM,
     ...(last?.strategy ? { last: last.strategy } : {}),
-    ...(Array.isArray(last?.learned) ? { learned: last.learned } : {}),
+    ...(learned.length ? { learned } : {}),
+    ...(since.tried?.length
+      ? {
+          tried: since.tried.map((t) => ({
+            title: t.title,
+            became: t.state,
+            goal: t.measureId,
+            ...(t.why ? { why: words(t.why, 600) } : {}),
+          })),
+        }
+      : {}),
   };
 }

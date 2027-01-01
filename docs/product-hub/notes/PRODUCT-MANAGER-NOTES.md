@@ -47,6 +47,13 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   first release that tests it, not proven. Asking for proof closed four of four in a trial, each time shrunk to
   a button first. The evaluator now names the proposal it would sign, which may be bolder.
 
+- **A session works out the need, it doesn't weigh it again.** A session with an `opportunity` is told the need is
+  decided (`LED_LEAD`), and its judge marks the proposal as the answer to it, at the size it was chosen for
+  (`LED_JUDGING`). Judged like a note, each version was made smaller until it was safe: one published in a trial
+  would have moved one learner to three. Making something that exists work may be part of such a proposal.
+- **What became of the last choices is read.** `tried` tells the next plan which sessions closed and what they
+  found, and what the owner said no to; `learned` adds measured results and the owner's answers.
+
 ## How to test
 - ally-ai: `tests/core/product_hub/test_generator_manager.py`, `test_generator_session.py`.
 - ally-be: `generator.spec.ts` ("the product manager’s run"), `generator.pg.spec.ts`, `analytics-desk.spec.ts`,
