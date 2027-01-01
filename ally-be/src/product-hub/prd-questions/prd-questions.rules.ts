@@ -71,6 +71,8 @@ export interface PrdQuestion {
   draftId: string | null;
   title: string | null;
   waits: boolean;
+  /** 01-01: two of the owner's statements pull apart, and the plan had to read one. */
+  strategy?: true;
   question: string;
   why: string;
   options: { label: string; means: string }[];
@@ -213,6 +215,33 @@ export function readQuestions(
   return out;
 }
 
+/**
+ * 01-01: what the last plan could not settle about the strategy, as questions: two statements that pull
+ * apart, each with the answers that would settle it. They go first, as every goal rests on them.
+ */
+export function strategyQuestions(
+  plan: Record<string, unknown> | null,
+  earlier: readonly EarlierQuestion[],
+): PrdQuestion[] {
+  const strategy = plan?.strategy as { conflicts?: unknown } | undefined;
+  const questions = list(strategy?.conflicts).map((c) => {
+    const reading = line(c.readingForNow, L.WHY_MAX);
+    return {
+      about: GENERAL,
+      question: c.question,
+      why: [line(c.pullsApart, L.WHY_MAX), reading ? `For now: ${reading}` : '']
+        .filter(Boolean)
+        .join(' '),
+      options: (Array.isArray(c.answers) ? c.answers : []).map((label) => ({
+        label,
+      })),
+    };
+  });
+  return readQuestions(JSON.stringify({ questions }), new Map(), earlier).map(
+    (q) => ({ ...q, strategy: true as const }),
+  );
+}
+
 export const questionRef = (draftId: string | null, id: string): string =>
   `${draftId ?? GENERAL}:${id}`;
 /** The idea a card is about; null for one about the product as a whole. */
@@ -230,7 +259,9 @@ export function questionCard(
     ? `About the PRD “${q.title}”. It is written again with your answer.`
     : q.draftId
       ? `About an idea next in line, “${q.title}”. Your answer goes into its PRD.`
-      : 'Every PRD written from now on reads your answer.';
+      : q.strategy
+        ? 'Two things decided about the strategy pull apart. Your answer settles it: the next plan and every PRD read it.'
+        : 'Every PRD written from now on reads your answer.';
   return {
     source: PRD_QUESTION_SOURCE,
     externalRef: questionRef(q.draftId, id),

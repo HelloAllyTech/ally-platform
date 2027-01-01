@@ -177,6 +177,7 @@ describe('questions that make PRDs better (12-30): kept in hand', () => {
       metrics?: unknown[];
       hub?: boolean;
       cap?: number;
+      plan?: Record<string, unknown>;
     } = {},
   ) {
     const cards = new MemoryCards();
@@ -240,6 +241,7 @@ describe('questions that make PRDs better (12-30): kept in hand', () => {
           ...(over.cap === undefined ? {} : { monthlyCapUsd: over.cap }),
         }),
         spentSince: async () => 0,
+        lastPlan: async () => over.plan ?? null,
         names: async () => new Map([[OWNER, 'Sam']]),
         withQuestions: async (
           id: string,
@@ -363,6 +365,30 @@ describe('questions that make PRDs better (12-30): kept in hand', () => {
     expect(await t.service.said()).toEqual([
       { asked: card.title, answer: 'Nights', on: expect.any(String) },
     ]);
+  });
+
+  it('asks first what the last plan could not settle about the strategy, once', async () => {
+    const conflict = {
+      statementIds: ['a', 'b'],
+      pullsApart: 'Two first customers.',
+      readingForNow: 'Training centres.',
+      question: 'Who should we win first this quarter?',
+      answers: ['Training centres', 'Helplines'],
+    };
+    const w = setup({
+      plan: { strategy: { conflicts: [conflict, { question: 'Broken?' }] } },
+    });
+    await w.service.advance(NOW);
+    const asked = () =>
+      w.cards.rows.filter((c) => c.title === conflict.question);
+    expect(asked()).toHaveLength(1);
+    expect(asked()[0].context).toContain('For now: Training centres.');
+    expect(asked()[0].context).toContain('the next plan');
+    expect(asked()[0].options.map((o: { label: string }) => o.label)).toEqual(
+      conflict.answers,
+    );
+    await w.service.advance(new Date(+NOW + 60 * 60_000));
+    expect(asked()).toHaveLength(1);
   });
 
   it('takes back a question about a PRD that was decided', async () => {

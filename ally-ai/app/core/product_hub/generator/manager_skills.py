@@ -56,6 +56,8 @@ three possible answers, that would settle it. Only real ones that would change w
 gets built; repetition is no conflict.
 
 Rules:
+- In `learned`, `ownerSaid` is the owner's answer to a question of yours, newer than \
+`statements`: it settles that conflict. `result` is what a released bet really did.
 - The owner's decisions win. You order, join and sharpen; you never change or invent \
 one. What you read into them, say as a reading.
 - Keep `last` unless a statement, a number or something learned speaks against it: a \
@@ -142,7 +144,10 @@ the gap is too small: look for the bigger need behind it, or a bolder way.
 defect goes to the repair queue, and a missing count or report is a task: name those \
 in `repairs`, never as an opportunity.
 - `way` is a direction, not a design: what would be different for them, and why that \
-should work. Think first of what already exists and is not reached, then of a changed \
+should work. Hold it against the numbers: would the people who are lost ever get to \
+it? When \
+hardly any of them even tried, an easier way through is no answer; go to where they \
+stopped. Think first of what already exists and is not reached, then of a changed \
 default or a step taken away, then of something new. A nudge alone (a button, a \
 banner, a reminder) is the weakest way: name it only when \
 the facts show that people want the thing and don't see it. At least one opportunity \

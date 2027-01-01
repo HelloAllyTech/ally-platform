@@ -44,6 +44,7 @@ import {
   questionCard,
   readQuestions,
   rewriteComment,
+  strategyQuestions,
   withRefs,
   workBlock,
 } from './prd-questions.rules';
@@ -152,15 +153,16 @@ export class HubPrdQuestionsService implements OnModuleInit {
       return;
     const all = await this.cards.allBySource(userId, PRD_QUESTION_SOURCE);
     const open = all.filter((c) => c.status === 'open');
-    if (open.length > PRD_QUESTIONS.LOW) return;
-    const today = all.filter((c) => +now - +new Date(c.createdAt) < DAY_MS);
-    const want = Math.min(
-      PRD_QUESTIONS.IN_HAND - open.length,
-      PRD_QUESTIONS.PER_DAY - today.length,
-    );
-    if (want <= 0) return;
     const s = hubAgentSettings(await this.drafts.settingsRaw());
     if (!s.enabled) return;
+    const fromPlan = await this.aboutStrategy(userId, all);
+    if (open.length + fromPlan > PRD_QUESTIONS.LOW) return;
+    const today = all.filter((c) => +now - +new Date(c.createdAt) < DAY_MS);
+    const want = Math.min(
+      PRD_QUESTIONS.IN_HAND - open.length - fromPlan,
+      PRD_QUESTIONS.PER_DAY - today.length - fromPlan,
+    );
+    if (want <= 0) return;
     const metrics = await this.metrics.current();
     // Without a metric there is no PRD to make better: the shelf is off.
     if (!metrics.length) return;
@@ -194,6 +196,23 @@ export class HubPrdQuestionsService implements OnModuleInit {
     this.logger.info(
       `[PRODUCT_HUB_PRD_QUESTIONS] user=${userId} open=${open.length} wanted=${want} posted=${questions.length}`,
     );
+  }
+
+  /** Asks what the last plan could not settle, once each, whatever else is open. How many. */
+  private async aboutStrategy(
+    userId: number,
+    all: readonly DecisionCardRow[],
+  ): Promise<number> {
+    const plan = (await this.drafts.lastPlan?.().catch(() => null)) ?? null;
+    if (!plan) return 0;
+    const earlier = [
+      ...all.map((c) => ({ text: c.title, answer: null })),
+      ...(await this.store.earlier()).map(asEarlier),
+    ];
+    const questions = strategyQuestions(plan, earlier);
+    for (const q of questions)
+      await this.cards.post(questionCard(q, userId, randomUUID()));
+    return questions.length;
   }
 
   private async answered(card: DecisionCardRow): Promise<void> {

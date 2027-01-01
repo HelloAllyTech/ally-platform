@@ -143,3 +143,98 @@ export function manageInput(
       : {}),
   };
 }
+
+/** The last plan as it is stored, with the work it started. */
+export interface PlanRow {
+  at: Date;
+  plan: Record<string, unknown>;
+  work: {
+    id: string;
+    title: string;
+    state: string;
+    started: boolean;
+    measureId: string | null;
+    why: string | null;
+  }[];
+}
+
+/** Where a chosen piece of work stands, for a reader. */
+export type PlanWorkStage = 'next' | 'working' | 'proposed' | 'yes' | 'ended';
+
+const STAGES: Record<string, PlanWorkStage> = {
+  asking: 'working',
+  waiting: 'working',
+  with_owner: 'proposed',
+  accepted: 'yes',
+};
+
+/** The plan for the page (Strategy › Plan): each goal with its number today. */
+export function planView(
+  row: PlanRow,
+  metrics: readonly {
+    id: string;
+    name: string;
+    unit: string;
+    value: number | null;
+    measuredOn: string | null;
+  }[],
+) {
+  const page = strategyPageOf(row.plan);
+  const strategy = record(row.plan.strategy);
+  if (!page || !strategy) return null;
+  const rows = (v: unknown): Record<string, unknown>[] =>
+    (Array.isArray(v) ? v : []).flatMap((x) => {
+      const r = record(x);
+      return r ? [r] : [];
+    });
+  return {
+    at: new Date(row.at).toISOString(),
+    challenge: page.challenge,
+    approach: page.approach,
+    limits: page.limits,
+    // A metric removed since is no goal any more.
+    goals: rows(strategy.goals).flatMap((g) => {
+      const m = metrics.find((x) => x.id === g.measureId);
+      return m
+        ? [
+            {
+              id: m.id,
+              name: m.name,
+              unit: m.unit,
+              value: m.value,
+              measuredOn: m.measuredOn,
+              why: words(g.why, 600),
+            },
+          ]
+        : [];
+    }),
+    together: words(row.plan.plan, 1500),
+    work: row.work.map((w) => ({
+      id: w.id,
+      title: w.title,
+      goalId: w.measureId,
+      why: w.why ?? '',
+      stage:
+        w.state === 'candidate'
+          ? w.started
+            ? ('working' as const)
+            : ('next' as const)
+          : (STAGES[w.state] ?? ('ended' as const)),
+    })),
+    tasks: rows(row.plan.tasks)
+      .map((t) => ({ what: words(t.what, 500), why: words(t.why, 600) }))
+      .filter((t) => t.what),
+    learned: rows(row.plan.learned)
+      .map((l) => ({
+        what: words(l.what, 800),
+        suggest: words(l.suggest, 600),
+      }))
+      .filter((l) => l.what),
+    conflicts: rows(strategy.conflicts)
+      .map((c) => ({
+        question: words(c.question, 300),
+        reading: words(c.readingForNow, 500),
+      }))
+      .filter((c) => c.question),
+  };
+}

@@ -519,6 +519,15 @@ and what they did.
 away or does the work for the person, and choose the one these people would be \
 gladdest of. Then cut a first release that gives all of them, or one whole group, the \
 new experience from start to end. Small is the code, never the change people feel.
+- `today` is what the code says about that moment now. How our own product works is \
+never unknown: the code desk reads the screens, the role checks and the switches. Ask \
+until you can say exactly what people see, what they can do, and what is missing. A \
+proposal that says "it is unknown whether they can already" is not ready.
+- The cause you were given is a guess. Hold every number against it: would these \
+people ever reach the thing you want to build? When a number speaks for another cause \
+(hardly anyone who was lost even tried), turn: the need stays, and the proposal meets \
+it where those people really are. Never go on with the old way and call the number a \
+risk.
 - The proposal is at least as big as `effect`. A version that reaches a handful, or \
 adds a card or a message beside what exists, is not what was chosen.
 - When the step turns out to be lost because something does not work, making it work \
@@ -544,6 +553,11 @@ it names? The cautious way is not the better one.
 - Ally is young: tens of organisations, hundreds of learners. Ten learners can be a \
 large share. Judge the share, and never ask for more certainty than such numbers can \
 give: a plain comparison with before, said honestly, is a good measure.
+- `cause` is a 2 when a number in the signals says that most of these people would \
+never reach what is built: naming it as a risk answers nothing.
+- How Ally's own product works today can be looked up. A proposal that leaves it \
+unknown has at most a 3 for `evidence` and for `solution`, and `fix` names what to \
+look up.
 - Making something that exists work, as part of meeting the need, belongs here: \
 `repairs` stays empty unless the whole proposal is one.
 - `wouldPassAs` serves the same people and is never smaller than what was chosen."""
@@ -552,8 +566,25 @@ LED_DIRECTION = """
 
 `opportunity` is what the head of product chose, so the need is decided. Look only at \
 the way: is it the best one for these people, is it as big as `effect`, and is it one \
-whole experience? Too small, too cautious or an addition beside what exists is the \
-usual mistake. A repair that the experience depends on belongs to it."""
+whole experience? Would those who are lost today ever reach it, by the numbers? If \
+not, `instead` meets the same need where they are. Too small, too cautious or an \
+addition beside what exists is the usual mistake. A repair that the experience \
+depends on belongs to it."""
+
+#: Asked of the code desk before the lead starts, so that no proposal is vague about
+#: what there is today (two of the first published ones were).
+TODAY_ASKS = (
+    "From the code of the screens: what do {who} see and do today at this moment, step "
+    "by step, and where does it stop? {need}",
+    "From the code: which parts of this exist already, which role may use each, and "
+    "which switch turns it on? {way}",
+)
+#: One weak cause may pass with a doubt (`doubt_of`), but not before the lead has tried
+#: to turn the proposal to what the facts speak for.
+TURN = (
+    "The facts speak for another cause as well. Turn the proposal so that it meets the "
+    "need under that one too, or show with a fact that it is not so: "
+)
 
 #: The evaluator's word for work that changes nothing for the people who use Ally. An
 #: audit of 30 cases was published as a PRD (12-31), its number the cases it had read.

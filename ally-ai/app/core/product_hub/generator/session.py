@@ -91,6 +91,8 @@ from app.core.product_hub.generator.session_skills import (
     SCREEN_SYSTEM,
     SPECIALISTS,
     TASK_ONLY,
+    TODAY_ASKS,
+    TURN,
     UNKNOWN,
     doubt_of,
     evaluation_schema,
@@ -103,6 +105,8 @@ from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.sourcing import unsourced
 from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
 
+#: How much of each part of an opportunity goes into a question (500 at most).
+TODAY_PART = 180
 #: Below this a session does not start: the draft is written the short way.
 MIN_USD = 0.6
 #: Kept for writing and evaluating: research and thinking stop above it.
@@ -294,6 +298,20 @@ class Session:
             "found": self.found,
             **({"thinking": self.thinking} if thinking and self.thinking else {}),
         }
+
+    async def today(self) -> Dict[str, Any]:
+        """What the code says about the moment the idea is about, before the lead
+        starts; {} for an idea no plan chose, or when the desk can't say."""
+        o = self.idea.opportunity if self.idea else None
+        if not o or "code" not in desks_of(self.run):
+            return {}
+        parts = {k: str(getattr(o, k))[:TODAY_PART] for k in ("who", "need", "way")}
+        said = json.loads(
+            await self._ask("code", [q.format(**parts) for q in TODAY_ASKS])
+        )
+        # Its own questions are still the lead's to ask.
+        self.asked.discard("code")
+        return {"today": said["answers"]} if said.get("answers") else {}
 
     def first_look(self) -> Dict[str, Any]:
         """For the lead alone: what is left to propose, when the note is a repair."""
@@ -669,6 +687,8 @@ class Session:
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.
             wont = WONT_DO in (verdict.get("failed") or [])
+            if not lacks and self.led and doubt == "cause" and self.versions == 1:
+                lacks.append(f"{TURN}{why['cause']}")
             if not lacks and not wont and (failed or claims or loose or asked or doubt):
                 mended = await self.repair(
                     draft,
@@ -1074,8 +1094,9 @@ def _tools(s: Session) -> List[StructuredTool]:
 
 async def lead(s: Session) -> Optional[str]:
     """The orchestrator's loop. What broke it, or None."""
+    today = await s.today()
     case = json.dumps(
-        {**s.case(), **s.opportunity(), **s.first_look()}, ensure_ascii=False
+        {**s.case(), **s.opportunity(), **today, **s.first_look()}, ensure_ascii=False
     )
     return await run_agent(
         s,

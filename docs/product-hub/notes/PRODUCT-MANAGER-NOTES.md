@@ -54,6 +54,14 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
 - **What became of the last choices is read.** `tried` tells the next plan which sessions closed and what they
   found, and what the owner said no to; `learned` adds measured results and the owner's answers.
 
+- **What our own product does today is looked up first.** The code desk is asked about the moment an
+  opportunity is about before the lead starts, and an unknown about our own screens marks a proposal down. When
+  the facts favour another cause, the first version goes back to be turned towards it.
+- **Conflicts are questions.** Two statements that pull apart become a card in Decisions, once, ahead of the
+  other questions (`strategyQuestions`); the answer is in `learned` for the next plan and in every write-up.
+- **The plan has a page:** Strategy › Plan (`GET product-hub/plan`): the strategy as the agent reads it, each goal
+  with its number today and the work chosen for it, the team's tasks, what was learned and what is open. Read-only.
+
 ## How to test
 - ally-ai: `tests/core/product_hub/test_generator_manager.py`, `test_generator_session.py`.
 - ally-be: `generator.spec.ts` ("the product manager’s run"), `generator.pg.spec.ts`, `analytics-desk.spec.ts`,
@@ -61,5 +69,4 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
 - Live: Run now in Settings › Agent, then the run's report.
 
 ## Open
-- Conflicts and what was learned stay in the report; turning them into questions in Decisions comes next.
-- The plan has no page of its own yet.
+- The team's tasks are shown with the plan; nobody is asked to take one yet.

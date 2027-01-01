@@ -185,6 +185,13 @@ describePg('Hub agent generator store, in Postgres (chunk 13g)', () => {
           WHERE "id" = $1`,
         [next.draftId],
       );
+      // The page: the work of this plan alone, strongest first, without what it replaced.
+      const now = await store.planNow();
+      expect(now!.plan).toEqual(plan('second').plan);
+      expect(now!.work.map((w) => [w.id, w.state, w.measureId])).toEqual([
+        [top.draftId, expect.any(String), 'm'],
+        [next.draftId, 'dropped', 'm'],
+      ]);
       const tried = await store.tried(50);
       expect(tried[0]).toEqual({
         title: '[TEST] pg-plan-2',

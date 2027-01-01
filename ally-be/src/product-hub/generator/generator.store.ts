@@ -1,4 +1,8 @@
-import type { GoalOpportunity, TriedOpportunity } from './manage.rules';
+import type {
+  GoalOpportunity,
+  PlanRow,
+  TriedOpportunity,
+} from './manage.rules';
 import { spread } from '../ranking/ranking.rules';
 import type { HubMetric } from '../shelf/metrics.rules';
 import { type OnePage, withOnePage } from '../shelf/one-page.rules';
@@ -348,6 +352,8 @@ export interface GeneratorStorePort {
   ): Promise<void>;
   /** 01-01: the plan of the last finished run that kept one (`manage.rules.ts`). */
   lastPlan?(): Promise<Record<string, unknown> | null>;
+  /** 01-01: the last plan as people read it, with the work it started. */
+  planNow?(): Promise<PlanRow | null>;
   /** 01-01: what became of the opportunities chosen for a goal, newest first. */
   tried?(limit: number): Promise<TriedOpportunity[]>;
   transaction<T>(fn: (m: EntityManager) => Promise<T>): Promise<T>;
@@ -848,6 +854,26 @@ export class GeneratorStore implements GeneratorStorePort {
         ORDER BY "startedAt" DESC LIMIT 1`,
     );
     return row?.plan ?? null;
+  }
+
+  async planNow(): Promise<PlanRow | null> {
+    const [row] = await this.db.query(
+      `SELECT r."id", r."startedAt", r."report"->'plan' AS "plan"
+         FROM "product_hub_generation_runs" r
+        WHERE r."status" = 'finished' AND jsonb_typeof(r."report"->'plan') = 'object'
+        ORDER BY r."startedAt" DESC LIMIT 1`,
+    );
+    if (!row) return null;
+    const work = await this.db.query(
+      `SELECT g."id", g."title", g."state", g."draftRunId" IS NOT NULL AS "started",
+              g."card"->'opportunity'->>'measureId' AS "measureId",
+              COALESCE(g."card"->'opportunity'->>'why', g."card"->>'why') AS "why"
+         FROM "product_hub_generated_drafts" g
+        WHERE g."runId" = $1 AND g."card" ? 'opportunity' AND g."state" <> 'lapsed'
+        ORDER BY (g."card"->>'score')::float DESC`,
+      [row.id],
+    );
+    return { at: row.startedAt, plan: row.plan, work };
   }
 
   tried(limit: number): Promise<TriedOpportunity[]> {
