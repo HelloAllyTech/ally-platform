@@ -402,7 +402,14 @@ async def test_one_missing_fact_goes_to_a_person_and_the_idea_waits():
     assert held.questions and s["outcome"] == "closed" and p.drafts == []
     assert s["log"][-1]["askAPerson"] == "Do trainers retype them?"
     assert "Do trainers retype them?" in model.asked["submit_question"][0]
-    assert "Do trainers retype them?" in model.asked["submit_close"][0]
+    # It needs no second opinion on closing: nothing is lost by waiting.
+    assert "submit_close" not in model.log
+    # A count is for our data: nobody is asked, and the wish to close is judged.
+    p, model, _, s, _ = await hold(
+        turns=[FIRST, [close]], over=limits, person_knows="no"
+    )
+    assert p.held == [] and "submit_close" in model.log
+    assert whats(s)[-2:] == ["not_for_a_person", "close"]
     # Nobody may be asked, or nothing was named: it closes as before.
     for turn, over in (
         (close, {"askLimits": None}),

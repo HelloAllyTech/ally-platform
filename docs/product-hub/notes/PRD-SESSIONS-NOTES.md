@@ -56,7 +56,8 @@ The orchestrator chooses the steps. Code keeps these, whatever it says:
 - **The first look** (`screen`). One call before the research: a bug or our own work closes, for cents. When it leaves
   people stuck all the same, or hides a need of theirs, the session goes on and the lead is told what is left to propose
   (`firstLook`). An idea someone chose, commented on or answered about always goes on.
-- **One missing fact** (`askable`). Closing names its kind. With `unknown` and the one thing a person would know, the
+- **One missing fact** (`askable`). Closing names its kind. With `unknown` and the one thing a person would know
+  (`for_a_person` checks that it is theirs to know), the
   existing question flow (`asking.py`) writes them a question and holds the idea; the answer comes back as evidence for a new
   session. It keeps that flow's limits (`askLimits`), and when no good question comes out the session closes as before.
 - **The budget.** Research and thinking stop while there is still money to write and evaluate. A session need
@@ -129,9 +130,13 @@ Longer sessions, better researched, and still few PRDs. Read from their logs:
 ## The third round (01-01)
 All fifteen sessions of the day before gave one PRD, for about $24. Seven were about repairs or work of our own, and four of
 those used most of a budget to find that out: hence the first look. Others ended on a fact nobody but a person could give, and
-the idea was lost with it: hence the question. Trying the first look on 14 made-up problems, three times each, it
-judged all of them as expected; asked in free words whether anything was left for people it did not, so that is a
-yes or no (`more`).
+the idea was lost with it: hence the question. On 15 made-up problems, four times each, the first look was wrong once, and
+let a plain bug through: the cheap mistake. Asked in free words whether anything was left for people it was not reliable,
+so that is a yes or no (`more`).
+
+Trial sessions showed two faults, both mended. The judge of closing refused to let an idea wait although a good question was
+ready: now a question needs no such judgement. And one question asked a person for a count: now a small check
+(`for_a_person`) says whether it is a person's to know, and refuses counts and how the product works.
 
 ## Decisions
 - One idea a run instead of up to five: a session can go deep, a failure costs one PRD, and each has its own log.

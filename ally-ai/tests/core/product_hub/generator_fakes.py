@@ -235,6 +235,8 @@ class RuleModel(BaseChatModel):
     still_there: List[int] = Field(default_factory=list)
     smaller: str = ""
     changes: str = "product"
+    #: Whether what is unknown is for a person to answer.
+    person_knows: str = "yes"
     #: The first look, before the lead starts.
     screen: Dict[str, Any] = Field(default_factory=dict)
     #: What the sceptic says of the direction before the first version.
@@ -302,6 +304,9 @@ class RuleModel(BaseChatModel):
             args["more"] = "no"
             args.update(self.screen)
             return _ai(calls=[{"name": "submit_screen", "args": args}])
+        if "submit_person" in b:
+            args = {"why": "It is a count.", "personKnows": self.person_knows}
+            return _ai(calls=[{"name": "submit_person", "args": args}])
         if "submit_close" in b:
             holds = self.close_holds.pop(0) if self.close_holds else "yes"
             args = {"why": "So it is.", "holds": holds, "instead": "Ask the code."}

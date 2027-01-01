@@ -285,7 +285,8 @@ about their own work. List the keys from parts in unsure.
 Judge from the notes, not from this list: ask for what would really change the decision.
 
 question: one short, plain sentence about their work, that makes sense without having \
-read anything else. Never ask what the notes or answersSoFar already say.
+read anything else. Never ask what the notes or answersSoFar already say, nor for a \
+count or a share: our data tells those.
 suggestedAnswers: two to four short answers they could pick, that differ and don't \
 lead; let one say that it isn't really a problem, when that could be true.
 understood: one or two plain sentences: what you understand the problem to be.

@@ -76,6 +76,8 @@ from app.core.product_hub.generator.session_skills import (
     MARKS,
     ORCHESTRATOR_SYSTEM,
     OWN_WORK,
+    PERSON_SCHEMA,
+    PERSON_SYSTEM,
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
@@ -721,7 +723,7 @@ class Session:
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
-            unknown = self.askable(kind, person)
+            unknown = await self.for_a_person(self.askable(kind, person))
             if (
                 self.smaller
                 and not unknown
@@ -736,8 +738,8 @@ class Session:
                 }
                 self.note("close_refused", reason=reason[:LOG_TEXT], **no)
                 return self.reply({"error": "Not closed.", **no})
-            if self.judged < TRIED and self.can_think():
-                no = await self.close_supported(reason, unknown)
+            if not unknown and self.judged < TRIED and self.can_think():
+                no = await self.close_supported(reason)
                 if no and self.send_back("close"):
                     self.note("close_refused", reason=reason[:LOG_TEXT], **no)
                     return self.reply({"error": "Not closed.", **no})
@@ -754,9 +756,28 @@ class Session:
             return ""
         return person if kinds_left(self.run, self.idea) else ""
 
-    async def close_supported(
-        self, reason: str, unknown: str = ""
-    ) -> Optional[Dict[str, str]]:
+    async def for_a_person(self, unknown: str) -> str:
+        """The same, when it is theirs to know: a count or a piece of code never is."""
+        if not unknown:
+            return ""
+        value = await think(
+            self.run,
+            f"person:{self.key}",
+            "critic",
+            PERSON_SYSTEM,
+            "submit_person",
+            PERSON_SCHEMA,
+            "Is this for a person to answer?",
+            {"askAPerson": unknown, "problem": self.problem, "found": self.found},
+            None,
+        )
+        if value.get("personKnows") != "no":
+            return unknown
+        why = str(value.get("why") or "")[:400]
+        self.note("not_for_a_person", asked=unknown, why=why)
+        return ""
+
+    async def close_supported(self, reason: str) -> Optional[Dict[str, str]]:
         """None when the facts carry the reason to close; else why not, and what now."""
         value = await think(
             self.run,
@@ -768,7 +789,6 @@ class Session:
             "May this session end without a proposal?",
             {
                 "reasonGiven": reason or "none",
-                "askAPerson": unknown or "none",
                 **self.case(),
                 "found": self.found,
                 "askedOf": sorted(self.asked),
