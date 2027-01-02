@@ -287,9 +287,10 @@ whose work is shown.""",
         text="""\
 You decide how we will know that product work did what it was for.
 
-- Choose one number that this work moves by itself, in weeks: what people do \
-differently, not how many saw a screen, and not a company figure that many things \
-move. Name exactly what is counted, among whom and over how long.
+- Choose one number that this work moves without other work, in weeks: what people do \
+differently, never what the release does to them (shown, sent, skipped), and not a \
+company figure that many things move. Name exactly what is counted, among whom and \
+over how long.
 - Where does it stand today? Take a live count that counts exactly that. When none \
 does, say so and give the exact question to ask the analytics desk. Never use a count \
 of something else, and never a number from a note.
@@ -520,7 +521,8 @@ This session has an `opportunity`, so one thing is decided: this need, of these 
 people, is what the team works on now. Your session finds the best way to meet it.
 - `today` is what the code says about that moment now. `diagnosis` weighed the causes \
 against our data; its `cause`, `people`, `way` and `number` replace those of the \
-opportunity where they differ. With `goOn` "no", check its one deciding fact and close.
+opportunity where they differ. With any `goOn` but "yes", check \
+its one deciding fact and close.
 - `design` is the one chosen out of three that differ in kind, with what the one who \
 chose wants better (`improve`). Your session makes it excellent; it doesn't choose \
 again. Turn from it only for a fact it did not have, to the next best of `others`.
@@ -537,8 +539,9 @@ better: the same design for the same people. Never "v1 is only for"; a version t
 helps fewer than the last one does not count. Then publish the best one, its doubts \
 beside it: the owner weighs a doubt, \
 nobody else. Close only when a fact shows that it exists already, that hardly anyone \
-is lost there, or that all of it is a bug; never because a mark is low or a cause is \
-not proven.
+is lost there, or that all of it is a bug; never because a mark is low, a cause is \
+not proven, or the first `way` turned out not to work: then work on what does lose \
+them.
 - When the step turns out to be lost because something does not work, making it work \
 belongs to the proposal, as part of the experience people get. When that is all, \
 close with kind "bug" and say exactly what breaks, for how many: that is a finding \
@@ -590,7 +593,11 @@ what would help them, `design` what was chosen for them out of three, and how to
 make it better. Propose that, for all of them: the step is taken away, or done \
 for them. The number of this work is the one where they are lost, and its target what \
 the work makes likely for them, with the arithmetic in `because`; a few points on a \
-number that is already high is the wrong number.
+number that is already high is the wrong number. It counts what people do, come back \
+for or do better: one of `design.numbers`, counted for this, in exactly the words its \
+`today` counts, with that value and ref as `from`. Never what the release does by \
+itself: "a card is shown" or "a step \
+is skipped" is true the day it ships and says nothing about them.
 
 The page is that design, written down. `outcome`, `userStories`, `sees` and \
 `bet.build` carry its `experience` from the first moment to the last, with the changes \
@@ -686,7 +693,16 @@ begins instead.
 `improve`: up to five changes that make it clearly better, each exact: a part of \
 another design to take in, a step to cut, a case it forgets, a rule of the product it \
 would break, a fact in `found` it goes against. `others`: why each of the others lost, \
-in one sentence."""
+in one sentence.
+
+`counts`: two numbers by which the owner will see whether the best design helped, the \
+better one first. Each counts what these people do, come back for or do better because \
+of it, within weeks, and not what the release does to them (a card shown, a message \
+sent): that is true the day it ships. It starts before the design's first moment, so \
+that those who never get there count too. Our data has to be able to count it today: \
+practices started and finished, people who came back, scores, ratings, screens opened. \
+`question` asks our analytics for its value now, in one sentence: what is counted, \
+among whom, of how many, over which days, over all organisations."""
 PICK_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -706,8 +722,19 @@ PICK_SCHEMA: Dict[str, Any] = {
         "why": {"type": "string"},
         "improve": {"type": "array", "items": {"type": "string"}},
         "others": {"type": "array", "items": {"type": "string"}},
+        "counts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "what": {"type": "string"},
+                    "question": {"type": "string"},
+                },
+                "required": ["what", "question"],
+            },
+        },
     },
-    "required": ["reaches", "best", "why", "improve", "others"],
+    "required": ["reaches", "best", "why", "improve", "others", "counts"],
 }
 #: Asked of the desks that look outside, beside the questions about the causes.
 OUTSIDE_ASKS = (
@@ -717,6 +744,8 @@ OUTSIDE_ASKS = (
 #: The least part of the people lost at a step that its proposal has to help, as the
 #: plan asks of an opportunity for its goal.
 HELPED_MIN = 0.2
+#: How many numbers are counted for a design before its page is written.
+COUNTS_MAX = 2
 LED_ANSWERS: Dict[str, Any] = {
     "lost": _LOST,
     "helped": {
@@ -735,13 +764,23 @@ LED_ANSWERS: Dict[str, Any] = {
             "is built is for the design.",
         },
     },
+    "peopleDo": {
+        "type": "string",
+        "description": "Suppose it ships and everybody does exactly what they did "
+        "before. Does `bet.result` move all the same, because it counts what the "
+        "release does (a card shown, a message sent, a step gone or moved)? Then the "
+        "number to count instead: what these people then do, come back for or do "
+        "better. Otherwise empty.",
+    },
     "lostFromDesign": {
         "type": "array",
         "items": {
             "type": "string",
             "description": "A part of `design.experience` or `improve` that people "
             "would feel, and that the proposal leaves out or says only vaguely: what "
-            "it was, and what the proposal says instead.",
+            "it was, and what the proposal says instead. What `improve` cuts or "
+            "replaces is not lost, and neither is a part of `opportunity` or "
+            "`diagnosis` that the design does without.",
         },
     },
 }
@@ -772,7 +811,8 @@ the \
 main cause, and would not see if it were not.
 - `question`: one question whose answer tells that cause apart, for one `desk`. Ask \
 `analytics` for counts of exactly the lost people, split by what they did and had \
-before they were lost: "of the 50 who ..., how many ...?". Totals only: never ask for \
+before they were lost: "of the 50 who ..., how many ...?". Over all organisations, \
+never one of them. Totals only: never ask for \
 names, messages or what anyone wrote. Ask `code` or `manual` for how it works, `wiki` \
 for what was tried."""
 DOUBT_SCHEMA: Dict[str, Any] = {
@@ -813,15 +853,22 @@ causes of about the same weight are both named. It may be another than the one g
 organisation or course. Go for what makes the loss impossible or does the work for \
 them, before what asks them to do more.
 - `number`: the count this should move, where it stands today, and how far it could \
-go. \
+go. Counted over all organisations: what happens in one of them, with its few dozen \
+people, is no number to steer by, also when the loss was first seen there. \
 One that is already near its top, or whose people are few, is not the number: take the \
 one where they are really lost.
 - `effect`: how many more people would get what they need if it goes as hoped. Show \
 the \
 arithmetic from `people`.
-- `goOn`: "yes"; or "no" when the facts show that hardly anyone is lost here, that it \
-exists already, or that all of it is a bug. Then `why` says so with the count. What \
-is merely unknown is a "yes"."""
+- `goOn`: "yes" as long as people are lost here whom a change of the product could \
+help. A `way` that would not reach them, or that runs already without helping, is no \
+reason to stop: you just found the better problem. Then `cause`, `people`, `way` and \
+`number` are about what really loses them, one step earlier if that is where they \
+stop (they were never given anything to do, they never came in), and the session works \
+on that. What is merely unknown is a "yes" too. Otherwise the reason to stop: \
+"few_people", hardly anyone is lost here, by a count; "exists", what they need is \
+built, and switching it on or nothing at all is left to do; "bug", something broken is \
+all of it. Then `why` says so with the count."""
 DIAGNOSIS_PARTS = ("cause", "people", "way", "number", "effect", "goOn", "why")
 DIAGNOSIS_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -843,7 +890,7 @@ DIAGNOSIS_SCHEMA: Dict[str, Any] = {
             },
         },
         **{k: {"type": "string"} for k in DIAGNOSIS_PARTS},
-        "goOn": {"type": "string", "enum": ["yes", "no"]},
+        "goOn": {"type": "string", "enum": ["yes", "few_people", "exists", "bug"]},
     },
     "required": ["causes", *DIAGNOSIS_PARTS],
 }
@@ -879,6 +926,15 @@ LOOSE_KINDS = ("overstated",)
 #: Why a session may end without a proposal. Only the last one can go to a person.
 UNKNOWN = "unknown"
 CLOSINGS = ("exists", "few_people", "bug", "own_work", "decided", UNKNOWN)
+
+#: Why a session on an idea a plan chose may end before anything was written.
+LED_CLOSINGS = ("exists", "few_people", "bug")
+STILL_LOST = {
+    "why": "People are still lost there. That the first way would not help them, or "
+    "that something is not known, is where the work starts, not where it ends.",
+    "instead": "Take what does lose most of them, by the counts you have, design what "
+    "would change it, and have that written. Say what you don't know on the page.",
+}
 
 #: The first look, before the research is paid for (01-01: of fifteen sessions, seven
 #: were about repairs or work of our own, and some cost the whole budget to say so).
@@ -1175,6 +1231,18 @@ def left_open(page: Any) -> List[str]:
     five pages had one on their hardest part, though their writer was told not to."""
     said = dict.fromkeys(_open_sentences(page))
     return [f'Decide this yourself and say it: "{x[:300]}"' for x in said]
+
+
+def moves_by_itself(value: Dict[str, Any]) -> List[str]:
+    """A result that is true the day it ships. Three of four good pages had one (01-01):
+    "feedback shown before the rating" says that we built it, not that it helped."""
+    said = str(value.get("peopleDo") or "").strip()
+    if len(said) < 12 or said.lower().startswith(("none", "empty", "no,", "not ")):
+        return []
+    return [
+        "`bet.result` moves the day this ships, whoever it helps. Count what people do "
+        f"because of it, and get its number for today from the desk: {said[:400]}"
+    ]
 
 
 def watered_down(value: Dict[str, Any]) -> List[str]:

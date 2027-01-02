@@ -177,6 +177,8 @@ async def test_a_run_goes_from_the_strategy_to_opportunities_with_their_facts(
     [conflict] = plan["strategy"]["conflicts"]
     assert conflict["statementIds"] == ["statement-1", "statement-3"]
     assert plan["tasks"] and plan["learned"] and len(plan["reviews"]) == 2
+    # What the code says is there already is read before one is chosen.
+    assert "alreadyThere" in model.asked["submit_choice"][0]
     # Only what rests on a desk's fact is an opportunity.
     assert all(len(r["opportunities"]) == 1 for r in plan["reviews"])
 

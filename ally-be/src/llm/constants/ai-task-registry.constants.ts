@@ -3037,7 +3037,7 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'other words when people went against it or two say the same (lesson_care.py). ' +
       'Ends in one submit_drafts call; ally-be gates and writes every draft. ' +
       '12-29 (one_page.py), once Settings has a metric: one PRD a run, on a page that bets on one metric, read by ' +
-      "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than the " +
+      "a critic (role critic: one call a draft, one more after its one rewrite) on another company's model than a picked " +
       'drafter (GENERATOR_CRITIC_MODELS: gpt-5.4 beside a Gemini drafter). A PRD it doubts is ' +
       'shown apart, and what it still wants better goes on the page. ' +
       '12-30: a PRD bets on the number its own work moves (directResult) and only names the metric. In the same call the ' +
@@ -3053,11 +3053,12 @@ const ALLY_BE_TASKS: AiTaskEntry[] = [
       'missing, the role drafter writes them one question and the idea waits. ' +
       'Only a ' +
       'version that reaches the marks set in code is shown; otherwise the session closes with none. About $1 a session, ' +
-      'inside the run cap. The orchestrator, specialists and writer use GENERATOR_WRITER_MODEL (gemini-3.1-pro-preview) ' +
+      'inside the run cap. The orchestrator, specialists and writer use GENERATOR_WRITER_MODEL (gpt-5.4, its critic too: ' +
+      'the pair the marks were measured with) and the desks GENERATOR_DESK_MODEL (gpt-5.4-mini), ' +
       'unless Settings picks another. ' +
       '01-01 (manager.py), with metrics and a strategy: a run that looks for problems starts from the goals. The role drafter ' +
       'writes the strategy as one page with up to four measured goals, the role critic reads it once, one agent per goal (role ' +
-      'drafter, with the same research desks) reviews it, and the role drafter chooses up to four opportunities. About $3 a run. ' +
+      'drafter, with the same research desks) reviews it, and the role drafter chooses up to four opportunities, once the code desk said what exists of each. About $9 a run, most of it the Analytics Agent. ' +
       'A session on one of those first weighs the rival causes (role drafter, two calls around questions to the desks), ' +
       'then designs three ways (role drafter) of which the role critic picks one. ' +
       'Pieces 8-9 (12-18, Settings › Opportunities, on by default): the weekly run is a scout ' +

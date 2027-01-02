@@ -215,6 +215,8 @@ class HubRun:
     tool_sources: Dict[str, str] = field(default_factory=dict)
     #: sourceRef -> the item's own `seenAt`, when the tool gave one.
     returned_seen: Dict[str, str] = field(default_factory=dict)
+    #: ref -> the words of the item it came with.
+    ref_texts: Dict[str, str] = field(default_factory=dict)
     refusals: List[Dict[str, Any]] = field(default_factory=list)
     steps: List[Dict[str, Any]] = field(default_factory=list)
     embed_cache: Dict[str, List[float]] = field(default_factory=dict)
@@ -271,6 +273,7 @@ class HubRun:
         _collect_refs(
             res, name, self.returned_refs, self.tool_texts, self.returned_seen
         )
+        _collect_words(res, self.ref_texts)
         return res
 
     def _count_tools(self, usd: Any) -> None:
@@ -317,6 +320,10 @@ class HubRun:
         return [self.embed_cache[t] for t in texts]
 
 
+#: One string of a tool's answer: a file the code desk opened is a long one.
+TOOL_TEXT_CHARS = 40_000
+
+
 def _collect_refs(
     value: Any,
     tool: str,
@@ -335,8 +342,21 @@ def _collect_refs(
     elif isinstance(value, list):
         for v in value:
             _collect_refs(v, tool, refs, texts, seen)
-    elif isinstance(value, str) and len(value) < 4000:
+    elif isinstance(value, str) and len(value) < TOOL_TEXT_CHARS:
         texts.append(value)
+
+
+def _collect_words(value: Any, words: Dict[str, str]) -> None:
+    """What each item a tool returned says, by its ref."""
+    for v in value.values() if isinstance(value, dict) else ():
+        _collect_words(v, words)
+    for v in value if isinstance(value, list) else ():
+        _collect_words(v, words)
+    if isinstance(value, dict):
+        ref = value.get("sourceRef") or value.get("ref")
+        text = value.get("text")
+        if isinstance(ref, str) and isinstance(text, str) and text:
+            words[ref] = text[:TOOL_TEXT_CHARS]
 
 
 def build_run(

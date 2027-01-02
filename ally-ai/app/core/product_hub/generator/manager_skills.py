@@ -143,6 +143,8 @@ step, how many of them it could help, and what that does to the goal. Use what \
 comparable products or studies got from the same change as the share it could \
 help, and say so. An opportunity that, if it goes well, closes less than a fifth of \
 the gap is too small: look for the bigger need behind it, or a bolder way.
+- It is a need met in many organisations. What sets one organisation apart, with its \
+few dozen people, is chance or its own story: no cause, and no opportunity.
 - It is something the people who use the product will see, get or be able to do. A \
 defect goes to the repair queue, and a missing count or report is a task: name those \
 in `repairs`, never as an opportunity.
@@ -194,6 +196,11 @@ the order of the goals: that order only breaks a tie. Put most of the plan where
 people are shown to be lost today. A goal whose numbers nobody has yet, and which the \
 strategy still puts first, gets one cheap step that people gain from whatever the \
 count will say.
+- `alreadyThere` is what the code says exists of it today. Built and only switched \
+off: that is a `task` (switch it on, for whom, and watch the number), never chosen. \
+Built and running while the people are still lost: the same again won't help them. \
+Choose the need only when something else would meet it, and say in `brief` what runs \
+already and why it didn't.
 - They strengthen each other, and no two want the same change. One that the facts \
 carry less, but that would change everything if it works, may be in when its first \
 step is cheap.

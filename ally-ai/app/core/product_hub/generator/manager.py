@@ -25,7 +25,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.core.product_hub.generator.desks import desks_of
+from app.core.product_hub.generator.desks import ask_desk, desks_of
 from app.core.product_hub.generator.manager_skills import (
     CHOICE_SCHEMA,
     CHOICE_SYSTEM,
@@ -62,6 +62,13 @@ REVIEW_SHOWN = (
     "unknown",
 )
 TASKS_MAX = 5
+#: Asked of the code about every opportunity before one is chosen. Two of the first four
+#: live ones were built already, and a session each found that out (01-01).
+THERE_ASK = (
+    "Which parts of this exist already, for whom, since when, what happens in them "
+    "step by step, and which switch turns each on? {way}"
+)
+THERE_CHARS = 400
 PEOPLE_SHOWN = 80
 REVIEW_TOKENS = 9000
 STRATEGY_TOKENS = 12000
@@ -317,6 +324,20 @@ async def _never(*_: Any, **__: Any) -> Any:
     raise RuntimeError("a goal review writes no proposal")
 
 
+async def _there(run: HubRun, o: Dict[str, Any]) -> str:
+    """What the code says exists of an opportunity already; "" when it can't say."""
+    desks = desks_of(run)
+    if "code" not in desks:
+        return ""
+    way = str(o.get("way") or o.get("title"))[:THERE_CHARS]
+    who = str(o.get("who") or "")[:THERE_CHARS]
+    key, frame = f"there-{_slug(str(o.get('title')))}", f"Who it is for: {who}"
+    said = await ask_desk(
+        run, key, "code", desks["code"], [THERE_ASK.format(way=way)], frame
+    )
+    return " ".join(a["answer"] for a in said if a["found"] != "no")[:800]
+
+
 async def choose(
     run: HubRun, strategy: Dict[str, Any], reviews: List[Dict[str, Any]], room: int
 ) -> Dict[str, Any]:
@@ -327,6 +348,7 @@ async def choose(
     ]
     if not numbered:
         return {"plan": "", "judged": [], "chosen": [], "tasks": [], "learned": []}
+    there = await asyncio.gather(*(_there(run, o) for _, o in numbered))
     value = await think(
         run,
         "manager:choice",
@@ -341,7 +363,12 @@ async def choose(
             "room": room,
             "reviews": [{k: r.get(k) for k in REVIEW_SHOWN} for r in reviews],
             "opportunities": [
-                {"number": i, "goal": r["goal"]["name"], **o}
+                {
+                    "number": i,
+                    "goal": r["goal"]["name"],
+                    **o,
+                    "alreadyThere": there[i - 1] or "the code desk could not say",
+                }
                 for i, (r, o) in enumerate(numbered, 1)
             ],
             "waiting": [

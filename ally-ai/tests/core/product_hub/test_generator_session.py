@@ -17,6 +17,7 @@ from app.core.product_hub.generator.session_skills import (
     repairs_of,
     short_of,
 )
+from app.core.product_hub.generator.signals import own_words
 from tests.core.product_hub.generator_fakes import RuleModel
 from tests.core.product_hub.test_generator import run_week, submitted, with_codebase
 from tests.core.product_hub.test_generator_asking import body, planted, reasons
@@ -538,6 +539,18 @@ async def test_a_page_that_helps_a_handful_of_the_people_lost_is_written_again()
 
 
 @pytest.mark.asyncio
+async def test_a_number_the_release_moves_by_itself_is_no_result():
+    page = {"lost": 50, "helped": 20, "undecided": []}
+    shown = {**page, "peopleDo": "Learners who practise again within a week."}
+    _, model, _, s, _ = await led(sizes=[shown, page])
+    assert s["versions"] == 2 and s["outcome"] == "published"
+    assert "practise again within a week" in model.asked["submit_draft"][1]
+    # It keeps no idea from the owner for ever.
+    _, _, _, s, _ = await led(sizes=[shown] * 3)
+    assert s["versions"] == 2 and s["outcome"] == "published"
+
+
+@pytest.mark.asyncio
 async def test_no_judge_makes_a_chosen_idea_smaller():
     page = {"lost": 50, "helped": 20, "undecided": []}
     less = {"smaller": "Only for one organisation.", "marks": [{"cause": 2}, 5]}
@@ -563,8 +576,21 @@ async def test_three_designs_are_compared_and_the_best_is_worked_out(monkeypatch
     for tool in ("publish_prd", "submit_draft"):
         said = model.asked[tool][0]
         assert "They get 1." in said and "Do it for them." in said, tool
+    # Its number is asked for before a word is written; the offline data has none.
+    asked = [e.get("asked") for e in s["log"] if e["what"] == "research:analytics"]
+    assert ["How many practise again within a week?"] in asked and not made["numbers"]
     # It was compared: no sceptic asks for less.
     assert "submit_direction" not in model.asked
+    real = session.ask_desk
+
+    async def knows(run, key, name, skill, questions, frame):
+        skill = session.desks_of(run)["code"] if name == "analytics" else skill
+        return await real(run, key, name, skill, questions, frame)
+
+    monkeypatch.setattr(session, "ask_desk", knows)
+    _, model, _, _, _ = await led()
+    wrote = model.asked["submit_draft"][0]
+    assert "People who come back" in wrote and '"today": "Some people do."' in wrote
     _, model, _, s, _ = await led(picks="None of them")
     assert [e for e in s["log"] if e["what"] == "design"][0]["best"] == "Design 0"
 
@@ -608,3 +634,26 @@ def test_what_is_built_is_decided_on_the_page():
         'Decide this yourself and say it: "How it is sent is to be decided."',
     ]
     assert left_open({"outcome": "The next practice has started before they go."}) == []
+
+
+@pytest.mark.asyncio
+async def test_a_first_way_that_fails_is_no_reason_to_close_a_chosen_idea():
+    def close(kind):
+        why = "Reminders won't reach people who never came."
+        return [("close_session", {"reason": why, "kind": kind})]
+
+    p, _, _, s, _ = await led(turns=[close("decided")], close_holds=["yes"])
+    assert "close_refused" in whats(s) and s["outcome"] == "published"
+    # Once: a lead that still finds nothing may end it. What is built already ends it.
+    _, _, _, s, _ = await led(turns=[close("decided")] * 2, close_holds=["yes"] * 2)
+    assert whats(s).count("close_refused") <= 2
+    _, _, _, s, _ = await led(turns=[close("exists")], close_holds=["yes"])
+    assert "close_refused" not in whats(s) and s["outcome"] == "closed"
+
+
+def test_words_retold_are_kept_in_the_sources_own():
+    text = "Import of things.\nA reminder goes out 48 hours after sign-up.\nThe end."
+    kept = own_words("the reminder is sent out 48 hours after signup", text, 44)
+    assert kept == "A reminder goes out 48 hours after sign-up."
+    assert own_words("Trainers export certificates monthly", text, 44) == ""
+    assert own_words("", text, 44) == own_words("A reminder", "", 44) == ""

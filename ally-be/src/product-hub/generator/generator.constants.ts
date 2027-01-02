@@ -545,6 +545,8 @@ export const GENERATOR_PRD_SECTIONS: readonly PrdDocSectionKey[] = [
 export const GENERATOR_LIMITS = {
   /** A run with less than this left this month does not start. */
   MIN_RUN_USD: 0.05,
+  /** What working one idea out may cost, its Analytics questions included; never over a run's cap. */
+  SESSION_USD: 6,
   /** How far back the packer reads notes and rejection feedback. */
   NOTES_LOOKBACK_DAYS: 120,
   /** 12-25: how many times further back the daily minimum's second look reads. */
@@ -683,11 +685,19 @@ export const GENERATOR_MODEL_ROLES = [
  * 12-31 (owner): one-page PRDs are planned, thought through and written by a stronger model than the
  * Hub's everyday one, unless Settings or the prompt picks another. The research agents stay on that.
  */
-export const GENERATOR_WRITER_MODEL = 'gemini-3.1-pro-preview';
+export const GENERATOR_WRITER_MODEL = 'gpt-5.4';
+
+/**
+ * 01-01: the desks of a plan or a session. The everyday model told what it read in its own words
+ * instead of quoting it, and half of its answers could not be kept.
+ */
+export const GENERATOR_DESK_MODEL = 'gpt-5.4-mini';
 
 /**
  * 12-29: the critic reads every one-page PRD, on a model from another company than the drafter's, so
- * it doesn't share its blind spots. The first pair whose vendor differs is used.
+ * it doesn't share its blind spots. The first pair whose vendor differs is used. Beside
+ * `GENERATOR_WRITER_MODEL` it is the first pair (01-01): the marks that let a PRD through were set,
+ * and measured, with that one.
  */
 export const GENERATOR_CRITIC_MODELS = [
   { model: 'gpt-5.4', backup: 'gpt-5.4-mini' },

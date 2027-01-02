@@ -15,6 +15,8 @@ agent keeps its own limit, exactly as before.
   and drift checks (its own "degraded" level). The last fifth is kept for writing PRDs and reading the owner's answers.
 - **At 100%**, no agent starts anything.
 - A Hub run may take up to a twentieth of the total, a daily one a fifth of that (it was a quarter of the Hub's own).
+  With metrics, a run that writes the plan may take the whole of it and one that works an idea out $6
+  (`planRunCapUsd`, 01-01): the Analytics Agent's answers are most of both, and one cut short has no PRD.
 - Settings shows where the month's money went, agent by agent, whether or not a total is set.
 
 ## Decisions

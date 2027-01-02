@@ -91,6 +91,7 @@ import {
   GENERATOR_TICK,
   GENERATOR_TOOLS,
   GENERATOR_CRITIC_MODELS,
+  GENERATOR_DESK_MODEL,
   GENERATOR_WRITER_MODEL,
   GENERATOR_MODEL_ROLES,
   GENERATOR_TOOL_DEFS,
@@ -116,6 +117,7 @@ import {
   neverJudged,
   NOT_WRITTEN,
   dailyRunCapUsd,
+  planRunCapUsd,
   fitWaitingCards,
   gateCandidates,
   gateDrafts,
@@ -787,7 +789,9 @@ export class HubGeneratorService
         trigger === 'daily_min' ||
         // A few PRDs, not a week's work.
         (metrics && trigger === 'candidate')
-        ? dailyRunCapUsd(s)
+        ? metrics
+          ? planRunCapUsd(s, trigger === 'candidate' ? 'session' : 'plan')
+          : dailyRunCapUsd(s)
         : undefined,
     );
     if ('skip' in budget) return skip(budget.skip);
@@ -1010,7 +1014,8 @@ export class HubGeneratorService
         },
         ...(await this.learned(mode)),
         useLessons: s.useLessons,
-        ...(await this.roleModels(!!metrics && mode === 'draft_candidates')),
+        // The plan decides what every PRD is about: the same stronger writer, and its critic.
+        ...(await this.roleModels(!!metrics && mode !== 'drafts')),
       });
     } catch (e) {
       await this.store.finishRun(run.id, {
@@ -3363,12 +3368,16 @@ export class HubGeneratorService
         ...(withCritic && role === 'drafter'
           ? { codeDefault: GENERATOR_WRITER_MODEL }
           : {}),
+        ...(withCritic && role === 'researcher'
+          ? { codeDefault: GENERATOR_DESK_MODEL }
+          : {}),
       });
       roles[role] = {
         model: pick.model,
         // The everyday model stands in for the writer before the older one does.
         backupModel:
-          pick.model === GENERATOR_WRITER_MODEL
+          pick.model === GENERATOR_WRITER_MODEL ||
+          pick.model === GENERATOR_DESK_MODEL
             ? HUB_MODEL_DEFAULTS.drafter
             : pick.backup,
       };
@@ -3430,7 +3439,9 @@ export class HubGeneratorService
     const vendor = directVendorFor(drafter);
     const other =
       GENERATOR_CRITIC_MODELS.find(
-        (m) => directVendorFor(m.model) !== vendor,
+        (m) =>
+          drafter === GENERATOR_WRITER_MODEL ||
+          directVendorFor(m.model) !== vendor,
       ) ?? GENERATOR_CRITIC_MODELS[0];
     const role = 'critic';
     const pick = await pickHubModel(this.models, {

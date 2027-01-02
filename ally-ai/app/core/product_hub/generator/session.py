@@ -75,6 +75,7 @@ from app.core.product_hub.generator.session_skills import (
     CLOSE_SCHEMA,
     CLOSE_SYSTEM,
     CLOSINGS,
+    COUNTS_MAX,
     DESIGN_PARTS,
     DESIGN_SCHEMA,
     DESIGN_SYSTEM,
@@ -85,6 +86,7 @@ from app.core.product_hub.generator.session_skills import (
     DOUBT_SCHEMA,
     DOUBT_SYSTEM,
     EVALUATOR_SYSTEM,
+    LED_CLOSINGS,
     LED_JUDGING,
     LED_LEAD,
     LED_MEND,
@@ -102,6 +104,7 @@ from app.core.product_hub.generator.session_skills import (
     SCREEN_SCHEMA,
     SCREEN_SYSTEM,
     SPECIALISTS,
+    STILL_LOST,
     TASK_ONLY,
     TODAY_ASKS,
     UNKNOWN,
@@ -112,6 +115,7 @@ from app.core.product_hub.generator.session_skills import (
     left_open,
     made_smaller,
     marks_of,
+    moves_by_itself,
     repairs_of,
     short_of,
     too_small,
@@ -408,7 +412,7 @@ class Session:
         ]
         self.diagnosis = {"diagnosis": {**said, "causes": weighed}}
         self.note("diagnosis", **{k: v[:LOG_TEXT] for k, v in said.items()})
-        if said["goOn"] != "no" and self.can_think():
+        if said["goOn"] not in LED_CLOSINGS and self.can_think():
             await self.design({**body, **self.diagnosis, "found": found})
 
     async def design(self, body: Dict[str, Any]) -> None:
@@ -440,6 +444,9 @@ class Session:
                 *(str(x)[:400] for x in (picked.get("others") or [])[:3]),
             ],
         }
+        numbers = await self.counted(picked.get("counts"))
+        if numbers:
+            design["numbers"] = numbers
         self.diagnosis = {**self.diagnosis, "design": design}
         self.challenged = True
         self.note(
@@ -454,7 +461,32 @@ class Session:
             experience=best["experience"][:LOG_TEXT],
             why=design["chosenBecause"][:LOG_TEXT],
             improve=[x[:200] for x in design["improve"]],
+            numbers=[f"{n['what']}: {n['today']}"[:300] for n in numbers],
         )
+
+    async def counted(self, counts: Any) -> List[Dict[str, Any]]:
+        """What the chosen design is to move, and its value today. Found while writing,
+        three of four such numbers had no value and nobody left to ask (01-01)."""
+        asked = {
+            str(c["question"]).strip()[:500]: str(c.get("what") or "").strip()[:300]
+            for c in (counts if isinstance(counts, list) else [])[:COUNTS_MAX]
+            if isinstance(c, dict) and str(c.get("question") or "").strip()
+        }
+        if not asked or "analytics" not in desks_of(self.run) or not self.can_think():
+            return []
+        before = set(self.asked)
+        said = json.loads(await self._ask("analytics", list(asked)))
+        # Its own questions are still the lead's to ask.
+        self.asked = before
+        known = [a for a in said.get("answers") or [] if a["found"] != "no"]
+        return [
+            {
+                "what": asked.get(a["question"]) or a["question"],
+                "today": a["answer"],
+                "refs": a["refs"],
+            }
+            for a in known
+        ]
 
     async def _diagnosis(
         self,
@@ -846,6 +878,9 @@ class Session:
                 if self.versions == 1:
                     better = [*lacks, *too_small(value), *watered_down(value)]
                 lacks = [*below_floor(marks), *made_smaller(value, self.helped)]
+                # Worth one more version; after that it is only mended.
+                own = moves_by_itself(value)
+                lacks += own if self.versions == 1 else []
                 self.helped = max(self.helped, int(value.get("helped") or 0))
                 claims += left_open(page)
             if value.get("changes") == OWN_WORK:
@@ -866,6 +901,7 @@ class Session:
             )
             if self.led:
                 loose += [*watered_down(value), *undecided_of(value)]
+                loose += moves_by_itself(value)
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.
@@ -1019,6 +1055,15 @@ class Session:
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
+            if (
+                self.led
+                and not self.versions
+                and kind not in LED_CLOSINGS
+                and self.diagnosis.get("diagnosis", {}).get("goOn") not in LED_CLOSINGS
+                and self.send_back("gave_up")
+            ):
+                self.note("close_refused", reason=reason[:LOG_TEXT], **STILL_LOST)
+                return self.reply({"error": "Not closed.", **STILL_LOST})
             unknown = await self.for_a_person(self.askable(kind, person))
             if (
                 self.smaller
