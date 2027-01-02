@@ -96,6 +96,7 @@ from app.core.product_hub.generator.session_skills import (
     NO_REPAIRS,
     ORCHESTRATOR_SYSTEM,
     OUTSIDE_ASKS,
+    OWN_NUMBER,
     OWN_WORK,
     PERSON_SCHEMA,
     PERSON_SYSTEM,
@@ -126,7 +127,13 @@ from app.core.product_hub.generator.session_skills import (
 )
 from app.core.product_hub.generator.signals import shown
 from app.core.product_hub.generator.sourcing import unsourced
-from app.core.product_hub.generator.todays_number import ask_today, only_counted, use_it
+from app.core.product_hub.generator.todays_number import (
+    ask_today,
+    counted_first,
+    only_counted,
+    said_by_source,
+    use_it,
+)
 
 #: The causes weighed before a session on a chosen idea starts.
 CAUSES_MAX = 5
@@ -152,6 +159,16 @@ LIBRARY_CODES = re.compile(r"\s*[(\[][A-Z]{2}-\d{3,}(?:[,;]\s*[A-Z]{2}-\d{3,})*[
 #: What writing and evaluating one more version takes.
 VERSION_USD = 0.3
 QUESTIONS_PER_CALL = 5
+#: What one question to our analytics costs, on ally-be's bill and this run's cap. Two
+#: of three live sessions spent over half their money on those and could not finish
+#: their second version (01-02).
+ANALYTICS_USD = 0.3
+#: Of a chosen idea's budget, kept from the analytics desk: two versions, judged and
+#: mended, and the thinking before them.
+WRITING_USD = 2.6
+WRITING_PART = 0.45
+#: A chosen idea's version goes to the owner with at most this much left open.
+OPEN_MAX = 3
 #: How often the lead is sent back for the groundwork, and for a reason to close.
 SENT_BACK = 2
 #: Specialists build on each other: the problem, then the options, then the rest.
@@ -242,6 +259,8 @@ class Session:
     good: bool = False
     #: The best version that passed: a rewrite can add to it, never lose it.
     best: Optional[Dict[str, Any]] = None
+    #: A good version with a few things open, for when none gets past them.
+    nearly: Optional[Dict[str, Any]] = None
     lacks: List[str] = field(default_factory=list)
     versions: int = 0
     looked_up: int = 0
@@ -532,6 +551,32 @@ class Session:
     def can_think(self) -> bool:
         return self.run.guard.remaining_usd > RESERVE_USD
 
+    def questions_left(self) -> int:
+        """How many questions to our analytics the money for writing leaves room for."""
+        total = self.run.guard.cap_usd - self.started_usd
+        room = self.run.guard.remaining_usd - min(WRITING_USD, WRITING_PART * total)
+        return max(0, int(room / ANALYTICS_USD))
+
+    def keep_nearly(
+        self, draft: Dict[str, Any], verdict: Dict[str, Any], still: List[str]
+    ) -> None:
+        """A version of a chosen idea that is good but for a few sentences. Should none
+        get past them, the owner reads this one, with what is open said on it: two live
+        sessions ended with nothing on pages marked four throughout (01-02)."""
+        if not self.led or not verdict["passed"] or len(still) > OPEN_MAX:
+            return
+        if self.nearly and len(still) > self.nearly["open"]:
+            return
+        for x in reversed(still):
+            draft = with_open(draft, for_owner(x))
+        self.nearly = {
+            "version": self.versions,
+            "total": 0,
+            "open": len(still),
+            "draft": draft,
+            "verdict": verdict,
+        }
+
     def reply(self, body: Dict[str, Any]) -> str:
         total = self.run.guard.cap_usd - self.started_usd
         left = self.run.guard.remaining_usd
@@ -556,6 +601,11 @@ class Session:
             return self.reply({"error": "Ask at least one question."})
         if not self.can_think():
             return self.reply({"error": "No budget left for research."})
+        if self.led and desk == "analytics":
+            asked = asked[: self.questions_left()]
+            if not asked:
+                error = "What is left is for writing. Go on with what was counted."
+                return self.reply({"error": error})
         skill = desks[desk]
         frame = f"The problem: {self.problem}"
         # A desk answers a few questions well: more go to a second one beside it.
@@ -759,9 +809,11 @@ class Session:
             draft = await self.completed(draft, direction)
             self.versions += 1
             self.smaller = ""
-            draft = with_sources(only_counted(draft))
+            draft = with_sources(counted_first(only_counted(draft)))
             more = {}
-            figure = await ask_today(self.run, self.key, draft)
+            figure = (
+                await ask_today(self.run, self.key, draft) if self.can_think() else None
+            )
             if figure:
                 self.signals[figure["ref"]] = figure
                 draft = {**draft, "signals": list(self.signals.values())}
@@ -881,6 +933,7 @@ class Session:
                 # Worth one more version; after that it is only mended.
                 own = moves_by_itself(value)
                 lacks += own if self.versions == 1 else []
+                floored = lacks == own or not lacks
                 self.helped = max(self.helped, int(value.get("helped") or 0))
                 claims += left_open(page)
             if value.get("changes") == OWN_WORK:
@@ -901,11 +954,13 @@ class Session:
             )
             if self.led:
                 loose += [*watered_down(value), *undecided_of(value)]
-                loose += moves_by_itself(value)
+                claims = [*own, *claims] if self.versions > 1 else claims
             asked = list(verdict.get("critic_asked") or [])
             # A failed check may be mended too (a number its source doesn't give): the
             # repaired version is checked again. One the owner won't do stays refused.
             wont = WONT_DO in (verdict.get("failed") or [])
+            if self.led and floored and not wont and value.get("changes") != OWN_WORK:
+                self.keep_nearly(draft, verdict, list(dict.fromkeys([*own, *claims])))
             if not lacks and not wont and (failed or claims or loose or asked or doubt):
                 mended = await self.repair(
                     draft,
@@ -998,7 +1053,8 @@ class Session:
         if not new:
             self.note("repair", failed=True)
             return None
-        new = with_sources(only_counted(new))
+        new = with_sources(counted_first(only_counted(new)))
+        new = said_by_source(new) if self.led else new
         (new, verdict), value = await asyncio.gather(
             self.review(self.key, new, self.theme),
             think(
@@ -1032,6 +1088,9 @@ class Session:
             passed=ok,
             reason=None if verdict["passed"] else str(verdict.get("reason"))[:300],
         )
+        if left is not None and not ok:
+            still = [items[n - 1] for n in wrong if n > 0]
+            self.keep_nearly(new, verdict, [*still, *still_open])
         return (new, verdict) if ok else None
 
     async def publish(self, because: str = "") -> str:
@@ -1055,6 +1114,13 @@ class Session:
                     {"error": f"Version {self.best['version']} passed: publish it."}
                 )
             reason = str(reason or "").strip()[:800]
+            if self.nearly and kind not in LED_CLOSINGS:
+                self.best, self.done = self.nearly, True
+                version = self.best["version"]
+                self.note(
+                    "publish", version=version, by="code", because=reason[:LOG_TEXT]
+                )
+                return self.reply({"published": True, "version": version})
             if (
                 self.led
                 and not self.versions
@@ -1151,6 +1217,15 @@ def _quotes(answer: Dict[str, Any]) -> List[str]:
     return [f["quote"] for f in answer["facts"]]
 
 
+#: How a lack starts, and what the owner reads instead.
+FOR_OWNER = {
+    "not in the facts:": "The facts do not carry this: ",
+    "Decide this yourself and say it:": "Still to decide: ",
+    OWN_NUMBER: "The number on this page moves the day it ships, whoever it helps. "
+    "Better to count: ",
+}
+
+
 def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
     return {
         k: draft[k]
@@ -1161,11 +1236,25 @@ def page_of(draft: Dict[str, Any]) -> Dict[str, Any]:
 
 def with_doubt(draft: Dict[str, Any], mark: str, why: str) -> Dict[str, Any]:
     """The page with the evaluator's one doubt first among what is still open."""
+    return with_open(draft, f"The evaluator is not sure of the {mark}. {why}")
+
+
+def with_open(draft: Dict[str, Any], text: str) -> Dict[str, Any]:
+    """The page with this first among what is still open."""
     one = draft.get("onePage") or {}
     critic = one.get("critic") or {}
-    said = whole(f"The evaluator is not sure of the {mark}. {why}")
+    said = whole(text)
     critic = {**critic, "open": [said, *(critic.get("open") or [])]}
     return {**draft, "onePage": {**one, "critic": critic}}
+
+
+def for_owner(lack: str) -> str:
+    """What was told to the writer, in words for whoever decides."""
+    lack = re.sub(r"`?\b(?:analytics|codebase|context|web):[^\s`,;)]+`?", "", lack)
+    for start, says in FOR_OWNER.items():
+        if lack.startswith(start):
+            return says + lack[len(start) :].strip()
+    return lack
 
 
 def with_sources(draft: Dict[str, Any]) -> Dict[str, Any]:
@@ -1451,6 +1540,8 @@ async def hold_session(s: Session) -> Dict[str, Any]:
         if not s.done and s.draft and not s.verdict:
             # The lead stopped between writing and evaluating.
             await s.evaluate()
+    if s.nearly and not s.best and not s.done:
+        s.best = s.nearly
     if s.best and not s.done:
         s.note("publish", version=s.best["version"], by="code")
     spent = round(run.guard.spent_usd - s.started_usd, 4)

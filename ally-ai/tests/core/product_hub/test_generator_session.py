@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from langgraph.store.memory import InMemoryStore
@@ -18,6 +19,11 @@ from app.core.product_hub.generator.session_skills import (
     short_of,
 )
 from app.core.product_hub.generator.signals import own_words
+from app.core.product_hub.generator.todays_number import (
+    COUNT_FIRST,
+    counted_first,
+    said_by_source,
+)
 from tests.core.product_hub.generator_fakes import RuleModel
 from tests.core.product_hub.test_generator import run_week, submitted, with_codebase
 from tests.core.product_hub.test_generator_asking import body, planted, reasons
@@ -548,6 +554,56 @@ async def test_a_number_the_release_moves_by_itself_is_no_result():
     # It keeps no idea from the owner for ever.
     _, _, _, s, _ = await led(sizes=[shown] * 3)
     assert s["versions"] == 2 and s["outcome"] == "published"
+
+
+ALL_TURNS = [FIRST, [("write_prd", {"direction": "Write."})], [("evaluate_prd", {})]]
+
+
+@pytest.mark.asyncio
+async def test_a_good_page_with_something_open_reaches_the_owner_all_the_same():
+    page = {"lost": 50, "helped": 20, "undecided": []}
+    shown = {**page, "peopleDo": "Learners who practise again within a week."}
+    # The money ends after one version: its doubt is on the page.
+    give_up = [("close_session", {"reason": "No budget.", "kind": "unknown"})]
+    p, _, _, s, _ = await led(sizes=[shown], turns=[*ALL_TURNS, give_up])
+    assert s["outcome"] == "published" and len(p.drafts) == 1
+    said = p.drafts[0].one_page.critic.open[0]
+    assert "moves the day it ships" in said and "practise again" in said
+    assert "bet.result" not in said
+    # What ends an idea still does, and so does a page that is not good.
+    there = [("close_session", {"reason": "It is there.", "kind": "exists"})]
+    p, _, _, s, _ = await led(sizes=[shown], turns=[*ALL_TURNS, there])
+    assert s["outcome"] == "closed" and p.drafts == []
+    p, _, _, s, _ = await led(marks=[{"cause": 1}], turns=[*ALL_TURNS, give_up])
+    assert s["outcome"] == "closed" and p.drafts == []
+
+
+def test_the_money_for_writing_is_kept_from_the_analytics_desk():
+    def left(cap, spent):
+        guard = SimpleNamespace(cap_usd=cap, remaining_usd=cap - spent)
+        s = SimpleNamespace(run=SimpleNamespace(guard=guard), started_usd=0)
+        return session.Session.questions_left(s)
+
+    assert left(6, 0) == 11 and left(6, 2.5) == 3 and left(6, 3.4) == 0
+    # A small cap keeps its part, not all of it.
+    assert left(2, 0) == 3
+
+
+def test_a_number_nobody_has_is_counted_first():
+    def draft(**result):
+        bet = {"result": {"what": "Learners who come back", **result}}
+        signals = [{"ref": "a", "text": "31 of 82 came back."}]
+        return {"onePage": {"bet": bet}, "signals": signals}
+
+    def result(d):
+        return d["onePage"]["bet"]["result"]
+
+    assert result(counted_first(draft()))["collect"] == COUNT_FIRST
+    assert result(counted_first(draft(collect="By hand.")))["collect"] == "By hand."
+    kept = draft(**{"from": 31, "to": 40, "sourceRef": "a"})
+    assert said_by_source(kept) == kept == counted_first(kept)
+    wrong = result(said_by_source(draft(**{"from": 50, "to": 60, "sourceRef": "a"})))
+    assert wrong["from"] is None and wrong["to"] is None and wrong["collect"]
 
 
 @pytest.mark.asyncio

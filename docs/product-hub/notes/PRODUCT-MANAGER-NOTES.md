@@ -80,6 +80,13 @@ The plan is stored with its run (`product_hub_generation_runs.report.plan`), an 
   rating"), true the day it ships. The evaluator names what people then do and the page is written for that
   (`moves_by_itself`). The number is chosen with the design and counted at once (`Session.counted`): found while
   writing, three of four had no value for today.
+- **Money for writing is kept** (01-02). Live, two of three sessions of a plan ended with nothing on pages marked four
+  throughout: questions to our analytics, which the local trials had not charged for, took over half the cap. Research
+  there now stops while two versions can still be written (`Session.questions_left`).
+- **A good page is not lost to a few open sentences** (`Session.keep_nearly`). When no version of a chosen idea gets past
+  its last claims, the best one that reached the floor goes to the owner with those said on it. Never when it is there
+  already, is a bug or concerns few people, and never below the floor.
+- A number without a value for today says by code that we count it first (`counted_first`).
 - **What is built is decided on the page.** `left_open` finds sentences that leave a part of the build "unknown"
   or "to be decided" and the page waits until they are settled. Why people leave may stay unknown.
 - **The first live plan (01-01) ended with no PRD from four sessions**, where trials had five of six. What it changed:
