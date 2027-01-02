@@ -1233,16 +1233,19 @@ def left_open(page: Any) -> List[str]:
     return [f'Decide this yourself and say it: "{x[:300]}"' for x in said]
 
 
+OWN_NUMBER = (
+    "`bet.result` moves the day this ships, whoever it helps. Count what people do "
+    "because of it, and get its number for today from the desk:"
+)
+
+
 def moves_by_itself(value: Dict[str, Any]) -> List[str]:
     """A result that is true the day it ships. Three of four good pages had one (01-01):
     "feedback shown before the rating" says that we built it, not that it helped."""
     said = str(value.get("peopleDo") or "").strip()
     if len(said) < 12 or said.lower().startswith(("none", "empty", "no,", "not ")):
         return []
-    return [
-        "`bet.result` moves the day this ships, whoever it helps. Count what people do "
-        f"because of it, and get its number for today from the desk: {said[:400]}"
-    ]
+    return [f"{OWN_NUMBER} {said[:400]}"]
 
 
 def watered_down(value: Dict[str, Any]) -> List[str]:

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from app.core.product_hub.generator.lookup import SIGNALS_MAX
+from app.core.product_hub.generator.one_page import says_number
 from app.core.product_hub.generator.runtime import HubRun
 
 ASK_TOOL = "hub_gen_ask_analytics"
@@ -60,18 +61,44 @@ def only_counted(draft: Dict[str, Any]) -> Dict[str, Any]:
     )
     if result.get("from") is None or source is None or source in COUNTED_SOURCES:
         return draft
-    page = draft["onePage"]
-    cleared = {
+    return _with_result(draft, _cleared(result))
+
+
+def counted_first(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """The draft whose number has no value for today says that we count it first: a
+    page with fours everywhere was lost because nobody wrote that line (01-02)."""
+    result = _result(draft)
+    if not result.get("what") or result.get("from") is not None:
+        return draft
+    if str(result.get("collect") or "").strip():
+        return draft
+    return _with_result(draft, {**result, "collect": COUNT_FIRST})
+
+
+def said_by_source(draft: Dict[str, Any]) -> Dict[str, Any]:
+    """The draft without a number for today that its source does not say. For a repair:
+    the writer was told once."""
+    result = _result(draft)
+    texts = {s["ref"]: s.get("text") or s.get("quote") or "" for s in draft["signals"]}
+    start = result.get("from")
+    if start is None or says_number(texts.get(result.get("sourceRef"), ""), start):
+        return draft
+    return _with_result(draft, _cleared(result))
+
+
+def _cleared(result: Dict[str, Any]) -> Dict[str, Any]:
+    return {
         **result,
         "from": None,
         "to": None,
         "sourceRef": "",
         "collect": result.get("collect") or COUNT_FIRST,
     }
-    return {
-        **draft,
-        "onePage": {**page, "bet": {**page["bet"], "result": cleared}},
-    }
+
+
+def _with_result(draft: Dict[str, Any], result: Dict[str, Any]) -> Dict[str, Any]:
+    page = draft["onePage"]
+    return {**draft, "onePage": {**page, "bet": {**page["bet"], "result": result}}}
 
 
 def needs_number(draft: Dict[str, Any]) -> bool:
